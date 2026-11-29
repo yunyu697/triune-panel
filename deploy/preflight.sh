@@ -306,6 +306,21 @@ else
 	fail "${TESTS_BROKEN} 个离线回归失败"
 fi
 
+# ============ 14. 设计基准状态 ============
+# 「界面按设计稿做」最容易糊弄的一步：没有设计稿，就把现有界面当基准，
+# 然后所有测试都绿、所有截图都「和现在一样」。DPP-1.1 要求把这层状态显式
+# 登记在 design/parity.config.json 里，本项只做一件机器能查的事：
+# 状态是否存在、是否合法、active 时合同与报告是否真的在。
+# pending-baseline 是合法状态（有界面、无设计稿），不算失败，但不许谎称对齐。
+step "设计基准状态（DPP-1.1）"
+if DS_OUT="$(python3 "${SELF_DIR}/check-design-state.py" "${SELF_DIR}/.." 2>&1)"; then
+	printf '%s\n' "$DS_OUT" | grep -E 'PASS' | sed 's/^/  /' || true
+	pass "设计基准状态已登记且合法"
+else
+	printf '%s\n' "$DS_OUT" | sed 's/^/  /' >&2
+	fail "设计基准状态缺失或不合法（改了界面却没登记状态？）"
+fi
+
 # ============ 汇总 ============
 printf '\n'
 if [[ ${#WARNS[@]} -gt 0 ]]; then

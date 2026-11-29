@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "project": "triune-panel",
+  "platform": "web",
+  "state": "pending-baseline",
+  "style": {
+    "confirmed": "",
+    "confirmedWith": ""
+  },
+  "design": {
+    "dir": "design/source",
+    "viewport": [0, 0],
+    "root": ".shell",
+    "files": {}
+  },
+  "app": {
+    "build": "go build ./cmd/server",
+    "dist": "internal/webui",
+    "viewport": [0, 0],
+    "root": ".shell",
+    "url": "index.html"
+  },
+  "selectors": {},
+  "gate": {
+    "command": "",
+    "script": "",
+    "geometryTolerancePx": 2,
+    "rowWidthTolerancePx": 10,
+    "skipHeight": [],
+    "colorComposite": "white"
+  },
+  "artifacts": {
+    "contract": "design/design-contract.json",
+    "report": "design/render-audit/audit.md",
+    "deviations": "design/DEVIATIONS.md"
+  }
+}
