@@ -31,8 +31,30 @@
  * 只认白名单里的值：localStorage 是同源可控数据，但手改/旧版本残留一个
  * 不存在的页面名时，CSS 的「先藏概览」会没有对应显示规则 → 整页空白。
  * 非法值干脆不设属性，退回 index.html 默认的概览页。 */
-var BOOT_VIEWS = ["overview", "traffic", "audit", "inbounds", "outbounds", "clients",
-  "import", "gen", "configs", "apply", "settings", "backups", "hostopt"];
+var BOOT_VIEWS = ["overview", "traffic", "outbounds", "hostopt",
+  "inbounds", "gen", "ops", "backups", "settings", "apply"];
+
+/* 合并之后不再占导航位的旧页面名。旧书签、通知里的链接、升级前存下的
+   triune_view 都会带着它们，首帧要直接落到合并后的页与那一段；否则会先
+   画一帧合并页的默认段，再跳到用户真正要看的段，等于白闪一次。
+   与 app.js 的 VIEW_ALIAS 一致，由 embed_test.go 钉住。 */
+var BOOT_VIEW_ALIAS = {
+  clients: ["inbounds", "user"],
+  import: ["gen", "nodes"],
+  configs: ["gen", "saved"],
+  audit: ["traffic", "audit"]
+};
+
+/* 合并页的页内分段白名单。def 必须与 app.js 的 VSECTS.def 一致：没存过
+   偏好的人首帧就落在这一段的卡片上，app.js 接手时算出的也是同一段，
+   否则会先画一段再跳另一段，等于白闪一次。
+   gen 的默认是「生成」而不是排第一的「外部节点」。 */
+var BOOT_VIEW_SECTS = {
+  traffic: { order: ["traffic", "audit"], def: "traffic" },
+  inbounds: { order: ["inbound", "user"], def: "inbound" },
+  gen: { order: ["nodes", "generate", "saved"], def: "generate" },
+  ops: { order: ["update", "cert"], def: "update" }
+};
 
 /* 主题白名单与旧版迁移表必须与 app.js 的 MODE_NAME / SCHEMES / LEGACY_THEME
  * 一致，由 TestFirstPaintTheme 逐项比对。不认的值回落 light/azure：写进
@@ -48,11 +70,12 @@ var BOOT_LEGACY_THEME = {
 };
 
 /* 设置页分组白名单，与 app.js 的 SET_SECTS 键一致（由 TestFirstPaintSettings
- * Section 比对）。不认的值一律回落 "common"：HTML 里三组卡片默认全部可见，
- * 不设标记就会在 app.js 接手前画出一帧「三组一起摊开」。
+ * Section 比对）。不认的值一律回落 "common"：HTML 里两组卡片默认全部可见，
+ * 不设标记就会在 app.js 接手前画出一帧「两组一起摊开」。
+ * 「运维」已经拆成独立页（ops），不再是这里的一段。
  * 角色相关的纠正（只读账号只能看「安全」）不在这里复制一份白名单：
  * app.js 的 setSect() 已经在同一个 JS 任务里同步算完，浏览器不会绘制中间态。 */
-var BOOT_SECTS = ["common", "security", "maintain"];
+var BOOT_SECTS = ["common", "security"];
 
 /* 密度与圆角也要在首帧恢复：它们改的是卡片内距、字号与圆角，等 app.js
    跑起来才改会让整页在刷新后「先松后紧」跳一下。白名单与 app.js 的
@@ -61,12 +84,22 @@ var BOOT_DENSITIES = ["compact", "comfortable"];
 var BOOT_RADII = ["sharp", "normal", "soft"];
 
 (function () {
-  var boot = "guest", view = "", mode = "light", scheme = "azure", sect = "common";
+  var boot = "guest", view = "", mode = "light", scheme = "azure", sect = "common", vsect = "";
   var density = "comfortable", radius = "normal";
   try {
     if (window.localStorage) {
       if (localStorage.getItem("triune_token")) boot = "app";
       view = localStorage.getItem("triune_view") || "";
+      // 旧页面名先展开成「合并后的页 + 那一段」。别名本身已经指明要看哪一段，
+      // 下面按存储恢复分段时不再覆盖它——否则会退回到默认段。
+      var viewAlias = BOOT_VIEW_ALIAS[view];
+      if (viewAlias) { view = viewAlias[0]; vsect = viewAlias[1]; }
+      if (!vsect && BOOT_VIEW_SECTS[view]) {
+        var vconf = BOOT_VIEW_SECTS[view];
+        var savedVs = localStorage.getItem("triune_vsect_" + view) || "";
+        // 没存过也要定到 def：不定的话首帧会把所有段一起摊开。
+        vsect = vconf.order.indexOf(savedVs) >= 0 ? savedVs : vconf.def;
+      }
 
       var savedSect = localStorage.getItem("triune_settings_sect") || "common";
       if (BOOT_SECTS.indexOf(savedSect) >= 0) sect = savedSect;
@@ -104,5 +137,10 @@ var BOOT_RADII = ["sharp", "normal", "soft"];
   // common 也要打——否则首帧是「三组卡片全显示」，app.js 收起来时又是一跳。
   if (boot === "app" && view === "settings") {
     root.setAttribute("data-boot-sect", sect);
+  }
+  // 合并页的页内分段：同样只在目标页打。别的页面带着它，CSS 会白藏一遍
+  // 那一页里同名属性的卡片。
+  if (boot === "app" && vsect && BOOT_VIEW_SECTS[view]) {
+    root.setAttribute("data-boot-vsec", view + ":" + vsect);
   }
 })();

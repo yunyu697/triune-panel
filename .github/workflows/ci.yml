@@ -166,7 +166,7 @@ jobs:
           E2E_CHANNEL: bundled
         run: |
           set -euo pipefail
-          for s in first-paint-flicker view-restore theme-switch-flicker theme-contrast \
+          for s in first-paint-flicker view-restore nav-sections theme-switch-flicker theme-contrast \
                    section-restore bypass-server lan-dns panel-update version-source layout-check backups-hostopt workbench-command \
                    inbound-addr acme-dns momo-target configs-batch support-panel \
                    actions android-compat android-scroll modal sni-ui toast; do

@@ -47,13 +47,21 @@ func TestFirstPaintSettingsSection(t *testing.T) {
 	}
 
 	// 3) 首帧 CSS：只藏非目标组（不用 !important 强行显示目标组，那会盖掉
-	//    .need-owner 之类的角色隐藏），并把写死的「常用 .on」还原成未选中。
+	//    .need-owner 之类的角色隐藏），并把写死的「偏好 .on」还原成未选中。
+	//    组别从白名单取，不写死：设置页已拆掉「运维」段（三张卡移到独立 ops 页），
+	//    硬编码旧组名会在下一次重排时静默失去覆盖。每组都要有藏卡片与高亮两条规则。
+	for _, s := range appSects {
+		card := `html[data-boot-sect="` + s + `"] #v-settings .card[data-sect]:not([data-sect="` + s + `"])`
+		btn := `html[data-boot-sect="` + s + `"] #set_sect_seg button[data-sect="` + s + `"]`
+		if !strings.Contains(html, card) {
+			t.Errorf("index.html 缺少 %s 组的首屏藏卡片规则 %q", s, card)
+		}
+		if !strings.Contains(html, btn) {
+			t.Errorf("index.html 缺少 %s 组的首屏高亮规则 %q", s, btn)
+		}
+	}
 	for _, rule := range []string{
-		`html[data-boot-sect="common"] #v-settings .card[data-sect]:not([data-sect="common"])`,
-		`html[data-boot-sect="security"] #v-settings .card[data-sect]:not([data-sect="security"])`,
-		`html[data-boot-sect="maintain"] #v-settings .card[data-sect]:not([data-sect="maintain"]){display:none!important}`,
 		`html[data-boot-sect] #set_sect_seg button.on{background:none;color:var(--muted);box-shadow:none}`,
-		`html[data-boot-sect="maintain"] #set_sect_seg button[data-sect="maintain"]`,
 	} {
 		if !strings.Contains(html, rule) {
 			t.Errorf("index.html 缺少首屏分组规则 %q", rule)

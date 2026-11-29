@@ -27,7 +27,11 @@ const has = (n, needle, hay) => {
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(URL);
   await page.waitForTimeout(700);
-  await page.evaluate(() => document.querySelector('.nav-item[data-v="configs"]').click());
+  await page.evaluate(() => {
+    // 配置管理已并入「节点与配置」的「已保存」段。
+    document.querySelector('.nav-item[data-v="gen"]').click();
+    window.goto("gen", "saved");
+  });
   await page.waitForTimeout(350);
 
   const bulkHidden = () => page.locator("#cfg_bulk").evaluate(el => el.classList.contains("hide"));

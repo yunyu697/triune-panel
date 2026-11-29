@@ -25,7 +25,8 @@ const has = (n, needle, hay) => {
   await page.goto(URL);
   await page.waitForTimeout(900);
 
-  await page.evaluate(() => document.querySelector('.nav-item[data-v="settings"]').click());
+  // 证书卡在「更新与证书」页的证书段。进页默认落在更新段，必须显式切过去。
+  await page.evaluate(() => window.goto("ops", "cert"));
   await page.waitForTimeout(500);
   await page.evaluate(async () => { await loadSettings(); await loadCerts(); });
   await page.waitForTimeout(400);
@@ -121,15 +122,16 @@ const has = (n, needle, hay) => {
   ck("证书卡参与「未保存」脏点", true, wiring.dirty);
   ck("保存函数是可派发的全局动作", "function", wiring.fn);
 
-  // 改凭据要立刻点亮「运维」分组标签上的脏点
+  // 改凭据要立刻让 ops 页的常驻条显示「未保存」。ops 页没有分组标签，
+  // 原来打在设置「运维」按钮上的脏点已随拆分消失，保存条是唯一提示。
   await page.evaluate(() => {
     const ta = $("s_acme_dns_env");
     ta.value = "CLOUDFLARE_DNS_API_TOKEN=real-token";
     ta.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await page.waitForTimeout(150);
-  ck("改凭据后运维标签点亮脏点", true,
-    await page.evaluate(() => !!document.querySelector('#set_sect_seg button[data-sect="maintain"].dirty')));
+  ck("改凭据后常驻条提示未保存", true,
+    await page.evaluate(() => $("ops_bar_hint").textContent.includes("未保存")));
 
   // 保存：提交的必须是界面上的真值（而不是只提交域名/邮箱），存完回显打码、脏点消失
   await page.evaluate(() => {
@@ -149,19 +151,18 @@ const has = (n, needle, hay) => {
   ck("保存后凭据框回显打码", "********",
     await page.evaluate(() => document.getElementById("s_acme_dns_env").value));
   ck("保存后脏点消失", false,
-    await page.evaluate(() => !!document.querySelector('#set_sect_seg button[data-sect="maintain"].dirty')));
+    await page.evaluate(() => $("ops_bar_hint").textContent.includes("未保存")));
 
-  // 常驻条：停在证书卡时应显示「保存证书设置」。把组件更新卡临时藏起来，
-  // 判定结果就不依赖视口高度与两张卡的相对位置。
+  // 常驻条：停在证书卡时应显示「保存证书设置」。更新卡在另一段天然不可见，
+  // 判定不再依赖视口高度与两张卡的相对位置。
   const bar = await page.evaluate(() => {
-    document.querySelector('#set_sect_seg button[data-sect="maintain"]').click();
     const main = document.querySelector(".main"), upd = $("set_card_update");
     const prev = upd.style.display;
     upd.style.display = "none";
     main.scrollTop = main.scrollHeight;
     updateSetBar();
-    const out = { label: $("set_bar_btn").textContent,
-                  vis: getComputedStyle($("set_bar")).visibility };
+    const out = { label: $("ops_bar_btn").textContent,
+                  vis: getComputedStyle($("ops_bar")).visibility };
     upd.style.display = prev;
     return out;
   });
@@ -172,7 +173,7 @@ const has = (n, needle, hay) => {
   const narrow = await browser.newPage({ viewport: { width: 360, height: 780 } });
   await narrow.goto(URL);
   await narrow.waitForTimeout(800);
-  await narrow.evaluate(() => document.querySelector('.nav-item[data-v="settings"]').click());
+  await narrow.evaluate(() => window.goto("ops", "cert"));
   await narrow.waitForTimeout(400);
   const ov = await narrow.evaluate(() =>
     document.documentElement.scrollWidth - document.documentElement.clientWidth);

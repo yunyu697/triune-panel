@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.2.6 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.2.7 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -132,33 +132,57 @@ html[data-boot="app"] #app{display:flex!important}
 html[data-boot] .view{animation:none!important}
 html[data-boot-view] #v-overview{display:none!important}
 html[data-boot-view] .view{animation:none!important}
+html[data-boot-view="traffic"] #v-traffic,
 html[data-boot-view="inbounds"] #v-inbounds,
 html[data-boot-view="outbounds"] #v-outbounds,
-html[data-boot-view="clients"] #v-clients,
-html[data-boot-view="traffic"] #v-traffic,
-html[data-boot-view="import"] #v-import,
+html[data-boot-view="hostopt"] #v-hostopt,
 html[data-boot-view="gen"] #v-gen,
-html[data-boot-view="configs"] #v-configs,
-html[data-boot-view="apply"] #v-apply,
-html[data-boot-view="settings"] #v-settings,
-html[data-boot-view="audit"] #v-audit,
+html[data-boot-view="ops"] #v-ops,
 html[data-boot-view="backups"] #v-backups,
-html[data-boot-view="hostopt"] #v-hostopt{display:block!important}
-/* 首屏设置页分组恢复（配合 boot.js 的 data-boot-sect）：HTML 里三组卡片
+html[data-boot-view="settings"] #v-settings,
+html[data-boot-view="apply"] #v-apply{display:block!important}
+/* 首屏设置页分组恢复（配合 boot.js 的 data-boot-sect）：HTML 里两组卡片
    默认全可见、「常用」按钮写死 .on，app.js 的 setSectSaved() 原来还排在
    goto() 的 30ms 定时器里——停在「运维」刷新就会先画一帧「常用」。
    这里在首帧只留目标组；setSect() 一接手就撤掉属性，恢复由 [hidden] 控制。
    必须撤：setSectUsable() 要临时展开所有卡片量 offsetParent，被 !important
    压住的话会误判成「只有当前这一组有内容」。 */
 html[data-boot-sect="common"] #v-settings .card[data-sect]:not([data-sect="common"]),
-html[data-boot-sect="security"] #v-settings .card[data-sect]:not([data-sect="security"]),
-html[data-boot-sect="maintain"] #v-settings .card[data-sect]:not([data-sect="maintain"]){display:none!important}
+html[data-boot-sect="security"] #v-settings .card[data-sect]:not([data-sect="security"]){display:none!important}
 /* 按钮高亮：先把 HTML 写死的「常用 .on」还原成未选中，再给目标组套上
    .seg-lg button.on 的同一套观感。两条同权重，靠源序决定，别调换。 */
 html[data-boot-sect] #set_sect_seg button.on{background:none;color:var(--muted);box-shadow:none}
 html[data-boot-sect="common"] #set_sect_seg button[data-sect="common"],
-html[data-boot-sect="security"] #set_sect_seg button[data-sect="security"],
-html[data-boot-sect="maintain"] #set_sect_seg button[data-sect="maintain"]{
+html[data-boot-sect="security"] #set_sect_seg button[data-sect="security"]{
+  background:var(--acc-soft);color:var(--acc-text);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 42%,transparent)}
+/* 合并页的页内分段（配合 boot.js 的 data-boot-vsec="视图:分段"）。
+   和设置页同一个道理：不在这里钉住，刷新会先画一帧「几段一起摊开」，
+   然后才收成一段——那是比不做分段更糟的闪。
+   traffic 装「流量 / 审计」，inbounds 装「入站 / 用户」，
+   gen 装「外部节点 / 生成 / 已保存」，ops 装「更新 / 证书」。
+   段标在卡片上（.card[data-vsect]），与设置页的 .card[data-sect] 同构，
+   不额外包一层 div：包了会改掉 .view 里卡片的间距。 */
+html[data-boot-vsec="traffic:traffic"] #v-traffic .card[data-vsect]:not([data-vsect="traffic"]),
+html[data-boot-vsec="traffic:audit"] #v-traffic .card[data-vsect]:not([data-vsect="audit"]),
+html[data-boot-vsec="ops:update"] #v-ops .card[data-vsect]:not([data-vsect="update"]),
+html[data-boot-vsec="ops:cert"] #v-ops .card[data-vsect]:not([data-vsect="cert"]),
+html[data-boot-vsec="inbounds:inbound"] #v-inbounds .card[data-vsect]:not([data-vsect="inbound"]),
+html[data-boot-vsec="inbounds:user"] #v-inbounds .card[data-vsect]:not([data-vsect="user"]),
+html[data-boot-vsec="gen:nodes"] #v-gen .card[data-vsect]:not([data-vsect="nodes"]),
+html[data-boot-vsec="gen:generate"] #v-gen .card[data-vsect]:not([data-vsect="generate"]),
+html[data-boot-vsec="gen:saved"] #v-gen .card[data-vsect]:not([data-vsect="saved"]){display:none!important}
+/* 按钮高亮：先把 HTML 里写死的默认 .on 还原，再给目标段套上。 */
+html[data-boot-vsec] .vsec-seg button.on{background:none;color:var(--muted);box-shadow:none}
+html[data-boot-vsec="traffic:traffic"] .vsec-seg button[data-vsec-go="traffic"],
+html[data-boot-vsec="traffic:audit"] .vsec-seg button[data-vsec-go="audit"],
+html[data-boot-vsec="ops:update"] .vsec-seg button[data-vsec-go="update"],
+html[data-boot-vsec="ops:cert"] .vsec-seg button[data-vsec-go="cert"],
+html[data-boot-vsec="inbounds:inbound"] .vsec-seg button[data-vsec-go="inbound"],
+html[data-boot-vsec="inbounds:user"] .vsec-seg button[data-vsec-go="user"],
+html[data-boot-vsec="gen:nodes"] .vsec-seg button[data-vsec-go="nodes"],
+html[data-boot-vsec="gen:generate"] .vsec-seg button[data-vsec-go="generate"],
+html[data-boot-vsec="gen:saved"] .vsec-seg button[data-vsec-go="saved"]{
   background:var(--acc-soft);color:var(--acc-text);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 42%,transparent)}
 .muted{color:var(--muted);font-size:12px}
@@ -708,7 +732,7 @@ textarea{min-height:96px;font-family:var(--mono);font-size:12.5px;resize:vertica
      那里才是 .overlay/.modal 的定义，写在这儿会被后面的同名规则盖掉。 */
 }
 /* 320–380px（小屏安卓 / iPhone SE 一代）连版本号都放不下，标题会被折成
-   「配置 / 生成」。版本号在设置 → 运维里仍有，这里让位给标题。 */
+   「配置 / 生成」。版本号在更新与证书里仍有，这里让位给标题。 */
 @media (max-width:380px){
   #verinfo{display:none}
   .topbar h2{white-space:nowrap}
@@ -1565,9 +1589,21 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
       </div>
     </section>
 
-    <!-- 流量 -->
+
+
+    <!-- 流量与审计：同一类查证任务，页内分段 -->
     <section id="v-traffic" class="view">
-      <div class="card">
+      <div class="seg seg-lg vsec-seg" role="tablist" aria-label="流量与审计">
+        <button type="button" role="tab" aria-selected="true" data-vsec-go="traffic" class="on">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+          <span>流量</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-vsec-go="audit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg>
+          <span>审计</span>
+        </button>
+      </div>
+      <div class="card" data-vsect="traffic">
         <h3>每日流量趋势<span class="spacer"></span>
           <select id="tr_days" class="input" style="width:110px" data-act="loadDaily">
             <option value="7">近 7 天</option><option value="30" selected>近 30 天</option><option value="90">近 90 天</option>
@@ -1580,7 +1616,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
           <span class="muted" id="tr_total"></span>
         </div>
       </div>
-      <div class="card">
+      <div class="card" data-vsect="traffic">
         <h3>用户流量 <span class="muted" style="font-weight:400">（每 5 秒采样）</span></h3>
         <div class="tbl-wrap"><table>
           <thead><tr><th>#</th><th>用户</th><th class="ta-r">上行</th><th class="ta-r">下行</th><th class="ta-r">合计</th><th>用量</th><th class="ta-r">配额</th><th>状态</th></tr></thead>
@@ -1589,11 +1625,8 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
         <p class="muted" style="margin-top:10px">统计来源：sing-box/mihomo clash 兼容 API、xray StatsService。需在设置中开启统计并应用生效；到期或超配额用户会被自动停用，越过告警阈值（设置中可调）会发送邮件提醒。</p>
         <p class="muted" style="margin-top:6px">注意：官方 sing-box 内核的 clash API 不提供用户标识，其每用户流量按「入站归属」统计——仅当入站只关联一个用户时准确；多用户共用入站时该入站流量不计入个人。<b>存活不足一个采样周期的极短连接</b>可能被漏计，属内核接口限制；xray 内核使用累计计数，无此问题。实时速率取自内核全局累计，不受此影响。</p>
       </div>
-    </section>
 
-    <!-- 审计日志 -->
-    <section id="v-audit" class="view">
-      <div class="card">
+      <div class="card" data-vsect="audit">
         <h3>操作审计<span class="spacer"></span>
           <select id="au_prefix" class="input" style="width:130px" data-act="loadAudit">
             <option value="">全部动作</option>
@@ -1635,16 +1668,8 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
       </div>
     </section>
 
-    <!-- 入站 -->
-    <section id="v-inbounds" class="view">
-      <div class="card">
-        <h3>入站列表<span class="spacer"></span><button class="btn primary sm" data-act="openInboundModal">+ 新增入站</button></h3>
-        <div class="tbl-wrap"><table>
-          <thead><tr><th>名称</th><th>内核</th><th>协议</th><th>端口</th><th>传输</th><th>TLS</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
-          <tbody id="ibtbody"></tbody>
-        </table></div>
-      </div>
-    </section>
+
+
 
     <!-- 出站（只读） -->
     <section id="v-outbounds" class="view">
@@ -1686,9 +1711,106 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
       </div>
     </section>
 
-    <!-- 用户 -->
-    <section id="v-clients" class="view">
+
+
+    <!-- 主机状态：BBR 体检为主 + 显式确认后才写系统配置 -->
+    <section id="v-hostopt" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <h3>系统概览<span class="spacer"></span>
+            <button class="btn sm" data-act="loadHostOpt">重新检测</button>
+          </h3>
+          <div id="ho_sys"></div>
+          <p class="muted" id="ho_sys_warn" style="margin-top:8px;font-size:12px"></p>
+        </div>
+
+        <div class="card">
+          <h3>网络参数<span class="spacer"></span>
+            <button class="btn sm" data-act="hoExport">导出报告</button>
+          </h3>
+          <p class="muted" style="margin-bottom:12px">
+            面板只会写下面这六个键，写入 <code>/etc/sysctl.d/99-triune-bbr.conf</code>。
+            <b>应用前先备份每个键的原值，写完回读复检，不符自动整体回滚。</b>
+          </p>
+          <div class="frm" id="ho_form" style="margin-bottom:0">
+            <div><label>拥塞控制</label>
+              <select id="ho_cc" class="input" data-act="hoEdit"></select></div>
+            <div><label>队列规则</label>
+              <select id="ho_qdisc" class="input" data-act="hoEdit"></select></div>
+            <div><label>接收缓冲（MiB）</label>
+              <input id="ho_rmem" class="input" type="number" min="0.0625" step="0.1" data-act="hoEdit"></div>
+            <div><label>发送缓冲（MiB）</label>
+              <input id="ho_wmem" class="input" type="number" min="0.0625" step="0.1" data-act="hoEdit"></div>
+            <div><label>全连接队列 somaxconn</label>
+              <input id="ho_somaxconn" class="input" type="number" min="128" step="128" data-act="hoEdit"></div>
+            <div><label>本地端口范围</label>
+              <div style="display:flex;gap:6px;align-items:center">
+                <input id="ho_pstart" class="input" type="number" min="1024" max="65535" data-act="hoEdit">
+                <span class="muted">–</span>
+                <input id="ho_pend" class="input" type="number" min="1024" max="65535" data-act="hoEdit">
+              </div>
+            </div>
+          </div>
+          <div id="ho_diff" style="margin-top:14px"></div>
+          <p class="muted" id="ho_reason" style="margin-top:10px;line-height:1.7"></p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn primary hide" id="ho_apply" data-act="hostOptApply">应用网络参数</button>
+            <button class="btn danger hide" id="ho_revert" data-act="hostOptRevert">撤销面板的改动</button>
+          </div>
+        </div>
+      </div>
+
       <div class="card">
+        <h3>主机网络体检<span class="spacer"></span>
+          <button class="btn sm" data-act="loadHostOpt">重新检测</button>
+        </h3>
+        <p class="muted" style="margin-bottom:12px">
+          检测本身<b>只读</b>：不创建文件、不改 sysctl、不重启任何服务。
+          检测覆盖 BBR 支持、时钟同步、文件描述符、conntrack 水位与 sysctl 覆盖。
+          能由面板安全代劳的项会带一个<b>修复</b>按钮——修复前先记原值，写完回读复检，
+          不符自动恢复原状，之后随时可以<b>回退</b>。
+        </p>
+        <div id="ho_meta" style="margin-bottom:12px"></div>
+        <div id="ho_checks"></div>
+        <!-- 已修复记录：修复后体检项会转成 OK，修复按钮随之消失，
+             所以回退入口必须单独驻留在这里，而不是挂在体检行上。 -->
+        <div id="ho_fixes" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card">
+        <h3>手动执行 / 验证命令</h3>
+        <p class="muted" style="margin-bottom:10px">不放心让面板写系统配置时，复制下列命令自己执行即可；效果与面板的应用完全一致。</p>
+        <pre id="ho_cmds" style="white-space:pre-wrap;word-break:break-all"></pre>
+      </div>
+    </section>
+
+
+
+    <!-- 入站 -->
+    <!-- 入站与用户：新增入站会自动建一个用户，改端口就得连着看订阅——分成
+         两页时改完一个必须再点一次侧栏才能看到另一个。页内两段，切段只动
+         hidden，不重新请求。 -->
+    <section id="v-inbounds" class="view">
+      <div class="set-tabs">
+        <div class="seg seg-lg vsec-seg" role="tablist" aria-label="入站与用户">
+          <button type="button" role="tab" aria-selected="true" data-vsec-go="inbound" class="on">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></svg>
+            <span>入站</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-vsec-go="user">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>用户</span>
+          </button>
+        </div>
+      </div>
+      <div class="card" data-vsect="inbound">
+        <h3>入站列表<span class="spacer"></span><button class="btn primary sm" data-act="openInboundModal">+ 新增入站</button></h3>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>名称</th><th>内核</th><th>协议</th><th>端口</th><th>传输</th><th>TLS</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
+          <tbody id="ibtbody"></tbody>
+        </table></div>
+      </div>
+      <div class="card" data-vsect="user">
         <h3>用户<span class="spacer"></span><button class="btn primary sm need-admin" data-act="openClientModal">+ 新增用户</button></h3>
         <div class="tbl-wrap"><table>
           <thead><tr><th>名称</th><th>凭据</th><th>订阅链接</th><th>配额</th><th>到期</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
@@ -1697,9 +1819,27 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
       </div>
     </section>
 
-    <!-- 外部节点 -->
-    <section id="v-import" class="view">
-      <div class="card">
+
+    <!-- 节点与配置：外部节点进来 → 生成 → 存下来，是同一个任务的三步。
+         拆成三个侧栏项时，走完这条链要切三次页，回来还得重新找原处。 -->
+    <section id="v-gen" class="view">
+      <div class="set-tabs">
+        <div class="seg seg-lg vsec-seg" role="tablist" aria-label="节点与配置">
+          <button type="button" role="tab" aria-selected="false" data-vsec-go="nodes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span>外部节点</span>
+          </button>
+          <button type="button" role="tab" aria-selected="true" data-vsec-go="generate" class="on">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+            <span>生成</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-vsec-go="saved">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+            <span>已保存</span>
+          </button>
+        </div>
+      </div>
+      <div class="card" data-vsect="nodes">
         <h3>订阅输出<span class="spacer"></span><span class="muted" id="ext_sw_state" style="font-size:12.5px"></span></h3>
         <p class="muted" style="margin-bottom:12px">
           外部节点是<strong>全局</strong>的：打开后，<b>每一个用户</b>的订阅里都会带上下面这些节点。
@@ -1713,7 +1853,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
           开关只影响订阅输出，不动本机任何内核配置——外部节点从来不会被渲染进服务端配置。
         </p>
       </div>
-      <div class="card">
+      <div class="card" data-vsect="nodes">
         <h3>分享链接<span class="muted" style="font-weight:400">（导入为外部节点）</span></h3>
         <p class="muted" style="margin-bottom:12px">
           粘贴 vless:// vmess:// trojan:// ss:// hysteria2:// tuic:// 链接（可多条，或整段 base64 订阅）。
@@ -1724,7 +1864,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
         <div style="margin-top:12px"><button class="btn primary" data-act="doImport">解析并导入</button></div>
         <div id="immsg" style="margin-top:8px"></div>
       </div>
-      <div class="card">
+      <div class="card" data-vsect="nodes">
         <h3>订阅 URL 聚合<span class="muted" style="font-weight:400">（拉取远端订阅并入外部节点）</span></h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <input id="iu_url" class="input" style="flex:1;min-width:260px" placeholder="https://provider.example.com/api/v1/client/subscribe?token=...">
@@ -1734,7 +1874,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
         <p class="muted" style="margin:8px 0 0;font-size:12.5px">支持 base64 链接列表、明文分享链接与 Clash YAML；已存在的节点自动跳过。</p>
         <div id="iumsg" style="margin-top:8px;font-size:12.5px"></div>
       </div>
-      <div class="card">
+      <div class="card" data-vsect="nodes">
         <h3>外部节点<span class="muted" style="font-weight:400">（仅进订阅，不生成本地配置）</span><span class="spacer"></span><button class="btn sm" data-act="loadExternal">刷新</button></h3>
         <div class="tbl-wrap"><table>
           <thead><tr><th>名称</th><th>协议</th><th>地址</th><th>传输 · TLS</th><th>状态</th><th class="ta-r">操作</th></tr></thead>
@@ -1742,11 +1882,8 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
         </table></div>
         <div id="ext_sum" class="muted" style="margin-top:10px;font-size:12.5px"></div>
       </div>
-    </section>
-
-    <!-- 配置生成 -->
-    <section id="v-gen" class="view">
-      <div class="card">
+    
+      <div class="card" data-vsect="generate">
         <h3>目标与内核<span class="spacer"></span><span class="hint">决定 TUN / DNS 劫持 / 嗅探等模板</span></h3>
         <div class="frm frm-2">
           <div><label>配置内核</label>
@@ -1784,7 +1921,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
         <p class="muted" style="margin:6px 0 0 25px;line-height:1.6">
           自动把导出节点所用的服务器地址写成<b>最高优先级 DIRECT 规则</b>。主路由 / 旁路由 / TUN
           接管全机流量后，代理客户端连节点服务器本身的那条连接也会被送进隧道，形成回环——
-          配置能正常加载、节点却永远连不上。地址由「设置 → 公网地址」自动带出，无需手填；
+          配置能正常加载、节点却永远连不上。地址由「偏好与安全 → 节点公开地址」自动带出，无需手填；
           关闭后按原有规则分流。
         </p>
         <label style="display:block;margin-top:16px">局域网 DNS
@@ -1803,13 +1940,13 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
         </p>
       </div>
 
-      <div class="card">
+      <div class="card" data-vsect="generate">
         <h3>场景预设<span class="spacer"></span><span class="hint" id="gen_scn_count"></span></h3>
         <div class="scn-grid" id="gen_scenarios"></div>
         <p class="muted" id="gen_scn_desc" style="font-size:12.5px;margin-top:12px"></p>
       </div>
 
-      <div class="card">
+      <div class="card" data-vsect="generate">
         <h3>自定义规则</h3>
         <p class="muted" style="margin-bottom:8px">这里的规则<b>优先生效</b>：生成的配置里自定义规则排在所有规则集之前，
           写一条就能盖掉下面任何勾选（标签是常驻的写库资产，与下方规则集无关）。<br>
@@ -1828,7 +1965,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" data-vsect="generate">
         <h3>规则集<span class="spacer"></span>
           <button class="btn sm" data-act="selectSets" data-args='[true]' title="勾选当前筛选下所有可用规则集">全选</button>
           <button class="btn sm" data-act="selectSets" data-args='[false]' title="取消勾选当前筛选下的规则集">清空</button>
@@ -1863,14 +2000,14 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
         <div id="gen_sets"></div>
       </div>
 
-      <div class="card">
+      <div class="card" data-vsect="generate">
         <h3>自定义规则集</h3>
         <p class="muted" style="margin-bottom:10px">添加远程规则订阅（mihomo 支持 .mrs/.yaml/.txt，sing-box 建议 .srs）。</p>
         <div id="gen_csets"></div>
         <button class="btn sm" data-act="addCustomSetRow">+ 添加规则集</button>
       </div>
 
-      <div class="card">
+      <div class="card" data-vsect="generate">
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <button class="btn primary" data-act="genGenerate">生成配置</button>
           <button class="btn" id="gen_dl" data-act="genDownload" disabled>下载文件</button>
@@ -1879,18 +2016,15 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
           <button class="btn" data-act="downloadCheckScript"
                   title="下载一个脚本，在跑这份配置的设备上执行：逐类检查域名落到直连还是代理。内核校验只证明「能加载」，不证明「分流对」">下载体检脚本</button>
           <button class="btn" id="gen_save" data-act="openSaveConfig" disabled
-                  title="保存到「配置管理」，随时可以再下载">保存配置</button>
+                  title="保存到「已保存」，随时可以再下载">保存配置</button>
           <span class="muted" id="gen_fn"></span>
         </div>
         <p class="muted hide" id="gen_vres" style="font-size:12.5px;margin:10px 0 0"></p>
         <p class="muted hide" id="gen_check" style="font-size:12.5px;margin:6px 0 0"></p>
         <pre class="log hide" id="gen_out" style="max-height:360px;overflow:auto;margin-top:12px"></pre>
       </div>
-    </section>
-
-    <!-- 配置管理 -->
-    <section id="v-configs" class="view">
-      <div class="card">
+    
+      <div class="card" data-vsect="saved">
         <h3>已保存的配置<span class="spacer"></span>
           <input id="cfg_search" class="input" style="width:200px;padding:5px 10px;font-size:12.5px"
                  placeholder="搜索名称 / 备注…" data-act="renderSavedConfigs">
@@ -1918,54 +2052,197 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
         </table></div>
         <p class="muted" id="cfg_count" style="font-size:12.5px;margin-top:10px"></p>
       </div>
+    
     </section>
 
-    <!-- 修订与日志：不占导航位。应用是「动作」，入口是常驻按钮 + 弹窗（#mApply）；
-         这一页只负责事后查看——哪次应用成功、失败原因、内核实际在说什么。
-         从弹窗里的「修订历史 →」进来。 -->
-    <section id="v-apply" class="view">
-      <div class="card">
-        <h3>修订历史<span class="spacer"></span>
-          <select id="rev_core" class="input" style="width:130px"><option>singbox</option><option>xray</option><option>mihomo</option></select>
-          <button class="btn sm" data-act="loadRevisions">刷新</button>
-        </h3>
-        <p class="muted" style="font-size:12.5px;margin:-4px 0 12px">
-          每次「应用配置」都会留下一条修订；失败时运行中的配置一个字节都不会变。
-          要重新应用，用侧栏（手机是底部导航条）上的「应用配置」按钮，不必回到这一页。
-        </p>
-        <div class="tbl-wrap"><table>
-          <thead><tr><th>ID</th><th>内核</th><th>状态</th><th>说明</th><th>时间</th><th class="ta-r">详情</th></tr></thead>
-          <tbody id="revtbody"></tbody>
-        </table></div>
+
+
+    <!-- 更新与证书：ACME、面板自更新、内核版本管理。原来挂在「设置 → 运维」，
+         每次维护都要点两次；窗口矮的时候还得先滚到分组条才能看见它。 -->
+    <section id="v-ops" class="view">
+      <div class="seg seg-lg vsec-seg" role="tablist" aria-label="更新与证书">
+        <button type="button" role="tab" aria-selected="true" data-vsec-go="update" class="on">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          <span>更新</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-vsec-go="cert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span>证书</span>
+        </button>
       </div>
-      <div class="card">
-        <h3>内核运行日志</h3>
-        <div style="display:flex;gap:10px;margin-bottom:10px">
-          <select id="lg_core" class="input" style="width:140px"><option>singbox</option><option>xray</option><option>mihomo</option></select>
-          <button class="btn sm" data-act="loadLogs">刷新</button>
+<div class="card" data-vsect="update" id="set_card_update">
+        <h3>组件更新与版本管理</h3>
+        <p class="muted" style="margin-bottom:12px">面板与三个内核均可更新/降级到<b>任意版本</b>。每一步都有安全保护：新二进制可执行验证 → 用它校验当前配置 → 备份旧版本 → 原子替换 → 重启 + 健康检查，任一环节失败<b>自动回滚</b>，服务不中断。</p>
+        <div class="tbl-wrap"><table class="upd-tbl">
+          <thead><tr><th>组件</th><th>路径</th><th>当前版本</th><th>可更新</th><th>状态</th><th class="ta-r">操作</th></tr></thead>
+          <tbody id="updtbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
+        </table></div>
+        <p class="muted" style="margin-top:10px">
+          <b>装到哪里</b>：未配置路径的内核，一键安装会装进面板专用目录 <code>data/bin/&lt;内核&gt;/</code>，
+          与系统里其他服务在用的二进制完全隔离，不改 <code>/usr/local/bin</code>，也不影响任何其他服务。
+        </p>
+        <p class="muted" style="margin-top:6px">
+          版本列表来自 GitHub Releases。面板默认读官方仓库（可在下面改成你自己的 fork）。
+          装/更新时弹窗里能选下载镜像并<b>一键测速</b>，默认走官方地址；下面填的是<b>默认镜像</b>，
+          弹窗里没选时才用它。面板的任意版本列表也可改用版本索引清单 <code>panel_update_index</code>。
+        </p>
+        <div class="frm" style="margin-top:10px">
+          <div><label>默认下载镜像（可选，留空 = 官方地址）</label><input id="s_gh_mirror" class="input" placeholder="https://ghfast.top"></div>
+          <div><label>面板版本索引 URL（可选）</label><input id="s_panel_index" class="input" placeholder="https://.../versions.json"></div>
+          <div class="full"><label>GitHub Token（可选，留空 = 匿名）</label><input id="s_gh_token" class="input mono" placeholder="ghp_… 或 github_pat_…" autocomplete="off"></div>
+          <p class="muted full" style="margin:0;font-size:12.5px;line-height:1.6">
+            不填 Token 时是<b>匿名请求，60 次/小时，按出口 IP 算</b>——同一个网络里的所有设备、
+            以及这台机器上其它用 GitHub 的工具共用这一份。用完之后面板与内核的版本列表会一起拿不到，
+            报「HTTP 403」。填了 Token 是 <b>5000 次/小时、按账号算</b>；只读权限就够，不需要任何勾选。
+            版本列表有 5 分钟缓存，配额耗尽时会自动改读 <code>releases.atom</code> 订阅（不计配额，
+            但没有资产校验值）。
+          </p>
         </div>
-        <pre class="log" id="lgout">（暂无日志）</pre>
+        <div class="card-actions">
+          <button class="btn primary" data-act="saveUpdateSettings">保存更新设置</button>
+          <span class="muted" id="updsetmsg"></span>
+        </div>
+      </div>
+<div class="card" data-vsect="update">
+        <h3>面板自更新</h3>
+        <p class="muted" style="margin-bottom:12px">当前版本 <b id="curver"></b>。更新流程：下载 → 可执行验证 → sha256 校验 → 备份旧文件 → 原子替换 → 无缝重启，数据与配置不受影响。</p>
+        <!-- 「二进制换了、进程没换」必须看得见，而且要**自己修**：以前这种情况
+             界面一切正常、只有版本号不动，用户只能自己 readlink /proc/<pid>/exe 去查，
+             查出来还得手动重启。现在守望者会自己切过去，这里只是把过程说清楚。 -->
+        <div id="ver_mismatch" class="hide"
+             style="margin-bottom:12px;padding:10px 12px;border-radius:9px;font-size:13px;line-height:1.7;
+                    background:color-mix(in srgb,var(--warn) 12%,transparent);
+                    border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)">
+          <b style="color:var(--warn)">磁盘上的二进制已经是 <span id="vm_disk"></span>，但进程仍在运行 <span id="vm_run"></span></b>
+          <div id="vm_msg" class="muted" style="margin-top:4px"></div>
+          <div id="vm_auto" class="muted" style="margin-top:6px"></div>
+          <div id="vm_manual" class="hide" style="margin-top:6px">
+            手动重启一次即可生效：
+            <code>sudo systemctl restart triune-panel</code>
+            <button class="btn sm" style="margin-left:8px" data-act="reloadPage">已重启，刷新</button>
+          </div>
+        </div>
+        <div class="radio-row" style="margin:12px 0 0">
+          <label><input type="checkbox" id="s_autoswitch" data-act="saveAutoSwitch" data-args='[]' data-el="checked"> 二进制换了新版本时自动切换（不用手动重启）</label>
+        </div>
+        <p class="muted" style="margin:4px 0 12px">
+          面板会盯着自己的二进制文件：一键脚本 <code>cp</code>、手工 <code>mv</code>、容器里 <code>docker cp</code>、
+          systemd 只换了文件没重启——只要它<b>稳定地</b>变成了另一个版本，几秒内就会自己 exec 过去，监听与数据无缝衔接。
+          同一版本最多试 2 次，失败会留下说明，不会变成重启风暴。
+          容器编排 / supervisor 下想自己决定重启时机时，关掉这个开关。
+        </p>
+        <div class="frm">
+          <div class="full"><label>新版本二进制 URL</label><input id="up_url" class="input" placeholder="https://.../triune-panel-linux-amd64"></div>
+          <div class="full"><label>sha256（可选）</label><input id="up_sha" class="input mono"></div>
+        </div>
+        <button class="btn primary" data-act="selfUpdate">下载并更新重启</button>
+        <span class="spacer"></span>
+        <button class="btn" data-act="loadPanelBackups">查看历史备份</button>
+      </div>
+<div class="card" data-vsect="cert" id="set_card_cert">
+        <h3>ACME 证书（Let's Encrypt）<span class="spacer"></span><span class="badge b-idle hide" id="cert_badge"></span></h3>
+        <div class="frm">
+          <div><label>域名</label><input id="s_acme_domain" class="input" placeholder="example.com, *.example.com"></div>
+          <div><label>邮箱</label><input id="s_acme_email" class="input"></div>
+          <div><label>验证方式</label>
+            <select id="s_acme_dns_provider" class="input" data-act="acmeProviderChange"></select></div>
+        </div>
+        <div id="acme_dns_box" class="hide">
+          <div class="frm">
+            <div class="full"><label>凭据 <span class="muted" style="font-weight:400">（每行 KEY=VALUE）</span></label>
+              <textarea id="s_acme_dns_env" class="input mono" style="min-height:76px;font-size:12px" spellcheck="false"></textarea></div>
+          </div>
+          <p class="muted" id="acme_dns_hint" style="margin:-6px 0 14px;font-size:12.5px;line-height:1.6"></p>
+        </div>
+        <p class="muted" id="acme_mode_hint" style="margin:0 0 12px;font-size:12.5px;line-height:1.6"></p>
+        <div class="radio-row" style="margin:0">
+          <label><input type="checkbox" id="s_acme"> 启用自动签发 / 续期</label>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">
+          <button class="btn primary sm" data-act="saveCertSettings">保存证书设置</button>
+          <button class="btn sm" data-act="openHttpsModal">一键启用 HTTPS</button>
+          <button class="btn sm" data-act="issueCert">立即签发 / 续期检查</button>
+          <span class="muted" id="certmsg"></span>
+        </div>
+        <pre class="log hide" id="certinfo" style="margin-top:12px"></pre>
+      </div>
+
+      <!-- 更新与证书页的常驻保存条：与设置页同构。两张卡各有自己的保存按钮，
+           但页面一长同样会滚出视野；分段条不在这里，所以脏点不能只打在设置分组上。 -->
+      <div class="set-bar" id="ops_bar" style="visibility:hidden">
+        <span class="sb-hint" id="ops_bar_hint">当前分区：<b>ACME 证书</b></span>
+        <button class="btn primary" id="ops_bar_btn" data-act="saveCertSettings">保存证书设置</button>
       </div>
     </section>
+
+
+    <!-- 备份管理：四类旧版本文件统一成一个视图 + 容量治理 -->
+
+    <section id="v-backups" class="view">
+      <div class="card">
+        <h3>占用总览<span class="spacer"></span>
+          <button class="btn sm" data-act="loadBackupInventory">刷新</button>
+        </h3>
+        <div id="bk_summary" class="muted">加载中…</div>
+        <p id="bk_hint" class="muted" style="margin-top:10px;line-height:1.7"></p>
+      </div>
+      <div class="card">
+        <h3>保留与清理策略<span class="spacer"></span>
+          <button class="btn sm primary" data-act="saveBackupPolicy">保存策略</button>
+        </h3>
+        <p class="muted" style="margin-bottom:12px">
+          三个条件取「或」，任一命中即可清理；<b>每个分类至少保留最新一份</b>，不会把回滚能力清空。
+          数值填 0 表示不限制。自动清理默认关闭，只有打开开关并设了上限才会在后台执行。
+        </p>
+        <div class="frm">
+          <div><label>每类保留份数（0 = 不限）</label><input id="bk_keep" class="input" type="number" min="0" step="1" value="0"></div>
+          <div><label>总占用上限 MB（0 = 不限）</label><input id="bk_maxmb" class="input" type="number" min="0" step="1" value="0"></div>
+          <div><label>保留天数（0 = 不限）</label><input id="bk_maxdays" class="input" type="number" min="0" step="1" value="0"></div>
+          <div class="full radio-row"><label><input type="checkbox" id="bk_auto"> 允许后台按策略自动清理（默认关）</label></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn" data-act="previewBackupPrune">预览将清理的条目</button>
+          <button class="btn danger" data-act="runBackupPrune">按策略清理</button>
+          <span class="muted" id="bk_policy_hint"></span>
+        </div>
+        <div id="bk_preview" style="margin-top:12px"></div>
+      </div>
+      <div class="card">
+        <h3>备份文件清单<span class="spacer"></span>
+          <button class="btn sm danger" data-act="deleteSelectedBackups">删除选中</button>
+        </h3>
+        <p class="muted" style="margin-bottom:12px">
+          数据归档会把 <code>cores/</code> 下的内核二进制一起打包，份数多时占用成倍增长；
+          面板版本、内核版本与配置修订的 <code>.bak</code> 以前各自堆积、从不清理。
+        </p>
+        <div class="tbl-wrap"><table>
+          <thead><tr>
+            <th style="width:44px">选</th><th style="width:100px">分类</th><th style="width:110px">分组</th>
+            <th>文件</th><th style="width:100px">大小</th><th style="width:170px">时间</th>
+            <th style="width:70px">天数</th><th class="ta-r" style="width:90px">操作</th>
+          </tr></thead>
+          <tbody id="bk_body"><tr><td colspan="8" class="muted">加载中…</td></tr></tbody>
+        </table></div>
+      </div>
+    </section>
+
+
 
     <!-- 设置 -->
     <section id="v-settings" class="view">
-      <!-- 分组：整页十张卡片一屏放不下，按「改什么」切成三组。
+      <!-- 分组：按「改什么」切两段。运维那三张卡已经拆成独立的「更新与证书」页——
+           它是高频动作，不该在这里当第三个标签。
            这条钉在顶栏下面不跟着滚——滚到哪张卡都还能切组。
            选中的分组记在 localStorage。 -->
       <div class="set-tabs">
         <div class="seg seg-lg" id="set_sect_seg" role="tablist" aria-label="设置分组">
           <button type="button" role="tab" aria-selected="true" data-sect="common" class="on">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
-            <span>常用</span>
+            <span>偏好</span>
           </button>
           <button type="button" role="tab" aria-selected="false" data-sect="security">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m8.5 11.5 2.5 2.5 4.5-4.5"/></svg>
             <span>安全</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" data-sect="maintain">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-            <span>运维</span>
           </button>
         </div>
         <span class="muted set-tabs-hint" id="set_sect_hint" aria-live="polite"></span>
@@ -2129,33 +2406,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
         </div>
       </div>
 
-      <div class="card" id="set_card_cert" data-sect="maintain">
-        <h3>ACME 证书（Let's Encrypt）<span class="spacer"></span><span class="badge b-idle hide" id="cert_badge"></span></h3>
-        <div class="frm">
-          <div><label>域名</label><input id="s_acme_domain" class="input" placeholder="example.com, *.example.com"></div>
-          <div><label>邮箱</label><input id="s_acme_email" class="input"></div>
-          <div><label>验证方式</label>
-            <select id="s_acme_dns_provider" class="input" data-act="acmeProviderChange"></select></div>
-        </div>
-        <div id="acme_dns_box" class="hide">
-          <div class="frm">
-            <div class="full"><label>凭据 <span class="muted" style="font-weight:400">（每行 KEY=VALUE）</span></label>
-              <textarea id="s_acme_dns_env" class="input mono" style="min-height:76px;font-size:12px" spellcheck="false"></textarea></div>
-          </div>
-          <p class="muted" id="acme_dns_hint" style="margin:-6px 0 14px;font-size:12.5px;line-height:1.6"></p>
-        </div>
-        <p class="muted" id="acme_mode_hint" style="margin:0 0 12px;font-size:12.5px;line-height:1.6"></p>
-        <div class="radio-row" style="margin:0">
-          <label><input type="checkbox" id="s_acme"> 启用自动签发 / 续期</label>
-        </div>
-        <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">
-          <button class="btn primary sm" data-act="saveCertSettings">保存证书设置</button>
-          <button class="btn sm" data-act="openHttpsModal">一键启用 HTTPS</button>
-          <button class="btn sm" data-act="issueCert">立即签发 / 续期检查</button>
-          <span class="muted" id="certmsg"></span>
-        </div>
-        <pre class="log hide" id="certinfo" style="margin-top:12px"></pre>
-      </div>
+      
       <div class="card" data-sect="security">
         <h3>登录二次验证（2FA）<span class="spacer"></span><span class="hint" id="fa_mode"></span></h3>
         <p class="muted" style="margin-bottom:12px">在账号密码之外追加一道验证。开启后登录需输入第二步凭据，验证失败同样计入防爆破锁定。两种方式二选一。</p>
@@ -2212,42 +2463,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
           <button class="btn danger sm hide" id="fa_off" data-act="faDisable">关闭二次验证</button>
         </div>
       </div>
-      <div class="card" data-sect="maintain">
-        <h3>面板自更新</h3>
-        <p class="muted" style="margin-bottom:12px">当前版本 <b id="curver"></b>。更新流程：下载 → 可执行验证 → sha256 校验 → 备份旧文件 → 原子替换 → 无缝重启，数据与配置不受影响。</p>
-        <!-- 「二进制换了、进程没换」必须看得见，而且要**自己修**：以前这种情况
-             界面一切正常、只有版本号不动，用户只能自己 readlink /proc/<pid>/exe 去查，
-             查出来还得手动重启。现在守望者会自己切过去，这里只是把过程说清楚。 -->
-        <div id="ver_mismatch" class="hide"
-             style="margin-bottom:12px;padding:10px 12px;border-radius:9px;font-size:13px;line-height:1.7;
-                    background:color-mix(in srgb,var(--warn) 12%,transparent);
-                    border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)">
-          <b style="color:var(--warn)">磁盘上的二进制已经是 <span id="vm_disk"></span>，但进程仍在运行 <span id="vm_run"></span></b>
-          <div id="vm_msg" class="muted" style="margin-top:4px"></div>
-          <div id="vm_auto" class="muted" style="margin-top:6px"></div>
-          <div id="vm_manual" class="hide" style="margin-top:6px">
-            手动重启一次即可生效：
-            <code>sudo systemctl restart triune-panel</code>
-            <button class="btn sm" style="margin-left:8px" data-act="reloadPage">已重启，刷新</button>
-          </div>
-        </div>
-        <div class="radio-row" style="margin:12px 0 0">
-          <label><input type="checkbox" id="s_autoswitch" data-act="saveAutoSwitch" data-args='[]' data-el="checked"> 二进制换了新版本时自动切换（不用手动重启）</label>
-        </div>
-        <p class="muted" style="margin:4px 0 12px">
-          面板会盯着自己的二进制文件：一键脚本 <code>cp</code>、手工 <code>mv</code>、容器里 <code>docker cp</code>、
-          systemd 只换了文件没重启——只要它<b>稳定地</b>变成了另一个版本，几秒内就会自己 exec 过去，监听与数据无缝衔接。
-          同一版本最多试 2 次，失败会留下说明，不会变成重启风暴。
-          容器编排 / supervisor 下想自己决定重启时机时，关掉这个开关。
-        </p>
-        <div class="frm">
-          <div class="full"><label>新版本二进制 URL</label><input id="up_url" class="input" placeholder="https://.../triune-panel-linux-amd64"></div>
-          <div class="full"><label>sha256（可选）</label><input id="up_sha" class="input mono"></div>
-        </div>
-        <button class="btn primary" data-act="selfUpdate">下载并更新重启</button>
-        <span class="spacer"></span>
-        <button class="btn" data-act="loadPanelBackups">查看历史备份</button>
-      </div>
+      
       <div class="card" id="set_card_diag">
         <h3>排障：诊断摘要与规则体检<span class="spacer"></span>
           <button class="btn sm" data-act="copyDiagSummary">复制诊断摘要</button>
@@ -2266,39 +2482,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
         <pre class="log hide" id="diag_out" style="max-height:340px;overflow:auto;margin-top:12px"></pre>
       </div>
 
-      <div class="card" id="set_card_update" data-sect="maintain">
-        <h3>组件更新与版本管理</h3>
-        <p class="muted" style="margin-bottom:12px">面板与三个内核均可更新/降级到<b>任意版本</b>。每一步都有安全保护：新二进制可执行验证 → 用它校验当前配置 → 备份旧版本 → 原子替换 → 重启 + 健康检查，任一环节失败<b>自动回滚</b>，服务不中断。</p>
-        <div class="tbl-wrap"><table class="upd-tbl">
-          <thead><tr><th>组件</th><th>路径</th><th>当前版本</th><th>可更新</th><th>状态</th><th class="ta-r">操作</th></tr></thead>
-          <tbody id="updtbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
-        </table></div>
-        <p class="muted" style="margin-top:10px">
-          <b>装到哪里</b>：未配置路径的内核，一键安装会装进面板专用目录 <code>data/bin/&lt;内核&gt;/</code>，
-          与系统里其他服务在用的二进制完全隔离，不改 <code>/usr/local/bin</code>，也不影响任何其他服务。
-        </p>
-        <p class="muted" style="margin-top:6px">
-          版本列表来自 GitHub Releases。面板默认读官方仓库（可在下面改成你自己的 fork）。
-          装/更新时弹窗里能选下载镜像并<b>一键测速</b>，默认走官方地址；下面填的是<b>默认镜像</b>，
-          弹窗里没选时才用它。面板的任意版本列表也可改用版本索引清单 <code>panel_update_index</code>。
-        </p>
-        <div class="frm" style="margin-top:10px">
-          <div><label>默认下载镜像（可选，留空 = 官方地址）</label><input id="s_gh_mirror" class="input" placeholder="https://ghfast.top"></div>
-          <div><label>面板版本索引 URL（可选）</label><input id="s_panel_index" class="input" placeholder="https://.../versions.json"></div>
-          <div class="full"><label>GitHub Token（可选，留空 = 匿名）</label><input id="s_gh_token" class="input mono" placeholder="ghp_… 或 github_pat_…" autocomplete="off"></div>
-          <p class="muted full" style="margin:0;font-size:12.5px;line-height:1.6">
-            不填 Token 时是<b>匿名请求，60 次/小时，按出口 IP 算</b>——同一个网络里的所有设备、
-            以及这台机器上其它用 GitHub 的工具共用这一份。用完之后面板与内核的版本列表会一起拿不到，
-            报「HTTP 403」。填了 Token 是 <b>5000 次/小时、按账号算</b>；只读权限就够，不需要任何勾选。
-            版本列表有 5 分钟缓存，配额耗尽时会自动改读 <code>releases.atom</code> 订阅（不计配额，
-            但没有资产校验值）。
-          </p>
-        </div>
-        <div class="card-actions">
-          <button class="btn primary" data-act="saveUpdateSettings">保存更新设置</button>
-          <span class="muted" id="updsetmsg"></span>
-        </div>
-      </div>
+      
 
       <!-- 管理员账号：只有超级管理员可见（服务端同样只允许 owner 调用） -->
       <div class="card need-owner" data-sect="security">
@@ -2330,132 +2514,41 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
 
       <!-- 常驻操作条：设置页很长，保存按钮会滚出视野。
            钉在视口底部，按钮跟着当前分区走（见 updateSetBar）。 -->
-      <div class="set-bar" id="set_bar">
+      <div class="set-bar" id="set_bar" style="visibility:hidden">
         <span class="sb-hint" id="set_bar_hint">当前分区：<b>基础设置</b></span>
         <button class="btn primary" id="set_bar_btn" data-act="saveSettings">保存设置</button>
       </div>
     </section>
 
-    <!-- 备份管理：四类旧版本文件统一成一个视图 + 容量治理 -->
-    <section id="v-backups" class="view">
+
+
+    <!-- 修订与日志：不占导航位。应用是「动作」，入口是常驻按钮 + 弹窗（#mApply）；
+         这一页只负责事后查看——哪次应用成功、失败原因、内核实际在说什么。
+         从弹窗里的「修订历史 →」进来。 -->
+    <section id="v-apply" class="view">
       <div class="card">
-        <h3>占用总览<span class="spacer"></span>
-          <button class="btn sm" data-act="loadBackupInventory">刷新</button>
+        <h3>修订历史<span class="spacer"></span>
+          <select id="rev_core" class="input" style="width:130px"><option>singbox</option><option>xray</option><option>mihomo</option></select>
+          <button class="btn sm" data-act="loadRevisions">刷新</button>
         </h3>
-        <div id="bk_summary" class="muted">加载中…</div>
-        <p id="bk_hint" class="muted" style="margin-top:10px;line-height:1.7"></p>
-      </div>
-      <div class="card">
-        <h3>保留与清理策略<span class="spacer"></span>
-          <button class="btn sm primary" data-act="saveBackupPolicy">保存策略</button>
-        </h3>
-        <p class="muted" style="margin-bottom:12px">
-          三个条件取「或」，任一命中即可清理；<b>每个分类至少保留最新一份</b>，不会把回滚能力清空。
-          数值填 0 表示不限制。自动清理默认关闭，只有打开开关并设了上限才会在后台执行。
-        </p>
-        <div class="frm">
-          <div><label>每类保留份数（0 = 不限）</label><input id="bk_keep" class="input" type="number" min="0" step="1" value="0"></div>
-          <div><label>总占用上限 MB（0 = 不限）</label><input id="bk_maxmb" class="input" type="number" min="0" step="1" value="0"></div>
-          <div><label>保留天数（0 = 不限）</label><input id="bk_maxdays" class="input" type="number" min="0" step="1" value="0"></div>
-          <div class="full radio-row"><label><input type="checkbox" id="bk_auto"> 允许后台按策略自动清理（默认关）</label></div>
-        </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-          <button class="btn" data-act="previewBackupPrune">预览将清理的条目</button>
-          <button class="btn danger" data-act="runBackupPrune">按策略清理</button>
-          <span class="muted" id="bk_policy_hint"></span>
-        </div>
-        <div id="bk_preview" style="margin-top:12px"></div>
-      </div>
-      <div class="card">
-        <h3>备份文件清单<span class="spacer"></span>
-          <button class="btn sm danger" data-act="deleteSelectedBackups">删除选中</button>
-        </h3>
-        <p class="muted" style="margin-bottom:12px">
-          数据归档会把 <code>cores/</code> 下的内核二进制一起打包，份数多时占用成倍增长；
-          面板版本、内核版本与配置修订的 <code>.bak</code> 以前各自堆积、从不清理。
+        <p class="muted" style="font-size:12.5px;margin:-4px 0 12px">
+          每次「应用配置」都会留下一条修订；失败时运行中的配置一个字节都不会变。
+          要重新应用，用侧栏（手机是底部导航条）上的「应用配置」按钮，不必回到这一页。
         </p>
         <div class="tbl-wrap"><table>
-          <thead><tr>
-            <th style="width:44px">选</th><th style="width:100px">分类</th><th style="width:110px">分组</th>
-            <th>文件</th><th style="width:100px">大小</th><th style="width:170px">时间</th>
-            <th style="width:70px">天数</th><th class="ta-r" style="width:90px">操作</th>
-          </tr></thead>
-          <tbody id="bk_body"><tr><td colspan="8" class="muted">加载中…</td></tr></tbody>
+          <thead><tr><th>ID</th><th>内核</th><th>状态</th><th>说明</th><th>时间</th><th class="ta-r">详情</th></tr></thead>
+          <tbody id="revtbody"></tbody>
         </table></div>
       </div>
-    </section>
-
-    <!-- 主机优化：BBR 只读体检 + 显式确认后才写系统配置 -->
-    <section id="v-hostopt" class="view">
-      <div class="grid-2">
-        <div class="card">
-          <h3>系统概览<span class="spacer"></span>
-            <button class="btn sm" data-act="loadHostOpt">重新检测</button>
-          </h3>
-          <div id="ho_sys"></div>
-          <p class="muted" id="ho_sys_warn" style="margin-top:8px;font-size:12px"></p>
-        </div>
-
-        <div class="card">
-          <h3>网络参数<span class="spacer"></span>
-            <button class="btn sm" data-act="hoExport">导出报告</button>
-          </h3>
-          <p class="muted" style="margin-bottom:12px">
-            面板只会写下面这六个键，写入 <code>/etc/sysctl.d/99-triune-bbr.conf</code>。
-            <b>应用前先备份每个键的原值，写完回读复检，不符自动整体回滚。</b>
-          </p>
-          <div class="frm" id="ho_form" style="margin-bottom:0">
-            <div><label>拥塞控制</label>
-              <select id="ho_cc" class="input" data-act="hoEdit"></select></div>
-            <div><label>队列规则</label>
-              <select id="ho_qdisc" class="input" data-act="hoEdit"></select></div>
-            <div><label>接收缓冲（MiB）</label>
-              <input id="ho_rmem" class="input" type="number" min="0.0625" step="0.1" data-act="hoEdit"></div>
-            <div><label>发送缓冲（MiB）</label>
-              <input id="ho_wmem" class="input" type="number" min="0.0625" step="0.1" data-act="hoEdit"></div>
-            <div><label>全连接队列 somaxconn</label>
-              <input id="ho_somaxconn" class="input" type="number" min="128" step="128" data-act="hoEdit"></div>
-            <div><label>本地端口范围</label>
-              <div style="display:flex;gap:6px;align-items:center">
-                <input id="ho_pstart" class="input" type="number" min="1024" max="65535" data-act="hoEdit">
-                <span class="muted">–</span>
-                <input id="ho_pend" class="input" type="number" min="1024" max="65535" data-act="hoEdit">
-              </div>
-            </div>
-          </div>
-          <div id="ho_diff" style="margin-top:14px"></div>
-          <p class="muted" id="ho_reason" style="margin-top:10px;line-height:1.7"></p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-            <button class="btn primary hide" id="ho_apply" data-act="hostOptApply">应用网络参数</button>
-            <button class="btn danger hide" id="ho_revert" data-act="hostOptRevert">撤销面板的改动</button>
-          </div>
-        </div>
-      </div>
-
       <div class="card">
-        <h3>主机网络体检<span class="spacer"></span>
-          <button class="btn sm" data-act="loadHostOpt">重新检测</button>
-        </h3>
-        <p class="muted" style="margin-bottom:12px">
-          检测本身<b>只读</b>：不创建文件、不改 sysctl、不重启任何服务。
-          检测覆盖 BBR 支持、时钟同步、文件描述符、conntrack 水位与 sysctl 覆盖。
-          能由面板安全代劳的项会带一个<b>修复</b>按钮——修复前先记原值，写完回读复检，
-          不符自动恢复原状，之后随时可以<b>回退</b>。
-        </p>
-        <div id="ho_meta" style="margin-bottom:12px"></div>
-        <div id="ho_checks"></div>
-        <!-- 已修复记录：修复后体检项会转成 OK，修复按钮随之消失，
-             所以回退入口必须单独驻留在这里，而不是挂在体检行上。 -->
-        <div id="ho_fixes" style="margin-top:14px"></div>
-      </div>
-
-      <div class="card">
-        <h3>手动执行 / 验证命令</h3>
-        <p class="muted" style="margin-bottom:10px">不放心让面板写系统配置时，复制下列命令自己执行即可；效果与面板的应用完全一致。</p>
-        <pre id="ho_cmds" style="white-space:pre-wrap;word-break:break-all"></pre>
+        <h3>内核运行日志</h3>
+        <div style="display:flex;gap:10px;margin-bottom:10px">
+          <select id="lg_core" class="input" style="width:140px"><option>singbox</option><option>xray</option><option>mihomo</option></select>
+          <button class="btn sm" data-act="loadLogs">刷新</button>
+        </div>
+        <pre class="log" id="lgout">（暂无日志）</pre>
       </div>
     </section>
-
     </div>
   </main>
 </div>

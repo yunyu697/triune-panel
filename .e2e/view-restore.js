@@ -71,16 +71,16 @@ const ck = (n, want, got) => {
     }));
   };
 
-  // ---- 1. 上次停在「配置生成」，刷新首帧就应该是它 ----
+  // ---- 1. 上次停在「节点与配置」，刷新首帧就应该是它 ----
   let r = await reloadWith("demo-token", "gen");
   ck("首帧 boot=app", "app", r.first.boot);
   ck("首帧 data-boot-view=gen", "gen", r.first.view);
   ck("首帧登录页已隐藏", "none", r.first.login);
   ck("首帧主界面已显示", "flex", r.first.app);
   ck("首帧概览页隐藏", "none", r.first.overview);
-  ck("首帧配置生成页显示", "block", r.first.gen);
-  ck("最终停在配置生成页", "v-gen", r.now.active);
-  ck("最终标题正确", "配置生成", r.now.title);
+  ck("首帧节点与配置页显示", "block", r.first.gen);
+  ck("最终停在节点与配置页", "v-gen", r.now.active);
+  ck("最终标题正确", "节点与配置", r.now.title);
   ck("data-boot 已撤", "null", String(r.now.boot));
   ck("data-boot-view 已撤", "null", String(r.now.view));
 

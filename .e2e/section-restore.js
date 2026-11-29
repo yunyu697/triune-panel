@@ -35,8 +35,8 @@ const probe = `<script>
     return {
       bootSect: h.getAttribute("data-boot-sect"),
       view: h.getAttribute("data-boot-view"),
-      commonCard: card("common"), maintainCard: card("maintain"),
-      commonBtn: btn("common"), maintainBtn: btn("maintain")
+      commonCard: card("common"), securityCard: card("security"),
+      commonBtn: btn("common"), securityBtn: btn("security")
     };
   };
   window.__firstFrame = snap();
@@ -65,7 +65,7 @@ const ck = (n, want, got) => {
 
   // 不要在 reload 之前用 evaluate 写 localStorage：file:// 下 reload 可能换到
   // 另一个渲染进程，而 Chromium 的 localStorage 是异步落盘的，新文档于是读到
-  // 上一次的值（表现为「每次慢一拍」——本场景期望 maintenance、实际拿到上一轮
+  // 上一次的值（表现为「每次慢一拍」——本场景期望 security、实际拿到上一轮
   // 的 security，机器一忙就必现）。addInitScript 在每次文档创建后、页面脚本
   // 之前执行，写和读在同一个进程里，没有这个窗口。
   const reloadWith = async (prefs) => {
@@ -95,57 +95,57 @@ const ck = (n, want, got) => {
         };
         return {
           bootSect: h.getAttribute("data-boot-sect"),
-          commonCard: card("common"), maintainCard: card("maintain"),
-          commonBtn: btn("common"), maintainBtn: btn("maintain")
+          commonCard: card("common"), securityCard: card("security"),
+          commonBtn: btn("common"), securityBtn: btn("security")
         };
       })()
     }));
   };
 
-  // ---- 场景 1：停在「设置 / 运维」刷新 ----
-  let r = await reloadWith({ triune_view: "settings", triune_settings_sect: "maintain" });
-  console.log("\n[场景 1] 设置 / 运维 刷新");
+  // ---- 场景 1：停在「设置 / 安全」刷新（非默认组） ----
+  let r = await reloadWith({ triune_view: "settings", triune_settings_sect: "security" });
+  console.log("\n[场景 1] 设置 / 安全 刷新");
   console.log("  首帧:", JSON.stringify(r.first));
   console.log("  +15ms:", JSON.stringify(r.mid));
-  ck("首帧打了 data-boot-sect=maintain", "maintain", r.first.bootSect);
+  ck("首帧打了 data-boot-sect=security", "security", r.first.bootSect);
   ck("首帧就显示了设置页", "settings", String(r.first.view));
   ck("首帧隐藏「常用」卡片", "none", r.first.commonCard);
-  ck("首帧显示「运维」卡片", "block", r.first.maintainCard);
-  // 不能只比「两个按钮颜色不同」——修复前 common 高亮、maintain 透明，
+  ck("首帧显示「安全」卡片", "block", r.first.securityCard);
+  // 不能只比「两个按钮颜色不同」——修复前 common 高亮、security 透明，
   // 颜色也不同，那条断言会假绿。要分别盯住两边自己的状态。
-  ck("首帧「运维」按钮是高亮态", "true",
-     String(!transparent(r.first.maintainBtn.bg)));
+  ck("首帧「安全」按钮是高亮态", "true",
+     String(!transparent(r.first.securityBtn.bg)));
   ck("首帧「常用」按钮不是高亮态", "true",
      String(transparent(r.first.commonBtn.bg)));
   ck("+15ms 没有跳回常用（常用卡片仍隐藏）", "none", r.mid.commonCard);
-  ck("+15ms 运维卡片仍显示", "block", r.mid.maintainCard);
-  ck("+15ms「运维」按钮仍是高亮态", "true", String(!transparent(r.mid.maintainBtn.bg)));
-  ck("最终由 JS 接手，运维按钮带 .on", "true", String(r.now.maintainBtn.on));
-  ck("最终 aria-selected 正确", "true", r.now.maintainBtn.aria);
+  ck("+15ms 安全卡片仍显示", "block", r.mid.securityCard);
+  ck("+15ms「安全」按钮仍是高亮态", "true", String(!transparent(r.mid.securityBtn.bg)));
+  ck("最终由 JS 接手，安全按钮带 .on", "true", String(r.now.securityBtn.on));
+  ck("最终 aria-selected 正确", "true", r.now.securityBtn.aria);
   ck("最终 common 按钮不是选中态", "false", String(r.now.commonBtn.on));
   ck("最终已撤掉 data-boot-sect", "null", String(r.now.bootSect));
 
-  // ---- 场景 2：停在「设置 / 安全」刷新 ----
-  r = await reloadWith({ triune_view: "settings", triune_settings_sect: "security" });
-  console.log("\n[场景 2] 设置 / 安全 刷新");
-  ck("首帧 data-boot-sect=security", "security", r.first.bootSect);
-  ck("首帧隐藏「常用」卡片", "none", r.first.commonCard);
-  ck("首帧隐藏「运维」卡片", "none", r.first.maintainCard);
-  ck("首帧「常用」按钮不是高亮态", "true", String(transparent(r.first.commonBtn.bg)));
+  // ---- 场景 2：停在「设置 / 偏好」刷新（默认组） ----
+  r = await reloadWith({ triune_view: "settings", triune_settings_sect: "common" });
+  console.log("\n[场景 2] 设置 / 偏好 刷新");
+  ck("首帧 data-boot-sect=common", "common", r.first.bootSect);
+  ck("首帧显示「常用」卡片", "block", r.first.commonCard);
+  ck("首帧隐藏「安全」卡片", "none", r.first.securityCard);
+  ck("首帧「常用」按钮是高亮态", "true", String(!transparent(r.first.commonBtn.bg)));
 
   // ---- 场景 3：不在设置页时不打标记 ----
-  r = await reloadWith({ triune_view: "overview", triune_settings_sect: "maintain" });
+  r = await reloadWith({ triune_view: "overview", triune_settings_sect: "security" });
   console.log("\n[场景 3] 停在概览页刷新");
   ck("不在设置页不打 data-boot-sect", "null", String(r.first.bootSect));
 
   // ---- 场景 4：非法分组值兜底 ----
-  // 非法值回落 common，而不是「不打标记」：不打标记时三组卡片在首帧全可见，
+  // 非法值回落 common，而不是「不打标记」：不打标记时两组卡片在首帧全可见，
   // app.js 收起来又会跳一下。回落成 common 才能和最终态逐帧一致。
   r = await reloadWith({ triune_view: "settings", triune_settings_sect: "bogus" });
   console.log("\n[场景 4] 非法分组值");
   ck("非法值回落到 data-boot-sect=common", "common", r.first.bootSect);
   ck("首帧只显示「常用」卡片", "block", r.first.commonCard);
-  ck("首帧隐藏「运维」卡片", "none", r.first.maintainCard);
+  ck("首帧隐藏「安全」卡片", "none", r.first.securityCard);
   ck("最终退回常用", "true", String(r.now.commonBtn.on));
 
   ck("页面无 JS 异常", "", errors.join(" | "));

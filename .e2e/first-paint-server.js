@@ -59,8 +59,8 @@ window.__snap = function () {
     sect: h.getAttribute("data-boot-sect"),
     mode: h.getAttribute("data-mode"), scheme: h.getAttribute("data-scheme"),
     login: d("login"), app: d("app"), overview: d("v-overview"), settings: d("v-settings"),
-    commonCard: card("common"), maintainCard: card("maintain"),
-    commonBtn: btn("common"), maintainBtn: btn("maintain"),
+    commonCard: card("common"), securityCard: card("security"),
+    commonBtn: btn("common"), securityBtn: btn("security"),
     bg: getComputedStyle(document.body).backgroundColor,
     probeTag: !!document.querySelector('script[src="${PROBE_PATH}"]'),
     switching: h.hasAttribute("data-theme-switch")
@@ -163,7 +163,7 @@ function cleanup() {
 
 const PREFS = token => ({
   triune_token: token, triune_role: "owner", triune_user: "admin",
-  triune_view: "settings", triune_settings_sect: "maintain",
+  triune_view: "settings", triune_settings_sect: "security",
   triune_mode: "dark", triune_scheme: "forest"
 });
 
@@ -185,7 +185,7 @@ function checkFirstFrame(label, s, finalBg) {
   console.log("\n  " + label + " 首帧:", JSON.stringify(s));
   ck(label + "：首帧就是主界面（不等 status）", "app", s.boot);
   ck(label + "：首帧停在上次的设置页", "settings", s.view);
-  ck(label + "：首帧分组就是运维", "maintain", s.sect);
+  ck(label + "：首帧分组就是安全", "security", s.sect);
   ck(label + "：首帧主题 dark/forest", "dark/forest", s.mode + "/" + s.scheme);
   ck(label + "：首帧背景色与最终态一致（无渐变）", finalBg, s.bg);
   ck(label + "：首帧隐藏登录页", "none", s.login);
@@ -193,8 +193,8 @@ function checkFirstFrame(label, s, finalBg) {
   ck(label + "：首帧不画概览", "none", s.overview);
   ck(label + "：首帧画设置页", "block", s.settings);
   ck(label + "：首帧隐藏常用卡片", "none", s.commonCard);
-  ck(label + "：首帧显示运维卡片", "block", s.maintainCard);
-  ck(label + "：首帧运维按钮高亮", "true", String(!transparent(s.maintainBtn)));
+  ck(label + "：首帧显示安全卡片", "block", s.securityCard);
+  ck(label + "：首帧安全按钮高亮", "true", String(!transparent(s.securityBtn)));
   ck(label + "：首帧常用按钮不高亮", "true", String(transparent(s.commonBtn)));
   ck(label + "：首帧没有残留 data-theme-switch", "false", String(s.switching));
   ck(label + "：探针是同源外部脚本（CSP 未拦）", "true", String(s.probeTag));
@@ -313,7 +313,7 @@ function checkFirstFrame(label, s, finalBg) {
   const ok = await page.evaluate(() => window.__snap());
   ck("正常 200：主界面正常显示", "flex", ok.app);
   ck("正常 200：分组由 JS 接手（标记已撤）", "null", String(ok.sect));
-  ck("正常 200：运维卡片仍显示", "block", ok.maintainCard);
+  ck("正常 200：安全卡片仍显示", "block", ok.securityCard);
   ck("正常 200：常用卡片仍隐藏", "none", ok.commonCard);
   // 自证三种异常真的被路由拦到过：模式变量写错作用域时，所有场景都会
   // 静默走 "pass"，界面断言照样全绿 —— 这个坑实际踩过一次。

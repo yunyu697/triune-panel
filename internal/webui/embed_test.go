@@ -105,6 +105,18 @@ func TestFirstPaintBootGuard(t *testing.T) {
 	}
 }
 
+// normLiteral 规范化对象/数组字面量文本用于两处副本比对：JS 结尾逗号与
+// 缩进不是事实，逐字比会让「只差一个尾逗号」变成假红。
+func normLiteral(s string) string {
+	s = strings.ReplaceAll(s, "\n", "")
+	s = strings.ReplaceAll(s, "\t", "")
+	s = strings.ReplaceAll(s, " ", "")
+	s = strings.ReplaceAll(s, ",}", "}")
+	s = strings.ReplaceAll(s, ",]", "]")
+	s = strings.TrimSpace(s)
+	return strings.TrimSuffix(s, ",") // blockUntil 截在 }; 之前，app 副本尾部多一个逗号
+}
+
 // funcBody 取出一个顶层函数体，用来断言语句**顺序**。
 // 截到下一个顶层函数而不是第一个 }：函数体里有 if / try / 箭头函数，
 // 按 } 截会把后面的语句全丢掉，断言就变成假绿。
@@ -234,6 +246,186 @@ func TestViewRestoreOnReload(t *testing.T) {
 	clear := funcBody(src, "function clearBootFlag() {")
 	if !strings.Contains(clear, `removeAttribute("data-boot-view")`) {
 		t.Error("clearBootFlag() 没有撤掉 data-boot-view，之后切页会被首屏 CSS 压住")
+	}
+}
+
+// TestMergedViewSections 钉住「页面合并后的别名与页内分段」在三处一致：
+// app.js（运行时）、boot.js（首帧）、index.html 的首屏 CSS。
+//
+// 这三处是同一次重排手工写出来的三份事实，少任何一份都只在特定入口暴露：
+// boot 少一个别名 → 旧书签刷新先闪默认段；CSS 少一段 → 首帧几段全摊开；
+// app 与 boot 的 def 不同 → app.js 接手时跳段。三者都不报任何错。
+func TestMergedViewSections(t *testing.T) {
+	appJS, _, err := AssetFile("app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bootJS, _, err := AssetFile("boot.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	app, boot, html := string(appJS), string(bootJS), string(indexHTML)
+
+	// 1) 别名表逐项一致：旧页名 → 新页 + 段。两份表是同一份事实的手写副本，
+	//    漂移后某一处仍是旧映射：boot 首帧落空、app.js 接手再跳，白闪一次。
+	appAlias := blockUntil(app, "const VIEW_ALIAS = {", "};")
+	bootAlias := blockUntil(boot, "var BOOT_VIEW_ALIAS = {", "};")
+	if normLiteral(appAlias) != normLiteral(bootAlias) {
+		t.Errorf("旧页名别名表不一致:\napp=%s\nboot=%s", appAlias, bootAlias)
+	}
+	// 别名指向的页面与段必须在白名单里，否则深链接落空（落回默认段）。
+	appVs := blockUntil(app, "const VSECTS = {", "};")
+	for _, old := range modeKeys(appAlias) {
+		to := regexp.MustCompile(`(?s)` + old + `:\s*\[\s*"([a-z]+)",\s*"([a-z]+)"`).FindStringSubmatch(appAlias)
+		if len(to) != 3 {
+			t.Errorf("别名 %s 没写成 [页, 段]", old)
+			continue
+		}
+		if !strings.Contains(appVs, to[1]+":") || !strings.Contains(appVs, `"`+to[2]+`"`) {
+			t.Errorf("别名 %s → %s/%s 指向的页或段不在 VSECTS 里", old, to[1], to[2])
+		}
+	}
+
+	// 2) 分段白名单与默认段逐项一致：order 与 def 都要比，改一个不改另一个
+	//    就是「首帧画 A 段、app.js 接手跳 B 段」的那一下闪。
+	bootVs := blockUntil(boot, "var BOOT_VIEW_SECTS = {", "};")
+	if normLiteral(appVs) != normLiteral(bootVs) {
+		t.Errorf("合并页分段表不一致:\napp=%s\nboot=%s", appVs, bootVs)
+	}
+
+	// 3) 每段都要有首屏 CSS：藏其它卡片 + 高亮对应按钮。从白名单驱动，
+	//    新增一段时忘了补 CSS 这里直接红，不用等肉眼看见闪。
+	// 只取顶层页名（形如 `inbounds: {`），不要 modeKeys——它会把 order/def 也当键。
+	viewKeys := regexp.MustCompile(`([a-z]+):\s*\{`).FindAllStringSubmatch(appVs, -1)
+	if len(viewKeys) == 0 {
+		t.Fatal("VSECTS 里解析不出任何合并页")
+	}
+	for _, vk := range viewKeys {
+		view := vk[1]
+		one := blockUntil(appVs, view+":", "},")
+		for _, sec := range keysIn(blockUntil(one, "order: [", "]")) {
+			hide := `html[data-boot-vsec="` + view + `:` + sec + `"] #v-` + view +
+				` .card[data-vsect]:not([data-vsect="` + sec + `"])`
+			hi := `html[data-boot-vsec="` + view + `:` + sec + `"] .vsec-seg button[data-vsec-go="` + sec + `"]`
+			if !strings.Contains(html, hide) {
+				t.Errorf("index.html 缺少 %s/%s 段的首屏藏卡片规则 %q", view, sec, hide)
+			}
+			if !strings.Contains(html, hi) {
+				t.Errorf("index.html 缺少 %s/%s 段的首屏高亮规则 %q", view, sec, hi)
+			}
+		}
+	}
+	if !strings.Contains(html, `html[data-boot-vsec] .vsec-seg button.on{background:none`) {
+		t.Error("index.html 缺少分段按钮的 .on 复位规则：写死的默认段会一直高亮")
+	}
+
+	// 4) 分段按钮必须有点击入口。只写 setVSect() 不接委托时，界面看着能点、
+	//    实际什么都不发生——Go 层的文本断言全绿，只有浏览器实测能抓到。
+	//    这里钉住按钮选择器与 setVSect 的调用都在同一条 click 监听里。
+	pg := strings.Index(app, `.vsec-seg button[data-vsec-go]`)
+	if pg < 0 {
+		t.Error("没有分段按钮的 click 委托：点了不切段，界面看起来正常")
+	} else {
+		near := app[pg:]
+		if end := strings.Index(near, "});"); end > 0 {
+			near = near[:end]
+		}
+		if !strings.Contains(near, "setVSect(") {
+			t.Error("分段按钮的 click 委托没调用 setVSect()：点了不切段")
+		}
+	}
+
+	// 5) goto() 必须先用别名改写视图再做权限检查、再恢复段：clients 已不在
+	//    VIEWER_VIEWS 里，顺序反了只读账号会被踢回概览。
+	gt := funcBody(app, "function goto(v, sect, animate = true) {")
+	a, perm, vs := strings.Index(gt, "VIEW_ALIAS"), strings.Index(gt, "isViewer()"), strings.Index(gt, "setVSect(")
+	if a < 0 || perm < 0 || vs < 0 || a > perm || perm > vs {
+		t.Errorf("goto() 的顺序必须是别名改写 → 权限检查 → 分段恢复，实际 %d/%d/%d", a, perm, vs)
+	}
+
+	// 6) 段自己的接口。审计并进流量页后，goto 里原来的 `if (v === "audit")`
+	//    永远不会命中；漏掉映射表就是「切到审计段一片空」，刷新也一样。
+	loadMap := blockUntil(app, "const VSECT_LOAD = {", "};")
+	if !strings.Contains(loadMap, `audit: "loadAudit"`) {
+		t.Error("VSECT_LOAD 缺少审计段：切过去不拉审计列表")
+	}
+	sv := funcBody(app, "function setVSect(view, name, persist = false) {")
+	if !strings.Contains(sv, "loadVSect(") {
+		t.Error("setVSect 没调 loadVSect：刷新恢复段时那一段的数据不会被拉")
+	}
+
+	// 7) 只读账号原来进不了审计页。并进流量页后权限必须落到段上，
+	//    否则跟着 traffic 一起放行，点审计段只会看到 403。
+	if !strings.Contains(app, `const VIEWER_VSECTS = { traffic:`) ||
+		!strings.Contains(sv, "VIEWER_VSECTS[view]") {
+		t.Error("审计段没有段级权限过滤：只读账号会看到 403")
+	}
+
+	// 8) 命令面板要能直达段。audit 已不在 VIEWS 里，cmdExec 只传页名的话，
+	//    搜「审计」会落到流量页默认段，用户以为搜索坏了。
+	ce := funcBody(app, "function cmdExec(i) {")
+	if !strings.Contains(ce, "goto(c.view, c.sect)") {
+		t.Error("cmdExec 没把段传给 goto：命令面板搜审计段落到默认段")
+	}
+
+	// 9) 更新与证书页：进页默认段的第一张卡必须是组件更新表。用户是来
+	//    看版本、装/降级的，证书表单不该占掉第一屏。
+	opsBlock := blockUntil(html, `<section id="v-ops" class="view">`, `</section>`)
+	firstCard := regexp.MustCompile(`(?s)<div class="card"[^>]*>\s*<h3>([^<]+)`).FindStringSubmatch(opsBlock)
+	if len(firstCard) < 2 || !strings.Contains(firstCard[1], "组件更新与版本管理") {
+		t.Errorf("更新与证书页第一张卡应是组件更新，实际 %v", firstCard)
+	}
+	if !strings.Contains(appVs, "ops: { order: [\"update\", \"cert\"], def: \"update\" }") {
+		t.Error("更新与证书页的默认段不是更新：进页看不到组件更新表")
+	}
+}
+
+// TestSaveBarCoversBothPages 钉住「有保存按钮的卡片拆到两页后，脏点与保存条
+// 都跟着走」。拆分前四张卡都在设置页；运维卡移到 ops 页后，若仍只监听
+// #v-settings、只认 #set_bar，用户在 ops 改了凭据看不到未保存提示，切走就丢。
+func TestSaveBarCoversBothPages(t *testing.T) {
+	appJS, _, err := AssetFile("app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	app, html := string(appJS), string(indexHTML)
+
+	// 1) 两张页各有自己的保存条，且都带 hint / 按钮三件套。
+	for _, id := range []string{"set_bar", "ops_bar"} {
+		if !strings.Contains(html, `id="`+id+`"`) {
+			t.Errorf("index.html 缺少 %s 保存条", id)
+		}
+	}
+	for _, id := range []string{"set_bar_hint", "set_bar_btn", "ops_bar_hint", "ops_bar_btn"} {
+		if !strings.Contains(html, `id="`+id+`"`) {
+			t.Errorf("index.html 缺少 %s", id)
+		}
+	}
+
+	// 2) 输入监听要挂两个宿主：只挂一个时另一页改了卡不打脏点。
+	on := funcBody(app, `["input", "change"].forEach(ev => {`)
+	for _, sel := range []string{`"#v-settings"`, `"#v-ops"`} {
+		if !strings.Contains(on, sel) {
+			t.Errorf("脏点输入监听漏了 %s：那一页改了配置不打脏点", sel)
+		}
+	}
+
+	// 3) updateSetBar() 按当前页选条；缓存的分区切页要重置，否则按钮不重绘。
+	ub := funcBody(app, "function updateSetBar() {")
+	if !strings.Contains(ub, `CURRENT === "ops"`) || !strings.Contains(ub, `"ops_bar"`) {
+		t.Error("updateSetBar() 没按 CURRENT 选 ops 页的保存条")
+	}
+	gt := funcBody(app, "function goto(v, sect, animate = true) {")
+	opsAt := strings.Index(gt, `if (v === "ops")`)
+	if opsAt < 0 || !strings.Contains(gt[opsAt:], "setBarCur = null") {
+		t.Error("goto() 进 ops 页时没重置 setBarCur：从设置页切过来按钮不重绘")
+	}
+	// 4) 四张有保存按钮的卡都要参与脏点，漏一张时改它不显示「未保存」。
+	cards := blockUntil(app, "const SET_SAVE_CARDS = [", "];")
+	for _, id := range []string{"set_card_basic", "set_card_notify", "set_card_cert", "set_card_update"} {
+		if !strings.Contains(cards, `"`+id+`"`) {
+			t.Errorf("SET_SAVE_CARDS 漏了 %s", id)
+		}
 	}
 }
 

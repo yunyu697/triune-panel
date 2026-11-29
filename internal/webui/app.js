@@ -138,7 +138,7 @@ async function loadPanelBackups() {
     const bs = j.backups || [];
     lines.push(bs.length ? "版本备份（新 → 旧）：" : "版本备份：暂无");
     bs.forEach(n => lines.push("  " + n));
-    lines.push("", "回滚入口：设置 → 运维 → 面板自更新（或在命令行跑 tp update --rollback）");
+    lines.push("", "回滚入口：更新与证书 → 面板自更新（或在命令行跑 tp update --rollback）");
     $("vw_body").textContent = lines.join("\n");
   } catch (e) {
     $("vw_body").textContent = "读取失败：" + e.message;
@@ -173,40 +173,131 @@ const ICONS = {
   audit:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/>',
   // 备份管理：叠放的磁盘 + 时钟，和「配置管理」的下载托盘区分开
   backups:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v6c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 11v6c0 1.7 4 3 9 3s9-1.3 9-3v-6"/><path d="M12 12v4l2.5 1.5"/>',
-  // 主机优化：主板 + 提速折线
+  // 主机状态：主板 + 体检折线（不叫「优化」——这一页主要是来看结果的）
   hostopt:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M6 12l3-4 3 3 4-5"/>',
+  // 更新与证书：环形箭头（升级）。与「备份管理」的磁盘叠层区分开。
+  ops:'<path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
   // 更多：九宫格
   more:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'
 };
-/* 导航按「要做什么」分三段，不按对象堆列表：查看（看状态）、配置（改东西）、
-   维护（管面板自己）。分组名一律是完整双字词，不用斜杠拼名字——手机上换行时
-   斜杠会被误读成分隔符。顺序必须与 index.html 的 section、boot.js 的
-   BOOT_VIEWS 完全一致，TestViewRestoreOnReload 会逐项比。 */
+/* 导航的判据是「进来干什么」，不是「属于哪个模块」：查看=只看结果、
+   配置=改配置、维护=动系统、设置=面板自己的偏好与账号。
+   出站虽然叫「出站」，但面板里它只读——放进「配置」会让「配置=可写」
+   这个含义失效，用户点进去才发现改不了。
+   分组名一律是完整双字词，不用斜杠拼名字——手机上换行时斜杠会被误读成
+   分隔符。顺序必须与 index.html 的 section、boot.js 的 BOOT_VIEWS 完全
+   一致，TestViewRestoreOnReload 会逐项比。 */
 const VIEWS = [
   ["overview","概览","查看","一屏掌握入站、用户、流量与内核运行状态"],
-  ["traffic","流量","查看","每日趋势、用量明细与配额消耗"],
-  ["audit","审计","查看","登录、配置变更与关键操作留痕"],
-  ["inbounds","入站","配置","管理监听端口、协议、传输与 TLS"],
-  ["outbounds","出站","配置","查看当前内核渲染出的出站、路由规则与 DNS（只读）"],
-  ["clients","用户","配置","账号、凭据、配额与到期时间"],
-  ["import","外部节点","配置","把外部订阅与分享链接聚合进订阅输出"],
-  ["gen","配置生成","配置","按目标设备与场景一键生成完整配置"],
-  ["configs","配置管理","配置","保存的配置随时下载、重新生成与对比"],
+  // 流量与审计是同一类「查记录」任务：先看用量，再查是谁改的。原来分成
+  // 两个侧栏项，等于同一个查证动作跳两次页；合成一页两段。
+  ["traffic","流量与审计","查看","每日趋势、用量明细与登录、配置变更留痕"],
+  ["outbounds","出站与路由","查看","当前内核渲染出的出站、路由规则与 DNS（只读）"],
+  // 主机体检以「看」为主：多数时候是来确认自己是不是 bbr，只有少数时候
+  // 才顺手点修复。所以它在查看组，不叫「优化」——「优化」暗示这是一组操作。
+  ["hostopt","主机状态","查看","BBR 与拥塞控制体检，需要时可就地修复"],
+  ["inbounds","入站与用户","配置","监听端口、协议、传输与 TLS；对应的账号、配额与到期"],
+  // 一条链的三步：外部节点进来 → 生成配置 → 存下来随时下载。
+  // 拆成三个侧栏项时，同一个任务的每一步都要跳一次页。
+  ["gen","节点与配置","配置","外部节点进来，生成配置，保存下来随时下载"],
+  ["ops","更新与证书","维护","ACME 证书、面板自更新与内核版本管理"],
+  ["backups","备份管理","维护","四类旧版本文件统一盘点、保留策略与容量清理"],
+  ["settings","偏好与安全","设置","内核路径、通知、账号密码、二次验证与管理员"],
   // 第 5 位 true = 不占导航位。应用是动作，入口是常驻命令条与弹窗（#mApply）；
   // 这一页只剩修订历史与内核日志。
   ["apply","修订与日志","配置","配置修订历史与内核运行日志", true],
-  ["settings","设置","维护","内核路径、证书、版本管理与主题"],
-  ["backups","备份管理","维护","四类旧版本文件统一盘点、保留策略与容量清理"],
-  ["hostopt","主机优化","维护","BBR 与拥塞控制只读体检，默认不改系统设置"]
 ];
 const TITLES = Object.fromEntries(VIEWS.map(v => [v[0], v[1]]));
 const SUBS = Object.fromEntries(VIEWS.map(v => [v[0], v[3]]));
 
+/* 合并后不再占导航位的旧页面名 → 合并后的页 + 那一段。旧书签、通知里的
+   链接、升级前存下的页面偏好都会带着它们，在 goto 入口统一改写，调用方
+   不必知道页面合并过。boot.js 有一份同样的表（首帧用），由 embed_test.go
+   钉住两边一致。 */
+const VIEW_ALIAS = {
+  clients: ["inbounds", "user"],
+  import: ["gen", "nodes"],
+  configs: ["gen", "saved"],
+  audit: ["traffic", "audit"],
+};
+
+/* 合并页的页内分段：每段是一组卡片（.card[data-vsect]），切段只动 hidden，
+   不动数据，也不发请求。与设置页的 SET_SECTS 分开——两套偏好各记各的，
+   改一个不该把另一个冲掉。
+   def 是没存过偏好时的默认段，必须与 boot.js 的 BOOT_VIEW_SECTS.def 一致，
+   否则首帧会先画一段、app.js 接手再跳另一段。
+   gen 的默认是「生成」而不是排第一的「外部节点」：进来就是要生成配置。 */
+/* 「更新与证书」里更新是高频操作（看版本、装/降级），证书偶尔才动一次；
+   默认落更新段，组件更新表排在最上面，进页第一屏就能看到。 */
+const VSECTS = {
+  traffic: { order: ["traffic", "audit"], def: "traffic" },
+  inbounds: { order: ["inbound", "user"], def: "inbound" },
+  gen: { order: ["nodes", "generate", "saved"], def: "generate" },
+  ops: { order: ["update", "cert"], def: "update" },
+};
+
+/* 有些段有独立接口，切到它要单独拉一次；不写进 goto 的 if 链，否则
+   每并一页就多一个分支、漏一个就「切过去一片空」。函数名走 window 取，
+   和 data-act 同一套协议；新增段只在这里加一行表项。 */
+const VSECT_LOAD = {
+  traffic: { traffic: "loadDaily", audit: "loadAudit" },
+};
+function loadVSect(view, sec) {
+  const fn = (VSECT_LOAD[view] || {})[sec];
+  if (fn && typeof window[fn] === "function") window[fn]();
+}
+
+/* 切合并页里的段。persist 只在用户自己点时为真；按存储恢复不写回。
+   必须在 goto() 的同一个 JS 任务里调用：data-boot-vsec 一撤，被它压住的
+   卡片就全展开了，若拖到定时器里再收，浏览器会先画一帧「几段全开」。 */
+function setVSect(view, name, persist = false) {
+  const conf = VSECTS[view];
+  const el = conf && $("v-" + view);
+  if (!el) return;
+  // 只读账号能进合并页，但页内某些段依赖 403 的接口；按段再滤一次。
+  const allowed = isViewer() && VIEWER_VSECTS[view] ? VIEWER_VSECTS[view] : conf.order;
+  const pick = allowed.includes(name) ? name : conf.def;
+  el.querySelectorAll(".card[data-vsect]").forEach(c => { c.hidden = c.dataset.vsect !== pick; });
+  el.querySelectorAll(".seg button[data-vsec-go]").forEach(b => {
+    const can = allowed.includes(b.dataset.vsecGo);
+    b.hidden = !can;
+    const on = can && b.dataset.vsecGo === pick;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  if (persist) {
+    try { localStorage.setItem("triune_vsect_" + view, pick); } catch (_) { /* 隐私模式 */ }
+  }
+  // 段自己的数据：刷新恢复也要拉（loadAll 不拉审计），不能只在点击时拉。
+  loadVSect(view, pick);
+}
+function applyVSectSaved(view) {
+  let want = "";
+  try { want = localStorage.getItem("triune_vsect_" + view) || ""; } catch (_) { /* 隐私模式 */ }
+  setVSect(view, want, false);
+}
+
+/* 合并页的分段按钮：走事件委托，和 data-act 同一条 click 链路分开。
+   按钮只有 data-vsec-go 没有 data-act，漏了这一条时界面看着能点、实际
+   什么都不发生——首次浏览器实测才暴露。view 从按钮所在页面反推，不写死
+   进 data-args：同一套按钮加到第三张合并页时无需再改这里。 */
+document.addEventListener("click", e => {
+  const b = e.target.closest(".vsec-seg button[data-vsec-go]");
+  if (!b) return;
+  const el = b.closest(".view[id^=v-]");
+  if (!el) return;
+  setVSect(el.id.slice(2), b.dataset.vsecGo, true);
+});
+
 /* 只读账号的可见页面：其余页面依赖的接口（导出、应用、审计、设置）
    都会 403，与其让人点进去看一堆红字，不如不给入口。
-   「用户」保留：服务端返回脱敏副本（凭据与订阅令牌为空），能看到用量与配额，
-   但改不了。「设置」保留，里面只显示「我的账号」「登录设备」两张卡。 */
-const VIEWER_VIEWS = ["overview", "inbounds", "outbounds", "clients", "traffic", "settings"];
+   「入站与用户」保留：用户列表对只读账号是脱敏副本（凭据与订阅令牌为空），
+   能看到用量与配额、改不了；同一页里的编辑入口由 body[data-role] 统一藏。
+   「偏好与安全」保留，里面只显示「我的账号」「登录设备」两张卡。 */
+const VIEWER_VIEWS = ["overview", "inbounds", "outbounds", "traffic", "settings"];
+/* 原来「审计」是独立页，不在 VIEWER_VIEWS 里。并进流量页后权限必须落到
+   **段**上，否则只读账号跟着 traffic 一起进来了，点审计段只会看到 403。 */
+const VIEWER_VSECTS = { traffic: ["traffic"] };
 function visibleViews() {
   return VIEWS.filter(([k, , , , hidden]) =>
     !hidden && (!isViewer() || VIEWER_VIEWS.includes(k)));
@@ -319,8 +410,18 @@ $("nav").addEventListener("click", e => {
 /* animate=false 只给刷新恢复用（restoreView）：首屏不播入场动画，
    见 index.html 的 .view.active.enter 与 html[data-boot] 规则。 */
 function goto(v, sect, animate = true) {
+  // 旧页名先展开。必须在权限检查之前：clients 已不在 VIEWER_VIEWS 里，
+  // 但它合并后的 inbounds 在，顺序反了会把只读账号踢回概览。
+  const alias = VIEW_ALIAS[v];
+  if (alias) {
+    v = alias[0];
+    if (!sect) sect = alias[1];
+  }
   // 只读账号直接跳走隐藏页时，退回概览——避免「页面空白 + 一串 403」
   if (isViewer() && !VIEWER_VIEWS.includes(v)) v = "overview";
+  // 首帧分段标记由下面的 setVSect 按需重建；先撤掉，否则它的 !important
+  // 会压住 JS 刚设的 hidden。设置页那套由 setSect() 自己撤，这里管分段。
+  document.documentElement.removeAttribute("data-boot-vsec");
   CURRENT = v;
   // 记住当前页：刷新后 boot.js 会在首帧直接画这一页，不用先过一遍概览。
   // 存的是**纠正后**的 v——只读账号点进无权页面时 goto 会退回概览，不能把
@@ -355,10 +456,15 @@ function goto(v, sect, animate = true) {
     setTimeout(loadTodos, 60);  // 待办各来源独立请求，失败互不影响
   }
   if (v === "outbounds") loadOutbounds();
-  if (v === "audit") loadAudit();
   if (v === "backups") loadBackupInventory();
   if (v === "hostopt") loadHostOpt();
-  if (v === "configs") loadSavedConfigs();
+  if (v === "gen") loadSavedConfigs();
+  if (v === "ops") {
+    // 保存条缓存的是「当前分区」对象，两页各有自己的条；切页必须清掉，
+    // 否则从设置页的同名卡片切过来时会被当成同一块而不重绘按钮。
+    setBarCur = null;
+    setTimeout(updateSetBar, 30);  // 等顶栏量完、卡片进场，offsetParent 才准
+  }
   if (v === "settings") {
     /* 分组必须在**当前这个 JS 任务**里恢复。原来 setSectSaved() 排在下面的
        30ms 定时器里，浏览器有充足时间先画一帧 HTML 默认的「常用」再跳回
@@ -375,6 +481,12 @@ function goto(v, sect, animate = true) {
       updateSetBar();    // 顶栏高度补量完再判一次常驻保存条
     }, 30);
   }
+  /* 合并页的分段：与设置页同理，必须在这个 JS 任务里定下来。sect 有值
+     说明是从旧页名或深链接来的，记进偏好——用户点的位置值得记住。 */
+  if (VSECTS[v]) {
+    if (sect && VSECTS[v].order.includes(sect)) setVSect(v, sect, true);
+    else applyVSectSaved(v);
+  }
 }
 
 /* ================= 命令中枢 =================
@@ -389,18 +501,39 @@ const CMD_ACTIONS = [
   {act:"goto", args:["gen"], title:"生成配置", group:"常用操作", hint:"生成 订阅 客户端", icon:"gen"},
   {act:"loadStatus", title:"刷新状态", group:"常用操作", hint:"刷新 内核 速率", icon:"overview"},
   {act:"goto", args:["backups"], title:"备份管理", group:"常用操作", hint:"备份 容量 清理", icon:"backups"},
-  {act:"goto", args:["hostopt"], title:"主机优化", group:"常用操作", hint:"BBR 拥塞控制 体检", icon:"hostopt"}
+  {act:"goto", args:["hostopt"], title:"主机状态", group:"常用操作", hint:"BBR 拥塞控制 体检", icon:"hostopt"}
 ];
 function cmdItems() {
-  const views = visibleViews().map(([k, label, sec, sub]) =>
+  const shown = visibleViews();
+  const views = shown.map(([k, label, sec, sub]) =>
     ({view:k, title:label, group:sec, hint:sub || "", icon:k}));
-  return CMD_ACTIONS.concat(views);
+  /* 合并页里的段也要能直达。「审计」已经不是独立页名，只索引 VIEWS 就搜不到；
+     从分段表 + 真实按钮派生，新增页/段自动跟上。只读账号按段表滤掉无权段，
+     不靠 DOM 的 hidden——别的页没被 setVSect 走过，那个属性还是初始值。 */
+  const sects = [];
+  for (const v of shown) {
+    const conf = VSECTS[v[0]];
+    if (!conf) continue;
+    const allowed = isViewer() && VIEWER_VSECTS[v[0]] ? VIEWER_VSECTS[v[0]] : conf.order;
+    for (const sec of conf.order) {
+      if (!allowed.includes(sec)) continue;
+      const btn = document.querySelector('#v-' + v[0] + ' .vsec-seg button[data-vsec-go="' + sec + '"]');
+      if (!btn) continue;
+      sects.push({view:v[0], sect:sec, title:btn.textContent.trim(),
+                  group:v[2] + ' · 分段', hint:'', icon:v[0]});
+    }
+  }
+  return CMD_ACTIONS.concat(views, sects);
 }
 let CMD_FILTERED = [], CMD_SEL = 0;
 function cmdPaint(q) {
   const s = (q || "").trim().toLowerCase();
   CMD_FILTERED = cmdItems().filter(c =>
-    !s || (c.title + " " + c.group + " " + (c.hint || "")).toLowerCase().includes(s)).slice(0, 16);
+    !s || (c.title + " " + c.group + " " + (c.hint || "")).toLowerCase().includes(s))
+    // 标题正好等于输入词的排前面：搜「审计」要落到审计段，不是先落到
+    // 名字里也带这两个字的整页。新增段不用为它单列一条优先级规则。
+    .sort((a, b) => (b.title.toLowerCase() === s) - (a.title.toLowerCase() === s))
+    .slice(0, 16);
   CMD_SEL = 0;
   const host = $("cmdList");
   if (!CMD_FILTERED.length) {
@@ -425,7 +558,7 @@ function cmdExec(i) {
   const c = CMD_FILTERED[i];
   if (!c) return;
   closeCommand();
-  if (c.view) { goto(c.view); return; }
+  if (c.view) { goto(c.view, c.sect); return; }
   const fn = window[c.act];
   if (typeof fn === "function") fn.call(document.body, ...(c.args || []));
 }
@@ -686,7 +819,7 @@ async function loadTodos() {
   }));
   let items = out.filter(Boolean);
   if (!items.length) items = [{level:"ok", title:"一切正常",
-    text:"入站、备份占用与主机优化都没有待处理项", view:"overview"}];
+    text:"入站、备份占用与主机状态都没有待处理项", view:"overview"}];
   host.innerHTML = items.map(it =>
     `<button class="todo-row" data-act="todoGo" data-args='${escJson([it.view || "overview"])}' title="${escHtml(it.text || it.title)}">
       <span class="todo-ic ${escHtml(it.level || "info")}">${marks[it.level] || "i"}</span>
@@ -5835,8 +5968,12 @@ async function submitSaveConfig() {
       await req("/api/configs", { method: "POST", body });
     }
     closeModal("mSaveCfg");
-    toast("已保存到「配置管理」");
-    if (CURRENT === "configs") await loadSavedConfigs();
+    // 保存完直接落到「已保存」段：用户下一步一定是确认它在那儿、或者点下载。
+    // 原来要自己再点一次侧栏的「配置管理」，切过去还得重新找。
+    if (CURRENT !== "gen") goto("gen", "saved");
+    else setVSect("gen", "saved", true);
+    toast("已保存");
+    await loadSavedConfigs();
   } catch(e){ toast(e.message, "err"); }
 }
 
@@ -6652,8 +6789,8 @@ function ibAddrHint() {
   if (!h) return;
   if (mode === "inherit") {
     h.textContent = IB_ADDR.public_host
-      ? "跟随「设置 → 节点公开地址」：" + IB_ADDR.public_host
-      : "跟随「设置 → 节点公开地址」；那里留空时用访问面板的地址";
+      ? "跟随「偏好与安全 → 节点公开地址」：" + IB_ADDR.public_host
+      : "跟随「偏好与安全 → 节点公开地址」；那里留空时用访问面板的地址";
   } else if (mode === "ip") {
     h.textContent = IB_ADDR.ip
       ? "域名解析到 CDN 时选这个：REALITY / 直连 TLS 连域名会连到 CDN，握手进不来"
@@ -8339,7 +8476,7 @@ async function updGiveUp() {
   if (failed) {
     updStop("fail", updWord() + "没有完成", failed,
       "配置与数据都没受影响。回滚：命令行跑 <code>tp update --rollback</code>，" +
-      "或用「设置 → 运维 → 面板自更新」里的回滚入口。",
+      "或用「更新与证书 → 面板自更新」里的回滚入口。",
       { goLabel: "刷新页面", reload: true, retry: false });
     return;
   }
@@ -9226,13 +9363,14 @@ if (window.ResizeObserver) {
   if (s) new ResizeObserver(syncNavH).observe(s);
 }
 
+/* 设置页只剩两段：运维（ACME / 面板自更新 / 组件更新）已经拆成独立页，
+   它原来在这里当第三个标签，等于把高频动作藏在两次点击之后。 */
 const SET_SECTS = {
   common:   "内核路径、节点公开地址、统计与通知",
   security: "账号密码、二次验证、登录设备与管理员",
-  maintain: "HTTPS 证书、面板自更新、内核版本管理",
 };
-const SECT_LABEL = { common: "常用", security: "安全", maintain: "运维" };
-const SET_SECT_ORDER = ["common", "security", "maintain"];
+const SECT_LABEL = { common: "偏好", security: "安全" };
+const SET_SECT_ORDER = ["common", "security"];
 let setSectCur = "common";   // 当前分组，角色变化后要按新权限重算一遍
 
 /* 当前角色下，每组还剩几张能显示的卡片。
@@ -9325,19 +9463,28 @@ function markDirty(id, on) {
   setBarCur = null;   // 底部条要跟着变（未保存时补一句）
   updateSetBar();
 }
-// input 管文本框，change 管下拉与勾选框；两者都触发也没关系，markDirty 是幂等的
+// input 管文本框，change 管下拉与勾选框；两者都触发也没关系，markDirty 是幂等的。
+// 四张保存卡分在两页（设置 / 更新与证书），监听必须都挂；只挂 #v-settings
+// 时 ops 页改了凭据不打脏点，保存条也一直显示「未保存=False」。
 ["input", "change"].forEach(ev => {
-  const host = document.querySelector("#v-settings");
-  if (!host) return;
-  host.addEventListener(ev, e => {
-    const card = e.target.closest(".card");
-    if (card && SET_SAVE_CARDS.includes(card.id)) markDirty(card.id, true);
+  ["#v-settings", "#v-ops"].forEach(sel => {
+    const host = document.querySelector(sel);
+    if (!host) return;
+    host.addEventListener(ev, e => {
+      const card = e.target.closest(".card");
+      if (card && SET_SAVE_CARDS.includes(card.id)) markDirty(card.id, true);
+    });
   });
 });
 
 function updateSetBar() {
-  const bar = $("set_bar");
+  // 更新与证书已经拆成独立页，它有自己的一条同构保存条。按当前页选目标，
+  // 不能只认 #set_bar：那会把 ops 页的保存按钮判给设置页那张藏起来的卡片。
+  const onOps = CURRENT === "ops";
+  const bar = $(onOps ? "ops_bar" : "set_bar");
   if (!bar) return;
+  const hint = $(onOps ? "ops_bar_hint" : "set_bar_hint");
+  const btn = $(onOps ? "ops_bar_btn" : "set_bar_btn");
   const main = document.querySelector(".main");
   // 判定线取视口上沿往下 140px：卡片标题滚过这条线就算「正在看这一块」
   const line = main.getBoundingClientRect().top + 140;
@@ -9354,15 +9501,14 @@ function updateSetBar() {
   bar.style.visibility = cur ? "visible" : "hidden";
   if (!cur || cur === setBarCur) return;
   setBarCur = cur;
-  $("set_bar_hint").innerHTML = "当前分区：<b>" + cur.name + "</b>" +
+  hint.innerHTML = "当前分区：<b>" + cur.name + "</b>" +
     (SET_DIRTY.has(cur.id) ? ' <span style="color:var(--warn);font-weight:600">· 未保存</span>' : "");
-  const btn = $("set_bar_btn");
   btn.textContent = cur.label;
   btn.onclick = cur.run;
 }
 
 document.querySelector(".main").addEventListener("scroll", () => {
-  if (CURRENT === "settings") updateSetBar();
+  if (CURRENT === "settings" || CURRENT === "ops") updateSetBar();
 }, { passive: true });
 
 /* ---- 我的账号：改自己的密码（需原密码，首次设密码时留空） ---- */

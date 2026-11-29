@@ -28,9 +28,9 @@ const ck = (n, want, got) => {
   }));
   ck("命令条常驻", true, shell.cmdbar);
   ck("三个高频动作都在", "openInboundModal,goto,openApply", shell.acts.join(","));
-  ck("导航三段分组", "查看,配置,维护", shell.secs.join(","));
+  ck("导航四段分组（设置独立成组）", "查看,配置,维护,设置", shell.secs.join(","));
   ck("导航标签不含斜杠", false, shell.labels.concat(shell.moreSecs).some(s => s.includes("/")));
-  ck("更多抽屉同样按三段分组", "查看,配置,维护", shell.moreSecs.join(","));
+  ck("更多抽屉同样按四段分组", "查看,配置,维护,设置", shell.moreSecs.join(","));
 
   // ---- 2. Ctrl+K 搜索并执行 ----
   await page.keyboard.press("Control+k");
@@ -47,16 +47,19 @@ const ck = (n, want, got) => {
     await evalStable(page, () => document.body.dataset.view));
   ck("执行后面板关闭", false,
     await evalStable(page, () => document.getElementById("cmdOverlay").classList.contains("show")));
-  // 「审计」只存在于视图索引、不在动作表里：必须单独覆盖 c.view 分支。
-  // 只测动作项时，把 goto(c.view) 删掉也不会红，是典型的假绿。
+  // 「审计」并进流量页后不再是视图名，只是页内一段：必须覆盖 c.sect 分支。
+  // 只测动作项、或只测 c.view 时，把 goto 的第二参数删掉也不会红。
   await page.keyboard.press("Control+k");
   await page.waitForTimeout(180);
   await page.fill("#cmdInput", "审计");
   await page.waitForTimeout(180);
+  ck("命令面板首项精确匹配审计段", "审计",
+    await evalStable(page, () => document.querySelector("#cmdList .cmd-item.on .ct").textContent.trim()));
   await page.keyboard.press("Enter");
   await page.waitForTimeout(320);
-  ck("命令面板的视图项也能跳转", "audit",
-    await evalStable(page, () => document.body.dataset.view));
+  ck("命令面板直达审计段", "traffic|audit",
+    await evalStable(page, () => document.body.dataset.view + "|" +
+      [...document.querySelectorAll("#v-traffic .vsec-seg button.on")].map(b => b.dataset.vsecGo).join(",")));
 
   await page.keyboard.press("Control+k");
   await page.waitForTimeout(180);
@@ -197,7 +200,7 @@ const ck = (n, want, got) => {
       shown: document.getElementById("moreSheet").classList.contains("show"),
       items: document.querySelectorAll("#moreBody .more-item").length
     }));
-    ck(`${w}px 更多抽屉列出全部页面`, true, sheet.shown && sheet.items >= 11);
+    ck(`${w}px 更多抽屉列出全部页面`, true, sheet.shown && sheet.items >= 9);
     await p.close();
   }
 

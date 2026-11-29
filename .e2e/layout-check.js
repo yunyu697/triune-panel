@@ -89,8 +89,10 @@ const ck = (n, want, got) => {
         };
       };
       return {
-        bar: box(".cmdbar"), tabs: box(".set-tabs"),
-        card: box("#v-settings .card:not([hidden])"), seg: box(".seg-lg"),
+        // 合并页（入站与用户 / 节点与配置）也用 .set-tabs，且在 DOM 里排在
+        // 设置页之前。不限定到 #v-settings 会量到隐藏的那一条（宽度 0）。
+        bar: box(".cmdbar"), tabs: box("#v-settings > .set-tabs"),
+        card: box("#v-settings .card:not([hidden])"), seg: box("#v-settings .seg-lg"),
       };
     });
     console.log("\n-- 设置页 1440x900 --");
@@ -154,8 +156,8 @@ const ck = (n, want, got) => {
     await page.goto(URL);
     await page.waitForTimeout(700);
     await page.evaluate(() => {
-      document.querySelector('.nav-item[data-v="settings"]').click();
-      document.querySelector('#set_sect_seg button[data-sect="maintain"]').click();
+      // 组件更新表已移到「更新与证书」页，不再是设置里的运维分组。
+      document.querySelector('.nav-item[data-v="ops"]').click();
     });
     await page.waitForTimeout(400);
     const m = await page.evaluate((LONG) => {
@@ -184,8 +186,8 @@ const ck = (n, want, got) => {
     await page.goto(URL);
     await page.waitForTimeout(700);
     await page.evaluate(() => {
-      document.querySelector('.nav-item[data-v="settings"]').click();
-      document.querySelector('#set_sect_seg button[data-sect="maintain"]').click();
+      // 组件更新表已移到「更新与证书」页，不再是设置里的运维分组。
+      document.querySelector('.nav-item[data-v="ops"]').click();
     });
     await page.waitForTimeout(1400);
     const r = await page.evaluate(() => {
@@ -233,8 +235,8 @@ const ck = (n, want, got) => {
     await page.goto(URL);
     await page.waitForTimeout(700);
     await page.evaluate(() => {
-      document.querySelector('.nav-item[data-v="settings"]').click();
-      document.querySelector('#set_sect_seg button[data-sect="maintain"]').click();
+      // 组件更新表已移到「更新与证书」页，不再是设置里的运维分组。
+      document.querySelector('.nav-item[data-v="ops"]').click();
     });
     await page.waitForTimeout(600);
     const r = await page.evaluate(() => {

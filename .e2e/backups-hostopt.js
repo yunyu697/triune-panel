@@ -25,8 +25,8 @@ const ck = (n, want, got) => {
     return { backups: keys.includes("backups"), hostopt: keys.includes("hostopt"), total: keys.length };
   });
   ck("导航含「备份管理」入口", true, nav.backups);
-  ck("导航含「主机优化」入口", true, nav.hostopt);
-  ck("导航项总数随之增加", true, nav.total >= 12);
+  ck("导航含「主机状态」入口", true, nav.hostopt);
+  ck("导航项总数与合并后的页面数一致", true, nav.total === 9);
 
   // ---- 2. 点导航切到备份管理，清单与总览必须渲染出来 ----
   await page.evaluate(() => document.querySelector('.nav-item[data-v="backups"]').click());

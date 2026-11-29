@@ -37,6 +37,7 @@ design-preview/
 !.e2e/theme-switch-flicker.js
 !.e2e/theme-contrast.js
 !.e2e/view-restore.js
+!.e2e/nav-sections.js
 !.e2e/workbench-command.js
 !.e2e/actions.js
 !.e2e/android-compat.js

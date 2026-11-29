@@ -21,8 +21,11 @@ const has = (n, needle, hay) => {
   good ? pass++ : fail++;
   console.log(`${good ? "PASS" : "FAIL"} ${n}${good ? "" : `  缺少 [${needle}]，实际=[${hay}]`}`);
 };
-const nav = async (page, v) => {
-  await page.evaluate(id => document.querySelector(`.nav-item[data-v="${id}"]`).click(), v);
+const nav = async (page, v, sect) => {
+  await page.evaluate(([id, s]) => {
+    if (s) window.goto(id, s);
+    else document.querySelector(`.nav-item[data-v="${id}"]`).click();
+  }, [v, sect]);
   await page.waitForTimeout(400);
 };
 
@@ -67,7 +70,7 @@ const nav = async (page, v) => {
   if (file) ck("下载文件名", "tp-check.sh", file.suggestedFilename());
 
   // ---- 4. 规则漂移：列表标出落后，点开能看到具体规则 ----
-  await nav(page, "configs");
+  await nav(page, "gen", "saved");
   const badge = page.locator("#cfgbody .chip.warn").first();
   has("列表标出落后条数", "落后 2 条", await badge.innerText());
   await badge.click();
