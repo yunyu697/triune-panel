@@ -63,12 +63,19 @@ const ck = (n, want, got) => {
   await page.goto(URL);
   await page.waitForTimeout(300);
 
+  // 不要在 reload 之前用 evaluate 写 localStorage：file:// 下 reload 可能换到
+  // 另一个渲染进程，而 Chromium 的 localStorage 是异步落盘的，新文档于是读到
+  // 上一次的值（表现为「每次慢一拍」——本场景期望 maintenance、实际拿到上一轮
+  // 的 security，机器一忙就必现）。addInitScript 在每次文档创建后、页面脚本
+  // 之前执行，写和读在同一个进程里，没有这个窗口。
   const reloadWith = async (prefs) => {
-    await page.evaluate(p => {
-      localStorage.setItem("triune_token", "demo-token");
-      for (const [k, v] of Object.entries(p)) {
-        if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
-      }
+    await page.addInitScript(p => {
+      try {
+        localStorage.setItem("triune_token", "demo-token");
+        for (const [k, v] of Object.entries(p)) {
+          if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+        }
+      } catch (e) { /* 存储不可用就保持默认，断言会红 */ }
     }, prefs);
     await page.reload();
     await page.waitForTimeout(400);
