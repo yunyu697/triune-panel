@@ -362,7 +362,11 @@ func TestApplyStartFailureRollsBack(t *testing.T) {
 	Register(&fakeCore{name: name, content: bad, badCmd: "true"})
 	_, err := m.Apply(name, nil, "second")
 	if err == nil {
-		t.Fatal("启动即退出时必须返回错误")
+		// 这条在负载下偶发（机器一忙，判活窗口内没认出来），失败时必须能自证：
+		// 内核日志里有没有那句 FATAL、进程还报不报存活。
+		alive, _ := pm.Status(name)
+		t.Fatalf("启动即退出时必须返回错误（Status 仍报存活=%v）；最近日志：\n%s",
+			alive, m.logTail(name, 10))
 	}
 	if !strings.Contains(err.Error(), "已自动回滚") {
 		t.Fatalf("错误里应说明已回滚，实际: %v", err)
