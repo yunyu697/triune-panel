@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triune Panel · Ant Design</title>
+<style>
+/* ── Ant Design：企业语义色 + 边框分区。密度优先，不用阴影与模糊 ── */
+:root{
+  --primary:#1677FF; --primary-hover:#4096FF; --primary-active:#0958D9; --primary-bg:#E6F4FF; --primary-border:#91CAFF;
+  --success:#52C41A; --warning:#FAAD14; --error:#FF4D4F;
+  --t1:rgba(0,0,0,.88); --t2:rgba(0,0,0,.65); --t3:rgba(0,0,0,.45); --t4:rgba(0,0,0,.25);
+  --bg:#F5F5F5; --container:#FFFFFF; --elevated:#FFFFFF; --fill:#FAFAFA;
+  --border:#D9D9D9; --split:#F0F0F0;
+  --shadow:0 1px 2px 0 rgba(0,0,0,.03),0 1px 6px -1px rgba(0,0,0,.02),0 2px 4px 0 rgba(0,0,0,.02);
+  --shadow-up:0 6px 16px 0 rgba(0,0,0,.08),0 3px 6px -4px rgba(0,0,0,.12),0 9px 28px 8px rgba(0,0,0,.05);
+  --ease:cubic-bezier(.645,.045,.355,1);
+  color-scheme:light;
+}
+html[data-theme="dark"]{
+  --primary:#1668DC; --primary-hover:#3C89E8; --primary-active:#1554AD; --primary-bg:#111A2C; --primary-border:#15325B;
+  --success:#49AA19; --warning:#D89614; --error:#DC4446;
+  --t1:rgba(255,255,255,.85); --t2:rgba(255,255,255,.65); --t3:rgba(255,255,255,.45); --t4:rgba(255,255,255,.25);
+  --bg:#141414; --container:#1F1F1F; --elevated:#262626; --fill:#262626;
+  --border:#424242; --split:#303030;
+  --shadow:0 1px 2px 0 rgba(0,0,0,.2);
+  --shadow-up:0 6px 16px 0 rgba(0,0,0,.4),0 3px 6px -4px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font:14px/22px -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  color:var(--t1);background:var(--bg);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  transition:background .2s var(--ease),color .2s var(--ease);
+}
+.app{width:min(1240px,100%);height:min(800px,100%);display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--split);overflow:hidden;border-radius:8px}
+/* Header：一级导航在顶部 */
+.header{
+  height:56px;flex:0 0 56px;display:flex;align-items:center;gap:24px;padding:0 20px;
+  background:var(--container);border-bottom:1px solid var(--split);
+  transition:background .2s var(--ease),border-color .2s var(--ease);
+}
+.logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;letter-spacing:-.2px}
+.logo i{width:26px;height:26px;border-radius:6px;background:var(--primary);display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;font-style:normal}
+.hmenu{display:flex;gap:2px;height:56px;align-items:center}
+.hmenu a{
+  position:relative;height:56px;display:flex;align-items:center;padding:0 14px;color:var(--t1);
+  text-decoration:none;font-size:14px;transition:color .2s var(--ease);
+}
+.hmenu a:hover{color:var(--primary)}
+.hmenu a.on{color:var(--primary);font-weight:500}
+.hmenu a.on::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:2px;background:var(--primary);border-radius:1px}
+.header .sp{flex:1}
+.search{
+  display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:6px;
+  border:1px solid var(--border);background:var(--container);color:var(--t3);font-size:13px;
+  transition:border-color .2s var(--ease),box-shadow .2s var(--ease);
+}
+.search:hover{border-color:var(--primary-border)}
+.search input{border:0;outline:0;background:transparent;color:var(--t1);font:inherit;font-size:13px;width:150px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600}
+
+.body{flex:1;display:flex;min-height:0}
+/* Sider：选中项浅蓝底，无指示条 */
+.sider{
+  width:208px;flex:0 0 208px;padding:12px 8px;background:var(--container);
+  border-right:1px solid var(--split);display:flex;flex-direction:column;gap:2px;
+  transition:background .2s var(--ease),border-color .2s var(--ease);
+}
+.sider .grp{font-size:12px;color:var(--t3);padding:12px 12px 6px}
+.mi{
+  display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:6px;
+  color:var(--t1);text-decoration:none;font-size:14px;
+  transition:background .2s var(--ease),color .2s var(--ease);
+}
+.mi:hover{background:var(--fill);color:var(--t1)}
+.mi.on{background:var(--primary-bg);color:var(--primary);font-weight:500}
+.mi svg{width:16px;height:16px;flex:0 0 16px;opacity:.85}
+.sider .foot{margin-top:auto;padding:12px;font-size:12px;color:var(--t3);display:flex;align-items:center;gap:6px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--success)}
+
+.main{flex:1;min-width:0;overflow:auto;padding:16px 24px 32px}
+.crumb{font-size:13px;color:var(--t3);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.crumb b{font-weight:400;color:var(--t2)}
+.pagehd{display:flex;align-items:flex-start;gap:16px;margin-bottom:16px}
+.pagehd .tt h1{font-size:20px;line-height:28px;font-weight:600;letter-spacing:-.1px}
+.pagehd .tt p{font-size:13px;color:var(--t2);margin-top:2px}
+.pagehd .sp{flex:1}
+.btns{display:flex;gap:8px}
+.btn{
+  height:32px;padding:0 15px;border-radius:6px;border:1px solid var(--border);
+  background:var(--container);color:var(--t1);font:inherit;font-size:14px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;
+  transition:all .2s var(--ease);
+}
+.btn:hover{color:var(--primary);border-color:var(--primary-hover)}
+.btn:active{color:var(--primary-active);border-color:var(--primary-active)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 2px 0 rgba(5,145,255,.1)}
+.btn.primary:hover{background:var(--primary-hover);border-color:var(--primary-hover);color:#fff}
+.btn.sm{height:24px;padding:0 8px;font-size:12px;border-radius:4px}
+
+/* 统计卡片：边框分区，无阴影堆叠 */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.stat{
+  background:var(--container);border:1px solid var(--split);border-radius:8px;padding:18px 20px;
+  transition:border-color .2s var(--ease),background .2s var(--ease);
+}
+.stat:hover{border-color:var(--primary-border)}
+.stat .k{font-size:13px;color:var(--t2);margin-bottom:6px}
+.stat .v{font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.stat .d{font-size:12px;color:var(--t3);margin-top:8px;display:flex;align-items:center;gap:6px}
+.stat .d .up{color:var(--success)}
+.stat .d .dn{color:var(--error)}
+.trend{font-size:12px;padding:1px 6px;border-radius:4px;background:rgba(82,196,26,.1);color:var(--success)}
+
+/* 表格卡片 */
+.panel{background:var(--container);border:1px solid var(--split);border-radius:8px;margin-bottom:16px;transition:background .2s var(--ease),border-color .2s var(--ease)}
+.panel .hd{display:flex;align-items:center;gap:12px;padding:16px 20px 12px}
+.panel .hd h2{font-size:16px;line-height:24px;font-weight:600}
+.panel .hd .sp{flex:1}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+th{
+  text-align:left;height:48px;padding:0 16px;background:var(--fill);color:var(--t1);
+  font-weight:600;font-size:14px;border-bottom:1px solid var(--split);white-space:nowrap;
+}
+th:first-child,td:first-child{padding-left:20px}
+th:last-child,td:last-child{padding-right:20px}
+td{height:54px;padding:0 16px;border-bottom:1px solid var(--split);color:var(--t1);vertical-align:middle}
+tbody tr{transition:background .2s var(--ease)}
+tbody tr:hover{background:var(--fill)}
+tbody tr:last-child td{border-bottom:0}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:var(--t2)}
+.tag{
+  display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;
+  font-size:12px;background:rgba(82,196,26,.1);color:var(--success);border:1px solid rgba(82,196,26,.25);
+}
+.tag.off{background:var(--fill);color:var(--t3);border-color:var(--border)}
+.tag.blue{background:var(--primary-bg);color:var(--primary);border-color:var(--primary-border)}
+.lnk{color:var(--primary);cursor:pointer;margin-right:12px;transition:color .2s var(--ease)}
+.lnk:hover{color:var(--primary-hover)}
+.pager{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--split);font-size:13px;color:var(--t2)}
+.pager .pg{min-width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--border);border-radius:6px;cursor:pointer;transition:all .2s var(--ease)}
+.pager .pg:hover{border-color:var(--primary);color:var(--primary)}
+.pager .pg.on{background:var(--primary);border-color:var(--primary);color:#fff}
+
+/* Modal：0.3s 缩放淡入 */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .3s var(--ease);z-index:20}
+.modal{
+  position:fixed;left:50%;top:50%;width:min(520px,94vw);z-index:21;background:var(--elevated);
+  border-radius:8px;box-shadow:var(--shadow-up);border:1px solid var(--split);
+  transform:translate(-50%,-50%) scale(.92);opacity:0;pointer-events:none;
+  transition:transform .3s var(--ease),opacity .3s var(--ease);
+}
+.open .scrim{opacity:1;pointer-events:auto}
+.open .modal{transform:translate(-50%,-50%) scale(1);opacity:1;pointer-events:auto}
+.modal .mh{padding:20px 24px 8px;font-size:16px;font-weight:600;line-height:24px}
+.modal .mb{padding:4px 24px 12px}
+.modal .mf{padding:12px 24px 20px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--split);margin-top:8px}
+.f{margin-bottom:16px}
+.f label{display:block;font-size:14px;color:var(--t1);margin-bottom:6px}
+.f label i{color:var(--error);font-style:normal;margin-right:4px}
+.f input,.f select{
+  width:100%;height:32px;padding:0 11px;border-radius:6px;border:1px solid var(--border);
+  background:var(--container);color:var(--t1);font:inherit;font-size:14px;
+  transition:border-color .2s var(--ease),box-shadow .2s var(--ease);
+}
+.f input:hover,.f select:hover{border-color:var(--primary-hover)}
+.f input:focus,.f select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,119,255,.1)}
+.f .hint{font-size:12px;color:var(--t3);margin-top:4px}
+
+@media (max-width:1000px){body{padding:0}.app{border-radius:0;height:100%}.sider{display:none}.hmenu{display:none}.stats{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="logo"><i>T</i>Triune Panel</div>
+    <nav class="hmenu">
+      <a class="on" href="#">概览</a>
+      <a href="#">入站</a>
+      <a href="#">规则</a>
+      <a href="#">订阅</a>
+      <a href="#">日志</a>
+    </nav>
+    <div class="sp"></div>
+    <label class="search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></svg>
+      <input placeholder="搜索入站 / 规则">
+    </label>
+    <button class="btn" id="themeBtn" style="height:32px" title="切换主题">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.5 15.2A8.8 8.8 0 0 1 8.8 3.5 8.8 8.8 0 1 0 20.5 15.2z"/></svg>
+    </button>
+    <div class="avatar">TY</div>
+  </header>
+
+  <div class="body">
+    <aside class="sider">
+      <a class="mi on" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>概览</a>
+      <a class="mi" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="17" r="2" fill="currentColor" stroke="none"/></svg>入站</a>
+      <a class="mi" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 19h16"/></svg>出站</a>
+      <a class="mi" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h16M4 18h9"/></svg>规则</a>
+      <div class="grp">系统</div>
+      <a class="mi" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 10h8M8 14h5"/></svg>日志</a>
+      <a class="mi" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.5 1.5M16.9 16.9l1.5 1.5M18.4 5.6l-1.5 1.5M7.1 16.9l-1.5 1.5"/></svg>设置</a>
+      <div class="foot"><span class="dot"></span>三内核运行中</div>
+    </aside>
+
+    <main class="main">
+      <div class="crumb">首页 <span style="color:var(--t4)">/</span> <b>概览</b></div>
+      <div class="pagehd">
+        <div class="tt">
+          <h1>概览</h1>
+          <p>三个内核同时在线，最近一次配置变更在 12 分钟前</p>
+        </div>
+        <div class="sp"></div>
+        <div class="btns">
+          <button class="btn">导出配置</button>
+          <button class="btn primary" id="newIn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>新建入站
+          </button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">活跃连接</div><div class="v">128</div><div class="d"><span class="trend">+12</span> 较一小时前</div></div>
+        <div class="stat"><div class="k">今日流量</div><div class="v">42.6 <span style="font-size:14px;color:var(--t3);font-weight:400">GB</span></div><div class="d"><span class="up">↑ 8.4%</span> 较昨日</div></div>
+        <div class="stat"><div class="k">入站</div><div class="v">3 <span style="font-size:14px;color:var(--t3);font-weight:400">/ 3</span></div><div class="d">全部运行中</div></div>
+        <div class="stat"><div class="k">CPU</div><div class="v">12 <span style="font-size:14px;color:var(--t3);font-weight:400">%</span></div><div class="d">负载 0.34 · 内存 218 MB</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="hd">
+          <h2>入站列表</h2>
+          <div class="sp"></div>
+          <button class="btn sm">刷新</button>
+          <button class="btn sm">列设置</button>
+        </div>
+        <table class="tbl">
+          <thead><tr><th style="width:26%">名称</th><th>协议</th><th>端口</th><th>用户</th><th>连接</th><th>流量</th><th>状态</th><th style="width:120px">操作</th></tr></thead>
+          <tbody>
+            <tr><td>reality-main</td><td><span class="tag blue">vless-reality</span></td><td class="mono">443</td><td>1</td><td>36</td><td class="mono">18.4 GB</td><td><span class="tag">运行中</span></td><td><span class="lnk">编辑</span><span class="lnk">详情</span></td></tr>
+            <tr><td>hy2-edge</td><td><span class="tag blue">hysteria2</span></td><td class="mono">8443</td><td>2</td><td>61</td><td class="mono">23.1 GB</td><td><span class="tag">运行中</span></td><td><span class="lnk">编辑</span><span class="lnk">详情</span></td></tr>
+            <tr><td>local-socks</td><td><span class="tag blue">socks</span></td><td class="mono">1080</td><td>0</td><td>0</td><td class="mono">1.1 GB</td><td><span class="tag off">仅本机</span></td><td><span class="lnk">编辑</span><span class="lnk">详情</span></td></tr>
+          </tbody>
+        </table>
+        <div class="pager">共 3 条 <span class="pg">‹</span><span class="pg on">1</span><span class="pg">›</span></div>
+      </div>
+
+      <div class="panel">
+        <div class="hd"><h2>内核状态</h2></div>
+        <table class="tbl">
+          <thead><tr><th style="width:26%">内核</th><th>版本</th><th>角色</th><th>启动时长</th><th>状态</th><th style="width:120px">操作</th></tr></thead>
+          <tbody>
+            <tr><td>sing-box</td><td class="mono">1.14.4</td><td>主内核</td><td class="mono">3 天 4 小时</td><td><span class="tag">运行中</span></td><td><span class="lnk">重启</span></td></tr>
+            <tr><td>mihomo</td><td class="mono">v1.19.34</td><td>兼容内核</td><td class="mono">3 天 4 小时</td><td><span class="tag">运行中</span></td><td><span class="lnk">重启</span></td></tr>
+            <tr><td>xray</td><td class="mono">26.11.9</td><td>REALITY 入站</td><td class="mono">1 天 9 小时</td><td><span class="tag">运行中</span></td><td><span class="lnk">重启</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="modal" id="modal">
+  <div class="mh">新建入站</div>
+  <div class="mb">
+    <div class="f"><label><i>*</i>名称</label><input value="reality-backup" spellcheck="false"><div class="hint">创建后会自动生成一个用户，并写入当前内核配置。</div></div>
+    <div class="f"><label><i>*</i>协议</label><select><option>vless-reality</option><option>hysteria2</option><option>vmess-ws-tls</option><option>socks</option></select></div>
+    <div class="f"><label><i>*</i>端口</label><input value="2053" inputmode="numeric"></div>
+  </div>
+  <div class="mf"><button class="btn" id="cancel">取消</button><button class="btn primary">确定</button></div>
+</div>
+
+<script>
+const root = document.documentElement;
+document.getElementById('themeBtn').onclick = () => {
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+};
+const open = () => document.body.classList.add('open');
+const close = () => document.body.classList.remove('open');
+document.getElementById('newIn').onclick = open;
+document.getElementById('scrim').onclick = close;
+document.getElementById('cancel').onclick = close;
+addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+</script>
+</body>
+</html>

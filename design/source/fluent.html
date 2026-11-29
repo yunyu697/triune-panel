@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triune Panel · Fluent 2</title>
+<style>
+/* ── Fluent 2：调色板 → 别名令牌。页面只引用别名，不写死色值 ────── */
+:root{
+  --brand:#0078D4; --brand-hover:#106EBE; --brand-pressed:#005A9E; --brand-fg:#0F6CBD;
+  --fg1:#242424; --fg2:#424242; --fg3:#616161; --fg4:#707070; --fg-dis:#BDBDBD;
+  --fg-onbrand:#FFFFFF;
+  --bg1:#FFFFFF; --bg2:#FAFAFA; --bg3:#F5F5F5; --bg4:#F0F0F0; --bg5:#E0E0E0; --bg6:#D6D6D6;
+  --stroke1:#D1D1D1; --stroke2:#E0E0E0; --stroke3:#F0F0F0;
+  --mica:#F3F3F3; --acrylic:rgba(252,252,252,.85);
+  --success:#0E700E; --warn:#BC4B09; --danger:#B10E1C;
+  --success-bg:#DFF6DD; --warn-bg:#FFF4CE; --danger-bg:#FDE7E9;
+  --shadow2:0 1px 2px rgba(0,0,0,.14),0 0 2px rgba(0,0,0,.12);
+  --shadow4:0 2px 4px rgba(0,0,0,.14),0 0 2px rgba(0,0,0,.12);
+  --shadow8:0 4px 8px rgba(0,0,0,.14),0 0 2px rgba(0,0,0,.12);
+  --shadow64:0 32px 64px rgba(0,0,0,.24),0 0 8px rgba(0,0,0,.2);
+  --r-sm:4px; --r-md:6px; --r-lg:8px;
+  --ease:cubic-bezier(.33,0,.67,1);
+  color-scheme:light;
+}
+html[data-theme="dark"]{
+  --brand:#479EF5; --brand-hover:#62ABF5; --brand-pressed:#2886DE; --brand-fg:#479EF5;
+  --fg1:#FFFFFF; --fg2:#D6D6D6; --fg3:#ADADAD; --fg4:#999999; --fg-dis:#5C5C5C;
+  --fg-onbrand:#000000;
+  --bg1:#292929; --bg2:#1F1F1F; --bg3:#141414; --bg4:#0A0A0A; --bg5:#333333; --bg6:#3D3D3D;
+  --stroke1:#525252; --stroke2:#383838; --stroke3:#2E2E2E;
+  --mica:#202020; --acrylic:rgba(44,44,44,.85);
+  --success:#6CCB5F; --warn:#FCE100; --danger:#FF99A4;
+  --success-bg:#052505; --warn-bg:#433519; --danger-bg:#3F1011;
+  --shadow2:0 1px 2px rgba(0,0,0,.28),0 0 2px rgba(0,0,0,.24);
+  --shadow4:0 2px 4px rgba(0,0,0,.28),0 0 2px rgba(0,0,0,.24);
+  --shadow8:0 4px 8px rgba(0,0,0,.28),0 0 2px rgba(0,0,0,.24);
+  --shadow64:0 32px 64px rgba(0,0,0,.6),0 0 8px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font:14px/20px "Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;
+  color:var(--fg1);background:var(--mica);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  transition:background .2s var(--ease),color .2s var(--ease);
+}
+.app{
+  width:min(1200px,100%);height:min(780px,100%);display:flex;flex-direction:column;
+  background:var(--mica);border-radius:var(--r-lg);overflow:hidden;
+  box-shadow:0 8px 32px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06);
+}
+/* 标题栏 */
+.titlebar{
+  height:40px;display:flex;align-items:center;gap:10px;padding:0 12px;
+  background:var(--mica);border-bottom:1px solid var(--stroke3);
+  transition:background .2s var(--ease);
+}
+.titlebar .tb-ico{width:16px;height:16px;border-radius:3px;background:linear-gradient(140deg,#0078D4,#50E6FF)}
+.titlebar b{font-size:12px;font-weight:600;color:var(--fg2)}
+.wctl{margin-left:auto;display:flex;gap:2px}
+.wctl button{width:46px;height:40px;border:0;background:transparent;color:var(--fg2);cursor:pointer;display:grid;place-items:center;transition:background .1s}
+.wctl button:hover{background:var(--bg5)}
+.wctl button.close:hover{background:#C42B1C;color:#fff}
+
+.shell{flex:1;display:flex;min-height:0}
+/* NavigationView */
+.nav{
+  width:252px;flex:0 0 252px;padding:8px;display:flex;flex-direction:column;gap:2px;
+  background:var(--mica);border-right:1px solid var(--stroke3);
+  transition:background .2s var(--ease);
+}
+.nav .item{
+  position:relative;display:flex;align-items:center;gap:12px;height:36px;padding:0 10px 0 14px;
+  border-radius:var(--r-sm);color:var(--fg1);text-decoration:none;font-size:14px;
+  transition:background .1s var(--ease);
+}
+.nav .item::before{
+  content:"";position:absolute;left:0;top:50%;translate:0 -50%;width:3px;height:16px;
+  border-radius:2px;background:transparent;transition:background .15s var(--ease),height .15s var(--ease);
+}
+.nav .item:hover{background:var(--bg4)}
+.nav .item.on{background:var(--bg4);font-weight:600}
+.nav .item.on::before{background:var(--brand);height:18px}
+.nav .item svg{width:16px;height:16px;color:var(--fg2);flex:0 0 16px}
+.nav .item.on svg{color:var(--brand-fg)}
+.nav .hdr{font-size:12px;font-weight:600;color:var(--fg3);padding:16px 10px 6px 14px}
+.nav .foot{margin-top:auto;padding:10px 14px;font-size:12px;color:var(--fg3);display:flex;align-items:center;gap:6px}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 0 3px color-mix(in srgb,var(--success) 18%,transparent)}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg3);transition:background .2s var(--ease)}
+/* CommandBar */
+.cmd{
+  height:48px;display:flex;align-items:center;gap:4px;padding:0 12px;
+  background:var(--bg3);border-bottom:1px solid var(--stroke3);
+}
+.cmd .back{width:32px;height:32px;border-radius:var(--r-sm);border:0;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;transition:background .1s}
+.cmd .back:hover{background:var(--bg5)}
+.cmd h1{font-size:20px;line-height:28px;font-weight:600;letter-spacing:-.2px;margin:0 10px 0 4px}
+.cmd .sp{flex:1}
+.cbtn{
+  display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 11px;border-radius:var(--r-sm);
+  border:1px solid transparent;background:transparent;color:var(--fg1);font:inherit;font-size:14px;
+  cursor:pointer;transition:background .1s var(--ease);
+}
+.cbtn:hover{background:var(--bg5)}
+.cbtn:active{background:var(--bg6);color:var(--fg2)}
+.cbtn svg{width:16px;height:16px;color:var(--fg2)}
+.cbtn.primary{background:var(--brand);color:var(--fg-onbrand);border-color:var(--brand);font-weight:600;box-shadow:var(--shadow2)}
+.cbtn.primary svg{color:currentColor}
+.cbtn.primary:hover{background:var(--brand-hover);border-color:var(--brand-hover)}
+.cbtn.primary:active{background:var(--brand-pressed);border-color:var(--brand-pressed);color:#fff}
+.cmd .sep{width:1px;height:20px;background:var(--stroke1);margin:0 6px}
+
+/* TabList：指示条滑动 */
+.tabs{display:flex;gap:0;padding:0 12px;background:var(--bg3);border-bottom:1px solid var(--stroke3);position:relative}
+.tabs button{
+  position:relative;height:40px;padding:0 12px;border:0;background:transparent;color:var(--fg2);
+  font:inherit;font-size:14px;cursor:pointer;transition:color .15s var(--ease),background .1s;
+}
+.tabs button:hover{background:var(--bg4);color:var(--fg1)}
+.tabs button.on{color:var(--fg1);font-weight:600}
+.tabs .ink{
+  position:absolute;bottom:-1px;height:2px;background:var(--brand);border-radius:2px 2px 0 0;
+  transition:transform .25s var(--ease),width .25s var(--ease);
+}
+
+.content{flex:1;overflow:auto;padding:20px 20px 36px}
+/* Teaching tip */
+.tip{
+  display:flex;gap:12px;padding:12px 14px;border-radius:var(--r-lg);background:var(--bg1);
+  border:1px solid var(--stroke2);box-shadow:var(--shadow2);margin-bottom:16px;
+  animation:tipIn .3s var(--ease) both;
+}
+@keyframes tipIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.tip .ti{width:20px;height:20px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:0 0 20px}
+.tip b{display:block;font-size:14px;font-weight:600;margin-bottom:2px}
+.tip p{font-size:13px;color:var(--fg3);line-height:18px}
+.tip .x{margin-left:auto;align-self:flex-start;border:0;background:transparent;color:var(--fg3);cursor:pointer;font-size:16px;line-height:1;padding:2px}
+
+/* 卡片：Depth4 阴影 + 1px stroke */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.card{
+  background:var(--bg1);border:1px solid var(--stroke2);border-radius:var(--r-lg);
+  padding:14px 16px;box-shadow:var(--shadow4);
+  transition:box-shadow .2s var(--ease),transform .2s var(--ease);
+}
+.card:hover{box-shadow:var(--shadow8);transform:translateY(-1px)}
+.card .k{font-size:12px;font-weight:600;color:var(--fg3);margin-bottom:8px}
+.card .v{font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.card .v span{font-size:13px;font-weight:400;color:var(--fg3);margin-left:4px;letter-spacing:0}
+.card .d{font-size:12px;color:var(--fg3);margin-top:6px}
+.card .d .up{color:var(--success);font-weight:600}
+
+/* 表格：Fluent 的密度介于 HIG 与 Ant 之间 */
+.panel{background:var(--bg1);border:1px solid var(--stroke2);border-radius:var(--r-lg);box-shadow:var(--shadow4);overflow:hidden;margin-bottom:16px}
+.panel > h2{font-size:14px;font-weight:600;padding:13px 16px;border-bottom:1px solid var(--stroke2);display:flex;align-items:center;gap:8px}
+.panel > h2 .count{font-size:12px;font-weight:400;color:var(--fg3)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{
+  text-align:left;font-weight:600;font-size:12px;color:var(--fg2);background:var(--bg2);
+  height:36px;padding:0 16px;border-bottom:1px solid var(--stroke2);white-space:nowrap;
+}
+td{height:46px;padding:0 16px;border-bottom:1px solid var(--stroke3);color:var(--fg1);vertical-align:middle}
+tbody tr{transition:background .1s var(--ease)}
+tbody tr:hover{background:var(--bg2)}
+tbody tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;color:var(--fg2)}
+.chip{
+  display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:var(--r-sm);
+  font-size:12px;font-weight:600;background:var(--success-bg);color:var(--success);
+}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.off{background:var(--bg4);color:var(--fg3)}
+.pt{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* Dialog */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .15s var(--ease);z-index:20}
+.dialog{
+  position:fixed;left:50%;top:50%;width:min(480px,92vw);z-index:21;
+  background:var(--bg1);border-radius:var(--r-lg);box-shadow:var(--shadow64);
+  border:1px solid var(--stroke2);padding:20px;
+  transform:translate(-50%,-50%) scale(.96);opacity:0;pointer-events:none;
+  transition:transform .2s var(--ease),opacity .2s var(--ease);
+}
+.open .scrim{opacity:1;pointer-events:auto}
+.open .dialog{transform:translate(-50%,-50%) scale(1);opacity:1;pointer-events:auto}
+.dialog h3{font-size:20px;line-height:28px;font-weight:600;letter-spacing:-.2px;margin-bottom:6px}
+.dialog p{font-size:13px;color:var(--fg3);margin-bottom:16px}
+.f{margin-bottom:12px}
+.f label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+.f input,.f select{
+  width:100%;height:32px;padding:0 10px;border-radius:var(--r-sm);
+  border:1px solid var(--stroke1);border-bottom-color:var(--fg4);
+  background:var(--bg1);color:var(--fg1);font:inherit;font-size:14px;
+  transition:border-color .1s var(--ease),box-shadow .1s var(--ease);
+}
+.f input:focus,.f select:focus{outline:none;border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+.dialog .acts .cbtn{height:32px;border:1px solid var(--stroke1);background:var(--bg1);box-shadow:var(--shadow2)}
+.dialog .acts .cbtn:hover{background:var(--bg2)}
+.dialog .acts .cbtn.primary{border-color:var(--brand);background:var(--brand);color:var(--fg-onbrand)}
+
+@media (max-width:960px){
+  body{padding:0}.app{border-radius:0;height:100%}
+  .nav{display:none}.cards{grid-template-columns:repeat(2,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="titlebar">
+    <span class="tb-ico"></span><b>Triune Panel — 10.0.0.2</b>
+    <div class="wctl">
+      <button title="最小化"><svg width="10" height="10" viewBox="0 0 10 10"><rect y="4.5" width="10" height="1" fill="currentColor"/></svg></button>
+      <button title="最大化"><svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+      <button class="close" title="关闭"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor"><path d="M0 0l10 10M10 0L0 10"/></svg></button>
+    </div>
+  </div>
+
+  <div class="shell">
+    <nav class="nav">
+      <a class="item on" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1"/><rect x="9" y="9" width="5.5" height="5.5" rx="1"/></svg>概览</a>
+      <a class="item" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 5h12M2 11h12"/><circle cx="5.5" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="10.5" cy="11" r="1.6" fill="currentColor" stroke="none"/></svg>入站</a>
+      <a class="item" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2v9m0 0 3.2-3.2M8 11 4.8 7.8"/><path d="M2 13.5h12"/></svg>出站</a>
+      <a class="item" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 4h11M2.5 8h11M2.5 12h6"/></svg>规则</a>
+      <a class="item" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M5 6.5h6M5 9.5h4"/></svg>订阅</a>
+      <div class="hdr">系统</div>
+      <a class="item" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg>日志</a>
+      <a class="item" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M12.6 3.4l-1.3 1.3M4.7 11.3l-1.3 1.3"/></svg>设置</a>
+      <div class="foot"><span class="pulse"></span>三内核运行中</div>
+    </nav>
+
+    <main class="main">
+      <div class="cmd">
+        <button class="back" title="返回"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3 5 8l5 5"/></svg></button>
+        <h1>概览</h1>
+        <div class="sp"></div>
+        <button class="cbtn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13.5 8a5.5 5.5 0 1 1-1.9-4.2"/><path d="M13.5 2v3.2h-3.2"/></svg>刷新</button>
+        <button class="cbtn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2v8m0 0 3-3M8 10 5 7"/><path d="M2.5 12.5h11"/></svg>导出配置</button>
+        <button class="cbtn" id="themeBtn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="3.4"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15"/></svg>外观</button>
+        <span class="sep"></span>
+        <button class="cbtn primary" id="newIn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3v10M3 8h10"/></svg>新建入站</button>
+      </div>
+
+      <div class="tabs" id="tabs">
+        <span class="ink" id="ink"></span>
+        <button class="on">概览</button>
+        <button>流量</button>
+        <button>内核</button>
+      </div>
+
+      <div class="content">
+        <div class="tip" id="tip">
+          <span class="ti">i</span>
+          <div><b>三个内核同时在跑</b><p>sing-box 承担主流量，mihomo 仅作兼容，xray 负责 REALITY 入站。切换内核会重启对应服务，约 1 秒。</p></div>
+          <button class="x" id="tipX" title="关闭">×</button>
+        </div>
+
+        <div class="cards">
+          <div class="card"><div class="k">活跃连接</div><div class="v">128</div><div class="d"><span class="up">+12</span> 较一小时前</div></div>
+          <div class="card"><div class="k">今日流量</div><div class="v">42.6<span>GB</span></div><div class="d"><span class="up">+8.4%</span> 较昨日</div></div>
+          <div class="card"><div class="k">入站</div><div class="v">3<span>/ 3</span></div><div class="d">全部运行中</div></div>
+          <div class="card"><div class="k">CPU</div><div class="v">12<span>%</span></div><div class="d">负载 0.34 · 内存 218 MB</div></div>
+        </div>
+
+        <div class="panel">
+          <h2>入站 <span class="count">3 个</span></h2>
+          <table>
+            <thead><tr><th style="width:34%">名称</th><th>协议</th><th>端口</th><th>连接</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td>reality-main</td><td>vless-reality</td><td class="num">443</td><td class="num">36</td><td><span class="chip"><i class="pt"></i>运行中</span></td></tr>
+              <tr><td>hy2-edge</td><td>hysteria2</td><td class="num">8443</td><td class="num">61</td><td><span class="chip"><i class="pt"></i>运行中</span></td></tr>
+              <tr><td>local-socks</td><td>socks</td><td class="num">1080</td><td class="num">0</td><td><span class="chip off">仅本机</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <h2>内核</h2>
+          <table>
+            <thead><tr><th style="width:34%">内核</th><th>版本</th><th>角色</th><th>启动时长</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td>sing-box</td><td class="num">1.14.4</td><td>主内核</td><td class="num">3 天 4 小时</td><td><span class="chip"><i class="pt"></i>运行中</span></td></tr>
+              <tr><td>mihomo</td><td class="num">v1.19.34</td><td>兼容内核</td><td class="num">3 天 4 小时</td><td><span class="chip"><i class="pt"></i>运行中</span></td></tr>
+              <tr><td>xray</td><td class="num">26.11.9</td><td>REALITY 入站</td><td class="num">1 天 9 小时</td><td><span class="chip"><i class="pt"></i>运行中</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="dialog" id="dialog">
+  <h3>新建入站</h3>
+  <p>创建后会自动生成一个用户，并写入当前内核配置。</p>
+  <div class="f"><label>名称</label><input value="reality-backup" spellcheck="false"></div>
+  <div class="f"><label>协议</label><select><option>vless-reality</option><option>hysteria2</option><option>vmess-ws-tls</option><option>socks</option></select></div>
+  <div class="f"><label>端口</label><input value="2053" inputmode="numeric"></div>
+  <div class="acts"><button class="cbtn" id="cancel">取消</button><button class="cbtn primary">创建</button></div>
+</div>
+
+<script>
+const root = document.documentElement;
+document.getElementById('themeBtn').onclick = () => {
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+};
+
+const tabs = document.getElementById('tabs'), ink = document.getElementById('ink');
+const moveInk = (b) => { ink.style.width = b.offsetWidth + 'px'; ink.style.transform = 'translateX(' + b.offsetLeft + 'px)'; };
+tabs.querySelectorAll('button').forEach(b => b.onclick = () => {
+  tabs.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); moveInk(b);
+});
+requestAnimationFrame(() => moveInk(tabs.querySelector('button.on')));
+
+document.getElementById('tipX').onclick = () => {
+  const tip = document.getElementById('tip');
+  tip.style.transition = 'opacity .15s, transform .15s';
+  tip.style.opacity = 0; tip.style.transform = 'translateY(-6px)';
+  setTimeout(() => tip.remove(), 160);
+};
+
+const open = () => document.body.classList.add('open');
+const close = () => document.body.classList.remove('open');
+document.getElementById('newIn').onclick = open;
+document.getElementById('scrim').onclick = close;
+document.getElementById('cancel').onclick = close;
+addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+</script>
+</body>
+</html>

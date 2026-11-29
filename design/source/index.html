@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triune Panel · 设计稿总览（四套规范）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
+  background:#0E0E11;color:#EDEDF0;padding:48px 28px 72px;
+}
+.wrap{max-width:1120px;margin:0 auto}
+h1{font-size:32px;line-height:1.2;letter-spacing:-.7px;font-weight:700;margin-bottom:10px}
+.lead{color:#9A9AA6;max-width:720px;margin-bottom:8px}
+.note{color:#6E6E7A;font-size:13px;margin-bottom:36px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+a.card{
+  display:block;text-decoration:none;color:inherit;background:#17171C;border:1px solid #26262E;
+  border-radius:14px;padding:20px 22px 18px;transition:border-color .18s,transform .18s,background .18s;
+}
+a.card:hover{border-color:#3A3A46;transform:translateY(-2px);background:#1B1B21}
+.hd{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+.hd b{font-size:18px;letter-spacing:-.2px}
+.hd span{font-size:12px;color:#7C7C89}
+.sw{display:flex;gap:6px;margin:14px 0 12px}
+.sw i{width:30px;height:30px;border-radius:8px;display:block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tags em{font-style:normal;font-size:11.5px;color:#B9B9C6;background:#22222A;border:1px solid #2E2E38;border-radius:99px;padding:2px 9px}
+.kv{font-size:12.5px;color:#8A8A97;display:grid;grid-template-columns:52px 1fr;gap:3px 10px;line-height:1.65}
+.kv b{color:#C9C9D4;font-weight:500}
+.foot{margin-top:34px;border-top:1px solid #26262E;padding-top:18px;font-size:12.5px;color:#9C9CAA;line-height:1.8}
+.foot b{color:#B9B9C6;font-weight:600}
+@media (max-width:860px){.grid{grid-template-columns:1fr}body{padding:28px 16px 56px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>同一套产品，四种信息架构</h1>
+  <p class="lead">内容完全相同：三个内核算力、三个入站、同样的数字。差异在结构、色彩体系、材质与动效——不是换皮。</p>
+  <p class="note">每份都带亮/暗切换（右上角），弹窗用各规范自己的形态：sheet / dialog / bottom sheet / modal。</p>
+
+  <div class="grid">
+    <a class="card" href="hig.html">
+      <div class="hd"><b>Apple HIG</b><span>macOS 桌面感 · 材质分层</span></div>
+      <div class="sw">
+        <i style="background:#F2F2F7"></i><i style="background:#FFFFFF"></i>
+        <i style="background:#007AFF"></i><i style="background:#5E5CE6"></i><i style="background:#34C759"></i>
+      </div>
+      <div class="tags"><em>半透明侧边栏</em><em>大标题</em><em>分段控件</em><em>inset 列表</em><em>底部 sheet</em></div>
+      <div class="kv">
+        <b>色彩</b><span>四级语义文字色，系统蓝只用于强调</span>
+        <b>层级</b><span>ultraThin 材质 + vibrancy，不堆阴影</span>
+        <b>动效</b><span>弹簧 (response .34 / damping .86)，sheet 380ms</span>
+      </div>
+    </a>
+
+    <a class="card" href="fluent.html">
+      <div class="hd"><b>Fluent 2</b><span>Windows 11 / M365 · 命令与导航</span></div>
+      <div class="sw">
+        <i style="background:#F3F3F3"></i><i style="background:#FFFFFF"></i>
+        <i style="background:#0078D4"></i><i style="background:#50E6FF"></i><i style="background:#0E700E"></i>
+      </div>
+      <div class="tags"><em>CommandBar</em><em>NavigationView 3px 条</em><em>TabList 滑动指示</em><em>Depth4 阴影</em><em>Teaching tip</em></div>
+      <div class="kv">
+        <b>色彩</b><span>别名令牌 Background1–6 / Foreground1–4 / Stroke1–3</span>
+        <b>层级</b><span>Mica 底 + 卡片柔和阴影 + 1px 描边</span>
+        <b>动效</b><span>150–250ms，cubic-bezier(.33,0,.67,1)</span>
+      </div>
+    </a>
+
+    <a class="card" href="material3.html">
+      <div class="hd"><b>Material 3</b><span>Android / Material You · 色调分层</span></div>
+      <div class="sw">
+        <i style="background:#FEF7FF"></i><i style="background:#F3EDF7"></i>
+        <i style="background:#6750A4"></i><i style="background:#EADDFF"></i><i style="background:#E8DEF8"></i>
+      </div>
+      <div class="tags"><em>圆角 Drawer</em><em>secondaryContainer 选中</em><em>连体分段按钮</em><em>FAB</em><em>bottom sheet 拖拽把手</em></div>
+      <div class="kv">
+        <b>色彩</b><span>HCT 色调板，角色成对（primary / on-primary / container）</span>
+        <b>层级</b><span>surface-container 五级阶梯，阴影只作辅助</span>
+        <b>动效</b><span>emphasized cubic-bezier(.2,0,0,1)，300–350ms</span>
+      </div>
+    </a>
+
+    <a class="card" href="antd.html">
+      <div class="hd"><b>Ant Design</b><span>企业后台 · 密度优先</span></div>
+      <div class="sw">
+        <i style="background:#F5F5F5"></i><i style="background:#FFFFFF"></i>
+        <i style="background:#1677FF"></i><i style="background:#E6F4FF"></i><i style="background:#52C41A"></i>
+      </div>
+      <div class="tags"><em>顶部一级导航</em><em>面包屑</em><em>浅蓝选中底</em><em>54px 行高表格</em><em>0.3s 缩放 modal</em></div>
+      <div class="kv">
+        <b>色彩</b><span>语义色 primary/success/warning/error，三级文字透明度</span>
+        <b>层级</b><span>1px 边框 + 分区底色，几乎不用阴影</span>
+        <b>动效</b><span>0.2s / 0.3s，cubic-bezier(.645,.045,.355,1)</span>
+      </div>
+    </a>
+  </div>
+
+  <div class="foot">
+    <b>怎么选：</b>面板会被长时间挂着盯数据 → 密度与扫描效率优先，Ant 或 Fluent；以单机工具、手感为先 → HIG；
+    以后要做移动端 / 主题色随壁纸变 → Material 3。<br>
+    <b>下一步：</b>选定一份后，把它作为定稿设计 HTML 冻结（记 SHA256），抓渲染基线生成合同，状态从 pending-baseline 走到 active。<br>
+    <b>注意：</b>这四份是设计稿，不是实现。产品代码一行未动。
+  </div>
+</div>
+</body>
+</html>

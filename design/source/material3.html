@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triune Panel · Material 3</title>
+<style>
+/* ── M3：HCT 色调板 → 角色令牌。层次用 surface-container 阶梯，不靠阴影 ── */
+:root{
+  --primary:#6750A4; --on-primary:#FFFFFF; --primary-container:#EADDFF; --on-primary-container:#21005D;
+  --secondary-container:#E8DEF8; --on-secondary-container:#1D192B;
+  --tertiary-container:#FFD8E4; --on-tertiary-container:#31111D;
+  --error:#B3261E; --error-container:#F9DEDC; --on-error-container:#410E0B;
+  --surface:#FEF7FF; --on-surface:#1D1B20; --on-surface-var:#49454F;
+  --sc-lowest:#FFFFFF; --sc-low:#F7F2FA; --sc:#F3EDF7; --sc-high:#ECE6F0; --sc-highest:#E6E0E9;
+  --outline:#79747E; --outline-var:#CAC4D0;
+  --elev1:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.15);
+  --elev2:0 1px 2px rgba(0,0,0,.3),0 2px 6px 2px rgba(0,0,0,.15);
+  --elev3:0 4px 8px 3px rgba(0,0,0,.15),0 1px 3px rgba(0,0,0,.3);
+  --emph:cubic-bezier(.2,0,0,1);
+  --dec:cubic-bezier(.05,.7,.1,1);
+  color-scheme:light;
+}
+html[data-theme="dark"]{
+  --primary:#D0BCFF; --on-primary:#381E72; --primary-container:#4F378B; --on-primary-container:#EADDFF;
+  --secondary-container:#4A4458; --on-secondary-container:#E8DEF8;
+  --tertiary-container:#633B48; --on-tertiary-container:#FFD8E4;
+  --error:#F2B8B5; --error-container:#8C1D18; --on-error-container:#F9DEDC;
+  --surface:#141218; --on-surface:#E6E0E9; --on-surface-var:#CAC4D0;
+  --sc-lowest:#0F0D13; --sc-low:#1D1B20; --sc:#211F26; --sc-high:#2B2930; --sc-highest:#36343B;
+  --outline:#938F99; --outline-var:#49454F;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font:14px/20px Roboto,"Noto Sans SC","PingFang SC",system-ui,sans-serif;
+  color:var(--on-surface);background:var(--surface);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  letter-spacing:.25px;
+  transition:background .3s var(--emph),color .3s var(--emph);
+}
+.app{width:min(1220px,100%);height:min(790px,100%);display:flex;overflow:hidden;border-radius:28px;background:var(--surface);box-shadow:var(--elev3)}
+/* Navigation Drawer：M3 的 drawer 是大圆角的独立表面 */
+.drawer{
+  width:300px;flex:0 0 300px;margin:12px;padding:12px 12px 20px;
+  background:var(--sc-low);border-radius:16px;
+  display:flex;flex-direction:column;gap:2px;
+  transition:background .3s var(--emph);
+}
+.drawer .dh{padding:8px 16px 16px;display:flex;align-items:center;gap:12px}
+.drawer .dh .logo{width:28px;height:28px;border-radius:9px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:700;font-size:14px}
+.drawer .dh b{font-size:14px;font-weight:500;letter-spacing:.1px}
+.drawer .dh small{display:block;font-size:11px;color:var(--on-surface-var);letter-spacing:.4px}
+.drawer .lbl{font-size:11px;font-weight:500;color:var(--on-surface-var);padding:14px 16px 6px;letter-spacing:.5px}
+.nav-item{
+  position:relative;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;
+  border-radius:99px;color:var(--on-surface-var);text-decoration:none;font-size:14px;font-weight:500;
+  letter-spacing:.1px;overflow:hidden;
+  transition:background .2s var(--emph),color .2s var(--emph);
+}
+/* 状态层：hover 8% / pressed 10% */
+.nav-item::after{
+  content:"";position:absolute;inset:0;background:currentColor;opacity:0;
+  transition:opacity .15s var(--emph);pointer-events:none;
+}
+.nav-item:hover::after{opacity:.08}
+.nav-item:active::after{opacity:.1}
+.nav-item.on{background:var(--secondary-container);color:var(--on-secondary-container);font-weight:700}
+.nav-item.on::after{display:none}
+.nav-item svg{width:22px;height:22px;flex:0 0 22px;position:relative;z-index:1}
+.nav-item span{position:relative;z-index:1}
+.drawer .foot{margin-top:auto;padding:12px 16px 0;font-size:12px;color:var(--on-surface-var);display:flex;align-items:center;gap:8px;letter-spacing:.4px}
+.dot{width:8px;height:8px;border-radius:50%;background:#4CAF50}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+/* Top app bar */
+.appbar{height:64px;display:flex;align-items:center;gap:6px;padding:0 16px;background:var(--surface)}
+.ibtn{
+  width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--on-surface-var);
+  display:grid;place-items:center;cursor:pointer;position:relative;transition:color .2s var(--emph);
+}
+.ibtn:hover{background:color-mix(in srgb,var(--on-surface) 8%,transparent);color:var(--on-surface)}
+.appbar h1{font-size:22px;line-height:28px;font-weight:400;letter-spacing:0;margin-left:4px}
+.appbar .sp{flex:1}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--primary-container);color:var(--on-primary-container);display:grid;place-items:center;font-size:12px;font-weight:700;margin-left:6px}
+
+.content{flex:1;overflow:auto;padding:4px 24px 96px}
+.hd{font-size:28px;line-height:36px;font-weight:400;letter-spacing:0;margin:8px 0 4px}
+.sub{font-size:14px;color:var(--on-surface-var);margin-bottom:18px;letter-spacing:.2px}
+/* Segmented button：M3 的连体分段，不是滑块 */
+.segmented{display:inline-flex;height:40px;border:1px solid var(--outline);border-radius:99px;overflow:hidden;margin-bottom:20px;background:var(--surface)}
+.segmented button{
+  position:relative;min-width:88px;padding:0 16px;border:0;border-left:1px solid var(--outline);
+  background:transparent;color:var(--on-surface);font:inherit;font-size:14px;font-weight:500;
+  letter-spacing:.1px;cursor:pointer;transition:background .2s var(--emph);
+}
+.segmented button:first-child{border-left:0;border-radius:99px 0 0 99px}
+.segmented button:last-child{border-radius:0 99px 99px 0}
+.segmented button:hover{background:color-mix(in srgb,var(--on-surface) 8%,transparent)}
+.segmented button.on{background:var(--secondary-container);color:var(--on-secondary-container);font-weight:700;padding-left:36px}
+/* M3 选中段带勾选标记，不是横线 */
+.segmented button.on::before{
+  content:"";position:absolute;left:15px;top:50%;width:9px;height:5px;
+  border-left:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:translateY(-70%) rotate(-45deg);
+}
+
+/* Elevation 用色调阶梯表达 */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.card{
+  border-radius:12px;padding:16px;background:var(--sc);
+  transition:background .3s var(--emph),transform .25s var(--emph),box-shadow .25s var(--emph);
+  animation:in .4s var(--dec) both;
+}
+.card:hover{background:var(--sc-high);transform:translateY(-2px);box-shadow:var(--elev1)}
+.card:nth-child(2){animation-delay:.05s}
+.card:nth-child(3){animation-delay:.1s}
+.card:nth-child(4){animation-delay:.15s}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card .k{font-size:12px;font-weight:500;color:var(--on-surface-var);letter-spacing:.4px;margin-bottom:10px}
+.card .v{font-size:28px;line-height:36px;font-weight:400;letter-spacing:0;font-variant-numeric:tabular-nums}
+.card .v span{font-size:14px;color:var(--on-surface-var);margin-left:3px}
+.card .d{font-size:12px;color:var(--on-surface-var);margin-top:8px;letter-spacing:.3px}
+.card .d b{color:var(--primary);font-weight:500}
+
+.sect{margin-bottom:20px}
+.sect > h2{font-size:16px;line-height:24px;font-weight:500;letter-spacing:.15px;margin-bottom:10px}
+.list{background:var(--sc-low);border-radius:16px;padding:8px 0}
+.item{
+  position:relative;display:flex;align-items:center;gap:16px;min-height:72px;padding:12px 20px;
+  transition:background .2s var(--emph);cursor:pointer;
+}
+.item:hover{background:color-mix(in srgb,var(--on-surface) 5%,transparent)}
+.av{width:40px;height:40px;border-radius:50%;flex:0 0 40px;display:grid;place-items:center;font-size:15px;font-weight:700;background:var(--primary-container);color:var(--on-primary-container)}
+.av.t2{background:var(--tertiary-container);color:var(--on-tertiary-container)}
+.av.t3{background:var(--sc-highest);color:var(--on-surface-var)}
+.item .tx{flex:1;min-width:0}
+.item .tx b{display:block;font-size:16px;line-height:24px;font-weight:400;letter-spacing:.15px}
+.item .tx span{font-size:14px;color:var(--on-surface-var);letter-spacing:.25px}
+.pill{font-size:11px;font-weight:500;letter-spacing:.5px;padding:5px 12px;border-radius:99px;background:var(--secondary-container);color:var(--on-secondary-container)}
+.pill.off{background:transparent;border:1px solid var(--outline-var);color:var(--on-surface-var)}
+
+/* FAB：M3 的主操作不放工具栏 */
+.fab{
+  position:absolute;right:24px;bottom:24px;height:56px;padding:0 20px;border:0;border-radius:16px;
+  background:var(--primary-container);color:var(--on-primary-container);
+  display:inline-flex;align-items:center;gap:12px;font:inherit;font-size:14px;font-weight:600;letter-spacing:.1px;
+  cursor:pointer;box-shadow:var(--elev3);
+  transition:transform .25s var(--emph),box-shadow .25s var(--emph),background .3s var(--emph);
+}
+.fab:hover{box-shadow:0 8px 12px 6px rgba(0,0,0,.15),0 4px 4px rgba(0,0,0,.3);transform:translateY(-2px)}
+.fab:active{transform:scale(.96)}
+
+/* Bottom sheet：28px 圆角 + 拖拽把手 */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.32);opacity:0;pointer-events:none;transition:opacity .25s var(--emph);z-index:20}
+.sheet{
+  position:fixed;left:50%;bottom:0;width:min(640px,94vw);z-index:21;background:var(--sc-low);
+  border-radius:28px 28px 0 0;padding:12px 24px 28px;
+  transform:translate(-50%,100%);pointer-events:none;
+  transition:transform .35s var(--emph);box-shadow:var(--elev3);
+}
+.open .scrim{opacity:1;pointer-events:auto}
+.open .sheet{transform:translate(-50%,0);pointer-events:auto}
+.handle{width:32px;height:4px;border-radius:2px;background:var(--outline-var);margin:0 auto 16px}
+.sheet h3{font-size:24px;line-height:32px;font-weight:400;letter-spacing:0;margin-bottom:6px}
+.sheet p{font-size:14px;color:var(--on-surface-var);margin-bottom:20px;letter-spacing:.2px}
+.field{position:relative;margin-bottom:16px}
+.field input,.field select{
+  width:100%;height:56px;padding:20px 16px 6px;border-radius:4px 4px 0 0;
+  border:0;border-bottom:1px solid var(--on-surface-var);background:var(--sc-high);
+  color:var(--on-surface);font:inherit;font-size:16px;letter-spacing:.5px;
+  transition:border-color .2s var(--emph),background .2s var(--emph);
+}
+.field label{position:absolute;left:16px;top:8px;font-size:12px;color:var(--on-surface-var);letter-spacing:.4px;pointer-events:none}
+.field input:focus,.field select:focus{outline:none;border-bottom-color:var(--primary);border-bottom-width:2px;background:var(--sc-highest)}
+.sheet .acts{display:flex;gap:12px;justify-content:flex-end;margin-top:24px}
+.btn{height:40px;padding:0 24px;border-radius:99px;border:1px solid var(--outline);background:transparent;color:var(--primary);font:inherit;font-size:14px;font-weight:500;letter-spacing:.1px;cursor:pointer;transition:background .2s var(--emph)}
+.btn:hover{background:color-mix(in srgb,var(--primary) 8%,transparent)}
+.btn.filled{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.filled:hover{box-shadow:var(--elev1)}
+
+@media (max-width:980px){body{padding:0}.app{border-radius:0;height:100%}.drawer{display:none}.cards{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="drawer">
+    <div class="dh">
+      <span class="logo">T</span>
+      <span><b>Triune Panel</b><small>10.0.0.2 · 旁路由</small></span>
+    </div>
+    <a class="nav-item on" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>概览</span></a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.4" fill="currentColor" stroke="none"/><circle cx="15" cy="17" r="2.4" fill="currentColor" stroke="none"/></svg><span>入站</span></a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 19h16"/></svg><span>出站</span></a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h16M4 18h9"/></svg><span>规则</span></a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10h8M8 14h5"/></svg><span>订阅</span></a>
+    <div class="lbl">系统</div>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>日志</span></a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4 17 7M7 17l-1.6 1.6"/></svg><span>设置</span></a>
+    <div class="foot"><span class="dot"></span>三内核运行中</div>
+  </aside>
+
+  <main class="main">
+    <div class="appbar">
+      <button class="ibtn" title="菜单"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <h1>概览</h1>
+      <div class="sp"></div>
+      <button class="ibtn" id="themeBtn" title="主题"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3a9 9 0 1 0 0 18 4.5 4.5 0 0 1 0-9 4.5 4.5 0 0 0 0-9z"/></svg></button>
+      <button class="ibtn" title="搜索"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></svg></button>
+      <div class="avatar">TY</div>
+    </div>
+
+    <div class="content">
+      <div class="hd">今天的概览</div>
+      <div class="sub">三个内核同时在线，最近一次配置变更在 12 分钟前</div>
+
+      <div class="segmented" id="seg">
+        <button class="on">今天</button><button>7 天</button><button>30 天</button>
+      </div>
+
+      <div class="cards">
+        <div class="card"><div class="k">活跃连接</div><div class="v">128</div><div class="d"><b>+12</b> 较一小时前</div></div>
+        <div class="card"><div class="k">今日流量</div><div class="v">42.6<span>GB</span></div><div class="d"><b>+8.4%</b> 较昨日</div></div>
+        <div class="card"><div class="k">入站</div><div class="v">3<span>/ 3</span></div><div class="d">全部运行中</div></div>
+        <div class="card"><div class="k">CPU</div><div class="v">12<span>%</span></div><div class="d">负载 0.34 · 内存 218 MB</div></div>
+      </div>
+
+      <div class="sect">
+        <h2>入站</h2>
+        <div class="list">
+          <div class="item"><span class="av">R</span><span class="tx"><b>reality-main</b><span>vless-reality · :443 · 36 连接</span></span><span class="pill">运行中</span></div>
+          <div class="item"><span class="av t2">H</span><span class="tx"><b>hy2-edge</b><span>hysteria2 · :8443 · 61 连接</span></span><span class="pill">运行中</span></div>
+          <div class="item"><span class="av t3">S</span><span class="tx"><b>local-socks</b><span>socks · :1080 · 仅本机</span></span><span class="pill off">未开放</span></div>
+        </div>
+      </div>
+
+      <div class="sect">
+        <h2>内核</h2>
+        <div class="list">
+          <div class="item"><span class="av">s</span><span class="tx"><b>sing-box 1.14.4</b><span>主内核 · 已运行 3 天 4 小时</span></span><span class="pill">运行中</span></div>
+          <div class="item"><span class="av t2">m</span><span class="tx"><b>mihomo v1.19.34</b><span>兼容内核 · 已运行 3 天 4 小时</span></span><span class="pill">运行中</span></div>
+          <div class="item"><span class="av t2">x</span><span class="tx"><b>xray 26.11.9</b><span>REALITY 入站 · 已运行 1 天 9 小时</span></span><span class="pill">运行中</span></div>
+        </div>
+      </div>
+    </div>
+
+    <button class="fab" id="newIn">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>新建入站
+    </button>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+  <div class="handle"></div>
+  <h3>新建入站</h3>
+  <p>创建后会自动生成一个用户，并写入当前内核配置。</p>
+  <div class="field"><label>名称</label><input value="reality-backup" spellcheck="false"></div>
+  <div class="field"><label>协议</label><select><option>vless-reality</option><option>hysteria2</option><option>vmess-ws-tls</option><option>socks</option></select></div>
+  <div class="field"><label>端口</label><input value="2053" inputmode="numeric"></div>
+  <div class="acts"><button class="btn" id="cancel">取消</button><button class="btn filled">创建</button></div>
+</div>
+
+<script>
+const root = document.documentElement;
+document.getElementById('themeBtn').onclick = () => {
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+};
+const seg = document.getElementById('seg');
+seg.querySelectorAll('button').forEach(b => b.onclick = () => {
+  seg.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+});
+const open = () => document.body.classList.add('open');
+const close = () => document.body.classList.remove('open');
+document.getElementById('newIn').onclick = open;
+document.getElementById('scrim').onclick = close;
+document.getElementById('cancel').onclick = close;
+addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+</script>
+</body>
+</html>

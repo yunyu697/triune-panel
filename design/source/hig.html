@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triune Panel · Apple HIG</title>
+<style>
+/* ── HIG 令牌：语义色 + 材质，不用品牌色铺面 ───────────────────── */
+:root{
+  --blue:#007AFF; --green:#34C759; --orange:#FF9500; --red:#FF3B30;
+  --label:rgba(0,0,0,1); --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3);
+  --sep:rgba(60,60,67,.29); --fill:rgba(120,120,128,.12); --fill2:rgba(120,120,128,.08);
+  --bg:#F2F2F7; --card:#FFFFFF; --card2:rgba(255,255,255,.72);
+  --sidebar:rgba(246,246,248,.78); --chrome:rgba(246,246,248,.86);
+  --shadow:0 0 0 .5px rgba(0,0,0,.05),0 12px 32px rgba(0,0,0,.12);
+  --sheet:rgba(255,255,255,.92);
+  --radius-card:12px; --radius-ctl:8px;
+  --spring:cubic-bezier(.32,.72,0,1);
+  color-scheme:light;
+}
+html[data-theme="dark"]{
+  --blue:#0A84FF; --green:#30D158; --orange:#FF9F0A; --red:#FF453A;
+  --label:rgba(255,255,255,1); --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3);
+  --sep:rgba(84,84,88,.65); --fill:rgba(120,120,128,.32); --fill2:rgba(120,120,128,.24);
+  --bg:#000; --card:#1C1C1E; --card2:rgba(28,28,30,.72);
+  --sidebar:rgba(28,28,30,.72); --chrome:rgba(28,28,30,.86);
+  --shadow:0 0 0 .5px rgba(255,255,255,.16),0 16px 48px rgba(0,0,0,.8);
+  --sheet:rgba(30,30,32,.94);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
+  color:var(--label); background:var(--bg);
+  -webkit-font-smoothing:antialiased;
+  display:flex; align-items:center; justify-content:center; padding:24px;
+  transition:background .3s var(--spring),color .3s var(--spring);
+}
+/* ── 窗口：材质层浮在内容层之上 ─────────────────────────────── */
+.win{
+  width:min(1180px,100%); height:min(760px,100%);
+  display:flex; overflow:hidden; border-radius:14px;
+  background:var(--bg); box-shadow:var(--shadow);
+  position:relative;
+}
+/* 侧边栏：ultraThin 材质 + 前景 vibrancy 层级 */
+.sidebar{
+  width:236px; flex:0 0 236px; padding:0 10px 10px;
+  background:var(--sidebar);
+  -webkit-backdrop-filter:blur(40px) saturate(180%);
+  backdrop-filter:blur(40px) saturate(180%);
+  border-right:.5px solid var(--sep);
+  display:flex; flex-direction:column;
+  transition:background .3s var(--spring);
+}
+.chrome{
+  height:44px; display:flex; align-items:center; gap:8px; padding:0 4px;
+  background:var(--chrome);
+  -webkit-backdrop-filter:blur(40px) saturate(180%);
+  backdrop-filter:blur(40px) saturate(180%);
+  border-bottom:.5px solid var(--sep);
+  margin:0 -10px 10px; padding:0 14px;
+  transition:background .3s var(--spring);
+}
+.lights{display:flex;gap:8px}
+.lights i{width:12px;height:12px;border-radius:50%;display:block}
+.lights i:nth-child(1){background:#FF5F57}
+.lights i:nth-child(2){background:#FEBC2E}
+.lights i:nth-child(3){background:#28C840}
+.chrome .title{font-size:12.5px;font-weight:600;color:var(--label2);margin-left:auto;margin-right:auto}
+
+.brand{display:flex;align-items:center;gap:9px;padding:10px 8px 14px}
+.brand .mark{
+  width:26px;height:26px;border-radius:7px;flex:0 0 26px;
+  background:linear-gradient(160deg,#0A84FF,#5E5CE6);
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.5),0 1px 2px rgba(0,0,0,.15);
+}
+.brand b{font-size:13px;font-weight:650;letter-spacing:-.1px;display:block}
+.brand small{font-size:11px;color:var(--label2)}
+
+.nav{display:flex;flex-direction:column;gap:1px}
+.nav a{
+  display:flex;align-items:center;gap:9px;height:30px;padding:0 9px;border-radius:7px;
+  color:var(--label);text-decoration:none;font-size:13px;font-weight:450;
+  transition:background .12s ease;
+}
+.nav a svg{width:15px;height:15px;opacity:.75;flex:0 0 15px}
+.nav a:hover{background:var(--fill2)}
+.nav a.on{background:var(--fill);font-weight:600}
+.nav a.on svg{color:var(--blue);opacity:1}
+.nav .grp{font-size:11px;font-weight:600;color:var(--label3);padding:14px 9px 4px;letter-spacing:.02em}
+.side-foot{margin-top:auto;padding:10px 9px;font-size:11px;color:var(--label2)}
+.side-foot .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px;box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 22%,transparent)}
+
+/* 内容层 */
+.main{flex:1;min-width:0;overflow:auto;padding:22px 26px 40px;scroll-behavior:smooth}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+.toolbar .sp{flex:1}
+.iconbtn{
+  width:28px;height:28px;border-radius:7px;border:0;background:transparent;color:var(--label2);
+  display:grid;place-items:center;cursor:pointer;transition:background .12s ease,color .12s ease;
+}
+.iconbtn:hover{background:var(--fill2);color:var(--label)}
+h1{font-size:30px;line-height:1.14;font-weight:700;letter-spacing:-.6px;margin:2px 0 3px}
+.sub{font-size:13px;color:var(--label2);margin-bottom:16px}
+.btn{
+  height:28px;padding:0 13px;border-radius:var(--radius-ctl);border:.5px solid var(--sep);
+  background:var(--card);color:var(--label);font:inherit;font-size:13px;font-weight:500;
+  cursor:pointer;transition:transform .12s var(--spring),background .12s ease;
+}
+.btn:hover{background:var(--fill2)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--blue);color:#fff;border-color:transparent;font-weight:590}
+.btn.primary:hover{filter:brightness(1.06)}
+
+/* 分段控件：滑块用弹性曲线 */
+.seg{
+  position:relative;display:inline-flex;padding:2px;border-radius:9px;
+  background:var(--fill2);gap:0;margin-bottom:18px;
+}
+.seg .slider{
+  position:absolute;top:2px;left:2px;height:calc(100% - 4px);border-radius:7px;
+  background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04);
+  transition:transform .26s var(--spring),width .26s var(--spring);
+}
+.seg button{
+  position:relative;z-index:1;height:24px;padding:0 14px;border:0;background:transparent;
+  font:inherit;font-size:12.5px;color:var(--label2);cursor:pointer;border-radius:7px;
+  transition:color .18s ease;
+}
+.seg button.on{color:var(--label);font-weight:590}
+
+/* 卡片：inset grouped，靠背景差与发丝线分区 */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.card{
+  background:var(--card);border-radius:var(--radius-card);padding:14px 15px;
+  box-shadow:0 0 0 .5px rgba(0,0,0,.04);
+  animation:rise .5s var(--spring) both;
+}
+html[data-theme="dark"] .card{box-shadow:0 0 0 .5px rgba(255,255,255,.05)}
+.card:nth-child(2){animation-delay:.04s}
+.card:nth-child(3){animation-delay:.08s}
+.card:nth-child(4){animation-delay:.12s}
+@keyframes rise{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+.card .k{font-size:11.5px;font-weight:590;color:var(--label2);letter-spacing:.01em;margin-bottom:7px;display:flex;align-items:center;gap:5px}
+.card .v{font-size:27px;font-weight:650;letter-spacing:-.7px;font-variant-numeric:tabular-nums}
+.card .v small{font-size:13px;font-weight:500;color:var(--label2);letter-spacing:0;margin-left:2px}
+.card .d{font-size:11.5px;color:var(--label2);margin-top:5px;display:flex;align-items:center;gap:4px}
+.up{color:var(--green);font-weight:600}
+.down{color:var(--red);font-weight:600}
+
+.section{margin-bottom:18px}
+.section > h2{font-size:15px;font-weight:650;letter-spacing:-.2px;margin:0 2px 8px}
+.list{background:var(--card);border-radius:var(--radius-card);overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.04)}
+html[data-theme="dark"] .list{box-shadow:0 0 0 .5px rgba(255,255,255,.05)}
+.row{
+  display:flex;align-items:center;gap:12px;min-height:44px;padding:9px 14px;
+  border-bottom:.5px solid var(--sep);transition:background .12s ease;
+}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--fill2)}
+.row .ic{width:26px;height:26px;border-radius:7px;flex:0 0 26px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
+.row .tt{flex:1;min-width:0}
+.row .tt b{display:block;font-size:13px;font-weight:500;letter-spacing:-.05px}
+.row .tt span{font-size:11.5px;color:var(--label2)}
+.row .val{font-size:12.5px;color:var(--label2);font-variant-numeric:tabular-nums}
+.badge{
+  font-size:11px;font-weight:600;padding:2.5px 8px;border-radius:99px;
+  background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green);
+}
+.badge.warn{background:color-mix(in srgb,var(--orange) 16%,transparent);color:var(--orange)}
+.chev{color:var(--label3);flex:0 0 auto}
+
+.log{
+  background:var(--card);border-radius:var(--radius-card);padding:12px 14px;overflow:hidden;
+  font:11.5px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--label2);
+  box-shadow:0 0 0 .5px rgba(0,0,0,.04);
+}
+.log b{color:var(--label);font-weight:600}
+.log .t{color:var(--label3);margin-right:8px}
+
+/* Sheet：从底部弹性升起 */
+.scrim{
+  position:fixed;inset:0;background:rgba(0,0,0,.28);opacity:0;pointer-events:none;
+  transition:opacity .24s ease;z-index:10;
+  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+}
+.sheet{
+  position:fixed;left:50%;bottom:0;width:min(520px,92vw);z-index:11;
+  background:var(--sheet);
+  -webkit-backdrop-filter:blur(48px) saturate(180%);backdrop-filter:blur(48px) saturate(180%);
+  border-radius:16px 16px 0 0;padding:18px 20px 20px;
+  transform:translate(-50%,100%);
+  transition:transform .38s var(--spring);
+  box-shadow:0 -8px 40px rgba(0,0,0,.25);
+}
+.open .scrim{opacity:1;pointer-events:auto}
+.open .sheet{transform:translate(-50%,0)}
+.sheet h3{font-size:17px;font-weight:650;letter-spacing:-.3px;margin-bottom:3px}
+.sheet p{font-size:12.5px;color:var(--label2);margin-bottom:16px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:11.5px;font-weight:590;color:var(--label2);margin-bottom:5px}
+.field input,.field select{
+  width:100%;height:32px;padding:0 10px;border-radius:var(--radius-ctl);
+  border:.5px solid var(--sep);background:var(--card);color:var(--label);font:inherit;font-size:13px;
+  transition:box-shadow .15s ease,border-color .15s ease;
+}
+.field input:focus,.field select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3.5px color-mix(in srgb,var(--blue) 22%,transparent)}
+.sheet .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.sheet .acts .btn{height:31px;padding:0 16px}
+
+@media (max-width:900px){
+  body{padding:0}
+  .win{border-radius:0;height:100%}
+  .sidebar{display:none}
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .main{padding:18px 16px 32px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="win">
+  <aside class="sidebar">
+    <div class="chrome"><div class="lights"><i></i><i></i><i></i></div><span class="title">Triune Panel</span></div>
+    <div class="brand">
+      <span class="mark"></span>
+      <span><b>Triune Panel</b><small>10.0.0.2 · 旁路由</small></span>
+    </div>
+    <nav class="nav">
+      <a class="on" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>概览</a>
+      <a href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 5.5h11M2.5 10.5h11"/><circle cx="6" cy="5.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="10.5" cy="10.5" r="1.6" fill="currentColor" stroke="none"/></svg>入站</a>
+      <a href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v9m0 0 3-3m-3 3L5 8"/><path d="M2.5 12.5h11"/></svg>出站</a>
+      <a href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h10M3 8h10M3 12h6"/></svg>规则</a>
+      <a href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><path d="M5 7h6M5 9.5h4"/></svg>订阅</a>
+      <div class="grp">系统</div>
+      <a href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5h10M3 8h10M3 11.5h7"/></svg>日志</a>
+      <a href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.2"/><path d="M8 2.2v1.4M8 12.4v1.4M2.2 8h1.4M12.4 8h1.4M4 4l1 1M11 11l1 1M12 4l-1 1M5 11l-1 1"/></svg>设置</a>
+    </nav>
+    <div class="side-foot"><span class="dot"></span>三内核均在运行</div>
+  </aside>
+
+  <main class="main">
+    <div class="toolbar">
+      <button class="iconbtn" id="theme" title="切换外观">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="3.4"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9 13 13M13 3l-1.1 1.1M4.1 11.9 3 13"/></svg>
+      </button>
+      <button class="iconbtn" title="搜索">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.3"/><path d="m10.2 10.2 3 3"/></svg>
+      </button>
+      <div class="sp"></div>
+      <button class="btn primary" id="newIn">新建入站</button>
+    </div>
+
+    <h1>概览</h1>
+    <div class="sub">三个内核同时在线，最近一次配置变更在 12 分钟前</div>
+
+    <div class="seg" id="seg">
+      <span class="slider" id="slider"></span>
+      <button class="on">今天</button>
+      <button>7 天</button>
+      <button>30 天</button>
+    </div>
+
+    <div class="grid">
+      <div class="card"><div class="k">活跃连接</div><div class="v">128</div><div class="d"><span class="up">+12</span> 较一小时前</div></div>
+      <div class="card"><div class="k">今日流量</div><div class="v">42.6<small>GB</small></div><div class="d"><span class="up">+8.4%</span> 较昨日</div></div>
+      <div class="card"><div class="k">入站</div><div class="v">3<small>/ 3 运行中</small></div><div class="d">全部健康</div></div>
+      <div class="card"><div class="k">CPU</div><div class="v">12<small>%</small></div><div class="d">负载 0.34 · 内存 218 MB</div></div>
+    </div>
+
+    <div class="section">
+      <h2>服务状态</h2>
+      <div class="list">
+        <div class="row"><span class="ic" style="background:linear-gradient(160deg,#0A84FF,#5E5CE6)">m</span><span class="tt"><b>mihomo</b><span>v1.19.34 · 兼容内核</span></span><span class="badge">运行中</span><svg class="chev" width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m1 1 4.5 5L1 11"/></svg></div>
+        <div class="row"><span class="ic" style="background:linear-gradient(160deg,#34C759,#30A24E)">s</span><span class="tt"><b>sing-box</b><span>1.14.4 · 主内核</span></span><span class="badge">运行中</span><svg class="chev" width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m1 1 4.5 5L1 11"/></svg></div>
+        <div class="row"><span class="ic" style="background:linear-gradient(160deg,#FF9F0A,#FF6B00)">x</span><span class="tt"><b>xray</b><span>26.11.9 · REALITY 入站</span></span><span class="badge">运行中</span><svg class="chev" width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m1 1 4.5 5L1 11"/></svg></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>入站</h2>
+      <div class="list">
+        <div class="row"><span class="ic" style="background:#5E5CE6">R</span><span class="tt"><b>reality-main</b><span>vless-reality · :443</span></span><span class="val">36 连接</span><svg class="chev" width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m1 1 4.5 5L1 11"/></svg></div>
+        <div class="row"><span class="ic" style="background:#0A84FF">H</span><span class="tt"><b>hy2-edge</b><span>hysteria2 · :8443</span></span><span class="val">61 连接</span><svg class="chev" width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m1 1 4.5 5L1 11"/></svg></div>
+        <div class="row"><span class="ic" style="background:#8E8E93">S</span><span class="tt"><b>local-socks</b><span>socks · :1080</span></span><span class="badge warn">仅本机</span><svg class="chev" width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m1 1 4.5 5L1 11"/></svg></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>最近日志</h2>
+      <div class="log">
+        <div><span class="t">15:42:07</span><b>sing-box</b> started inbound <span style="color:var(--blue)">vless-reality</span> on :443</div>
+        <div><span class="t">15:41:52</span><b>mihomo</b> rule-set geosite-cn updated, 1284 entries</div>
+        <div><span class="t">15:38:20</span><b>xray</b> REALITY handshake ok · 12ms</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+  <h3>新建入站</h3>
+  <p>创建后会自动生成一个用户，并写入当前内核配置。</p>
+  <div class="field"><label>名称</label><input value="reality-backup" spellcheck="false"></div>
+  <div class="field"><label>协议</label>
+    <select><option>vless-reality</option><option>hysteria2</option><option>vmess-ws-tls</option><option>socks</option></select>
+  </div>
+  <div class="field"><label>端口</label><input value="2053" inputmode="numeric"></div>
+  <div class="acts">
+    <button class="btn" id="cancel">取消</button>
+    <button class="btn primary">创建</button>
+  </div>
+</div>
+
+<script>
+const root = document.documentElement;
+document.getElementById('theme').onclick = () => {
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+};
+
+const seg = document.getElementById('seg');
+const slider = document.getElementById('slider');
+const moveSlider = (btn) => {
+  slider.style.width = btn.offsetWidth + 'px';
+  slider.style.transform = 'translateX(' + (btn.offsetLeft - 2) + 'px)';
+};
+seg.querySelectorAll('button').forEach(b => b.onclick = () => {
+  seg.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  moveSlider(b);
+});
+requestAnimationFrame(() => moveSlider(seg.querySelector('button.on')));
+
+const openSheet = () => document.body.classList.add('open');
+const closeSheet = () => document.body.classList.remove('open');
+document.getElementById('newIn').onclick = openSheet;
+document.getElementById('scrim').onclick = closeSheet;
+document.getElementById('cancel').onclick = closeSheet;
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+</script>
+</body>
+</html>
