@@ -76,6 +76,14 @@ type Report struct {
 	Applied      bool     `json:"applied"`
 	ConfigPath   string   `json:"config_path"`
 
+	// BBRActive 表示 BBR 此刻是不是真的在跑：内核支持 + 当前 CC 是 bbr +
+	// 默认 qdisc 是 fq/fq_codel。
+	//
+	// 它和 Applied 是两件事，别混用：Applied 只说「面板应用过没有」。一台
+	// 早就手工调好 BBR 的主机，Applied 是 false、BBRActive 是 true——拿
+	// Applied 判断「需不需要优化」，就会对这类主机永远提示「BBR 未启用」。
+	BBRActive bool `json:"bbr_active"`
+
 	// 以下为新增：可调参数现值、可选项与系统概览。
 	// 全部来自只读探测，Detect 仍然不写任何文件。
 	Tune     Tune           `json:"tune"`

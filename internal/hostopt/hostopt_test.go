@@ -841,3 +841,46 @@ func TestNonLinuxFallback(t *testing.T) {
 //   - 若把 activate 失败后的 rollback(...) 调用删掉，
 //     TestApplyActivateFailureRollsBack 会红：cmdHook 已把 /proc/sys 改成 bbr/fq，
 //     配置文件与 applied 标记也会残留，Applied 仍为 true。
+//   - 若把 BBRActive 改回「等于 Applied」或只判 CurrentCC，
+//     TestBBRActive 会红：cc/qdisc 的组合里有一半对不上。
+
+// BBRActive 回答的是「BBR 此刻有没有在跑」，Applied 回答的是「面板动过手没有」。
+// 首页那条「主机网络可以优化」只看前者。
+func TestBBRActive(t *testing.T) {
+	cases := []struct {
+		cc, qdisc string
+		want      bool
+	}{
+		{"bbr", "fq", true},
+		{"bbr", "fq_codel", true},
+		{"bbr", "pfifo_fast", false}, // 缺 fq 的 pacing，BBR 效果打折，不算生效
+		{"cubic", "fq", false},
+		{"reno", "fq_codel", false},
+	}
+	for _, c := range cases {
+		f := defaultFixture()
+		f.cc = c.cc + "\n"
+		f.qdisc = c.qdisc + "\n"
+		f.install(t)
+		if got := Detect(f.dir).BBRActive; got != c.want {
+			t.Errorf("cc=%s qdisc=%s: BBRActive=%v，应为 %v", c.cc, c.qdisc, got, c.want)
+		}
+	}
+}
+
+// 用户实际碰到的组合：系统早就是 bbr，面板一次没应用过。此时 Applied=false
+// 但 BBRActive=true——拿 Applied 判断就会永远提示「BBR 未启用」。
+func TestBBRActiveWithoutPanelApply(t *testing.T) {
+	f := defaultFixture()
+	f.cc = "bbr\n"
+	f.qdisc = "fq\n"
+	f.install(t)
+
+	r := Detect(f.dir)
+	if !r.BBRActive {
+		t.Fatal("已经是 bbr + fq，BBRActive 应为 true")
+	}
+	if r.Applied {
+		t.Fatal("面板没应用过，Applied 应为 false——这正是两件事的区别")
+	}
+}

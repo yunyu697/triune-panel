@@ -663,9 +663,16 @@ const TODO_PROVIDERS = [
   }},
   {key:"hostopt", async run() {
     const j = await req("/api/host-opt");
-    if (j.apply_enabled && !j.applied) {
+    // 判定的是「BBR 此刻有没有在跑」，不是「面板应用过没有」。
+    // applied 只说面板动过手；一台早就手工调好 BBR 的主机 applied=false、
+    // bbr_active=true，拿 applied 判断就会对它永远挂着这条待办，点进去却
+    // 只有一句「与当前生效值一致，应用不会改动系统」。
+    if (j.bbr_module && !j.bbr_active) {
       return {level:"info", title:"主机网络可以优化",
-        text:"检测到 BBR 可用但当前未启用，面板默认不会改系统设置", view:"hostopt"};
+        text: j.apply_enabled
+          ? "检测到 BBR 可用但当前未生效，面板可以代为应用（会先备份原值）"
+          : "检测到 BBR 可用但当前未生效，面板无法代劳，页面里有手动命令",
+        view:"hostopt"};
     }
     return null;
   }}
@@ -1134,6 +1141,8 @@ if (DEMO) {
       available_cc:["reno","cubic","bbr"],bbr_module:true,default_qdisc:"pfifo_fast",
       qdisc_detail:"qdisc pfifo_fast 0: dev eth0 root refcnt 2 bands 3 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1",
       in_container:false,is_root:true,
+      // 演示场景是「确实没生效」（cubic + pfifo_fast），首页那条待办应当出现。
+      bbr_active:false,
       checks:[
         {name:"内核版本 ≥ 4.9",ok:true,warn:false,detail:"内核 6.8.0-45-generic，支持 BBR"},
         {name:"BBR 可用",ok:true,warn:false,detail:"tcp_bbr 模块已加载，available_congestion_control 含 bbr"},

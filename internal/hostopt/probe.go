@@ -38,6 +38,11 @@ func linuxReport(dataDir string) Report {
 	_, moduleErr := stat(bbrModuleDir)
 	r.BBRModule = moduleErr == nil || containsFold(r.AvailableCC, "bbr")
 
+	// 此刻是否真的在跑。三个条件缺一不可：内核支持、CC 选的就是 bbr、
+	// 默认 qdisc 是 fq/fq_codel（BBR 靠 fq 的 pacing，pfifo_fast 下效果
+	// 打折）。首页那条第待办只看这个，不看「面板应用过没有」。
+	r.BBRActive = r.BBRModule && strings.EqualFold(r.CurrentCC, "bbr") && isFQ(r.DefaultQdisc)
+
 	r.IsRoot = geteuid() == 0
 	r.InContainer, _ = detectContainer()
 
