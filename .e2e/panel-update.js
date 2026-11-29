@@ -12,7 +12,7 @@
  * v2.1.9 只接了第一条，用户点第二条时既没等待层也掉了登录——所以每个入口
  * 各留一条用例，漏一个就红。
  */
-const { launch } = require("./browser");
+const { launch, evalStable } = require("./browser");
 const path = require("path");
 const URL = "file://" + path.resolve(__dirname, "..", "demo.html") + "#demo";
 
@@ -34,7 +34,7 @@ async function start(browser, mode) {
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(URL);
   await page.waitForTimeout(350);
-  await page.evaluate(m => {
+  await evalStable(page, m => {
     window.__demoUpdate = m;
     window.__updBudgetMs = 2200;
     selfUpdate();
@@ -60,33 +60,33 @@ const waitTitle = (page, text, timeout = 6000) =>
     // 下载阶段就该看到等待层，而不是等 5 秒后才发现「更新完了」
     await page.waitForTimeout(200);
     ck("更新一开始就有等待层", false,
-      await page.evaluate(() => document.getElementById("upwait").classList.contains("hide")));
+      await evalStable(page, () => document.getElementById("upwait").classList.contains("hide")));
     ck("等待层标题说在更新", "正在更新面板",
-      await page.evaluate($txt("upwait_title")));
+      await evalStable(page, $txt("upwait_title")));
     // 挡住误操作：点在屏幕中心命中的必须是等待层，不是登录表单或旧页面
     ck("等待层盖住整页", "upwait",
-      await page.evaluate(() => {
+      await evalStable(page, () => {
         const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
         const box = el && el.closest("#upwait");
         return box ? "upwait" : (el ? el.id || el.tagName.toLowerCase() : "none");
       }));
     ck("等待层没有关闭按钮", 0,
-      await page.evaluate(() => document.querySelectorAll('#upwait [data-act="closeModal"]').length));
+      await evalStable(page, () => document.querySelectorAll('#upwait [data-act="closeModal"]').length));
     // 遮罩要的是「毛玻璃」，不是把页面涂死：能看出底下是面板，但不能操作
     ck("遮罩是高斯模糊而非实底", true,
-      await page.evaluate(() => {
+      await evalStable(page, () => {
         const s = getComputedStyle(document.getElementById("upwait"));
         return /blur\(/.test(s.backdropFilter || s.webkitBackdropFilter || "");
       }));
     // inert 管的是键盘：只有全屏覆盖的话，Tab 还能跑到下面的按钮上
     ck("底下页面被 inert", true,
-      await page.evaluate(() => document.getElementById("app").hasAttribute("inert")));
+      await evalStable(page, () => document.getElementById("app").hasAttribute("inert")));
 
     await waitTitle(page, "更新完成");
     ck("换到了新会话 token", "demo-resumed-token",
-      await page.evaluate(() => localStorage.getItem("triune_token")));
+      await evalStable(page, () => localStorage.getItem("triune_token")));
     ck("凭证用完即清", null,
-      await page.evaluate(() => sessionStorage.getItem("updResume")));
+      await evalStable(page, () => sessionStorage.getItem("updResume")));
     ck("没有页面异常", 0, errors.length);
     if (errors.length) console.log(errors.join("\n"));
     await page.close();
@@ -97,9 +97,9 @@ const waitTitle = (page, text, timeout = 6000) =>
     const { page, errors } = await start(browser, "resume-fail");
     await waitTitle(page, "更新完成，请重新登录");
     ck("副标题带出服务端给的原因", true,
-      await page.evaluate(() => document.getElementById("upwait_sub").textContent.includes("过期")));
+      await evalStable(page, () => document.getElementById("upwait_sub").textContent.includes("过期")));
     ck("登录页已切好（不再显示主界面）", "login",
-      await page.evaluate(() => {
+      await evalStable(page, () => {
         const app = document.getElementById("app").classList.contains("hide");
         const login = document.getElementById("login").classList.contains("hide");
         return app && !login ? "login" : "app";
@@ -107,9 +107,9 @@ const waitTitle = (page, text, timeout = 6000) =>
     await page.click('[data-act="upwaitGo"]');
     await page.waitForTimeout(150);
     ck("点「去登录」后等待层撤掉", true,
-      await page.evaluate(() => document.getElementById("upwait").classList.contains("hide")));
+      await evalStable(page, () => document.getElementById("upwait").classList.contains("hide")));
     ck("撤层后 inert 一起撤掉", false,
-      await page.evaluate(() => document.getElementById("login").hasAttribute("inert")));
+      await evalStable(page, () => document.getElementById("login").hasAttribute("inert")));
     ck("没有页面异常", 0, errors.length);
     if (errors.length) console.log(errors.join("\n"));
     await page.close();
@@ -120,7 +120,7 @@ const waitTitle = (page, text, timeout = 6000) =>
     const { page, errors } = await start(browser, "no-ticket");
     await waitTitle(page, "更新完成，请重新登录");
     ck("没凭证时也给明确出口", "去登录",
-      await page.evaluate(() => document.querySelector('[data-act="upwaitGo"]').textContent.trim()));
+      await evalStable(page, () => document.querySelector('[data-act="upwaitGo"]').textContent.trim()));
     ck("没有页面异常", 0, errors.length);
     if (errors.length) console.log(errors.join("\n"));
     await page.close();
@@ -131,11 +131,11 @@ const waitTitle = (page, text, timeout = 6000) =>
     const { page, errors } = await start(browser, "restart-fail");
     await waitTitle(page, "更新没有完成");
     ck("副标题带出重启失败原因", true,
-      await page.evaluate(() => document.getElementById("upwait_sub").textContent.includes("重启失败")));
+      await evalStable(page, () => document.getElementById("upwait_sub").textContent.includes("重启失败")));
     ck("给了回滚入口", true,
-      await page.evaluate(() => document.getElementById("upwait_hint").textContent.includes("tp update --rollback")));
+      await evalStable(page, () => document.getElementById("upwait_hint").textContent.includes("tp update --rollback")));
     ck("这种情况不出现「再等一会儿」（等也没用）", true,
-      await page.evaluate(() => document.querySelector('[data-act="upwaitRetry"]').classList.contains("hide")));
+      await evalStable(page, () => document.querySelector('[data-act="upwaitRetry"]').classList.contains("hide")));
     ck("没有页面异常", 0, errors.length);
     if (errors.length) console.log(errors.join("\n"));
     await page.close();
@@ -146,11 +146,11 @@ const waitTitle = (page, text, timeout = 6000) =>
     const { page, errors } = await start(browser, "timeout");
     await waitTitle(page, "面板还没有回来");
     ck("超时后保留「再等一会儿」", false,
-      await page.evaluate(() => document.querySelector('[data-act="upwaitRetry"]').classList.contains("hide")));
+      await evalStable(page, () => document.querySelector('[data-act="upwaitRetry"]').classList.contains("hide")));
     await page.click('[data-act="upwaitRetry"]');
     await page.waitForTimeout(150);
     ck("点「再等一会儿」会重新开始等", "继续等待面板",
-      await page.evaluate($txt("upwait_title")));
+      await evalStable(page, $txt("upwait_title")));
     ck("没有页面异常", 0, errors.length);
     if (errors.length) console.log(errors.join("\n"));
     await page.close();
@@ -161,9 +161,9 @@ const waitTitle = (page, text, timeout = 6000) =>
     const { page, errors } = await start(browser, "download-fail");
     await waitTitle(page, "更新没有开始");
     ck("副标题带出下载错误", true,
-      await page.evaluate(() => document.getElementById("upwait_sub").textContent.includes("404")));
+      await evalStable(page, () => document.getElementById("upwait_sub").textContent.includes("404")));
     ck("提示现有版本还在跑", true,
-      await page.evaluate(() => document.getElementById("upwait_hint").textContent.includes("现有版本还在跑")));
+      await evalStable(page, () => document.getElementById("upwait_hint").textContent.includes("现有版本还在跑")));
     ck("没有页面异常", 0, errors.length);
     if (errors.length) console.log(errors.join("\n"));
     await page.close();
@@ -179,12 +179,12 @@ const waitTitle = (page, text, timeout = 6000) =>
     await page.goto(URL);
     await page.waitForTimeout(300);
 
-    ck("平时 401 会把页面切到登录", true, await page.evaluate(() => {
+    ck("平时 401 会把页面切到登录", true, await evalStable(page, () => {
       const kicked = authLost();
       const onLogin = !document.getElementById("login").classList.contains("hide");
       return kicked && onLogin;
     }));
-    ck("等待层在时 401 不踢人", false, await page.evaluate(() => {
+    ck("等待层在时 401 不踢人", false, await evalStable(page, () => {
       UPD.on = true;
       const kicked = authLost();
       UPD.on = false;
@@ -204,7 +204,7 @@ const waitTitle = (page, text, timeout = 6000) =>
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(URL);
     await page.waitForTimeout(300);
-    await page.evaluate(() => {
+    await evalStable(page, () => {
       window.__demoUpdate = "ok";
       window.__updBudgetMs = 2200;
       verList = [{ tag: "v9.9.9-demo" }];
@@ -221,15 +221,15 @@ const waitTitle = (page, text, timeout = 6000) =>
     await page.click("#cf_ok");
     await page.waitForTimeout(300);
     ck("版本弹窗更新也会挂等待层", false,
-      await page.evaluate(() => document.getElementById("upwait").classList.contains("hide")));
+      await evalStable(page, () => document.getElementById("upwait").classList.contains("hide")));
     ck("版本弹窗更新：等待层盖住整页", "upwait",
-      await page.evaluate(() => {
+      await evalStable(page, () => {
         const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
         return (el && el.closest("#upwait")) ? "upwait" : "other";
       }));
     await waitTitle(page, "更新完成");
     ck("版本弹窗更新：换到新会话，不用重登", "demo-resumed-token",
-      await page.evaluate(() => localStorage.getItem("triune_token")));
+      await evalStable(page, () => localStorage.getItem("triune_token")));
     ck("没有页面异常", 0, errors.length);
     if (errors.length) console.log(errors.join("\n"));
     await page.close();
@@ -242,7 +242,7 @@ const waitTitle = (page, text, timeout = 6000) =>
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(URL);
     await page.waitForTimeout(300);
-    await page.evaluate(() => {
+    await evalStable(page, () => {
       window.__demoUpdate = "ok";
       window.__updBudgetMs = 2200;
       const sel = document.getElementById("rb_select");
@@ -254,15 +254,15 @@ const waitTitle = (page, text, timeout = 6000) =>
     await page.click("#cf_ok");
     await page.waitForTimeout(300);
     ck("回滚也挂等待层", false,
-      await page.evaluate(() => document.getElementById("upwait").classList.contains("hide")));
+      await evalStable(page, () => document.getElementById("upwait").classList.contains("hide")));
     ck("回滚的标题说的是回滚", "正在回滚面板",
-      await page.evaluate($txt("upwait_title")));
+      await evalStable(page, $txt("upwait_title")));
     // 回滚和更新在视觉上要能分开（琥珀色 + 回退箭头），否则用户以为在升级
     ck("回滚有独立的遮罩状态", true,
-      await page.evaluate(() => document.getElementById("upwait").classList.contains("rollback")));
+      await evalStable(page, () => document.getElementById("upwait").classList.contains("rollback")));
     await waitTitle(page, "回滚完成");
     ck("回滚完也不用重登", "demo-resumed-token",
-      await page.evaluate(() => localStorage.getItem("triune_token")));
+      await evalStable(page, () => localStorage.getItem("triune_token")));
     ck("没有页面异常", 0, errors.length);
     if (errors.length) console.log(errors.join("\n"));
     await page.close();
@@ -278,7 +278,7 @@ const waitTitle = (page, text, timeout = 6000) =>
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(URL);
     await page.waitForTimeout(300);
-    await page.evaluate(() => {
+    await evalStable(page, () => {
       sessionStorage.setItem("updRun", JSON.stringify({
         kind: "update", t0: Date.now(), old: "v2.1.8-demo", expect: "v9.9.9-demo"
       }));
@@ -288,14 +288,14 @@ const waitTitle = (page, text, timeout = 6000) =>
     await page.reload();
     await page.waitForTimeout(400);
     ck("刷新后等待层自己接回来", false,
-      await page.evaluate(() => document.getElementById("upwait").classList.contains("hide")));
+      await evalStable(page, () => document.getElementById("upwait").classList.contains("hide")));
     ck("接回来时说明是「接着等」", true,
-      await page.evaluate(() => document.getElementById("upwait_sub").textContent.includes("重新载入")));
+      await evalStable(page, () => document.getElementById("upwait_sub").textContent.includes("重新载入")));
     await waitTitle(page, "更新完成");
     ck("接回来后照样换到会话", "demo-resumed-token",
-      await page.evaluate(() => localStorage.getItem("triune_token")));
+      await evalStable(page, () => localStorage.getItem("triune_token")));
     ck("在途标记用完即清", null,
-      await page.evaluate(() => sessionStorage.getItem("updRun")));
+      await evalStable(page, () => sessionStorage.getItem("updRun")));
     ck("没有页面异常", 0, errors.length);
     if (errors.length) console.log(errors.join("\n"));
     await page.close();

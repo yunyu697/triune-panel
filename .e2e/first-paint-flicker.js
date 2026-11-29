@@ -12,7 +12,7 @@
  *   2. 刷新时整页 fadeUp 入场动画（停在概览页时 data-boot-view 不设置，
  *      首屏那条 animation:none 覆盖根本没命中）
  */
-const { launch } = require("./browser");
+const { launch, evalStable } = require("./browser");
 const fs = require("fs");
 const path = require("path");
 
@@ -66,7 +66,7 @@ const ckNoReplay = (r) => {
   await page.waitForTimeout(400);
 
   const reloadWith = async (prefs) => {
-    await page.evaluate(p => {
+    await evalStable(page, p => {
       localStorage.setItem("triune_token", "demo-token");
       for (const [k, v] of Object.entries(p)) {
         if (v === null) localStorage.removeItem(k);
@@ -75,7 +75,7 @@ const ckNoReplay = (r) => {
     }, prefs);
     await page.reload();
     await page.waitForTimeout(400);
-    return page.evaluate(() => {
+    return evalStable(page, () => {
       const h = document.documentElement;
       const cs = getComputedStyle(document.body);
       const active = document.querySelector(".view.active");
@@ -154,7 +154,7 @@ const ckNoReplay = (r) => {
 
   // ---- 场景 6：主动切页仍要淡入（别把「刷新不闪」做成永远没动画）----
   console.log("\n[场景 6] 主动点导航切页");
-  const nav = await page.evaluate(() => {
+  const nav = await evalStable(page, () => {
     const b = document.querySelector('.nav-item[data-v="settings"]');
     if (b) b.click();
     const el = document.getElementById("v-settings");

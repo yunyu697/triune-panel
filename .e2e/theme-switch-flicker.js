@@ -12,7 +12,7 @@
  * 采样：rAF 连续记 body 背景色；MutationObserver 盯 childList（重建）与
  * <html> 的 data-theme-switch 属性是否出现过（禁过渡确实生效）。
  */
-const { launch } = require("./browser");
+const { launch, evalStable } = require("./browser");
 const path = require("path");
 
 const URL = "file://" + path.resolve(__dirname, "..", "demo.html") + "#demo";
@@ -32,10 +32,10 @@ const transparent = c => c === "rgba(0, 0, 0, 0)" || c === "transparent";
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(URL);
   await page.waitForTimeout(250);
-  await page.evaluate(() => document.getElementById("themeBtn").click());
+  await evalStable(page, () => document.getElementById("themeBtn").click());
   await page.waitForTimeout(80);
 
-  const startSample = () => page.evaluate(() => {
+  const startSample = () => evalStable(page, () => {
     window.__s = { colors: [], mut: 0, stop: false, switchSeen: false };
     const h = document.documentElement;
     const schemes = document.getElementById("schemes");
@@ -53,7 +53,7 @@ const transparent = c => c === "rgba(0, 0, 0, 0)" || c === "transparent";
       requestAnimationFrame(loop);
     })();
   });
-  const endSample = () => page.evaluate(() => {
+  const endSample = () => evalStable(page, () => {
     window.__s.stop = true;
     window.__s.obs.disconnect();
     window.__s.htmlObs.disconnect();
@@ -72,7 +72,7 @@ const transparent = c => c === "rgba(0, 0, 0, 0)" || c === "transparent";
 
   // ---- 场景 1：亮 → 暗 ----
   await startSample();
-  await page.evaluate(() => document.querySelector('#modeSeg button[data-mode="dark"]').click());
+  await evalStable(page, () => document.querySelector('#modeSeg button[data-mode="dark"]').click());
   await page.waitForTimeout(500);
   const r1 = await endSample();
   console.log("\n[场景 1] 亮色 → 暗色");
@@ -89,7 +89,7 @@ const transparent = c => c === "rgba(0, 0, 0, 0)" || c === "transparent";
 
   // ---- 场景 2：换配色 forest（预览色只跟 mode 走，更不该重建）----
   await startSample();
-  await page.evaluate(() => document.querySelector('#schemes .scheme[data-s="forest"]').click());
+  await evalStable(page, () => document.querySelector('#schemes .scheme[data-s="forest"]').click());
   await page.waitForTimeout(500);
   const r2 = await endSample();
   console.log("\n[场景 2] 暗色 azure → forest");
@@ -107,7 +107,7 @@ const transparent = c => c === "rgba(0, 0, 0, 0)" || c === "transparent";
   // ---- 场景 3：刷新后首帧就是上次主题 ----
   await page.reload();
   await page.waitForTimeout(300);
-  const r3 = await page.evaluate(() => ({
+  const r3 = await evalStable(page, () => ({
     mode: document.documentElement.getAttribute("data-mode"),
     scheme: document.documentElement.getAttribute("data-scheme"),
     bg: getComputedStyle(document.body).backgroundColor
@@ -115,7 +115,7 @@ const transparent = c => c === "rgba(0, 0, 0, 0)" || c === "transparent";
   console.log("\n[场景 3] 刷新");
   ck("刷新后仍是 dark/forest", "dark/forest", r3.mode + "/" + r3.scheme);
   ck("刷新后没有残留 data-theme-switch", "false",
-     String(await page.evaluate(() => document.documentElement.hasAttribute("data-theme-switch"))));
+     String(await evalStable(page, () => document.documentElement.hasAttribute("data-theme-switch"))));
   console.log("  未使用 transparent():", transparent(r3.bg) === false ? "背景色不透明 OK" : "异常");
 
   await browser.close();

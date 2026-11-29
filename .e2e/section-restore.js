@@ -8,7 +8,7 @@
  * 探针插在 app.js 内联脚本之前读首帧 computedStyle，另外在 +15ms（早于
  * 那个 30ms 定时器）再采一次，确认没有「先常用后运维」的中间帧。
  */
-const { launch } = require("./browser");
+const { launch, evalStable } = require("./browser");
 const fs = require("fs");
 const path = require("path");
 
@@ -79,7 +79,7 @@ const ck = (n, want, got) => {
     }, prefs);
     await page.reload();
     await page.waitForTimeout(400);
-    return page.evaluate(() => ({
+    return evalStable(page, () => ({
       first: window.__firstFrame, mid: window.__at15ms,
       now: (function () {
         const h = document.documentElement;

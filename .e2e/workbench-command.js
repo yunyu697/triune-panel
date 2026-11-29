@@ -1,7 +1,7 @@
 /* 离线回归：B 方案「命令工作台」在 demo 里是否真的能操作。
    重点不是元素存在，而是「键盘 / 点击 → 状态变化 → 落库 → 刷新恢复」这条链；
    还有 14 组主题、窄屏无溢出、DOM 顺序与视觉顺序一致。 */
-const { launch } = require("./browser");
+const { launch, evalStable } = require("./browser");
 const path = require("path");
 const URL = "file://" + path.resolve(__dirname, "..", "demo.html") + "#demo";
 
@@ -19,7 +19,7 @@ const ck = (n, want, got) => {
   await page.waitForTimeout(950);
 
   // ---- 1. 命令条与三段导航 ----
-  const shell = await page.evaluate(() => ({
+  const shell = await evalStable(page, () => ({
     cmdbar: !!document.getElementById("cmdbar"),
     acts: [...document.querySelectorAll(".cmd-quick .btn")].map(b => b.dataset.act),
     secs: [...document.querySelectorAll(".nav-sec")].map(e => e.textContent.trim()),
@@ -36,17 +36,17 @@ const ck = (n, want, got) => {
   await page.keyboard.press("Control+k");
   await page.waitForTimeout(250);
   ck("Ctrl K 打开命令面板", true,
-    await page.evaluate(() => document.getElementById("cmdOverlay").classList.contains("show")));
+    await evalStable(page, () => document.getElementById("cmdOverlay").classList.contains("show")));
   await page.fill("#cmdInput", "备份管理");
   await page.waitForTimeout(200);
-  const found = await page.evaluate(() => [...document.querySelectorAll("#cmdList .cmd-item .ct")].map(e => e.textContent));
+  const found = await evalStable(page, () => [...document.querySelectorAll("#cmdList .cmd-item .ct")].map(e => e.textContent));
   ck("搜索能命中目标页面", true, found.some(s => s.includes("备份管理")));
   await page.keyboard.press("Enter");
   await page.waitForTimeout(350);
   ck("回车执行后切到目标页", "backups",
-    await page.evaluate(() => document.body.dataset.view));
+    await evalStable(page, () => document.body.dataset.view));
   ck("执行后面板关闭", false,
-    await page.evaluate(() => document.getElementById("cmdOverlay").classList.contains("show")));
+    await evalStable(page, () => document.getElementById("cmdOverlay").classList.contains("show")));
   // 「审计」只存在于视图索引、不在动作表里：必须单独覆盖 c.view 分支。
   // 只测动作项时，把 goto(c.view) 删掉也不会红，是典型的假绿。
   await page.keyboard.press("Control+k");
@@ -56,19 +56,19 @@ const ck = (n, want, got) => {
   await page.keyboard.press("Enter");
   await page.waitForTimeout(320);
   ck("命令面板的视图项也能跳转", "audit",
-    await page.evaluate(() => document.body.dataset.view));
+    await evalStable(page, () => document.body.dataset.view));
 
   await page.keyboard.press("Control+k");
   await page.waitForTimeout(180);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(150);
   ck("Esc 关闭命令面板", false,
-    await page.evaluate(() => document.getElementById("cmdOverlay").classList.contains("show")));
+    await evalStable(page, () => document.getElementById("cmdOverlay").classList.contains("show")));
 
   // ---- 3. 回到工作台：卡片与工具 ----
-  await page.evaluate(() => goto("overview"));
+  await evalStable(page, () => goto("overview"));
   await page.waitForTimeout(700);
-  const wb = await page.evaluate(() => ({
+  const wb = await evalStable(page, () => ({
     cards: [...document.querySelectorAll("#workbench .wb-card")].map(c => c.dataset.wb),
     tools: [...document.querySelectorAll('#workbench .wb-card[data-wb="todo"] .wb-tool')].map(b => b.dataset.act || "drag"),
     todos: document.querySelectorAll("#wbTodo .todo-row").length,
@@ -83,7 +83,7 @@ const ck = (n, want, got) => {
   ck("桌面瀑布流已算出 grid-row span", 7, wb.spans);
 
   // ---- 4. DOM 顺序 = 视觉顺序（Tab 顺序的前提） ----
-  const orderOK = await page.evaluate(() => {
+  const orderOK = await evalStable(page, () => {
     const cs = [...document.querySelectorAll("#workbench .wb-card")];
     const tops = cs.map(c => c.getBoundingClientRect().top);
     // 两列布局允许同行两张卡 top 相同，但绝不允许后出现的前一张更靠上
@@ -93,24 +93,24 @@ const ck = (n, want, got) => {
   ck("视觉顺序没有倒挂", true, orderOK);
 
   // ---- 5. 折叠 / 置顶 / 排序，并确认写进设置 ----
-  await page.evaluate(() => wbToggle("rank"));
+  await evalStable(page, () => wbToggle("rank"));
   await page.waitForTimeout(150);
   ck("折叠生效", true,
-    await page.evaluate(() => document.querySelector('[data-wb="rank"]').classList.contains("collapsed")));
-  await page.evaluate(() => wbPin("todo"));
+    await evalStable(page, () => document.querySelector('[data-wb="rank"]').classList.contains("collapsed")));
+  await evalStable(page, () => wbPin("todo"));
   await page.waitForTimeout(200);
-  const pinned = await page.evaluate(() => ({
+  const pinned = await evalStable(page, () => ({
     first: document.querySelector("#workbench .wb-card").dataset.wb,
     cls: document.querySelector('[data-wb="todo"]').classList.contains("pinned")
   }));
   ck("置顶后待办排第一", "todo", pinned.first);
   ck("置顶标记存在", true, pinned.cls);
-  const before = await page.evaluate(() => [...document.querySelectorAll("#workbench .wb-card")].map(c => c.dataset.wb).join(","));
-  await page.evaluate(() => wbDown("trend"));
+  const before = await evalStable(page, () => [...document.querySelectorAll("#workbench .wb-card")].map(c => c.dataset.wb).join(","));
+  await evalStable(page, () => wbDown("trend"));
   await page.waitForTimeout(200);
-  const after = await page.evaluate(() => [...document.querySelectorAll("#workbench .wb-card")].map(c => c.dataset.wb).join(","));
+  const after = await evalStable(page, () => [...document.querySelectorAll("#workbench .wb-card")].map(c => c.dataset.wb).join(","));
   ck("下移改变卡片顺序", true, before !== after);
-  const saved = await page.evaluate(() => ({
+  const saved = await evalStable(page, () => ({
     ls: localStorage.getItem("triune_wb_layout") || "",
     srv: (typeof MDB !== "undefined" ? MDB.settings.wb_layout : "") || ""
   }));
@@ -120,7 +120,7 @@ const ck = (n, want, got) => {
   // ---- 6. 刷新后恢复布局 ----
   await page.reload();
   await page.waitForTimeout(900);
-  const restored = await page.evaluate(() => ({
+  const restored = await evalStable(page, () => ({
     folded: document.querySelector('[data-wb="rank"]').classList.contains("collapsed"),
     pinned: document.querySelector('[data-wb="todo"]').classList.contains("pinned")
   }));
@@ -128,7 +128,7 @@ const ck = (n, want, got) => {
   ck("刷新后置顶状态保留", true, restored.pinned);
 
   // ---- 7. 14 组主题：每组的四层令牌都齐全且真的跟着配色变 ----
-  const themes = await page.evaluate(() => {
+  const themes = await evalStable(page, () => {
     const r = document.documentElement;
     const keys = ["--bg", "--card", "--text", "--muted", "--acc", "--acc-btn",
       "--ok-soft", "--err-soft", "--chart-down", "--shadow", "--elev-2", "--code-bg"];
@@ -151,7 +151,7 @@ const ck = (n, want, got) => {
   ck("深色下图表色随方案变化", true, charts.size >= 5);
 
   // ---- 8. 密度与圆角两根独立轴 ----
-  const axes = await page.evaluate(() => {
+  const axes = await evalStable(page, () => {
     setDensity("compact"); setRadius("soft");
     const r = document.documentElement;
     const a = {d: r.dataset.density, rad: r.dataset.radius,

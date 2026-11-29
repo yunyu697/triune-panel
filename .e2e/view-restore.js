@@ -4,7 +4,7 @@
  * computedStyle。只有这样才能证明「首帧画的是上次的页面」——等页面 load
  * 完再看，goto() 早就把 .active 切好了，看不出中途有没有闪过概览。
  */
-const { launch } = require("./browser");
+const { launch, evalStable } = require("./browser");
 const fs = require("fs");
 const path = require("path");
 
@@ -50,7 +50,7 @@ const ck = (n, want, got) => {
 
   // 设偏好并刷新，读 app.js 接手前的首帧
   const reloadWith = async (token, view) => {
-    await page.evaluate(({ token, view }) => {
+    await evalStable(page, ({ token, view }) => {
       if (token === null) localStorage.removeItem("triune_token");
       else localStorage.setItem("triune_token", token);
       if (view === null) localStorage.removeItem("triune_view");
@@ -58,7 +58,7 @@ const ck = (n, want, got) => {
     }, { token, view });
     await page.reload();
     await page.waitForTimeout(400);
-    return page.evaluate(() => ({
+    return evalStable(page, () => ({
       first: window.__firstFrame,
       now: (() => {
         const active = [...document.querySelectorAll(".view.active")].map(e => e.id);
@@ -108,7 +108,7 @@ const ck = (n, want, got) => {
 
   // ---- 4b. 登录页两栏布局（与最终效果设计图同源）----
   // demo 启动会直接进主界面，showLogin() 是产品自己的入口，切回来量真实布局。
-  const lg = await page.evaluate(() => {
+  const lg = await evalStable(page, () => {
     window.showLogin();
     const rect = s => {
       const e = document.querySelector(s);
@@ -163,16 +163,16 @@ const ck = (n, want, got) => {
 
   // ---- 5. 真实点击切页，偏好要落盘（刷新保留的前提） ----
   await reloadWith("demo-token", "overview");
-  await page.evaluate(() => {
+  await evalStable(page, () => {
     const b = document.querySelector('.nav-item[data-v="traffic"]');
     b.click();
   });
   await page.waitForTimeout(300);
-  const saved = await page.evaluate(() => localStorage.getItem("triune_view"));
+  const saved = await evalStable(page, () => localStorage.getItem("triune_view"));
   ck("点导航后偏好已保存", "traffic", saved);
   await page.reload();
   await page.waitForTimeout(400);
-  const finalView = await page.evaluate(() => ({
+  const finalView = await evalStable(page, () => ({
     active: [...document.querySelectorAll(".view.active")].map(e => e.id).join(","),
     first: window.__firstFrame
   }));
@@ -180,11 +180,11 @@ const ck = (n, want, got) => {
   ck("刷新首帧不是概览", "none", finalView.first.overview);
 
   // ---- 6. TOTP 绑定二维码：本地 canvas 真的画出来了 ----
-  await page.evaluate(() => {
+  await evalStable(page, () => {
     document.querySelector('#fa_totp_start[data-act="faTotpSetup"]').click();
   });
   await page.waitForTimeout(400);
-  const qr = await page.evaluate(() => {
+  const qr = await evalStable(page, () => {
     const cv = document.getElementById("fa_totp_qr");
     const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
     let dark = 0;
@@ -201,12 +201,12 @@ const ck = (n, want, got) => {
   ck("绑定区已展开", "true", qr.boxShown);
 
   // ---- 7. 启用后清掉密钥与二维码，别把凭据留在屏幕上 ----
-  await page.evaluate(() => {
+  await evalStable(page, () => {
     document.getElementById("fa_totp_code").value = "123456";
     document.querySelector('[data-act="faTotpEnable"]').click();
   });
   await page.waitForTimeout(400);
-  const cleared = await page.evaluate(() => {
+  const cleared = await evalStable(page, () => {
     const cv = document.getElementById("fa_totp_qr");
     const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
     let dark = 0;
