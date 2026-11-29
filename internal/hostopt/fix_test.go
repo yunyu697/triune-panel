@@ -136,7 +136,7 @@ func TestFixClockAppliesAndReverts(t *testing.T) {
 	f := defaultFixture()
 	f.timedatectlFound = true
 	f.ntpState = "no"
-	f.clockOut = "no\nAsia/Shanghai\n"
+	f.clockOut = "Timezone=Asia/Shanghai\nNTPSynchronized=no\n"
 	f.install(t)
 
 	r := Detect(f.dir)
@@ -171,7 +171,7 @@ func TestFixClockRollsBackWhenToggleDoesNotStick(t *testing.T) {
 	f := defaultFixture()
 	f.timedatectlFound = true
 	f.ntpState = "no"
-	f.clockOut = "no\nAsia/Shanghai\n"
+	f.clockOut = "Timezone=Asia/Shanghai\nNTPSynchronized=no\n"
 	f.install(t)
 
 	// 模拟「set-ntp 报成功但开关没变」——systemd 在某些容器里就是这样。
@@ -181,7 +181,7 @@ func TestFixClockRollsBackWhenToggleDoesNotStick(t *testing.T) {
 		if len(args) > 0 && args[0] == "show" {
 			for _, a := range args {
 				if a == "NTP" {
-					return []byte("no\n"), nil // 永远是 no
+					return []byte("NTP=no\n"), nil // 永远是 no
 				}
 			}
 			return []byte(f.clockOut), nil
@@ -200,6 +200,27 @@ func TestFixClockRollsBackWhenToggleDoesNotStick(t *testing.T) {
 	}
 	if exists(fixRecordPath(f.dir)) {
 		t.Error("失败时不该留下修复记录")
+	}
+}
+
+// timedatectl 不带 --value 时吐出的是 `NTP=yes`。老一些的 systemd 根本不认
+// --value，也是这个形状。两种都必须读出「开」——否则修复动作每点一次都
+// 「复检未通过」再回滚，和体检项永远红是同一个根因。
+func TestClockNTPStateParsesKeyValue(t *testing.T) {
+	f := defaultFixture()
+	f.timedatectlFound = true
+	f.ntpState = "yes"
+	f.install(t)
+
+	v, ok := clockNTPState()
+	if !ok {
+		t.Fatal("应能读出 NTP 开关")
+	}
+	if v != "yes" {
+		t.Errorf("应得到纯值 yes，实际 %q（把 Key= 一起带回来了？）", v)
+	}
+	if !ntpEnabled(v) {
+		t.Error("yes 应判为已启用")
 	}
 }
 
@@ -353,7 +374,7 @@ func TestCheckFixKeysResolveToActions(t *testing.T) {
 	f := defaultFixture()
 	f.timedatectlFound = true
 	f.ntpState = "no"
-	f.clockOut = "no\nAsia/Shanghai\n"
+	f.clockOut = "Timezone=Asia/Shanghai\nNTPSynchronized=no\n"
 	f.limits = "Limit                     Soft Limit           Hard Limit           Units\n" +
 		"Max open files            1024                 1048576              files\n"
 	f.nofileCur, f.nofileMax = 1024, 1048576

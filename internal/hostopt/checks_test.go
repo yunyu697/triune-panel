@@ -10,10 +10,12 @@ import (
 // ---- 时钟同步 ----
 
 func TestClockCheck(t *testing.T) {
+	// 真实输出带 Key=，顺序是 timedated 的属性声明顺序：Timezone 在
+	// NTPSynchronized 之前，与 -p 的书写顺序无关。用例就按这个顺序写。
 	t.Run("已同步", func(t *testing.T) {
 		f := defaultFixture()
 		f.timedatectlFound = true
-		f.clockOut = "yes\nAsia/Shanghai\n"
+		f.clockOut = "Timezone=Etc/UTC\nNTPSynchronized=yes\n"
 		f.install(t)
 		c, ok := checkByName(Detect(f.dir), "时钟同步（NTP）")
 		if !ok {
@@ -22,15 +24,47 @@ func TestClockCheck(t *testing.T) {
 		if !c.OK || c.Warn {
 			t.Errorf("已同步应 OK: %+v", c)
 		}
-		if !strings.Contains(c.Detail, "Asia/Shanghai") {
+		if !strings.Contains(c.Detail, "Etc/UTC") {
 			t.Errorf("detail 应带时区: %q", c.Detail)
+		}
+		if strings.Contains(c.Detail, "时区 yes") {
+			t.Errorf("时区与同步状态又对调了: %q", c.Detail)
+		}
+	})
+
+	// 顺序反过来也必须是同一个结论。`-p` 的顺序不构成任何契约，哪天
+	// timedated 改了属性顺序，这一项不能跟着翻。
+	t.Run("属性顺序反过来", func(t *testing.T) {
+		f := defaultFixture()
+		f.timedatectlFound = true
+		f.clockOut = "NTPSynchronized=yes\nTimezone=Asia/Shanghai\n"
+		f.install(t)
+		c, _ := checkByName(Detect(f.dir), "时钟同步（NTP）")
+		if !c.OK || c.Warn {
+			t.Errorf("取值不该依赖行序: %+v", c)
+		}
+		if !strings.Contains(c.Detail, "时区 Asia/Shanghai") {
+			t.Errorf("时区取错: %q", c.Detail)
+		}
+	})
+
+	// systemd 的布尔值在 show 里不保证只有 yes/no（fix.go 那边已经吃过
+	// 一次亏：yes / true / 1 三种写法）。
+	t.Run("布尔写成 true", func(t *testing.T) {
+		f := defaultFixture()
+		f.timedatectlFound = true
+		f.clockOut = "Timezone=UTC\nNTPSynchronized=true\n"
+		f.install(t)
+		c, _ := checkByName(Detect(f.dir), "时钟同步（NTP）")
+		if !c.OK {
+			t.Errorf("true 也是已同步: %+v", c)
 		}
 	})
 
 	t.Run("未同步", func(t *testing.T) {
 		f := defaultFixture()
 		f.timedatectlFound = true
-		f.clockOut = "no\nUTC\n"
+		f.clockOut = "Timezone=Etc/UTC\nNTPSynchronized=no\n"
 		f.install(t)
 		c, _ := checkByName(Detect(f.dir), "时钟同步（NTP）")
 		if c.OK || c.Warn {
@@ -38,6 +72,24 @@ func TestClockCheck(t *testing.T) {
 		}
 		if !strings.Contains(c.Detail, "REALITY") {
 			t.Errorf("detail 应说明影响: %q", c.Detail)
+		}
+		if c.Fix == "" {
+			t.Error("未同步应给修复入口")
+		}
+	})
+
+	// 老 systemd 不报这个属性。读不到 ≠ 没同步，不能报红吓人。
+	t.Run("没有 NTPSynchronized 属性", func(t *testing.T) {
+		f := defaultFixture()
+		f.timedatectlFound = true
+		f.clockOut = "Timezone=Etc/UTC\n"
+		f.install(t)
+		c, _ := checkByName(Detect(f.dir), "时钟同步（NTP）")
+		if !c.Warn || c.OK {
+			t.Errorf("无法确认时应 Warn: %+v", c)
+		}
+		if c.Fix != "" {
+			t.Error("确认不了的时候不该给「启用」按钮")
 		}
 	})
 

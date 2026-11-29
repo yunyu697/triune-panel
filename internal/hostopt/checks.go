@@ -124,19 +124,27 @@ func checkClock() Check {
 	if p, err := lookPath("timedatectl"); err == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
-		out, err := runCmd(ctx, p, "show", "-p", "NTPSynchronized", "-p", "Timezone", "--value")
+		// 不加 --value：要按属性名取值，不能按行号。`-p` 只做过滤，输出的
+		// 先后是 timedated 的属性声明顺序（Timezone 排在 NTPSynchronized
+		// 之前），跟命令里 -p 写的先后无关。按行号取会把时区当成同步状态，
+		// 于是这一项永久判「未同步」——开关明明是开的，点多少次「启用时间
+		// 同步」都不会变绿。
+		out, err := runCmd(ctx, p, "show", "-p", "NTPSynchronized", "-p", "Timezone")
 		if err != nil {
 			return Check{Name: name, Warn: true, Detail: "timedatectl 执行失败，无法确认：" + err.Error()}
 		}
-		lines := nonEmptyLines(string(out))
-		sync, tz := "", ""
-		if len(lines) > 0 {
-			sync = lines[0]
+		props := parseClockProps(string(out))
+		tz := props["Timezone"]
+		sync, hasSync := props["NTPSynchronized"]
+		if !hasSync {
+			// 老一些的 systemd 没有这个属性。读不到不等于没同步。
+			return Check{
+				Name: name, Warn: true,
+				Detail: "timedatectl 没有报出 NTPSynchronized（systemd 版本过旧？），无法确认时钟是否" +
+					"已同步（时区 " + valueOr(tz, "未知") + "）",
+			}
 		}
-		if len(lines) > 1 {
-			tz = lines[1]
-		}
-		ok := strings.EqualFold(strings.TrimSpace(sync), "yes")
+		ok := ntpEnabled(sync)
 		detail := fmt.Sprintf("时区 %s，NTPSynchronized=%s", valueOr(tz, "未知"), valueOr(sync, "未知"))
 		c := Check{Name: name, OK: ok, Detail: detail}
 		if ok {
@@ -169,6 +177,23 @@ func checkClock() Check {
 		Name: name, Warn: true,
 		Detail: "未安装 timedatectl / chronyc，无法确认时钟同步状态（时区 " + valueOr(tz, "未知") + "）",
 	}
+}
+
+// parseClockProps 把 `timedatectl show` 的 Key=Value 行解析成 map。
+//
+// 存在的理由只有一个：不能按行号取值。`timedatectl show -p A -p B` 的输出
+// 顺序来自 timedated 的属性声明顺序（Timezone 在最前、NTPSynchronized 在后），
+// 与 -p 的书写顺序无关，也不是任何形式的稳定契约。
+func parseClockProps(s string) map[string]string {
+	props := make(map[string]string, 4)
+	for _, line := range strings.Split(s, "\n") {
+		k, v, ok := strings.Cut(strings.TrimSpace(line), "=")
+		if !ok {
+			continue
+		}
+		props[strings.TrimSpace(k)] = strings.TrimSpace(v)
+	}
+	return props
 }
 
 // checkFDLimit 检查进程与系统两级的文件描述符上限。
@@ -376,16 +401,6 @@ func pct(a, b uint64) float64 {
 		return 0
 	}
 	return float64(a) * 100 / float64(b)
-}
-
-func nonEmptyLines(s string) []string {
-	var out []string
-	for _, line := range strings.Split(s, "\n") {
-		if t := strings.TrimSpace(line); t != "" {
-			out = append(out, t)
-		}
-	}
-	return out
 }
 
 func firstLineWith(s, want string) string {

@@ -49,7 +49,7 @@ type fixture struct {
 	timedatectlFound bool
 	clockOut         string
 	clockErr         error
-	ntpState         string // timedatectl show -p NTP --value 的当前值（no/yes）
+	ntpState         string // timedatectl show -p NTP 里 NTP= 的当前值（no/yes）
 	setNtpErr        error
 	limits           string // /proc/self/limits 内容
 	fileMax          string
@@ -284,7 +284,7 @@ func (f *fixture) install(t *testing.T) {
 			// -p NTP 是修复动作读的开关本身；体检项读的是 NTPSynchronized + Timezone。
 			for _, a := range args {
 				if a == "NTP" {
-					return []byte(f.ntpState + "\n"), nil
+					return []byte("NTP=" + f.ntpState + "\n"), nil
 				}
 			}
 			return []byte(f.clockOut), f.clockErr

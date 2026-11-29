@@ -509,11 +509,18 @@ func clockNTPState() (string, bool) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	out, err := runCmd(ctx, p, "show", "-p", "NTP", "--value")
+	// 和体检项同一个理由：不带 --value，按属性名取值。老一些的 systemd
+	// 不认这个开关，会把 `NTP=yes` 原样吐出来；按字面比就永远判「没开」，
+	// 于是修复动作每点一次都是「复检未通过」再回滚。
+	out, err := runCmd(ctx, p, "show", "-p", "NTP")
 	if err != nil {
 		return "", false
 	}
-	return strings.TrimSpace(string(out)), true
+	v, ok := parseClockProps(string(out))["NTP"]
+	if !ok {
+		return "", false
+	}
+	return v, true
 }
 
 func runTimedatectl(args ...string) error {
