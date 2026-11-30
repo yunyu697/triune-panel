@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.2.8 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.2.9 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -595,22 +595,16 @@ body[data-role="admin"] .need-owner{display:none!important}
 .card h3{font-size:15px;font-weight:650;margin-bottom:15px;display:flex;align-items:center;gap:9px;letter-spacing:.2px}
 .card h3 .spacer{flex:1}
 .card h3 .hint{font-size:11.5px;font-weight:400;color:var(--muted)}
-/* 设置页分组条：钉在顶栏下面，卡片从它底下滚过去。
-   顶栏本身是 sticky 的，高度随字号/窄屏换行会变，所以 top 用 JS 量出来
-   的 --topbar-h，别写死像素。背景用 --bg 与页面同色，滚过去的内容才被
-   盖住而不留一条缝。 */
-/* 分组条与命令条、内容卡片是同一套外壳：等宽、圆角、描边、浮起阴影。
-   曾经这里是「左右 padding 为 0 的实色带」，玻璃层一开就变成一条通栏白带，
-   跟下面的圆角卡片完全不是一种东西——宽度一样却看着不齐。 */
-.set-tabs{position:sticky;top:calc(var(--topbar-h,74px) + 10px);z-index:12;display:flex;align-items:center;gap:16px;
-  flex-wrap:wrap;margin:0 0 18px;padding:14px 16px;
-  background:var(--bg);border:1px solid var(--line);border-radius:var(--r-lg);
-  box-shadow:var(--float-shadow),inset 0 1px 0 var(--glass-hi)}
+/* 分段条：只有一行标签，不套外壳、不吸顶。
+   曾经给它做过玻璃卡片（描边 + 圆角 + 浮起阴影 + 钉在顶栏下面），结果每页
+   顶上多出一块「另一个系统的顶栏」：整页是圆角卡片铺在点阵底上，中间夹一条
+   厚玻璃横条，材质和厚度都跟周围不是一回事。标签自己已经够醒目，再加壳只是
+   多一种要维护的材质。现在标签与下方卡片同左缘，间距跟卡片之间一致（18px），
+   滚动时跟着内容一起走——要让它停在半空，就得给它一层底，那又回到玻璃条。 */
+.set-tabs{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 18px;padding:0}
 .set-tabs[hidden]{display:none}
 /* 说明文字靠右，与命令条右侧状态胶囊同一条视觉基线 */
 .set-tabs-hint{font-size:13px;line-height:1.5;margin-left:auto;text-align:right;min-width:200px}
-/* 窄屏顶栏不再 sticky、导航条移到了底部，分组条直接钉在视口最上方。 */
-@media (max-width:960px){.set-tabs{top:0}}
 .card[hidden]{display:none}
 /* 卡片底部操作条：把「保存」这类按钮和上方的说明文字隔开 */
 .card-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;
@@ -853,7 +847,7 @@ textarea{min-height:96px;font-family:var(--mono);font-size:12.5px;resize:vertica
      「目标与内 / 核」。让它整段换到下一行，标题保持一行。 */
   .card h3{flex-wrap:wrap;row-gap:4px}
   .card h3 .hint{flex:1 1 100%}
-  .set-tabs{gap:10px;padding:8px 12px}
+  .set-tabs{gap:10px}
   .set-tabs-hint{display:none}
   .seg-lg{padding:0;gap:3px}
   .seg-lg button{font-size:14px;padding:9px 15px;gap:7px;border-radius:9px}
@@ -1172,8 +1166,9 @@ canvas{display:block;width:100%}
 /* ---- 命令条：所有页面常驻，也是页面上唯一的顶栏 ----
    方案 B 之后它同时承担原 .topbar 的职责（页名 + 状态胶囊）。
    静止时靠 14px 上边距悬浮；滚动后吸到 0，避免在顶上留一条 14px 的缝
-   露出上一张卡片（悬浮顶栏最容易漏掉的一处）。--topbar-h 由 app.js 量它
-   自己的高度算出来。
+   露出上一张卡片（悬浮顶栏最容易漏掉的一处）。top 直接写 0：曾经用 JS 量
+   顶栏高度塞进 --topbar-h 给吸顶的分段条让位，分段条不再吸顶后那个变量
+   没人消费，一并删了。
 
    宽度必须与 .content 里的卡片严格一致：.content 是 max-width:1240px +
    左右 28px 内边距，所以这里减 56px、上限 1184px。之前按离屏 14px 写成
@@ -1384,7 +1379,7 @@ canvas{display:block;width:100%}
    ================================================================== */
 @media (min-width:961px){
   @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
-    .side,.cmdbar,.cmd-panel,.tpop,.set-tabs,.login-card,.login-aside{
+    .side,.cmdbar,.cmd-panel,.tpop,.login-card,.login-aside{
       background:var(--glass);background-image:linear-gradient(155deg,var(--glass-hi),transparent 46%);
       border-color:var(--glass-edge);
       -webkit-backdrop-filter:blur(24px) saturate(170%);
@@ -1740,15 +1735,17 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
 
     <!-- 流量与审计：同一类查证任务，页内分段 -->
     <section id="v-traffic" class="view">
-      <div class="seg seg-lg vsec-seg" role="tablist" aria-label="流量与审计">
-        <button type="button" role="tab" aria-selected="true" data-vsec-go="traffic" class="on">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
-          <span>流量</span>
-        </button>
-        <button type="button" role="tab" aria-selected="false" data-vsec-go="audit">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg>
-          <span>审计</span>
-        </button>
+      <div class="set-tabs">
+        <div class="seg seg-lg vsec-seg" role="tablist" aria-label="流量与审计">
+          <button type="button" role="tab" aria-selected="true" data-vsec-go="traffic" class="on">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+            <span>流量</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-vsec-go="audit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg>
+            <span>审计</span>
+          </button>
+        </div>
       </div>
       <div class="card" data-vsect="traffic">
         <h3>每日流量趋势<span class="spacer"></span>
@@ -2207,17 +2204,19 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
     <!-- 更新与证书：ACME、面板自更新、内核版本管理。原来挂在「设置 → 运维」，
          每次维护都要点两次；窗口矮的时候还得先滚到分组条才能看见它。 -->
     <section id="v-ops" class="view">
-      <div class="seg seg-lg vsec-seg" role="tablist" aria-label="更新与证书">
-        <button type="button" role="tab" aria-selected="true" data-vsec-go="update" class="on">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
-          <span>更新</span>
-        </button>
-        <button type="button" role="tab" aria-selected="false" data-vsec-go="cert">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-          <span>证书</span>
-        </button>
+      <div class="set-tabs">
+        <div class="seg seg-lg vsec-seg" role="tablist" aria-label="更新与证书">
+          <button type="button" role="tab" aria-selected="true" data-vsec-go="update" class="on">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+            <span>更新</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-vsec-go="cert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+            <span>证书</span>
+          </button>
+        </div>
       </div>
-<div class="card" data-vsect="update" id="set_card_update">
+      <div class="card" data-vsect="update" id="set_card_update">
         <h3>组件更新与版本管理</h3>
         <p class="muted" style="margin-bottom:12px">面板与三个内核均可更新/降级到<b>任意版本</b>。每一步都有安全保护：新二进制可执行验证 → 用它校验当前配置 → 备份旧版本 → 原子替换 → 重启 + 健康检查，任一环节失败<b>自动回滚</b>，服务不中断。</p>
         <div class="tbl-wrap"><table class="upd-tbl">
@@ -5959,9 +5958,8 @@ function goto(v, sect, animate = true) {
     if (sect && SET_SECTS[sect]) setSect(sect, true);   // 深链接：用户点的，记住它
     else setSectSaved();
     setTimeout(() => {
-      syncTopbarH();     // 进页面时补量一次：登录前量到的是 0
       loadPanelTLS();
-      updateSetBar();    // 顶栏高度补量完再判一次常驻保存条
+      updateSetBar();
     }, 30);
   }
   /* 合并页的分段：与设置页同理，必须在这个 JS 任务里定下来。sect 有值
@@ -14814,26 +14812,9 @@ let setBarCur = null;
    整页十张卡片一屏放不下：常用（基础设置 / 通知）、安全（人、密码、登录）、
    运维（证书与更新）。切换只动 [data-sect] 卡片的 hidden，不动数据。 */
 
-/* 分组条钉在顶栏下面，top 要等于顶栏实际高度。顶栏高度随字号、窄屏换行变化，
-   写死像素迟早对不齐，所以量出来塞进 --topbar-h。 */
-function syncTopbarH() {
-  // 方案 B 之后顶栏就是命令条本身（原 .topbar 已并入），量的对象跟着换；
-  // 变量名保持 --topbar-h，设置页分组条仍靠它算吸顶位置。
-  const tb = document.querySelector(".cmdbar");
-  // 登录页时 #app 是 hide 的，量出来是 0——别拿 0 去覆盖，留 CSS 里的兜底值
-  if (!tb || !tb.offsetHeight) return;
-  document.documentElement.style.setProperty("--topbar-h", tb.offsetHeight + "px");
-}
-syncTopbarH();
-window.addEventListener("resize", syncTopbarH);
-if (window.ResizeObserver) {
-  const tb = document.querySelector(".cmdbar");
-  if (tb) new ResizeObserver(syncTopbarH).observe(tb);
-}
-
-/* 窄屏导航条（.side 变成横向一行）是 sticky 的，设置页的分组条要钉在它下面，
-   高度同样随字号和安全区变化，一起量进 --nav-h。桌面上 .side 是整列侧栏，
-   量出来的值只被窄屏媒体查询用，不影响桌面布局。 */
+/* 窄屏导航条（.side 变成横向一行）是 fixed 的，内容底部要按它的实际高度留白，
+   高度随字号和安全区变化，所以量进 --nav-h（还有常驻保存条的底距）。桌面上
+   .side 是整列侧栏，量出来的值只被窄屏媒体查询用，不影响桌面布局。 */
 function syncNavH() {
   const s = document.querySelector(".side");
   if (!s || !s.offsetHeight) return;
@@ -14978,6 +14959,18 @@ function updateSetBar() {
     // rect 全是 0，会被误判成「已滚过」，结果给只读账号递了个「保存设置」。
     if (!el || !el.offsetParent) continue;
     if (el.getBoundingClientRect().top <= line) cur = s;
+  }
+  // 一张都没跨过判定线时，取进入视口的第一张。证书段只有一张卡，一进页它就
+  // 已经在最上面，离判定线差十几像素——按上面那条规则会一直收着条，看着像
+  // 这张卡没有保存按钮。只在卡片真进了视口才算数：像「我的账号」这种没有
+  // 保存按钮的卡占满首屏时，条仍然收着，不会递一个跟眼前内容无关的按钮。
+  if (!cur) {
+    const vBottom = main.getBoundingClientRect().top + main.clientHeight;
+    for (const s of SET_BAR_SECTIONS) {
+      const el = $(s.id);
+      if (!el || !el.offsetParent) continue;
+      if (el.getBoundingClientRect().top < vBottom) { cur = s; break; }
+    }
   }
   // 还没滚到任何「有保存按钮」的分区（比如停在「我的账号」）就收起来，
   // 免得显示一个跟眼前内容无关的保存按钮。

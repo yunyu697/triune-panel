@@ -13,6 +13,10 @@ downloads/
 .DS_Store
 # 设计图与截图（由 demo.html 实际渲染后合成，只用于对外说明，不进仓库）
 design-preview/
+# layout.js / layout-check.js / mobile-audit.js 跑出来的复核截图，同属产物。
+# 只忽略这两个前缀：screenshots/ 里还有一张 export-disabled.png 是入库的。
+screenshots/layout-*.png
+screenshots/mobile-*.png
 # e2e 回归脚本要进 CI，但运行产物（探针页 / 临时后端 / 数据目录 / 日志 / 截图）
 # 一律不入库。先整目录忽略、再逐个白名单，避免新脚本忘了配就被静默漏掉。
 .e2e/*

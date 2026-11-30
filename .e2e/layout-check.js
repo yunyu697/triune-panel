@@ -86,6 +86,7 @@ const ck = (n, want, got) => {
         return {
           left: Math.round(b.left), right: Math.round(b.right), w: Math.round(b.width),
           radius: parseFloat(c.borderTopLeftRadius), padL: parseFloat(c.paddingLeft),
+          border: parseFloat(c.borderTopWidth) || 0, shadow: c.boxShadow,
         };
       };
       return {
@@ -100,7 +101,12 @@ const ck = (n, want, got) => {
       r.tabs.left === r.bar.left && r.tabs.right === r.bar.right);
     ck(`分组条与内容卡片等宽对齐（条 ${r.tabs.w}px / 卡 ${r.card.w}px）`, true,
       r.tabs.left === r.card.left && r.tabs.right === r.card.right);
-    ck("分组条是圆角卡片且左右留内边距", true, r.tabs.radius > 0 && r.tabs.padL > 0);
+    // 分段条只是一行标签：不许有描边、圆角、阴影、内边距（那套是玻璃卡片外壳，
+    // 在满页圆角卡片中间像另一个系统的顶栏）。几何上它必须与卡片同左缘同宽度。
+    ck("分组条没有外壳（描边/圆角/阴影/内边距都为 0）", true,
+      r.tabs.radius === 0 && r.tabs.padL === 0 && r.tabs.border === 0 &&
+      (r.tabs.shadow === "none" || r.tabs.shadow === ""));
+    ck("标签与首张卡片同左缘", true, r.seg.left === r.card.left);
     ck("标签组不再套灰底胶囊壳", true, r.seg.padL === 0 && r.seg.w < r.tabs.w);
     await page.close();
   }

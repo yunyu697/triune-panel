@@ -476,9 +476,8 @@ function goto(v, sect, animate = true) {
     if (sect && SET_SECTS[sect]) setSect(sect, true);   // 深链接：用户点的，记住它
     else setSectSaved();
     setTimeout(() => {
-      syncTopbarH();     // 进页面时补量一次：登录前量到的是 0
       loadPanelTLS();
-      updateSetBar();    // 顶栏高度补量完再判一次常驻保存条
+      updateSetBar();
     }, 30);
   }
   /* 合并页的分段：与设置页同理，必须在这个 JS 任务里定下来。sect 有值
@@ -9331,26 +9330,9 @@ let setBarCur = null;
    整页十张卡片一屏放不下：常用（基础设置 / 通知）、安全（人、密码、登录）、
    运维（证书与更新）。切换只动 [data-sect] 卡片的 hidden，不动数据。 */
 
-/* 分组条钉在顶栏下面，top 要等于顶栏实际高度。顶栏高度随字号、窄屏换行变化，
-   写死像素迟早对不齐，所以量出来塞进 --topbar-h。 */
-function syncTopbarH() {
-  // 方案 B 之后顶栏就是命令条本身（原 .topbar 已并入），量的对象跟着换；
-  // 变量名保持 --topbar-h，设置页分组条仍靠它算吸顶位置。
-  const tb = document.querySelector(".cmdbar");
-  // 登录页时 #app 是 hide 的，量出来是 0——别拿 0 去覆盖，留 CSS 里的兜底值
-  if (!tb || !tb.offsetHeight) return;
-  document.documentElement.style.setProperty("--topbar-h", tb.offsetHeight + "px");
-}
-syncTopbarH();
-window.addEventListener("resize", syncTopbarH);
-if (window.ResizeObserver) {
-  const tb = document.querySelector(".cmdbar");
-  if (tb) new ResizeObserver(syncTopbarH).observe(tb);
-}
-
-/* 窄屏导航条（.side 变成横向一行）是 sticky 的，设置页的分组条要钉在它下面，
-   高度同样随字号和安全区变化，一起量进 --nav-h。桌面上 .side 是整列侧栏，
-   量出来的值只被窄屏媒体查询用，不影响桌面布局。 */
+/* 窄屏导航条（.side 变成横向一行）是 fixed 的，内容底部要按它的实际高度留白，
+   高度随字号和安全区变化，所以量进 --nav-h（还有常驻保存条的底距）。桌面上
+   .side 是整列侧栏，量出来的值只被窄屏媒体查询用，不影响桌面布局。 */
 function syncNavH() {
   const s = document.querySelector(".side");
   if (!s || !s.offsetHeight) return;
@@ -9495,6 +9477,18 @@ function updateSetBar() {
     // rect 全是 0，会被误判成「已滚过」，结果给只读账号递了个「保存设置」。
     if (!el || !el.offsetParent) continue;
     if (el.getBoundingClientRect().top <= line) cur = s;
+  }
+  // 一张都没跨过判定线时，取进入视口的第一张。证书段只有一张卡，一进页它就
+  // 已经在最上面，离判定线差十几像素——按上面那条规则会一直收着条，看着像
+  // 这张卡没有保存按钮。只在卡片真进了视口才算数：像「我的账号」这种没有
+  // 保存按钮的卡占满首屏时，条仍然收着，不会递一个跟眼前内容无关的按钮。
+  if (!cur) {
+    const vBottom = main.getBoundingClientRect().top + main.clientHeight;
+    for (const s of SET_BAR_SECTIONS) {
+      const el = $(s.id);
+      if (!el || !el.offsetParent) continue;
+      if (el.getBoundingClientRect().top < vBottom) { cur = s; break; }
+    }
   }
   // 还没滚到任何「有保存按钮」的分区（比如停在「我的账号」）就收起来，
   // 免得显示一个跟眼前内容无关的保存按钮。

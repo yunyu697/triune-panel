@@ -133,16 +133,34 @@ function ok(cond, msg, extra) {
     const tooWide = charts.filter(c => c.inlineW !== "" || c.w > c.cardW + 1 || c.attr === 0);
     ok(tooWide.length === 0, `图表宽度都跟着容器走（${charts.length} 个画布）`, tooWide);
 
-    // 10. 设置页分组条钉在视口最上方（顶栏不 sticky，导航条在底部）
+    // 10. 设置页分段条：跟内容一起滚，不再吸顶，也没有外壳。
+    //     它曾经是一条玻璃卡片钉在顶栏下面（描边 + 圆角 + 浮起阴影 + 磨砂），
+    //     在满页圆角卡片中间像凭空多出来的一个系统顶栏。判据换成「跟着内容走 +
+    //     没有壳 + 与卡片同左缘」，外壳回潮会被这条挡下。
+    //     选择器必须限定到当前页：DOM 里排在前面的 .set-tabs 属于隐藏的页，
+    //     量到的是 0，断言会变成永远通过的假绿。
     await page.evaluate(() => document.querySelector('.nav-item[data-v="settings"]')?.click());
     await page.waitForTimeout(400);
-    await page.evaluate(() => window.scrollTo(0, 700));
-    await page.waitForTimeout(200);
-    const tabs = await page.evaluate(() => {
-      const t = document.querySelector(".set-tabs:not([hidden])");
-      return t ? { top: Math.round(t.getBoundingClientRect().top) } : null;
+    const tabs0 = await page.evaluate(() => {
+      const v = document.querySelector(".view.active");
+      const t = v && v.querySelector(".set-tabs");
+      if (!t || !t.offsetParent) return null;
+      const c = getComputedStyle(t);
+      const card = v.querySelector(".card:not([hidden])");
+      return {
+        left: Math.round(t.getBoundingClientRect().left),
+        cardLeft: card && card.offsetParent ? Math.round(card.getBoundingClientRect().left) : null,
+        border: c.borderTopWidth,
+        shadow: c.boxShadow,
+        pos: c.position,
+      };
     });
-    if (tabs) ok(tabs.top === 0, "设置分组条钉在视口顶部", tabs);
+    if (tabs0) {
+      ok(tabs0.pos !== "sticky", "设置分段条不再吸顶，跟着内容一起滚", tabs0);
+      ok(tabs0.border === "0px" && (tabs0.shadow === "none" || tabs0.shadow === ""),
+        "分段条没有描边与阴影", tabs0);
+      ok(tabs0.cardLeft === null || tabs0.left === tabs0.cardLeft, "分段条与卡片同左缘", tabs0);
+    }
 
     // 11. 「应用配置」在窄屏仍然可达。
     //     方案 B 之后侧栏底部那个常驻按钮在窄屏被隐藏，入口移到命令条

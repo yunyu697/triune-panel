@@ -162,29 +162,30 @@ func TestFrostedChromeIsGuarded(t *testing.T) {
 	}
 }
 
-// TestSettingsTabsShareCardShell 钉住设置页分组条的外壳参数。
+// TestSectionTabsHaveNoShell 钉住分段条「只有标签、没有外壳」。
 //
-// 这条曾经退化成「左右 padding 为 0 的实色带」：玻璃层一开就变成一条通栏
-// 白带，宽度与卡片一样却看不出边界，里面又嵌一个灰底胶囊，看起来像另一个
-// 系统的顶栏。分组条必须和内容卡片、命令条用同一套外壳（等宽、圆角、描边、
-// 浮起阴影），标签本身不带壳。
-func TestSettingsTabsShareCardShell(t *testing.T) {
+// 它换过三次形态：先是左右 padding 为 0 的实色带（玻璃层一开变成通栏白带），
+// 再是跟卡片同一套玻璃外壳（描边 + 圆角 + 浮起阴影 + 吸顶）。后者在整页圆角
+// 卡片铺点阵底的版面上，等于在顶上凭空多出一块「另一个系统的顶栏」——材质和
+// 厚度都跟周围不是一回事。现在它只是标签那一行：与下方卡片同左缘，间距跟卡片
+// 之间一致（18px），跟着内容一起滚。
+//
+// 判据反过来写：外壳的每一件（描边、圆角、阴影、玻璃、吸顶）都不许回来。
+// 只断言「现在是 padding:0」不够——下一个人补上 shadow 时这条还会绿。
+func TestSectionTabsHaveNoShell(t *testing.T) {
 	css := stripCSSComments(string(indexHTML))
 
 	tabs := cssRule(t, css, ".set-tabs")
-	for _, frag := range []string{
-		"border-radius:var(--r-lg)",      // 与 .card / .cmdbar 同圆角
-		"border:1px solid var(--line)",   // 没有描边就看不出卡片边界
-		"box-shadow:var(--float-shadow)", // 浮起，不是贴在内容上的一条底色
-		"padding:14px 16px",              // 左右必须留内边距，否则又变成通栏带
-	} {
-		if !strings.Contains(tabs, frag) {
-			t.Errorf(".set-tabs 缺 %q：分组条会退回「通栏白带」，与卡片不是一套外壳", frag)
-		}
+	if !strings.Contains(tabs, "margin:0 0 18px") {
+		t.Error(".set-tabs 的上下节奏必须是 margin:0 0 18px：与 .card 的下边距同一档，标签和首张卡片的间距才跟卡片之间一样")
 	}
-	// 底部不许再垫实色渐隐：玻璃本身半透明，实色渐变会在卡片下缘多出一道横带。
-	if strings.Contains(css, ".set-tabs::after") {
-		t.Error(".set-tabs 不要再用 --bg 实色渐隐盖住下方内容：玻璃卡片下缘会多一道横带")
+	if strings.Contains(tabs, "border:1px") || strings.Contains(tabs, "box-shadow:") ||
+		strings.Contains(tabs, "border-radius:") || strings.Contains(tabs, "position:sticky") {
+		t.Errorf(".set-tabs 又长出外壳了：%q", tabs)
+	}
+	// 玻璃守卫块不许再点它的名：透明底色上叠 backdrop-filter 等于又做回玻璃条。
+	if strings.Contains(css, ".set-tabs,.login-card") || strings.Contains(css, ".tpop,.set-tabs") {
+		t.Error(".set-tabs 还在玻璃守卫块的选择器里：分段条会重新变成玻璃横条")
 	}
 
 	seg := cssRule(t, css, ".seg-lg")
@@ -393,7 +394,7 @@ func TestLoginSplitLayoutIsGuarded(t *testing.T) {
 	if strings.Contains(cardBase, "var(--glass)") || strings.Contains(asideBase, "var(--glass)") {
 		t.Error("登录页基础规则直接写了 var(--glass)：X5 没有 backdrop-filter，表单会透出背景")
 	}
-	if !strings.Contains(css, ".set-tabs,.login-card,.login-aside{") {
+	if !strings.Contains(css, ".login-card,.login-aside{") {
 		t.Error("玻璃守卫块没带上登录卡片与品牌面板：登录页会退回两块实色板")
 	}
 	// 3. 合成层防线：入场动画 / filter 模糊圆都必须不存在
