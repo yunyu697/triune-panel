@@ -27,7 +27,10 @@ const ck = (n, want, got) => {
     moreSecs: [...document.querySelectorAll(".more-sec")].map(e => e.textContent.trim())
   }));
   ck("命令条常驻", true, shell.cmdbar);
-  ck("三个高频动作都在", "openInboundModal,goto,openApply", shell.acts.join(","));
+  // 「应用配置」不在命令条：它在侧栏底部常驻（手机占导航条最左格）。
+  // 顶栏再放一枚，一屏就有两个主操作，新手分不清先点哪个。
+  ck("命令条只留新建类动作", "openInboundModal,goto", shell.acts.join(","));
+  ck("命令条不再出现第二枚应用配置", false, shell.acts.includes("openApply"));
   ck("导航四段分组（设置独立成组）", "查看,配置,维护,设置", shell.secs.join(","));
   ck("导航标签不含斜杠", false, shell.labels.concat(shell.moreSecs).some(s => s.includes("/")));
   ck("更多抽屉同样按四段分组", "查看,配置,维护,设置", shell.moreSecs.join(","));

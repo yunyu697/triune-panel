@@ -113,7 +113,26 @@ func waitAlive(t *testing.T, pid int) {
 	t.Fatalf("进程 %d 没起来", pid)
 }
 
+// 有些执行环境会把进程的可执行路径重映射到沙箱目录（2026-11-30 在本机复现：
+// 进程真实的 /var/folders/... 被报成 /private/tmp/.sboxcache_*/.sandbox_exec/private/var/...）。
+// isOurs 按真实路径比较，这种环境下必然不匹配——问题出在环境，不在判据本身，
+// 所以跳过并写明原因，而不是把断言放宽成"前缀相同就算"（那才会误杀同名的别人进程）。
+// scanProcs 连自己都扫不到时不跳过：那说明扫描真的坏了，应该红。
+func skipIfExePathRewritten(t *testing.T) {
+	t.Helper()
+	for _, e := range scanProcs() {
+		if e.PID != os.Getpid() {
+			continue
+		}
+		if !samePath(e.Path, os.Args[0]) {
+			t.Skipf("执行环境把可执行路径重映射了（%s ≠ %s）：path 精确匹配的清理逻辑无法在这里验证", e.Path, os.Args[0])
+		}
+		return
+	}
+}
+
 func TestReapOrphansKillsOurCore(t *testing.T) {
+	skipIfExePathRewritten(t)
 	cfg := filepath.Join(t.TempDir(), "config.json")
 	cmd := spawnFakeCore(t, cfg)
 	pid := cmd.Process.Pid
@@ -130,6 +149,7 @@ func TestReapOrphansKillsOurCore(t *testing.T) {
 
 // 同一个二进制、不同配置的进程必须留着：那是用户自己起的，不是我们的孤儿。
 func TestReapOrphansLeavesForeignProcessAlone(t *testing.T) {
+	skipIfExePathRewritten(t)
 	dir := t.TempDir()
 	ours := filepath.Join(dir, "ours.json")
 	theirs := filepath.Join(dir, "theirs.json")
