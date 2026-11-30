@@ -161,6 +161,22 @@ func ToClash(n *Node) (map[string]any, error) {
 		if n.SNI != "" {
 			p["sni"] = n.SNI
 		}
+		// Reality 的 Trojan 出站和 VLESS 一样需要公钥 / 短 ID / uTLS 指纹。
+		// 不能复用 applyTLS：它写的是 servername（VLESS/VMess 的字段），
+		// 而 Clash 的 Trojan 用 sni，上面已经单独写了。这里只补 Reality 段。
+		// 少了这三样，mihomo 用普通 ClientHello 去握 Reality 服务端，握手被拒，
+		// 表现是节点能加载、一连就超时/502，而同机 VLESS+Reality 节点却正常。
+		if n.Security == "reality" {
+			p["reality-opts"] = map[string]any{
+				"public-key": str(n.Extra["pbk"]),
+				"short-id":   str(n.Extra["sid"]),
+			}
+			fp := str(n.Extra["fp"])
+			if fp == "" {
+				fp = "chrome"
+			}
+			p["client-fingerprint"] = fp
+		}
 		if err := applyNet(p, n); err != nil {
 			return nil, err
 		}

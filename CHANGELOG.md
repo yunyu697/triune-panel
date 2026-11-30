@@ -8,6 +8,20 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 
 ---
 
+## v2.2.8
+
+### Trojan + Reality 节点导出到 Clash/mihomo 后连不上，VLESS 却正常
+
+在同一个 VPS 上同时建 VLESS+Reality 和 Trojan+Reality，客户端用 Clash/mihomo 时，VLESS 那条能连，Trojan 那条能加载、却一连就超时。
+
+原因在导出：VLESS 节点会把 Reality 的公钥、短 ID 和 uTLS 指纹一起写进配置，Trojan 节点只写了伪装域名，把另外三样全丢了。mihomo 的 Trojan 出站强制走 TLS，少了这些参数它就发一个普通 TLS 握手给 Reality 服务端，被当成外人转去伪装网站——服务端日志一切正常，客户端只看到连不上。
+
+现在 Trojan 导出和 VLESS 一样带齐 Reality 参数，伪装域名仍按 Clash 的 Trojan 字段写。用分享链接（`trojan://`）和 sing-box 格式导出的节点不受这个缺陷影响。
+
+**要不要升级**：如果你用 Clash/mihomo 客户端、且节点是 Trojan+Reality，升级后重新导出一次订阅或配置即可；不用动服务端。
+
+---
+
 ## v2.2.7
 
 ### 侧栏从十二项收成九项，按你要做的事分成四组

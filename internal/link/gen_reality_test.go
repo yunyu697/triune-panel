@@ -71,6 +71,38 @@ func TestToClashRealityCarriesClientFingerprint(t *testing.T) {
 	}
 }
 
+// Trojan + Reality 的 Clash 导出必须和 VLESS 一样带齐 Reality 参数。
+//
+// ToClash 的 trojan 分支原来只写 sni，不调 applyTLS：reality-opts（公钥/短 ID）
+// 与 client-fingerprint 全部丢失。mihomo 的 Trojan 出站是强制 TLS 的，缺了这些
+// 它就用普通 ClientHello 去连 Reality 服务端，握手被拒——表现是节点能加载、
+// 一连就超时/502，而同一台机器上的 VLESS+Reality 节点却正常。真内核 A/B 实测：
+// 只有 sni 的配置连不上，补齐后立刻 200。
+func TestToClashTrojanRealityCarriesClientParams(t *testing.T) {
+	n := &Node{
+		Protocol: "trojan", Name: "hk-tj", Host: "1.2.3.4", Port: 443,
+		Cred: "pass123", Security: "reality", SNI: "www.apple.com", Network: "tcp",
+		Extra: map[string]any{"pbk": "PBK123", "sid": "ab12cd34"},
+	}
+	p, err := ToClash(n)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p["sni"] != "www.apple.com" {
+		t.Errorf("Trojan 的 SNI 丢了: %v", p["sni"])
+	}
+	if p["client-fingerprint"] != "chrome" {
+		t.Errorf("缺少 client-fingerprint: %v", p["client-fingerprint"])
+	}
+	ro, ok := p["reality-opts"].(map[string]any)
+	if !ok {
+		t.Fatalf("缺少 reality-opts: %v", p)
+	}
+	if ro["public-key"] != "PBK123" || ro["short-id"] != "ab12cd34" {
+		t.Errorf("reality-opts 不完整: %v", ro)
+	}
+}
+
 // ws 前置 CDN 时，Host 头必须原样带给客户端，否则握手带的是 IP，
 // CDN 找不到对应站点、直接回 404。
 func TestToClashWSCarriesHostHeader(t *testing.T) {
