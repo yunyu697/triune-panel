@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.2.9 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.3.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -2489,7 +2489,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
           <div><label>sing-box 二进制路径</label><input id="s_binsingbox" class="input"></div>
           <div><label>xray 二进制路径</label><input id="s_binxray" class="input"></div>
           <div><label>mihomo 二进制路径</label><input id="s_binmihomo" class="input"></div>
-          <p class="muted" style="margin:0">留空可前往下方「组件更新与版本管理」一键安装面板专用副本到 <code>data/bin/</code>，与系统其他服务互不影响。</p>
+          <p class="muted" style="margin:0">留空表示用面板专用副本：到 <a href="#" data-act="goto" data-args='["ops"]'>运维 → 组件更新与版本管理</a> 一键安装到 <code>data/bin/</code>，与系统其他服务互不影响。</p>
           <div><label>节点公开地址（订阅生成用）</label><input id="s_host" class="input" placeholder="如 vps.example.com"></div>
           <div><label>服务器公网 IP <span class="muted" style="font-weight:400">（可选）</span></label>
             <input id="s_serverip" class="input" placeholder="留空 = 自动探测；弹性 IP / NAT 的机器请填"></div>
@@ -2968,6 +2968,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
     <div class="frm" style="margin-bottom:12px">
       <div class="ap-core"><label>内核</label>
         <select id="ap_core" class="input"><option>singbox</option><option>xray</option><option>mihomo</option></select>
+        <span class="hint hide" id="ap_core_hint" style="color:var(--warn,#c05621)"></span>
       </div>
     </div>
     <div class="ap-bar">
@@ -2981,7 +2982,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
     </div>
     <div class="foot">
       <button class="btn danger" data-act="rollback">回滚上一份备份</button>
-      <button class="btn primary" data-act="applyCfg">应用</button>
+      <button class="btn primary" id="ap_btn_apply" data-act="applyCfg">应用</button>
     </div>
   </div>
 </div>
@@ -3076,7 +3077,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
 <div class="overlay" id="mMustChange">
   <div class="modal" style="max-width:420px">
     <h3>请先修改默认密码</h3>
-    <p class="muted" style="font-size:13px;margin-bottom:10px">检测到管理密码仍是出厂默认。为防止公网扫描爆破，请设置新密码后继续使用。</p>
+    <p class="muted" style="font-size:13px;margin-bottom:10px">检测到管理密码仍是出厂默认。为防止公网扫描爆破，请设置新密码后继续使用。<br>保存后当前会话会失效，需要用新密码重新登录一次。</p>
     <div class="frm">
       <div class="full"><label>新密码（至少 8 位）</label><input id="mc_pass" class="input" type="password" autocomplete="new-password"></div>
       <div class="full"><label>确认新密码</label><input id="mc_pass2" class="input" type="password" autocomplete="new-password"
@@ -3084,7 +3085,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
     </div>
     <div class="foot">
       <button class="btn" data-act="logout">取消登录</button>
-      <button class="btn primary" data-act="submitMustChange">保存并进入面板</button>
+      <button class="btn primary" data-act="submitMustChange">保存并重新登录</button>
     </div>
   </div>
 </div>
@@ -6258,10 +6259,28 @@ function wbInitMasonry() {
    不影响其它待办。以后要给主机优化加时钟 / 文件描述符 / conntrack 体检，
    在这里挂一个 provider 就行，工作台骨架不用改。 */
 const TODO_PROVIDERS = [
+  {key:"cores", async run() {
+    // 全新机器上最该说的一句话：面板自己不转发流量，没内核什么都不会生效。
+    // 以前这条不出现在待办里，新用户只看到「还没有入站」，建完入站又卡在应用。
+    await ensureCoreStatus();
+    const cs = OV.cores || [];
+    if (!cs.length) return null;
+    const miss = cs.filter(c => !c.bin_found);
+    if (!miss.length) return null;
+    if (miss.length === cs.length) {
+      return {level:"err", title:"还没有安装内核", text:"装一个 sing-box 就能跑起来（运维 → 组件更新，一键安装约半分钟）", view:"ops"};
+    }
+    return {level:"warn", title:"内核未安装：" + miss.map(c=>c.core).join(" / "),
+      text:"只有已安装的内核能应用配置，未装的在应用弹窗里是灰的", view:"ops"};
+  }},
   {key:"inbounds", async run() {
     const j = await req("/api/inbounds");
     const n = Array.isArray(j) ? j.length : (j.items || []).length;
     if (!n) return {level:"warn", title:"还没有入站", text:"先新增一个入站，才能生成客户端配置", view:"inbounds"};
+    // 有入站但一条都没启用，等于「建好了但没开门」：订阅拉下来是空的。
+    const live = (j || []).filter(i => i.enabled && !i.draft).length;
+    if (!live) return {level:"warn", title:"入站还没有启用",
+      text:"入站默认是停用的，打开开关并「应用配置」后端口才真正监听", view:"inbounds"};
     return null;
   }},
   {key:"backups", async run() {
@@ -8211,6 +8230,21 @@ async function loadStatus() {
     if ($("v-overview") && $("v-overview").classList.contains("active")) { renderKpis(); renderRings(); }
   } catch(e){}
 }
+/* 内核是否已装（bin_found）。界面所有「未安装」提示都走这里，口径只有一个：
+   设置里有路径且文件真的在。OV.cores 来自 /api/status。 */
+function coreStatus(name) {
+  return (OV.cores || []).find(c => c.core === name) || null;
+}
+function coreInstalled(name) {
+  const s = coreStatus(name);
+  return !!(s && s.bin_found);
+}
+function installedCores() {
+  return (OV.cores || []).filter(c => c.bin_found).map(c => c.core);
+}
+async function ensureCoreStatus() {
+  if (!(OV.cores || []).length) await loadStatus();
+}
 let CLIENT_N = 0, CL_INBS = [], CL_MASKED = false;
 async function loadClients() {
   try {
@@ -8254,10 +8288,11 @@ async function loadClients() {
 async function loadInbounds() {
   try {
     const j = await req("/api/inbounds");
+    await ensureCoreStatus();
     INB_N = j.length;
     const stInb = $("st_inb"); if (stInb) stInb.textContent = j.length;
     $("ibtbody").innerHTML = j.map(i => { return `<tr>
-      <td><b>${i.name}</b>${i.draft ? ' <span class="badge b-warn">草稿</span>' : ""}${i.enabled ? "" : ' <span class="badge b-warn" title="未启用：端口没有监听，导出的链接连不上">未启用</span>'}${i.node_host ? `<span class="muted ib-addr" title="客户端连接地址（导出的链接用这个）">→ ${escHtml(i.node_host)}</span>` : ""}</td>
+      <td><b>${i.name}</b>${i.draft ? ' <span class="badge b-warn">草稿</span>' : ""}${i.enabled ? "" : ' <span class="badge b-warn" title="未启用：端口没有监听，导出的链接连不上">未启用</span>'}${coreInstalled(i.core) ? "" : ` <span class="badge b-err" title="${i.core} 还没有安装，这条入站现在无法应用">内核未安装</span>`}${i.node_host ? `<span class="muted ib-addr" title="客户端连接地址（导出的链接用这个）">→ ${escHtml(i.node_host)}</span>` : ""}</td>
       <td><span class="badge b-acc">${i.core}</span></td><td>${i.protocol}</td>
       <td class="num">${i.port}</td><td>${i.transport}</td><td>${i.tls}</td>
       <td><label class="sw"><input type="checkbox" ${i.enabled?"checked":""} data-act="toggleInbound" data-args="${escJson([i.id])}" data-el="checked"><i></i></label></td>
@@ -11865,10 +11900,17 @@ function ibDynamic(userTriggered) {
   // 兼容内核提示：让人在选的时候就看见代价，而不是建完发现没有 vless
   const cw = $("ib_core_warn");
   if (cw) {
+    let warn = "";
     if (core === "mihomo") {
-      cw.textContent = "mihomo 是兼容内核：不支持 vless / reality / anytls，建议改用 sing-box";
-      cw.classList.remove("hide");
-    } else { cw.textContent = ""; cw.classList.add("hide"); }
+      warn = "mihomo 是兼容内核：不支持 vless / reality / anytls，建议改用 sing-box";
+    }
+    // 没装内核时也要在选的时候就看见：保存能成功，但「应用配置」必然失败。
+    // OV.cores 为空（状态还没拉到）时不下结论，避免冤枉一个其实装好的内核。
+    if ((OV.cores || []).length && !coreInstalled(core)) {
+      warn = (warn ? warn + "；" : "") + core + " 还没有安装：保存没问题，但应用配置会失败，先到「运维 → 组件更新」安装";
+    }
+    if (warn) { cw.textContent = warn; cw.classList.remove("hide"); }
+    else { cw.textContent = ""; cw.classList.add("hide"); }
   }
   let s = ibGetSettings();
   if (userTriggered) {
@@ -12321,6 +12363,8 @@ async function openInboundModal(id) {
   $("ib_f_privkey").value = "";
   $("ib_f_pubkey").value = "";
   try { window.__ibAll = await req("/api/inbounds"); } catch(e){ window.__ibAll = []; }
+  // 内核装没装要在这里就有结论，ibDynamic 的提示与保存后的 toast 都靠它。
+  await ensureCoreStatus();
   let v = { name:"", core:"singbox", protocol:"vless", listen:"", port:"", transport:"tcp", tls:"none", settings:"{}" };
   if (id) { const i = (window.__ibAll).find(x=>x.id===id); if (i) v = i; }
   // 已有 mihomo 入站必须把 mihomo 放回下拉：否则 value 赋不上，
@@ -12425,6 +12469,11 @@ async function saveInbound() {
           : "入站已保存（未启用），确认无误后打开开关并应用");
       }
       if (wantUsers || (made && made.auto_client)) loadClients();
+    }
+    // 保存成功但内核没装，是「看起来做完了、其实永远应用不了」的典型；
+    // 必须在同一个提示里点破，别等用户点应用才看到失败。
+    if (!coreInstalled(body.core)) {
+      toast(`${body.core} 还没安装：这条入站现在无法应用，先到「运维 → 组件更新」安装`, "warn");
     }
     closeModal("mInbound");
     loadInbounds();
@@ -12851,6 +12900,19 @@ function drawFlowChart(cv, points, tipEl) {
   const { ctx, W, H } = s;
   if (!points || !points.length) return;
   const maxV = Math.max(1, ...points.map(p => p.up + p.down));
+  // 全 0 时不画坐标轴：niceCeil(1) 会造出 0 B / 0.25 B / 0.5 B 这类
+  // 根本不存在的刻度，看着像数据坏了。直接说「这段时间没有流量」。
+  if (points.every(p => !p.up && !p.down)) {
+    cv._geo = null;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = cssVar("--muted"); ctx.font = "13px " + (cssVar("--font") || "sans-serif");
+    ctx.fillText("这段时间还没有流量", W / 2, H / 2 - 8);
+    ctx.font = "11px " + (cssVar("--font") || "sans-serif");
+    ctx.globalAlpha = .75;
+    ctx.fillText("有客户端连上并入站跑起来后，这里会出现曲线", W / 2, H / 2 + 12);
+    ctx.globalAlpha = 1;
+    return;
+  }
   const nice = niceCeil(maxV);
   const n = points.length;
   const cUp = cssVar("--chart-up"), cDn = cssVar("--chart-down");
@@ -13366,6 +13428,32 @@ async function delExternal(id) {
 /* 「应用配置」是动作，不是页面：任何界面点常驻按钮都开 #mApply，关掉后仍停在
    原页面。以前是 goto("apply")——改完配置点一下，页面被换走，回来还得重新找位置，
    用户报的「违反操作逻辑」就是这个。 */
+async function syncApplyCores() {
+  await ensureCoreStatus();
+  const sel = $("ap_core"), tip = $("ap_core_hint");
+  const cs = (OV.cores || []).filter(c => c && c.core);
+  if (!cs.length) return;                       // 拿不到状态就不动，保留默认三项
+  const usable = cs.filter(c => c.bin_found).map(c => c.core);
+  if (!usable.length) {
+    // 一个都没装时不能全禁用：弹窗会变成死列表，用户连「预检」都点不了。
+    // 保留可选，但把「未安装」标在选项上，别让人以为选了就能应用。
+    if (sel) sel.innerHTML = cs.map(c => `<option value="${c.core}">${c.core}（未安装）</option>`).join("");
+    if (tip) { tip.textContent = "还没有安装内核：现在应用会失败，先到「运维 → 组件更新」装一个。"; tip.classList.remove("hide"); }
+    const btn = $("ap_btn_apply");
+    if (btn) { btn.disabled = true; btn.title = "先安装内核"; }
+    return;
+  }
+  const cur = sel.value;
+  sel.innerHTML = cs.map(c => `<option value="${c.core}" ${c.bin_found ? "" : "disabled"}>${c.core}${c.bin_found ? "" : "（未安装）"}</option>`).join("");
+  sel.value = usable.includes(cur) ? cur : usable[0];
+  const miss = cs.filter(c => !c.bin_found).map(c => c.core);
+  if (tip) {
+    tip.textContent = miss.length ? `未安装：${miss.join(" / ")} —— 装了之后才会在这里变成可选。` : "";
+    tip.classList.toggle("hide", !miss.length);
+  }
+  const btn = $("ap_btn_apply");
+  if (btn) { btn.disabled = false; btn.title = ""; }
+}
 function openApply() {
   if (isViewer()) { toast("当前账号为只读角色，无权应用配置", "err"); return; }
   $("ap_res").classList.add("hide");
@@ -13373,6 +13461,7 @@ function openApply() {
   $("ap_res_title").textContent = "";
   $("ap_res_sub").textContent = "";
   openModal("mApply");
+  syncApplyCores();
 }
 /* 修订历史不占导航位，从弹窗里的「修订历史 →」进来；顺手把内核切到刚操作的那个，
    否则看的是另一个内核的记录，会以为刚才那次没留下修订。 */

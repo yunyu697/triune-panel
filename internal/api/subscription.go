@@ -74,6 +74,21 @@ func (a *Server) handleSub(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// 一个节点都没有，是「订阅不可用」，不是「协议不支持」。
+	//
+	// 新用户最容易踩的坑：入站建好但默认停用，订阅链接照样能拉——
+	// 以前会走到下面 noExportMsg 的「所选入站的协议（）无法导出」，
+	// 既归因错（真因是没启用），括号里还是空的（nodes 为空，根本没协议可列），
+	// 客户端还会把这段文字当配置加载。这里先说清楚是哪一种。
+	if len(nodes) == 0 {
+		if len(inboundIDs) == 0 {
+			http.Error(w, "该用户还没有关联任何入站。在「入站与用户 → 用户」里编辑该用户、勾选要下发的入站后再拉取订阅。", http.StatusConflict)
+			return
+		}
+		http.Error(w, "该用户关联的入站当前都不可用：入站处于停用或草稿状态。启用入站后重新拉取订阅即可。", http.StatusConflict)
+		return
+	}
+
 	// 输出格式：显式 target 优先，没给就按 User-Agent 猜。
 	//
 	// 只给 base64 链接列表时，Clash/mihomo 系客户端会**整条订阅都拉不动**

@@ -280,12 +280,16 @@ func TestSubOnlyEffectiveSSClient(t *testing.T) {
 		}
 	}
 
-	sub := func(tok string) string {
+	subRec := func(tok string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest("GET", "/sub/"+tok, nil)
 		req.Host = "panel.example.com"
 		req.RemoteAddr = "203.0.113.9:1234"
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, req)
+		return w
+	}
+	sub := func(tok string) string {
+		w := subRec(tok)
 		if w.Code != http.StatusOK {
 			t.Fatalf("订阅 %s → %d: %s", tok, w.Code, w.Body.String())
 		}
@@ -299,8 +303,10 @@ func TestSubOnlyEffectiveSSClient(t *testing.T) {
 	if body := sub("tok-ss-1"); !strings.Contains(body, "ss1") {
 		t.Errorf("首个启用用户应拿到节点，实际:\n%s", body)
 	}
-	if body := sub("tok-ss-2"); strings.Contains(body, "ss1") {
-		t.Errorf("非生效用户不该拿到这个 shadowsocks 节点（密码对不上），实际:\n%s", body)
+	// 非生效用户拿不到节点。这里不再返回一份空订阅：空订阅在客户端里
+	// 只会显示「没有节点」，没人知道是「密码对不上所以故意不发」。
+	if w := subRec("tok-ss-2"); w.Code != http.StatusConflict || strings.Contains(w.Body.String(), "ss1") {
+		t.Errorf("非生效用户应 409 且不带这个 shadowsocks 节点，实际 %d:\n%s", w.Code, w.Body.String())
 	}
 
 	// 首个用户被停用后，生效者顺延到下一个：两边都按 client_id 顺序取，

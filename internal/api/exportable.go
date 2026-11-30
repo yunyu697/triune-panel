@@ -82,6 +82,19 @@ func coreLabel(core string) string {
 // noExportMsg 一个节点都导不出时的说明文案。genconfig 与订阅端点共用，
 // 免得同一件事在两处写出两种说法。
 func noExportMsg(skipped []string, core string) string {
+	// 过滤空项：调用方可能在「一个节点都没有」时传进来空串（订阅端曾经因此
+	// 输出过「协议（）」这种半句话）。一个可用条目都没有时，不能假装知道原因。
+	clean := make([]string, 0, len(skipped))
+	for _, s := range skipped {
+		if strings.TrimSpace(s) != "" {
+			clean = append(clean, s)
+		}
+	}
+	skipped = clean
+	if len(skipped) == 0 {
+		return "没有可导出的节点：所选入站都不可用（未启用、草稿，或没有关联到该用户）。" +
+			"先在「入站与用户」里启用入站并确认已关联，再导出 " + coreLabel(core) + " 配置。"
+	}
 	if hasTransportSkip(skipped) {
 		return "所选入站（" + strings.Join(skipped, "、") + "）无法导出为 " +
 			coreLabel(core) + " 客户端节点：这个传输在 " + coreLabel(core) +

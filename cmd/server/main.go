@@ -44,6 +44,16 @@ var Version = "dev"
 //   - 有子命令 → 交给 tp 命令表分发（见 tp.go）。旧命令名全部保留，
 //     `serve` 除外——它是唯一的「前台跑起来」入口，不走命令表。
 func main() {
+	// `triune-panel -h` 以前落进 serve 的 flag 解析，只打印 “Usage of serve”
+	// 加几个服务参数——status / doctor / backup 这些命令压根列不出来。
+	// 顶层 -h 应该是命令行总览；`serve -h` 仍然打印服务自己的参数。
+	if len(os.Args) == 2 {
+		switch os.Args[1] {
+		case "-h", "-help", "--help":
+			usage()
+			return
+		}
+	}
 	if len(os.Args) > 1 && !strings.HasPrefix(os.Args[1], "-") {
 		if os.Args[1] == "serve" {
 			serve(os.Args[2:])

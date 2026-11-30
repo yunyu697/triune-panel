@@ -330,7 +330,7 @@ func cmdStatus(args []string) {
 	if revs, err := st.ListRevisions("", 1); err == nil && len(revs) > 0 {
 		r := revs[0]
 		rep.LastApply = &applyInfo{
-			Time:   r.CreatedAt.Format("2006-01-02 15:04:05"),
+			Time:   r.CreatedAt.Local().Format("2006-01-02 15:04:05"),
 			Core:   r.Core,
 			Status: r.Status,
 			Note:   r.Note,

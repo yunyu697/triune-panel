@@ -228,7 +228,9 @@ func hintFor(inv *Inventory) string {
 		}
 	}
 	if inv.Summary.Count == 0 {
-		return "暂未发现面板生成的备份文件。手动备份、升级与「应用配置」都会在这里留下旧版本。"
+		// 别承诺界面上没有的按钮：这一页只有刷新/策略/清理，没有「立即备份」。
+		// 想马上留一份快照得走安装目录里的 backup.sh。
+		return "暂未发现面板生成的备份文件。升级、切换内核与「应用配置」都会在这里留下旧版本；想立刻留一份快照，在终端执行安装目录下的 backup.sh。"
 	}
 	base := fmt.Sprintf("共 %d 份、占用 %s；数据归档 %d 份占 %s。归档会把 cores/ 下的内核二进制一起打包，份数越多越占空间。",
 		inv.Summary.Count, humanBytes(inv.Summary.TotalBytes), dataCount, humanBytes(dataBytes))

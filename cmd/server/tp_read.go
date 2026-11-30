@@ -177,8 +177,8 @@ func cmdInShow(args []string) {
 	} else {
 		tpField("用户", "%d 个：%s", len(names), strings.Join(names, ", "))
 	}
-	tpField("创建", "%s", in.CreatedAt.Format("2006-01-02 15:04:05"))
-	tpField("更新", "%s", in.UpdatedAt.Format("2006-01-02 15:04:05"))
+	tpField("创建", "%s", in.CreatedAt.Local().Format("2006-01-02 15:04:05"))
+	tpField("更新", "%s", in.UpdatedAt.Local().Format("2006-01-02 15:04:05"))
 	if s := prettyJSON(in.Settings); s != "" {
 		fmt.Printf("\n  协议配置（原样透传给内核）:\n%s\n", s)
 	}
@@ -472,7 +472,7 @@ func cmdUserShow(args []string) {
 	} else {
 		tpField("订阅", "%s/sub/%s", base, c.SubToken)
 	}
-	tpField("创建", "%s", c.CreatedAt.Format("2006-01-02 15:04:05"))
+	tpField("创建", "%s", c.CreatedAt.Local().Format("2006-01-02 15:04:05"))
 	if warn != "" {
 		fmt.Printf("\n  ⚠ %s\n", warn)
 	}

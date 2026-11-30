@@ -268,3 +268,25 @@ func TestSubClashSkipsLocalProxyAndKeepsGroupConsistent(t *testing.T) {
 		}
 	}
 }
+
+// noExportMsg 在「一个条目都没有」时不能编原因。
+//
+// 现场文案：「所选入站的协议（）无法导出为 sing-box 客户端节点」——
+// 括号里是空的，因为调用方传进来的是空列表（入站停用，nodes 根本没收集到）。
+// 正确的说法是「没有可导出的节点」并指向启用/关联这一步。
+func TestNoExportMsgWithoutEntries(t *testing.T) {
+	for _, skipped := range [][]string{nil, {}, {""}, {"  "}} {
+		msg := noExportMsg(skipped, "singbox")
+		if strings.Contains(msg, "（）") || strings.Contains(msg, "协议（") {
+			t.Errorf("skipped=%q 时仍输出空括号：%s", skipped, msg)
+		}
+		if !strings.Contains(msg, "没有可导出的节点") {
+			t.Errorf("skipped=%q 时应说明「没有可导出的节点」，实际：%s", skipped, msg)
+		}
+	}
+	// 有真实条目时保持原有归因能力（传输 vs 协议是两回事）
+	msg := noExportMsg([]string{"h2（传输）"}, "mihomo")
+	if !strings.Contains(msg, "传输") || strings.Contains(msg, "没有可导出的节点") {
+		t.Errorf("有传输类条目时应指出传输问题，实际：%s", msg)
+	}
+}

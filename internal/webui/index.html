@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.2.9 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.3.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -2342,7 +2342,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
           <div><label>sing-box 二进制路径</label><input id="s_binsingbox" class="input"></div>
           <div><label>xray 二进制路径</label><input id="s_binxray" class="input"></div>
           <div><label>mihomo 二进制路径</label><input id="s_binmihomo" class="input"></div>
-          <p class="muted" style="margin:0">留空可前往下方「组件更新与版本管理」一键安装面板专用副本到 <code>data/bin/</code>，与系统其他服务互不影响。</p>
+          <p class="muted" style="margin:0">留空表示用面板专用副本：到 <a href="#" data-act="goto" data-args='["ops"]'>运维 → 组件更新与版本管理</a> 一键安装到 <code>data/bin/</code>，与系统其他服务互不影响。</p>
           <div><label>节点公开地址（订阅生成用）</label><input id="s_host" class="input" placeholder="如 vps.example.com"></div>
           <div><label>服务器公网 IP <span class="muted" style="font-weight:400">（可选）</span></label>
             <input id="s_serverip" class="input" placeholder="留空 = 自动探测；弹性 IP / NAT 的机器请填"></div>
@@ -2821,6 +2821,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
     <div class="frm" style="margin-bottom:12px">
       <div class="ap-core"><label>内核</label>
         <select id="ap_core" class="input"><option>singbox</option><option>xray</option><option>mihomo</option></select>
+        <span class="hint hide" id="ap_core_hint" style="color:var(--warn,#c05621)"></span>
       </div>
     </div>
     <div class="ap-bar">
@@ -2834,7 +2835,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
     </div>
     <div class="foot">
       <button class="btn danger" data-act="rollback">回滚上一份备份</button>
-      <button class="btn primary" data-act="applyCfg">应用</button>
+      <button class="btn primary" id="ap_btn_apply" data-act="applyCfg">应用</button>
     </div>
   </div>
 </div>
@@ -2929,7 +2930,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
 <div class="overlay" id="mMustChange">
   <div class="modal" style="max-width:420px">
     <h3>请先修改默认密码</h3>
-    <p class="muted" style="font-size:13px;margin-bottom:10px">检测到管理密码仍是出厂默认。为防止公网扫描爆破，请设置新密码后继续使用。</p>
+    <p class="muted" style="font-size:13px;margin-bottom:10px">检测到管理密码仍是出厂默认。为防止公网扫描爆破，请设置新密码后继续使用。<br>保存后当前会话会失效，需要用新密码重新登录一次。</p>
     <div class="frm">
       <div class="full"><label>新密码（至少 8 位）</label><input id="mc_pass" class="input" type="password" autocomplete="new-password"></div>
       <div class="full"><label>确认新密码</label><input id="mc_pass2" class="input" type="password" autocomplete="new-password"
@@ -2937,7 +2938,7 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
     </div>
     <div class="foot">
       <button class="btn" data-act="logout">取消登录</button>
-      <button class="btn primary" data-act="submitMustChange">保存并进入面板</button>
+      <button class="btn primary" data-act="submitMustChange">保存并重新登录</button>
     </div>
   </div>
 </div>
