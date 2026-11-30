@@ -175,9 +175,17 @@ const PREFS = token => ({
 async function seed(page, prefs, mode) {
   statusMode = "pass";
   await page.goto(BASE + "/", { waitUntil: "domcontentloaded" });
-  await page.evaluate(p => {
-    for (const [k, v] of Object.entries(p)) localStorage.setItem(k, v);
-  }, prefs);
+  /* 写进去之后要确认它还在：落地导航自己的 /api/status 回包可能晚于 evaluate
+     才到，401 分支会把刚写的 token 清掉，下一场就假红成「首帧是登录页」
+     （2026-11-30 发布门禁上真栽过一次，单独跑永远绿）。 */
+  for (let i = 0; i < 3; i++) {
+    await page.evaluate(p => {
+      for (const [k, v] of Object.entries(p)) localStorage.setItem(k, v);
+    }, prefs);
+    await page.waitForTimeout(150);
+    const kept = await page.evaluate(() => localStorage.getItem("triune_token"));
+    if (kept === prefs.triune_token) break;
+  }
   statusMode = mode;
 }
 
