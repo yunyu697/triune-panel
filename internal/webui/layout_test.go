@@ -725,3 +725,49 @@ func TestChartSetupNeverPinsWidth(t *testing.T) {
 		t.Error("chartSetup 量不到宽度时必须放弃这一轮（返回 null），否则会拿兜底值硬画")
 	}
 }
+
+// 命令条里只放「新建」类动作，应用配置不在这里。
+//
+// 「应用配置」已经在侧栏底部常驻（手机上占导航条最左格），顶栏再放一枚同样的
+// 按钮，一屏就有两个主操作在抢注意力——新手实测时说不清该先点哪个。
+func TestCmdbarHasNoSecondApplyCTA(t *testing.T) {
+	html := string(indexHTML)
+	i := strings.Index(html, `<span class="cmd-quick">`)
+	if i < 0 {
+		t.Fatal("命令条结构变了：找不到 .cmd-quick")
+	}
+	j := strings.Index(html[i:], "</span>")
+	if j < 0 {
+		t.Fatal("命令条结构变了：.cmd-quick 没闭合")
+	}
+	block := html[i : i+j]
+	if strings.Contains(block, `data-act="openApply"`) {
+		t.Error("命令条又把「应用配置」放回来了：侧栏底部已经有常驻按钮，一屏两个主操作")
+	}
+	if !strings.Contains(block, `data-act="openInboundModal"`) {
+		t.Error("命令条丢了「新增入站」：新建入口该留在顶栏")
+	}
+}
+
+// Reality 的三项次要参数默认折叠，别再把 dest / 端口 / SNI 挤到下面。
+// 折叠不等于藏起来：这三个 input 仍在 DOM 里，保存时照常被 ibFormToSettings 读到。
+func TestRealityAdvFieldsCollapsed(t *testing.T) {
+	js, err := scriptAssets.ReadFile("app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(js)
+	i := strings.Index(s, `details class="ib-adv"`)
+	if i < 0 {
+		t.Fatal("Reality 高级参数没有折叠组（details.ib-adv）：六项平铺会把主字段挤下去")
+	}
+	seg := s[i : i+1800]
+	for _, id := range []string{"ib_f_shortids", "ib_f_spider", "ib_f_mtd"} {
+		if !strings.Contains(seg, id) {
+			t.Errorf("%s 不在折叠组里：又回到平铺了", id)
+		}
+	}
+	if !strings.Contains(s, `g("ib_f_shortids")`) {
+		t.Error("保存路径读不到 ib_f_shortids：折叠后字段被丢了")
+	}
+}

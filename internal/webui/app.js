@@ -6187,6 +6187,8 @@ async function showDiff() {
       ? "尚无运行中的配置文件，应用后将全部新建"
       : `共 ${j.changed} 行变更` + (j.changed === 0 ? " —— 当前已是最新，无需应用" : "");
     const pre = apResult("变更对比 · " + core, stat);
+    $("ap_detail").open = true;
+    $("ap_detail_sum").textContent = "变更行（+ 新增 / − 删除 / 未变）";
     pre.innerHTML = (j.diff || []).map(o => {
       if (o.op === "+") return `<span style="color:var(--ok)">+ ${escHtml(o.text)}</span>`;
       if (o.op === "-") return `<span style="color:var(--err)">- ${escHtml(o.text)}</span>`;
@@ -6550,16 +6552,25 @@ function ibDynamic(userTriggered) {
     tlsRows += `<div><label>握手端口</label><input id="ib_f_hsport" class="input" type="number" min="1" max="65535" value="${esc(s.handshake_port || 443)}"></div>`;
     tlsRows += `<div><label>SNI serverNames <span class="muted" style="font-weight:400">（逗号分隔多个）</span></label>
       <input id="ib_f_snames" class="input" value="${esc(s.server_names || s.server_name || "www.apple.com")}" placeholder="www.apple.com,apple.com"></div>`;
-    tlsRows += `<div><label>shortIds <span class="muted" style="font-weight:400">（逗号分隔；留空=允许空 ID）</span></label>
-      <input id="ib_f_shortids" class="input mono" value="${esc(Array.isArray(s.short_ids) ? s.short_ids.join(",") : (s.short_ids || s.short_id || ""))}" placeholder="ab12,cd34"></div>`;
-    tlsRows += `<div><label>spiderX <span class="muted" style="font-weight:400">（握手后爬的路径）</span></label>
-      <div style="display:flex;gap:6px">
-        <input id="ib_f_spider" class="input mono" style="flex:1;min-width:0" value="${esc(s.spider_x || "/")}" placeholder="/abc123">
-        <button class="btn sm" data-act="genSpider" title="重新生成一个随机路径">随机</button>
+    // 后面三项都有默认值、大多数人从不改，平铺出来只会把「目标」「端口」
+    // 这两项真正要看的挤到下面。默认收起，改过的人点一下就能回到原值。
+    const sids = Array.isArray(s.short_ids) ? s.short_ids.join(",") : (s.short_ids || s.short_id || "");
+    const advHit = !!(sids || (s.spider_x && s.spider_x !== "/") || Number(s.max_time_diff || 0) > 0);
+    tlsRows += `<div class="full"><details class="ib-adv"${advHit ? " open" : ""}>
+      <summary class="muted" style="cursor:pointer;font-size:12.5px">高级参数：shortIds / spiderX / maxTimeDiff${advHit ? "（已自定义）" : "（一般不用改）"}</summary>
+      <div class="frm" style="margin-top:8px">
+        <div class="full"><label>shortIds <span class="muted" style="font-weight:400">（逗号分隔；留空=允许空 ID）</span></label>
+          <input id="ib_f_shortids" class="input mono" value="${esc(sids)}" placeholder="ab12,cd34"></div>
+        <div><label>spiderX <span class="muted" style="font-weight:400">（握手后爬的路径）</span></label>
+          <div style="display:flex;gap:6px">
+            <input id="ib_f_spider" class="input mono" style="flex:1;min-width:0" value="${esc(s.spider_x || "/")}" placeholder="/abc123">
+            <button class="btn sm" data-act="genSpider" title="重新生成一个随机路径">随机</button>
+          </div>
+          <span class="muted" style="font-size:11.5px">握手成功后去目标站点这个路径「爬」一下，模仿真实浏览；固定的 / 最好认</span></div>
+        <div><label>maxTimeDiff <span class="muted" style="font-weight:400">（毫秒，0=默认）</span></label>
+          <input id="ib_f_mtd" class="input" type="number" min="0" value="${esc(s.max_time_diff || 0)}"></div>
       </div>
-      <span class="muted" style="font-size:11.5px">客户端握手成功后去目标站点的这个路径「爬」一下，模仿真实浏览；固定的 / 最好认</span></div>`;
-    tlsRows += `<div><label>maxTimeDiff <span class="muted" style="font-weight:400">（毫秒，0=默认）</span></label>
-      <input id="ib_f_mtd" class="input" type="number" min="0" value="${esc(s.max_time_diff || 0)}"></div>`;
+    </details></div>`;
   }
   $("ib_dyn_tls").style.display = tlsRows ? "" : "none";
   $("ib_dyn_tls_inner").innerHTML = tlsRows;
@@ -7975,6 +7986,8 @@ function openApply() {
   if (isViewer()) { toast("当前账号为只读角色，无权应用配置", "err"); return; }
   $("ap_res").classList.add("hide");
   $("ap_pre").textContent = "";
+  $("ap_sum").innerHTML = "";
+  $("ap_detail").open = false;
   $("ap_res_title").textContent = "";
   $("ap_res_sub").textContent = "";
   openModal("mApply");
@@ -7988,11 +8001,15 @@ function openRevisions() {
   if (core) $("rev_core").value = core;
   goto("apply");
 }
-/* 预检 / 对比的结果就地展开在弹窗里，不叠第二层遮罩。 */
+/* 预检 / 对比的结果就地展开在弹窗里，不叠第二层遮罩。
+   结论放 ap_sum，正文进折叠的 ap_detail——几十 KB JSON 默认不该铺满一屏。 */
 function apResult(title, sub) {
   $("ap_res").classList.remove("hide");
   $("ap_res_title").textContent = title;
   $("ap_res_sub").textContent = sub || "";
+  $("ap_sum").innerHTML = "";
+  $("ap_detail").open = false;
+  $("ap_detail_sum").textContent = "查看渲染出的配置";
   return $("ap_pre");
 }
 async function dryRun() {
@@ -8001,8 +8018,20 @@ async function dryRun() {
   pre.textContent = "渲染中…";
   try {
     const j = await req("/api/apply/dry-run", { method:"POST", body:{ core } });
-    pre.textContent = j.content + "\n\n—— 校验: " +
-      (j.result && j.result.validated ? "通过（内核校验）" : "未配置二进制，跳过校验");
+    const txt = j.content || "";
+    const r = j.result || {};
+    pre.textContent = txt || "（内核没有渲染出内容）";
+    const bytes = new Blob([txt]).size;
+    const lines = txt ? txt.replace(/\n$/, "").split("\n").length : 0;
+    $("ap_sum").innerHTML = [
+      r.validated
+        ? `<span class="ok">✓ 内核校验通过</span>`
+        : `<span class="warn">! 找不到内核二进制，跳过校验</span>`,
+      `<span><b>${lines}</b> 行 · <b>${fmtBytes(bytes)}</b></span>`,
+      r.hash ? `<span class="mono">sha256 ${escHtml(String(r.hash).slice(0, 12))}</span>` : "",
+      `<span>校验通过只是「内核说这份配置能加载」，还没写到磁盘</span>`,
+    ].filter(Boolean).join("");
+    $("ap_detail_sum").textContent = `查看渲染出的配置（${fmtBytes(bytes)}）`;
   } catch (e) { pre.textContent = "预检失败：" + e.message; toast(e.message, "err"); }
 }
 async function applyCfg() {

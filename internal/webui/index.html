@@ -915,6 +915,13 @@ td.num{font-variant-numeric:tabular-nums}
 .ap-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .ap-res{margin-top:14px}
 .ap-res-h{display:flex;align-items:baseline;gap:8px;margin-bottom:7px;font-size:13px;flex-wrap:wrap}
+/* 预检先说结论（能不能用、多大、校验过没有），配置正文折叠起来。
+   原来直接把几十 KB JSON 糊在 <pre> 里，第一屏全是花括号。 */
+.ap-sum{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;margin-bottom:8px;color:var(--muted)}
+.ap-sum b{color:var(--text);font-weight:600}
+.ap-sum .ok{color:var(--ok)} .ap-sum .warn{color:var(--warn)} .ap-sum .err{color:var(--err)}
+.ap-detail summary{cursor:pointer;font-size:12.5px;padding:4px 0;user-select:none}
+.ap-detail[open] summary{margin-bottom:6px}
 .ap-res pre{max-height:260px;margin:0}
 /* 桌面弹窗 600px 宽，内核下拉撑满整行会空出一大片；手机上又该占满。
    「修订历史」推到右端，窄屏换行后回到左端，跟上面两个按钮对齐。 */
@@ -1187,8 +1194,15 @@ canvas{display:block;width:100%}
   /* 窄屏只留页名与搜索，状态胶囊收进「更多」不用挤这一行 */
   .cmd-page h2{max-width:88px}
   .cmd-status{display:none}
-  .cmd-quick .btn{padding:6px 9px;font-size:0;gap:0}
-  .cmd-quick .btn svg{width:16px;height:16px}
+  /* 390px 上三枚纯图标认不出是什么：+ 与 ✓ 尤其歧义（新增？保存？）。
+     改成图标在上、文字在下的两行按钮，宽度只多几像素，高度不变。
+     搜索触发器的文字让位给它们，只留放大镜图标（aria-label 仍在）。 */
+  .cmd-quick{gap:2px;flex-wrap:nowrap}
+  .cmd-quick .btn{flex-direction:column;gap:2px;padding:3px 6px;font-size:10.5px;
+    line-height:1.15;white-space:nowrap}
+  .cmd-quick .btn svg{width:15px;height:15px}
+  .cmd-trigger>span:not(.ci){display:none}
+  .cmd-trigger{flex:0 1 auto;min-width:34px;padding:0 8px}
   .cmd-overlay{padding:calc(12px + env(safe-area-inset-top)) 10px 10px}
   .cmd-panel{border-radius:var(--r)}
   #workbench{display:block}
@@ -1212,7 +1226,7 @@ canvas{display:block;width:100%}
 }
 @media (max-width:360px){
   .more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .cmd-quick .btn{padding:6px 7px}
+  .cmd-quick .btn{padding:3px 5px}
 }
 /* 系统开了「减少动态效果」就全部关掉：位移、淡入、脉冲都不该勉强用户。 */
 @media (prefers-reduced-motion:reduce){
@@ -1496,8 +1510,8 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>新增入站</span></button>
         <button class="btn" data-act="goto" data-args='["gen"]' title="生成配置">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>生成配置</span></button>
-        <button class="btn need-admin" data-act="openApply" title="应用配置">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span>应用配置</span></button>
+        <!-- 「应用配置」不在这里：它是动作，已经在侧栏底部常驻（手机在导航条最左格），
+             再放一枚同样的按钮，一屏就有两个「主操作」在抢注意力。 -->
       </span>
       <span class="cmd-status">
         <span class="top-pill" id="pillCore"><i class="pulse"></i> 内核 <b>0/0</b></span>
@@ -2831,7 +2845,11 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
     </div>
     <div class="ap-res hide" id="ap_res">
       <div class="ap-res-h"><b id="ap_res_title"></b><span class="muted" id="ap_res_sub"></span></div>
-      <pre class="log" id="ap_pre"></pre>
+      <div id="ap_sum" class="ap-sum"></div>
+      <details id="ap_detail" class="ap-detail">
+        <summary class="muted" id="ap_detail_sum">查看渲染出的配置</summary>
+        <pre class="log" id="ap_pre"></pre>
+      </details>
     </div>
     <div class="foot">
       <button class="btn danger" data-act="rollback">回滚上一份备份</button>

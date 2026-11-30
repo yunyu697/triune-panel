@@ -1062,6 +1062,13 @@ td.num{font-variant-numeric:tabular-nums}
 .ap-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .ap-res{margin-top:14px}
 .ap-res-h{display:flex;align-items:baseline;gap:8px;margin-bottom:7px;font-size:13px;flex-wrap:wrap}
+/* 预检先说结论（能不能用、多大、校验过没有），配置正文折叠起来。
+   原来直接把几十 KB JSON 糊在 <pre> 里，第一屏全是花括号。 */
+.ap-sum{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;margin-bottom:8px;color:var(--muted)}
+.ap-sum b{color:var(--text);font-weight:600}
+.ap-sum .ok{color:var(--ok)} .ap-sum .warn{color:var(--warn)} .ap-sum .err{color:var(--err)}
+.ap-detail summary{cursor:pointer;font-size:12.5px;padding:4px 0;user-select:none}
+.ap-detail[open] summary{margin-bottom:6px}
 .ap-res pre{max-height:260px;margin:0}
 /* 桌面弹窗 600px 宽，内核下拉撑满整行会空出一大片；手机上又该占满。
    「修订历史」推到右端，窄屏换行后回到左端，跟上面两个按钮对齐。 */
@@ -1334,8 +1341,15 @@ canvas{display:block;width:100%}
   /* 窄屏只留页名与搜索，状态胶囊收进「更多」不用挤这一行 */
   .cmd-page h2{max-width:88px}
   .cmd-status{display:none}
-  .cmd-quick .btn{padding:6px 9px;font-size:0;gap:0}
-  .cmd-quick .btn svg{width:16px;height:16px}
+  /* 390px 上三枚纯图标认不出是什么：+ 与 ✓ 尤其歧义（新增？保存？）。
+     改成图标在上、文字在下的两行按钮，宽度只多几像素，高度不变。
+     搜索触发器的文字让位给它们，只留放大镜图标（aria-label 仍在）。 */
+  .cmd-quick{gap:2px;flex-wrap:nowrap}
+  .cmd-quick .btn{flex-direction:column;gap:2px;padding:3px 6px;font-size:10.5px;
+    line-height:1.15;white-space:nowrap}
+  .cmd-quick .btn svg{width:15px;height:15px}
+  .cmd-trigger>span:not(.ci){display:none}
+  .cmd-trigger{flex:0 1 auto;min-width:34px;padding:0 8px}
   .cmd-overlay{padding:calc(12px + env(safe-area-inset-top)) 10px 10px}
   .cmd-panel{border-radius:var(--r)}
   #workbench{display:block}
@@ -1359,7 +1373,7 @@ canvas{display:block;width:100%}
 }
 @media (max-width:360px){
   .more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .cmd-quick .btn{padding:6px 7px}
+  .cmd-quick .btn{padding:3px 5px}
 }
 /* 系统开了「减少动态效果」就全部关掉：位移、淡入、脉冲都不该勉强用户。 */
 @media (prefers-reduced-motion:reduce){
@@ -1643,8 +1657,8 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>新增入站</span></button>
         <button class="btn" data-act="goto" data-args='["gen"]' title="生成配置">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>生成配置</span></button>
-        <button class="btn need-admin" data-act="openApply" title="应用配置">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span>应用配置</span></button>
+        <!-- 「应用配置」不在这里：它是动作，已经在侧栏底部常驻（手机在导航条最左格），
+             再放一枚同样的按钮，一屏就有两个「主操作」在抢注意力。 -->
       </span>
       <span class="cmd-status">
         <span class="top-pill" id="pillCore"><i class="pulse"></i> 内核 <b>0/0</b></span>
@@ -2978,7 +2992,11 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
     </div>
     <div class="ap-res hide" id="ap_res">
       <div class="ap-res-h"><b id="ap_res_title"></b><span class="muted" id="ap_res_sub"></span></div>
-      <pre class="log" id="ap_pre"></pre>
+      <div id="ap_sum" class="ap-sum"></div>
+      <details id="ap_detail" class="ap-detail">
+        <summary class="muted" id="ap_detail_sum">查看渲染出的配置</summary>
+        <pre class="log" id="ap_pre"></pre>
+      </details>
     </div>
     <div class="foot">
       <button class="btn danger" data-act="rollback">回滚上一份备份</button>
@@ -11670,6 +11688,8 @@ async function showDiff() {
       ? "尚无运行中的配置文件，应用后将全部新建"
       : `共 ${j.changed} 行变更` + (j.changed === 0 ? " —— 当前已是最新，无需应用" : "");
     const pre = apResult("变更对比 · " + core, stat);
+    $("ap_detail").open = true;
+    $("ap_detail_sum").textContent = "变更行（+ 新增 / − 删除 / 未变）";
     pre.innerHTML = (j.diff || []).map(o => {
       if (o.op === "+") return `<span style="color:var(--ok)">+ ${escHtml(o.text)}</span>`;
       if (o.op === "-") return `<span style="color:var(--err)">- ${escHtml(o.text)}</span>`;
@@ -12033,16 +12053,25 @@ function ibDynamic(userTriggered) {
     tlsRows += `<div><label>握手端口</label><input id="ib_f_hsport" class="input" type="number" min="1" max="65535" value="${esc(s.handshake_port || 443)}"></div>`;
     tlsRows += `<div><label>SNI serverNames <span class="muted" style="font-weight:400">（逗号分隔多个）</span></label>
       <input id="ib_f_snames" class="input" value="${esc(s.server_names || s.server_name || "www.apple.com")}" placeholder="www.apple.com,apple.com"></div>`;
-    tlsRows += `<div><label>shortIds <span class="muted" style="font-weight:400">（逗号分隔；留空=允许空 ID）</span></label>
-      <input id="ib_f_shortids" class="input mono" value="${esc(Array.isArray(s.short_ids) ? s.short_ids.join(",") : (s.short_ids || s.short_id || ""))}" placeholder="ab12,cd34"></div>`;
-    tlsRows += `<div><label>spiderX <span class="muted" style="font-weight:400">（握手后爬的路径）</span></label>
-      <div style="display:flex;gap:6px">
-        <input id="ib_f_spider" class="input mono" style="flex:1;min-width:0" value="${esc(s.spider_x || "/")}" placeholder="/abc123">
-        <button class="btn sm" data-act="genSpider" title="重新生成一个随机路径">随机</button>
+    // 后面三项都有默认值、大多数人从不改，平铺出来只会把「目标」「端口」
+    // 这两项真正要看的挤到下面。默认收起，改过的人点一下就能回到原值。
+    const sids = Array.isArray(s.short_ids) ? s.short_ids.join(",") : (s.short_ids || s.short_id || "");
+    const advHit = !!(sids || (s.spider_x && s.spider_x !== "/") || Number(s.max_time_diff || 0) > 0);
+    tlsRows += `<div class="full"><details class="ib-adv"${advHit ? " open" : ""}>
+      <summary class="muted" style="cursor:pointer;font-size:12.5px">高级参数：shortIds / spiderX / maxTimeDiff${advHit ? "（已自定义）" : "（一般不用改）"}</summary>
+      <div class="frm" style="margin-top:8px">
+        <div class="full"><label>shortIds <span class="muted" style="font-weight:400">（逗号分隔；留空=允许空 ID）</span></label>
+          <input id="ib_f_shortids" class="input mono" value="${esc(sids)}" placeholder="ab12,cd34"></div>
+        <div><label>spiderX <span class="muted" style="font-weight:400">（握手后爬的路径）</span></label>
+          <div style="display:flex;gap:6px">
+            <input id="ib_f_spider" class="input mono" style="flex:1;min-width:0" value="${esc(s.spider_x || "/")}" placeholder="/abc123">
+            <button class="btn sm" data-act="genSpider" title="重新生成一个随机路径">随机</button>
+          </div>
+          <span class="muted" style="font-size:11.5px">握手成功后去目标站点这个路径「爬」一下，模仿真实浏览；固定的 / 最好认</span></div>
+        <div><label>maxTimeDiff <span class="muted" style="font-weight:400">（毫秒，0=默认）</span></label>
+          <input id="ib_f_mtd" class="input" type="number" min="0" value="${esc(s.max_time_diff || 0)}"></div>
       </div>
-      <span class="muted" style="font-size:11.5px">客户端握手成功后去目标站点的这个路径「爬」一下，模仿真实浏览；固定的 / 最好认</span></div>`;
-    tlsRows += `<div><label>maxTimeDiff <span class="muted" style="font-weight:400">（毫秒，0=默认）</span></label>
-      <input id="ib_f_mtd" class="input" type="number" min="0" value="${esc(s.max_time_diff || 0)}"></div>`;
+    </details></div>`;
   }
   $("ib_dyn_tls").style.display = tlsRows ? "" : "none";
   $("ib_dyn_tls_inner").innerHTML = tlsRows;
@@ -13458,6 +13487,8 @@ function openApply() {
   if (isViewer()) { toast("当前账号为只读角色，无权应用配置", "err"); return; }
   $("ap_res").classList.add("hide");
   $("ap_pre").textContent = "";
+  $("ap_sum").innerHTML = "";
+  $("ap_detail").open = false;
   $("ap_res_title").textContent = "";
   $("ap_res_sub").textContent = "";
   openModal("mApply");
@@ -13471,11 +13502,15 @@ function openRevisions() {
   if (core) $("rev_core").value = core;
   goto("apply");
 }
-/* 预检 / 对比的结果就地展开在弹窗里，不叠第二层遮罩。 */
+/* 预检 / 对比的结果就地展开在弹窗里，不叠第二层遮罩。
+   结论放 ap_sum，正文进折叠的 ap_detail——几十 KB JSON 默认不该铺满一屏。 */
 function apResult(title, sub) {
   $("ap_res").classList.remove("hide");
   $("ap_res_title").textContent = title;
   $("ap_res_sub").textContent = sub || "";
+  $("ap_sum").innerHTML = "";
+  $("ap_detail").open = false;
+  $("ap_detail_sum").textContent = "查看渲染出的配置";
   return $("ap_pre");
 }
 async function dryRun() {
@@ -13484,8 +13519,20 @@ async function dryRun() {
   pre.textContent = "渲染中…";
   try {
     const j = await req("/api/apply/dry-run", { method:"POST", body:{ core } });
-    pre.textContent = j.content + "\n\n—— 校验: " +
-      (j.result && j.result.validated ? "通过（内核校验）" : "未配置二进制，跳过校验");
+    const txt = j.content || "";
+    const r = j.result || {};
+    pre.textContent = txt || "（内核没有渲染出内容）";
+    const bytes = new Blob([txt]).size;
+    const lines = txt ? txt.replace(/\n$/, "").split("\n").length : 0;
+    $("ap_sum").innerHTML = [
+      r.validated
+        ? `<span class="ok">✓ 内核校验通过</span>`
+        : `<span class="warn">! 找不到内核二进制，跳过校验</span>`,
+      `<span><b>${lines}</b> 行 · <b>${fmtBytes(bytes)}</b></span>`,
+      r.hash ? `<span class="mono">sha256 ${escHtml(String(r.hash).slice(0, 12))}</span>` : "",
+      `<span>校验通过只是「内核说这份配置能加载」，还没写到磁盘</span>`,
+    ].filter(Boolean).join("");
+    $("ap_detail_sum").textContent = `查看渲染出的配置（${fmtBytes(bytes)}）`;
   } catch (e) { pre.textContent = "预检失败：" + e.message; toast(e.message, "err"); }
 }
 async function applyCfg() {
