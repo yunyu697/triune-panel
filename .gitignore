@@ -53,3 +53,8 @@ screenshots/mobile-*.png
 # Python 字节码（deploy 下的辅助脚本）
 __pycache__/
 *.pyc
+
+# design/v2 的验收截图与合成稿：verify.mjs / build-preview.mjs 随时可重建，
+# 入库只会让 diff 里塞满二进制。源码、令牌、规范与脚本才入库。
+design/v2/shots/
+design/v2/panel.html

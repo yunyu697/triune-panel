@@ -1,0 +1,86 @@
+{
+  "$comment": "皮肤层的骨架旋钮。颜色不在这里——颜色一律来自 tokens/schemes.json（原版 7 套方案 × 亮暗）。这里的值是 skins/*.css 的数值摘要，用于评审对照；改 CSS 必须同步改这里，verify.mjs 会比对实际生效值。",
+  "version": 1,
+  "axes": {
+    "color": { "source": "tokens/schemes.json", "values": "7 套方案 × 2 模式" },
+    "density": { "attribute": "data-density", "values": ["compact", "comfortable"], "tokens": ["--dens-pad", "--dens-gap", "--dens-font"] },
+    "radius": { "attribute": "data-radius", "values": ["sharp", "normal", "soft"], "tokens": ["--r-xl", "--r-lg", "--r", "--r-sm"] },
+    "skin": { "attribute": "data-skin", "values": ["base", "hig", "m3"] }
+  },
+
+  "skins": {
+    "base": {
+      "name": "原版",
+      "css": null,
+      "note": "运行界面现状。上面三根轴怎么设就怎么显示，无覆盖。"
+    },
+    "hig": {
+      "name": "Apple HIG",
+      "css": "design/v2/skins/hig.css",
+      "scope": "html[data-skin=\"hig\"]",
+      "basis": "Apple HIG: Materials / Sidebars / Toolbars / Buttons / Lists and Tables",
+      "shape": {
+        "card": "calc(var(--r-lg) + 4px)",
+        "sidebar": "calc(var(--r-xl) + 2px)",
+        "toolbar": "calc(var(--r-lg) + 2px)",
+        "control": "calc(var(--r) + 1px)",
+        "button": "calc(var(--r) + 2px)",
+        "modal": "calc(var(--r-xl) + 2px)"
+      },
+      "material": {
+        "sidebar": "color-mix(side 90%, transparent) + blur(30px) saturate(180%)",
+        "toolbar": "color-mix(bg 88%, transparent) + blur(24px) saturate(170%)",
+        "popover": "color-mix(card 96%, transparent) + blur(28px) saturate(180%)",
+        "card": "哑光，无 backdrop-filter"
+      },
+      "type": {
+        "nav": "13.5px / -0.01em",
+        "cardTitle": "13px / 600 / -0.005em",
+        "sectionHeader": "11px / 600 / 0.06em"
+      },
+      "elevation": {
+        "card": "0 1px 1px color-mix(text 4%) + 0 8px 24px -20px color-mix(text 30%)",
+        "hairline": "color-mix(line 70%, transparent)"
+      }
+    },
+    "m3": {
+      "name": "Material 3",
+      "css": "design/v2/skins/m3.css",
+      "scope": "html[data-skin=\"m3\"]",
+      "basis": "Material Design 3 (Expressive): Color roles / Shape / Elevation / Navigation / Buttons / Cards / Dialogs",
+      "shape": {
+        "card": "calc(var(--r-lg) + 6px)",
+        "sidebar": "calc(var(--r-xl) + 4px)",
+        "toolbar": "var(--r-xl)",
+        "control": "999px（segmented button 规范）",
+        "button": "999px（filled button 规范）",
+        "modal": "calc(var(--r-xl) + 8px)"
+      },
+      "surface": {
+        "sidebar": "side + 3% accent",
+        "toolbar": "bg + 4% accent",
+        "card": "card + 10% accent（surface-container 阶梯）",
+        "cardNested": "card + 12% accent",
+        "popover": "card + 4% accent"
+      },
+      "type": {
+        "nav": "14px / 500",
+        "cardTitle": "15.5px / 500",
+        "sectionHeader": "11.5px / 500"
+      },
+      "elevation": {
+        "card": "none",
+        "modal": "var(--shadow-lg)",
+        "rule": "层级靠色调，不靠阴影"
+      }
+    }
+  },
+
+  "forbidden": [
+    "皮肤层出现任何颜色字面量（十六进制 / rgb / hsl）",
+    "皮肤层替换 --font（缺字会把卡片头符号字形渲染成替换字形）",
+    "皮肤层写死圆角或内边距像素，绕开 --r* / --dens-* 两根轴",
+    "内容层使用 backdrop-filter（.card 必须为 none）",
+    "改动导航项、菜单顺序、外观菜单原有四项的位置与文案"
+  ]
+}

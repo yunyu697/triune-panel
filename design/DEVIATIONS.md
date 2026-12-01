@@ -1,6 +1,25 @@
 # 设计偏离
 
-没有已批准的偏离。
+没有已批准的偏离（针对**运行界面**而言）。
+
+## 2026-12-01 追加：`design/v2/` 的两套皮肤
+
+新增的不是两份界面，而是叠在**原版运行界面**上的两片皮肤：
+
+| 文件 | 内容 |
+|---|---|
+| `design/v2/panel.html` | 由 `demo.html` + 皮肤层合成的一份可交互稿；DOM 与原版逐字相同 |
+| `design/v2/skins/hig.css` | Apple HIG 皮肤：形状 / 材质 / 字重，零色值 |
+| `design/v2/skins/m3.css` | Material 3 皮肤：tonal 表面 / 全圆角控件 / 去阴影 |
+| `design/v2/tokens/schemes.json` | 原版 7 套配色 × 亮暗 = 14 组，唯一色值来源 |
+| `design/v2/tokens/skins.json` | 皮肤骨架旋钮（圆角、材质、字重） |
+| `design/v2/mapping.json` | 皮肤覆盖项 → 选择器 / 属性 / 三套取值 |
+| `design/v2/scripts/{build-preview,verify}.mjs` | 合成脚本与 42 组合实测验收（389 条断言） |
+
+边界：导航四组九项、外观菜单原有四项（亮暗 / 色彩方案 7 套 / 密度 / 圆角）、颜色，全部沿用原版，
+皮肤只在「主题外观」里多一行「皮肤」。**这不算「已批准」**：`design/parity.config.json` 仍是
+`state=pending-baseline`，`style.confirmed` 与 `design.files` 留空。
+`internal/webui` 与 `design/source/` 四份旧候选本轮均未改动。
 
 ## 为什么是空的
 
@@ -22,3 +41,18 @@
 2. 抓渲染基线，生成 `design-contract.json`
 3. 把上面那些测试拆成两类：功能回归留在原处，设计值改为从合同读
 4. 状态改 `pending-adopt`，补齐 `selectors` 映射后再改 `active`
+
+### 落地到运行界面（2026-12-01，同一批改动）
+
+| 文件 | 改动 |
+|---|---|
+| `internal/webui/index.html` | 外观弹窗新增「皮肤」分段（亮暗之后、色彩方案之前）；样式表末尾新增 `/* SKINS:BEGIN */ … /* SKINS:END */` 生成块 |
+| `internal/webui/app.js` | 新增 `SKINS` / `themeSkin` / `paintSkin` / `setSkin`，`?skin=`  > `triune_skin` > 原版；初始化时对齐分段 |
+| `internal/webui/boot.js` | 首帧写 `data-skin`，避免皮肤用户刷新闪一帧原版 |
+| `deploy/build-skins.py` | 把 `design/v2/skins/*.css` 并入 index.html，`--check` 校验一致性 |
+| `internal/webui/skin_contract_test.go` | 钉住上面四处接线与「皮肤块不得出现颜色字面量」 |
+| `demo.html` | 由 `deploy/build-demo.py` 重新生成，与 index.html 同步 |
+
+验收：`go test ./...` 全绿；`node design/v2/scripts/verify.mjs` 505 条断言 0 失败；`demo.html` 实测 `data-skin` 生效、卡片圆角 14 / 18 / 20、卡片 `backdrop-filter:none`、侧栏模糊 24 / 30 / none。
+
+不变量：DOM、菜单九项、七套配色、亮暗、密度、圆角全部未动。

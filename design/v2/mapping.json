@@ -1,0 +1,279 @@
+{
+  "version": 2,
+  "product": "triune-panel",
+  "note": "v2 不再是两份重画稿。设计稿 design/v2/panel.html 由 demo.html（= internal/webui 的构建产物）+ skins/*.css 合成，DOM 与原版逐字相同，所以「设计稿选择器 = 运行界面选择器」，映射是恒等的；差异只在皮肤层。",
+  "design": {
+    "file": "design/v2/panel.html",
+    "build": "node design/v2/scripts/build-preview.mjs",
+    "builtFrom": [
+      "demo.html",
+      "design/v2/skins/hig.css",
+      "design/v2/skins/m3.css"
+    ],
+    "spec": "design/v2/spec.md",
+    "tokens": {
+      "color": "design/v2/tokens/schemes.json",
+      "skin": "design/v2/tokens/skins.json"
+    }
+  },
+  "color": {
+    "source": "原版 index.html 的 THEME:BEGIN/END 块，由 deploy/build-theme.py 生成",
+    "axis": [
+      "data-mode=light|dark",
+      "data-scheme=azure|indigo|forest|rose|solar|steel|ocean"
+    ],
+    "combos": 14,
+    "rule": "皮肤层不得改写任何颜色，--acc/--acc-text/--bg/--card 等全部沿用上表；verify.mjs 逐组合比对 tokens/schemes.json",
+    "defaultScheme": "azure"
+  },
+  "skinAxis": {
+    "attribute": "data-skin",
+    "values": [
+      "base",
+      "hig",
+      "m3"
+    ],
+    "entry": "#skinSeg（注入在主题外观弹窗、亮暗之后）",
+    "persist": "localStorage: triune_skin；URL: ?skin=hig"
+  },
+  "skins": {
+    "base": {
+      "name": "原版",
+      "file": null,
+      "rule": "运行界面现状，不覆盖任何样式"
+    },
+    "hig": {
+      "name": "Apple HIG",
+      "file": "design/v2/skins/hig.css",
+      "scope": "html[data-skin=\"hig\"]",
+      "basis": "Apple Human Interface Guidelines（macOS 26 / iOS 26）：Materials、Sidebars、Toolbars、Buttons、Lists and tables"
+    },
+    "m3": {
+      "name": "Material 3",
+      "file": "design/v2/skins/m3.css",
+      "scope": "html[data-skin=\"m3\"]",
+      "basis": "Material Design 3（M3 Expressive）：Color roles、Shape、Elevation、Navigation bar、Buttons、Cards、Dialogs"
+    }
+  },
+  "implementMap": [
+    {
+      "component": "侧栏容器",
+      "designSelector": ".side",
+      "appSelector": ".side",
+      "hig": "半透明 90% + blur(30px) saturate(180%)，边框降到 70% 线色，圆角 calc(var(--r-xl) + 2px)",
+      "m3": "surface 混 3% 强调色，无边框无阴影，圆角 calc(var(--r-xl) + 4px)",
+      "base": "实色 var(--side)，1px 边框，var(--float-shadow)"
+    },
+    {
+      "component": "导航项 / 选中态",
+      "designSelector": ".nav-item / .nav-item.on",
+      "appSelector": ".nav-item / .nav-item.on",
+      "hig": "32 高、圆角 calc(var(--r) + 1px)、选中 = accent 14% 淡底 + 强调色文字，去掉左侧 3px 竖条",
+      "m3": "40 高、圆角 999px、选中 = secondaryContainer(--acc-soft) 底 + 加粗，去掉竖条",
+      "base": "9px 10px、圆角 var(--r)、选中 = var(--acc-soft) + 左侧 3px 渐变竖条"
+    },
+    {
+      "component": "侧栏「应用配置」主按钮",
+      "designSelector": ".side-apply",
+      "appSelector": ".side-apply",
+      "hig": "扁平 var(--acc)，圆角 calc(var(--r) + 3px)，阴影 1px",
+      "m3": "扁平 var(--acc)，圆角 999px，无光晕",
+      "base": "acc→acc2 135° 渐变 + var(--glow) 光晕"
+    },
+    {
+      "component": "命令条",
+      "designSelector": ".cmdbar",
+      "appSelector": ".cmdbar",
+      "hig": "半透明 88% + blur(24px)，无边框，0.5px 描边阴影",
+      "m3": "bg 混 4% 强调色，无边框无阴影，圆角 var(--r-xl)",
+      "base": "实色 var(--bg)、1px 边框、var(--float-shadow)"
+    },
+    {
+      "component": "内容卡",
+      "designSelector": ".card",
+      "appSelector": ".card",
+      "hig": "哑光 var(--card)、0.5px 发丝边、圆角 calc(var(--r-lg) + 4px)、极浅双层阴影，去掉顶部渐变线",
+      "m3": "tonal：card 混 10% 强调色、无边框无阴影、圆角 calc(var(--r-lg) + 6px)，去掉顶部渐变线",
+      "base": "var(--card) + 1px 边框 + var(--shadow) + 顶部强调色渐变线"
+    },
+    {
+      "component": "按钮",
+      "designSelector": ".btn / .btn.primary",
+      "appSelector": ".btn / .btn.primary",
+      "hig": "圆角 calc(var(--r) + 2px)，主按钮扁平 var(--acc)",
+      "m3": "圆角 999px，主按钮 filled var(--acc)，无光晕",
+      "base": "圆角 var(--r)，主按钮渐变 + 光晕"
+    },
+    {
+      "component": "分段控件",
+      "designSelector": ".seg / .mode-seg",
+      "appSelector": ".seg / .mode-seg",
+      "hig": "凹槽 + 白色滑块 + 1px 阴影",
+      "m3": "描边分段 + 选中 secondaryContainer 胶囊",
+      "base": "hover 底 + 圆角 var(--r)"
+    },
+    {
+      "component": "表单控件",
+      "designSelector": ".input, select, textarea",
+      "appSelector": ".input, select, textarea",
+      "hig": "圆角 calc(var(--r) + 1px)，聚焦 3.5px 强调色光晕",
+      "m3": "填充式（文字色 6% 混底），圆角 calc(var(--r) + 4px)，聚焦 1px 边框",
+      "base": "1px 边框 + var(--r)"
+    },
+    {
+      "component": "表格",
+      "designSelector": ".upd-tbl th / td",
+      "appSelector": ".upd-tbl th / td",
+      "hig": "表头 11px 大写字距，行悬停 4% 淡填充",
+      "m3": "表头 tonal（强调色 6%），行悬停 5% 淡填充",
+      "base": "表头中性，行分隔线"
+    },
+    {
+      "component": "弹窗",
+      "designSelector": ".modal",
+      "appSelector": ".modal",
+      "hig": "圆角 calc(var(--r-xl) + 2px)，更收的投影",
+      "m3": "圆角 calc(var(--r-xl) + 8px)，var(--shadow-lg)",
+      "base": "圆角 var(--r-xl) + 1px 边框 + shadow-lg"
+    },
+    {
+      "component": "主题外观弹窗",
+      "designSelector": ".tpop",
+      "appSelector": ".tpop",
+      "hig": "96% 半透明 + blur(28px)，发丝边",
+      "m3": "card 混 4% 强调色，无边框，圆角 calc(var(--r-xl) + 2px)",
+      "base": "实色 card + 1px 边框"
+    },
+    {
+      "component": "移动端底部导航",
+      "designSelector": ".mnav-item",
+      "appSelector": ".mnav-item",
+      "hig": "圆角 calc(var(--r) + 1px)，5px 内边距",
+      "m3": "圆角 999px，选中 = secondaryContainer 胶囊",
+      "base": "无底，仅文字/图标变色"
+    },
+    {
+      "component": "登录页容器",
+      "designSelector": ".login-wrap",
+      "appSelector": ".login-wrap",
+      "hig": "grid 居中 + bg 上两团强调色柔光（10%/6%），单栏",
+      "m3": "flex 竖排居中 + bg 上两团强调色柔光（14%/10%），卡下接能力块",
+      "base": "flex 双栏（左 44% + 右品牌面板），点阵 + 柔光"
+    },
+    {
+      "component": "登录卡",
+      "designSelector": ".login-card",
+      "appSelector": ".login-card",
+      "hig": "396 宽、38/32 内距、--r-xl+4、发丝边 + 极浅双层阴影、哑光",
+      "m3": "460 宽、32 内距、color-mix(acc 7%, card)、--r-xl+8、elevation、哑光",
+      "base": "382 宽、34/30 内距、--r-xl、玻璃 + float-shadow"
+    },
+    {
+      "component": "登录字段",
+      "designSelector": ".login-card .input",
+      "appSelector": ".login-card .input",
+      "hig": "38 高、文字色 4% 混底、发丝边、聚焦 3.5px 光晕",
+      "m3": "46 高 filled、无边框、聚焦 inset 0 -2px 0 var(--acc)",
+      "base": "描边输入框，高度随密度"
+    },
+    {
+      "component": "登录主按钮",
+      "designSelector": ".login-card .btn.primary",
+      "appSelector": ".login-card .btn.primary",
+      "hig": "全宽 38 高扁平、--r+3",
+      "m3": "全宽 48 高 filled 胶囊",
+      "base": "渐变 + 光晕"
+    },
+    {
+      "component": "登录品牌面板",
+      "designSelector": ".login-aside",
+      "appSelector": ".login-aside",
+      "hig": "display:none，品牌信息收进卡片头部",
+      "m3": "转为卡下 3 列能力块（tonal 小块，图标 28 圆角 9），隐藏 .la-brand/.la-title/.la-desc/.la-orbit/.la-foot",
+      "base": "整块玻璃面板 + 三条 feature + 点阵轨道 + 页脚"
+    }
+  ],
+  "invariants": [
+    "导航结构：四组九项，标签与顺序与原版逐字相同（概览/流量与审计/出站与路由/主机状态/入站与用户/节点与配置/更新与证书/备份管理/偏好与安全）",
+    "外观菜单：主题外观弹窗里原有四项（亮色·暗色 / 色彩方案 7 套 / 界面密度 / 圆角风格）位置与文案不动，只在亮暗之后插入一行「皮肤」",
+    "颜色：7 套方案 × 亮暗共 14 组由原版生成，皮肤层零色值",
+    "轴令牌：皮肤对圆角/密度只做 calc 相对变换，不得写死 px 绕开 --r* / --dens-*",
+    "材质：毛玻璃只在 .side / .cmdbar / .tpop 这些控制层，.card 必须 backdrop-filter:none",
+    "字体：皮肤不得替换 --font（缺字会让卡片头符号字形变乱码，已实测）"
+  ],
+  "views": [
+    {
+      "key": "overview",
+      "label": "概览",
+      "section": "查看",
+      "design": "#v-overview",
+      "app": "#v-overview"
+    },
+    {
+      "key": "traffic",
+      "label": "流量与审计",
+      "section": "查看",
+      "design": "#v-traffic",
+      "app": "#v-traffic"
+    },
+    {
+      "key": "outbounds",
+      "label": "出站与路由",
+      "section": "查看",
+      "design": "#v-outbounds",
+      "app": "#v-outbounds"
+    },
+    {
+      "key": "hostopt",
+      "label": "主机状态",
+      "section": "查看",
+      "design": "#v-hostopt",
+      "app": "#v-hostopt"
+    },
+    {
+      "key": "inbounds",
+      "label": "入站与用户",
+      "section": "配置",
+      "design": "#v-inbounds",
+      "app": "#v-inbounds"
+    },
+    {
+      "key": "gen",
+      "label": "节点与配置",
+      "section": "配置",
+      "design": "#v-gen",
+      "app": "#v-gen"
+    },
+    {
+      "key": "ops",
+      "label": "更新与证书",
+      "section": "维护",
+      "design": "#v-ops",
+      "app": "#v-ops"
+    },
+    {
+      "key": "backups",
+      "label": "备份管理",
+      "section": "维护",
+      "design": "#v-backups",
+      "app": "#v-backups"
+    },
+    {
+      "key": "settings",
+      "label": "偏好与安全",
+      "section": "设置",
+      "design": "#v-settings",
+      "app": "#v-settings"
+    }
+  ],
+  "acceptance": {
+    "script": "node design/v2/scripts/verify.mjs",
+    "assertions": 384,
+    "coverage": "3 皮 × 7 配色 × 2 模式 = 42 组合，每组合 9 条断言 + 3 条皮肤生效断言"
+  },
+  "loginPreview": {
+    "param": "login=1",
+    "why": "演示模式会直接 showApp()，登录页永不出现；预览链接用 ?login=1 换回两屏",
+    "example": "panel.html?skin=hig&login=1#demo"
+  }
+}

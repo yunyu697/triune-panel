@@ -63,6 +63,10 @@ var BOOT_VIEW_SECTS = {
  * 不能等 app.js 迁移完再跳一次。 */
 var BOOT_MODES = ["light", "dark"];
 var BOOT_SCHEMES = ["azure", "indigo", "forest", "rose", "solar", "steel", "ocean"];
+
+/* 皮肤只改骨架（形状/材质），不参与配色计算。与 mode/scheme 一样必须在首帧
+   写上：等 app.js 起来再挂 data-skin，HIG/M3 用户刷新会先闪一帧原版。 */
+var BOOT_SKINS = ["base", "hig", "m3"];
 var BOOT_LEGACY_THEME = {
   light: ["light", "azure"], dark: ["dark", "azure"], midnight: ["dark", "indigo"],
   forest: ["dark", "forest"], rose: ["dark", "rose"],
@@ -85,6 +89,7 @@ var BOOT_RADII = ["sharp", "normal", "soft"];
 
 (function () {
   var boot = "guest", view = "", mode = "light", scheme = "azure", sect = "common", vsect = "";
+  var skin = "base";
   var density = "comfortable", radius = "normal";
   try {
     if (window.localStorage) {
@@ -113,6 +118,15 @@ var BOOT_RADII = ["sharp", "normal", "soft"];
       }
       if (BOOT_MODES.indexOf(m) >= 0) mode = m;
       if (BOOT_SCHEMES.indexOf(s) >= 0) scheme = s;
+      // 与 app.js 同序：地址栏 ?skin= 优先（预览/对稿链接不该先闪一帧原版），
+      // 其次本机记忆。写回 localStorage 由 app.js 负责，boot 只读不写。
+      var sk = "";
+      try {
+        var qsk = new URLSearchParams(location.search).get("skin");
+        if (BOOT_SKINS.indexOf(qsk) >= 0) sk = qsk;
+      } catch (e2) { /* 老浏览器没有 URLSearchParams：退回本机记忆 */ }
+      if (!sk) sk = localStorage.getItem("triune_skin");
+      if (BOOT_SKINS.indexOf(sk) >= 0) skin = sk;
       var d = localStorage.getItem("triune_density");
       var rad = localStorage.getItem("triune_radius");
       if (BOOT_DENSITIES.indexOf(d) >= 0) density = d;
@@ -125,6 +139,7 @@ var BOOT_RADII = ["sharp", "normal", "soft"];
   // 主题与登录态无关：登录页也用同一套配色，深色偏好下不该先亮一帧。
   root.setAttribute("data-mode", mode);
   root.setAttribute("data-scheme", scheme);
+  root.setAttribute("data-skin", skin);
   root.setAttribute("data-density", density);
   if (radius === "normal") root.removeAttribute("data-radius");
   else root.setAttribute("data-radius", radius);

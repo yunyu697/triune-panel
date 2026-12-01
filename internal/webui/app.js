@@ -980,9 +980,20 @@ function paintScheme(btn, id, name) {
   });
   btn.querySelector(".hex").firstChild.nodeValue = `${c.acc} · ${c.acc2}`;
 }
+/* 弹窗头部一行把三根轴都说全：亮暗 · 配色 · 皮肤。
+   原版皮肤不加尾巴——多数人从不切皮肤，头部不该多挂一个「原版」。 */
+function themeLabel() {
+  const cur = SCHEMES.find(s => s[0] === themeScheme);
+  const base = MODE_NAME[themeMode] + " · " + (cur ? cur[1] : "蔚蓝");
+  return themeSkin === "base" ? base : base + " · " + (SKIN_NAME[themeSkin] || "");
+}
+function paintThemeHead() {
+  const now = $("themeNow");
+  if (now) now.textContent = themeLabel();
+}
 function renderSchemes() {
   const cur = SCHEMES.find(s => s[0] === themeScheme);
-  $("themeNow").textContent = MODE_NAME[themeMode] + " · " + (cur ? cur[1] : "蔚蓝");
+  paintThemeHead();
   $("schemeN").textContent = SCHEMES.length + " 套";
   document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("on", b.dataset.mode === themeMode));
   const host = $("schemes");
@@ -1051,6 +1062,26 @@ function setRadius(v) {
   if (!RADII.includes(v) || v === themeRadius) return;
   themeRadius = v; paintAxes();
 }
+/* 皮肤是第三根轴：只改形状与材质，配色仍由 mode/scheme 决定。
+   与密度/圆角一样只存本机，且首帧已由 boot.js 写过 data-skin。 */
+const SKINS = ["base", "hig", "m3"];
+const SKIN_NAME = { base: "原版", hig: "Apple HIG", m3: "Material 3" };
+let themeSkin = "base";
+function paintSkin(persist = true) {
+  markThemeSwitch();
+  document.documentElement.dataset.skin = themeSkin;
+  if (persist) localStorage.setItem("triune_skin", themeSkin);
+  document.querySelectorAll("#skinSeg button").forEach(b =>
+    b.classList.toggle("on", b.dataset.skinId === themeSkin));
+  const now = $("skinNow");
+  if (now) now.textContent = SKIN_NAME[themeSkin] || "原版";
+  paintThemeHead();   // 切换皮肤后头部那行也要跟着变
+  setTimeout(() => { if (typeof redrawCharts === "function") redrawCharts(); }, 60);
+}
+function setSkin(v) {
+  if (!SKINS.includes(v) || v === themeSkin) return;
+  themeSkin = v; paintSkin();
+}
 function setMode(m) { if (!MODE_NAME[m] || m === themeMode) return; themeMode = m; applyTheme(); renderSchemes(); }
 function setScheme(s) { if (s === themeScheme) return; themeScheme = s; applyTheme(); renderSchemes(); }
 $("schemes").addEventListener("click", e => {
@@ -1078,10 +1109,22 @@ document.addEventListener("click", e => {
   if (!DENSITIES.includes(d)) d = "comfortable";
   if (!RADII.includes(rad)) rad = "normal";
   themeDensity = d; themeRadius = rad;
+  /* 皮肤：地址栏 ?skin= 优先（便于对稿截图），其次本机记忆，非法回落原版。
+     带参数的这一次选择要写回本机：从预览链接点进来的人，关掉链接再开面板
+     不该被退回原版。 */
+  const qSkin = new URLSearchParams(location.search).get("skin");
+  let sk = localStorage.getItem("triune_skin");
+  if (SKINS.includes(qSkin)) {
+    sk = qSkin;
+    try { localStorage.setItem("triune_skin", sk); } catch (e) { /* 隐私模式 */ }
+  }
+  if (!SKINS.includes(sk)) sk = "base";
+  themeSkin = sk;
   const r0 = document.documentElement;
   r0.dataset.density = d;
   if (rad === "normal") r0.removeAttribute("data-radius");
   else r0.dataset.radius = rad;
+  paintSkin(false);
   applyTheme();
   renderSchemes();
   document.querySelectorAll("#densitySeg button").forEach(b =>
