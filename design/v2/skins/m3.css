@@ -1,8 +1,13 @@
 /* ==========================================================================
    Triune Panel · 皮肤层：Material 3
    --------------------------------------------------------------------------
-   同样只改骨架。区别在「层级靠色调、不靠阴影」：卡片用 surface-container
-   的色调阶梯（把强调色混进表面 3%–6%），阴影只在弹窗上保留。
+   同样只改骨架。层级靠「中性面色调阶梯 + 一条发丝描边」，不靠阴影：
+   accent 只做指示（选中底、图标、强调边框），不再大面积铺面。
+
+   早先版本把 accent 以 10% 混进卡面，亮色下卡/侧栏/页面底被压成同一片
+   浅蓝（卡面与页面底只差 4%、输入框与卡面只差 0.3%），整屏失去块边界。
+   铺面改用 --side/--card 作基色、accent 只留 2%（亮）/8%（暗）的极轻偏色，
+   并给每个面补一条 outlineVariant 描边，保证同时有「色调 + 描边」两条线索。
 
    圆角/密度两根轴照旧：卡片 calc(var(--r-lg) + 6px)、内边距 calc(var(--dens-pad))
    这类相对变换；只有 M3 规范明确要求全圆角的控件（filled button、导航指示器）
@@ -14,6 +19,28 @@
 html[data-skin="m3"]{
   /* 不换字体栈：本机没有 Roboto 时，卡片头那几个符号字形会掉进兜底字体，
      实测直接乱码。M3 的差异用字重、字距、色调与形状表达。 */
+
+  /* 描边两条档位：普通面用 outline，控件用 outline-strong（M3 的
+     outline / outlineVariant 角色）。只由令牌混出，不写颜色字面量。 */
+  --m3-line: color-mix(in srgb, var(--text) 12%, transparent);
+  --m3-line-strong: color-mix(in srgb, var(--text) 20%, transparent);
+}
+
+/* 表面阶梯：亮色下以白为基，accent 只带 2% 的偏色；暗色下保持 M3 的
+   色调抬升，但把阶梯拉开到能一眼分辨。 */
+html[data-mode="light"][data-skin="m3"]{
+  --m3-surf: color-mix(in srgb, var(--acc) 2%, var(--side));
+  --m3-surf-2: color-mix(in srgb, var(--text) 4%, var(--side));
+  --m3-field: color-mix(in srgb, var(--text) 9%, var(--side));
+  --m3-th: color-mix(in srgb, var(--text) 8%, var(--side));
+  --m3-nav: var(--side);
+}
+html[data-mode="dark"][data-skin="m3"]{
+  --m3-surf: color-mix(in srgb, var(--acc) 8%, var(--card));
+  --m3-surf-2: color-mix(in srgb, var(--acc) 15%, var(--card));
+  --m3-field: color-mix(in srgb, var(--text) 10%, var(--card));
+  --m3-th: color-mix(in srgb, var(--text) 6%, var(--card));
+  --m3-nav: color-mix(in srgb, var(--acc) 3%, var(--side));
 }
 
 /* 原版的「悬浮玻璃层」媒体查询会给侧栏/命令条/弹窗统一加 24px 模糊。
@@ -26,10 +53,10 @@ html[data-skin="m3"] .login-aside{
   -webkit-backdrop-filter:none;backdrop-filter:none;
 }
 
-/* ---------------- 侧栏：surface-container，无边框无阴影 ---------------- */
+/* ---------------- 侧栏：surface-container，靠描边与内容区分开 ---------------- */
 html[data-skin="m3"] .side{
-  background:color-mix(in srgb,var(--acc) 3%,var(--side));
-  border-color:transparent;
+  background:var(--m3-nav);
+  border-color:var(--m3-line);
   border-radius:calc(var(--r-xl) + 4px);
   box-shadow:none;
 }
@@ -62,8 +89,8 @@ html[data-skin="m3"] .nav-item .badge{
 
 /* ---------------- 命令条：surface-container-low，无边框无阴影 ---------------- */
 html[data-skin="m3"] .cmdbar{
-  background:color-mix(in srgb,var(--acc) 4%,var(--bg));
-  border-color:transparent;
+  background:var(--m3-surf);
+  border-color:var(--m3-line);
   border-radius:var(--r-xl);
   box-shadow:none;
 }
@@ -74,10 +101,10 @@ html[data-skin="m3"] .cmd-trigger{
   padding-left:14px;padding-right:14px;
 }
 
-/* ---------------- 卡片：tonal 阶梯，去边框去阴影 ---------------- */
+/* ---------------- 卡片：中性面色调 + 发丝描边，去阴影 ---------------- */
 html[data-skin="m3"] .card{
-  background:color-mix(in srgb,var(--acc) 10%,var(--card));
-  border-color:transparent;
+  background:var(--m3-surf);
+  border-color:var(--m3-line);
   border-radius:calc(var(--r-lg) + 6px);
   box-shadow:none;
   padding:calc(var(--dens-pad) + 2px) calc(var(--dens-pad) + 4px);
@@ -89,9 +116,10 @@ html[data-skin="m3"] .card h3{
   color:var(--text);
 }
 
-/* 卡片里的二级块（小卡、行容器）再淡一档，形成 M3 的 surface 阶梯 */
+/* 卡片里的二级块再抬一档，形成 M3 的 surface 阶梯（色调 + 描边两条线索） */
 html[data-skin="m3"] .card .card{
-  background:color-mix(in srgb,var(--acc) 10%,var(--card));
+  background:var(--m3-surf-2);
+  border-color:var(--m3-line);
 }
 
 /* 「应用配置」：M3 filled button，全圆角、纯色、无光晕 */
@@ -136,7 +164,9 @@ html[data-skin="m3"] .seg button.on,
 html[data-skin="m3"] .mode-seg button.on{
   background:var(--acc-soft);
   color:var(--acc-text);
-  box-shadow:none;
+  /* 选中态除了底色，再给一圈 1px 指示环：只靠底色时，选中与常态的
+     亮度差在浅色卡面上几乎为零，扫读时看不出当前在哪一段。 */
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--acc) 55%, transparent);
 }
 
 /* ---------------- 表单：filled 变体 ---------------- */
@@ -144,8 +174,11 @@ html[data-skin="m3"] .input,
 html[data-skin="m3"] select,
 html[data-skin="m3"] textarea{
   border-radius:calc(var(--r) + 4px);
-  border-color:transparent;
-  background:color-mix(in srgb,var(--text) 6%,var(--card));
+  /* filled 变体：底色比所在卡面高一档，再加一条描边。之前用「中性灰底
+     压在 accent 铺的卡面上」且无描边，实测输入框与卡面只差 0.3% 亮度，
+     框在视觉上直接消失，只剩文字悬在卡上。 */
+  border-color:var(--m3-line-strong);
+  background:var(--m3-field);
 }
 html[data-skin="m3"] .input:focus,
 html[data-skin="m3"] select:focus,
@@ -155,12 +188,12 @@ html[data-skin="m3"] textarea:focus{
 }
 
 /* ---------------- 表格：表头 tonal，行分隔发丝 ---------------- */
-html[data-skin="m3"] .upd-tbl th{
-  background:color-mix(in srgb,var(--acc) 6%,transparent);
+html[data-skin="m3"] table th{
+  background:var(--m3-th);
   font-weight:500;
-  border-color:transparent;
+  border-color:var(--m3-line-strong);
 }
-html[data-skin="m3"] .upd-tbl td{border-color:color-mix(in srgb,var(--line) 80%,transparent)}
+html[data-skin="m3"] .upd-tbl td{border-color:color-mix(in srgb,var(--line) 92%,transparent)}
 html[data-skin="m3"] .upd-tbl tbody tr:hover{background:color-mix(in srgb,var(--text) 5%,transparent)}
 
 /* ---------------- 弹窗：28dp 圆角，阴影保留 ---------------- */
