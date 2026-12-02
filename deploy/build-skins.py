@@ -14,7 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / "internal/webui/index.html"
-SKINS = [("Apple HIG", ROOT / "design/v2/skins/hig.css"),
+SKINS = [("原版 文件面板", ROOT / "design/v2/skins/base.css"),
+         ("Apple HIG", ROOT / "design/v2/skins/hig.css"),
          ("Material 3", ROOT / "design/v2/skins/m3.css")]
 BEGIN = "/* SKINS:BEGIN"
 END = "/* SKINS:END */"

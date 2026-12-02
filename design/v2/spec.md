@@ -195,3 +195,67 @@ node design/v2/scripts/verify-appearance.mjs
 
 补一条量法教训：`build-skins.py` 会把 276 KB 皮肤 CSS 注入 `index.html`，**任何按行号锚定源码的脚本都会立刻失效**；稿侧生成器已改成按 `data-ms` 取图标。
 
+
+## 八、形状与节奏：三套皮肤各自成一套刻度（v2.4.6）
+
+### 问题（实测 + 代码证据）
+
+用户的原话是「三套皮肤就只有一点点间距的差别，连圆角都相同」。量下来确实如此：
+
+| | 导航行高 | 导航圆角 | 弹窗圆角 |
+| --- | --- | --- | --- |
+| 原版 | 37px | 10px | 20px |
+| HIG | 32px | 11px | 22px |
+| M3 | 40px | 999px | 28px |
+
+根因不在数值大小，在结构：HIG 有 22 条、M3 有 17 条 `calc(var(--r…) + N)`——皮肤没有自己的形状，只是在原版基准上加 1～10px。更要命的是「圆角」和「密度」是**用户级绝对像素**（`data-radius="sharp"` 直接把 `--r-xl` 改成 8px），皮肤连自己那套形状都保不住。所以三套皮肤被压成同一个骨架，只差补丁。
+
+### 方案：形状归皮肤，用户轴降为乘数
+
+- **语义令牌七档**：`--shape-nav / btn / input / chip / card / dialog / panel`，三套各给各的数值，不再有「基准 + 偏移」。
+- **尺寸与节奏**：`--sh-nav-h / sh-btn-h / sh-input-h / sh-pad-card / sh-gap-card`。
+- **用户级圆角**退成乘数 `--shape-f`：sharp 0.6 / default 1 / soft 1.32，只调整体软硬。
+- **用户级密度**只做 `--dens-f`：compact 0.82 / comfortable 1.18，作用于留白与字号，**不碰圆角**。
+
+| 维度 | 原版·文件面板 | Apple HIG | Material 3 |
+| --- | --- | --- | --- |
+| 导航圆角 / 行高 | 10 / 34 | 7 / 32 | 999 / 44 |
+| 按钮圆角 / 高 | 10 / 30 | 7 / 28 | 999 / 40 |
+| 输入圆角 / 高 | 10 / 34 | 7 / 30 | 4 / 44 |
+| 卡片圆角 / 内距 | 14 / 18 | 12 / 16 | 12 / 16 |
+| 弹窗圆角 | 20 | 16 | 28 |
+| 命令条圆角 | 14 | 12 | 12 |
+| 依据 | 自定：控件与卡片同族圆角，靠尺寸分档，为的是同屏塞下更多状态 | 控件收方（6–7）、卡片 12、弹窗 16、行高 32、8pt 网格 | 形状刻度 4/8/12/16/28 + full；控件 40、行 44、留白 16 |
+
+### 三条硬约束
+
+1. 皮肤源文件里禁止 `calc(var(--r…) + N)` 这种在基准上打补丁的写法，`verify-shape.mjs` 静态扫描。
+2. 用户级「圆角 / 密度」只能乘，不能换值；验收会检查「圆角轴不改行高」「密度轴不改圆角」。
+3. 三皮肤在 7 个维度（行高、导航圆角、按钮高、按钮圆角、输入高、卡片圆角、弹窗圆角）里至少 4 维不同，否则判「共用骨架换色」。
+
+### 实施
+
+| 文件 | 变化 |
+| --- | --- |
+| `design/v2/tokens/shape.json` | 新增，三套皮肤的语义圆角、尺寸、节奏与用户轴乘数，唯一来源 |
+| `design/v2/scripts/build-shape.py` | 新增，把 `shape.json` 写成每套皮肤的 `SHAPE` 块；`--check` 供 CI |
+| `design/v2/skins/base.css` | 新增，原版的形状与节奏章节（原文里没有独立一层） |
+| `design/v2/skins/{hig,m3}.css` | 删掉全部 `calc(var(--r…) + N)`，各加一节「形状与节奏」，按各自规范给全几何 |
+| `internal/webui/index.html` | `:root` 里 `--r-*` 改为语义令牌别名；密度/圆角两块改成 `--dens-f` / `--shape-f` |
+| `design/v2/scripts/verify-shape.mjs` | 新增，逐皮肤量实算值、验乘数轴、验三皮肤差异 |
+| `deploy/build-skins.py` | 皮肤清单加入 `base.css`，三套同源注入 |
+
+### 验收
+
+```
+node design/v2/scripts/verify-shape.mjs      # 形状与节奏，7/7 维不同
+node design/v2/scripts/verify-appearance.mjs # 图标与图表 42 组
+node design/v2/scripts/verify-app-icons.mjs  # 实现侧 6 组
+node .e2e/ui-legibility.js                   # 可读性 1283 项
+```
+
+现状：形状 3 皮肤 × 成功、差异 7/7 维；图标 42 组与 6 组全过；可读性 1283 项 0 失败；`go test ./...` 全绿。
+
+### 一处踩坑
+
+`--nav-h` 已被移动端底栏的 JS（量固定导航条高度）占用，形状令牌最初同名，结果 `--nav-h` 被运行期改成 900+px，导航行高整片失真。几何令牌统一加 `sh-` 前缀（`--sh-nav-h`），写进 `project-pitfalls` 的 DT-83。

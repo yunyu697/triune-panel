@@ -288,12 +288,12 @@ def css_block():
             lines.append('html[data-mode="%s"][data-scheme="%s"]{%s}' % (mode, sc["id"], decl))
         lines.append("")
     lines += [
-        "/* 密度与圆角是独立于明暗与配色的第三、第四根轴；外观偏好只存本机。 */",
-        ":root{--dens-pad:20px;--dens-gap:18px;--dens-font:14px;--r-xl:20px;--r-lg:14px;--r:10px;--r-sm:7px}",
-        'html[data-density="compact"]{--dens-pad:13px;--dens-gap:12px;--dens-font:13px;--r-xl:14px;--r-lg:10px;--r:7px;--r-sm:5px}',
-        'html[data-density="comfortable"]{--dens-pad:24px;--dens-gap:22px;--dens-font:14px}',
-        'html[data-radius="sharp"]{--r-xl:8px;--r-lg:6px;--r:4px;--r-sm:3px}',
-        'html[data-radius="soft"]{--r-xl:26px;--r-lg:20px;--r:15px;--r-sm:11px}',
+        "/* 密度与圆角是第三、第四根轴；形状本身归皮肤，这里只给乘数。 */",
+        ":root{--dens-f:1;--shape-f:1;--dens-font:14px}",
+        'html[data-density="compact"]{--dens-f:.82;--dens-font:13px}',
+        'html[data-density="comfortable"]{--dens-f:1.18;--dens-font:14px}',
+        'html[data-radius="sharp"]{--shape-f:.6}',
+        'html[data-radius="soft"]{--shape-f:1.32}',
         "", END,
     ]
     return "\n".join(lines)

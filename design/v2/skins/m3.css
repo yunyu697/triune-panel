@@ -9,12 +9,19 @@
    铺面改用 --side/--card 作基色、accent 只留 2%（亮）/8%（暗）的极轻偏色，
    并给每个面补一条 outlineVariant 描边，保证同时有「色调 + 描边」两条线索。
 
-   圆角/密度两根轴照旧：卡片 calc(var(--r-lg) + 6px)、内边距 calc(var(--dens-pad))
-   这类相对变换；只有 M3 规范明确要求全圆角的控件（filled button、导航指示器）
-   才写 999px，且这几处属于形状层，不参与「圆角风格」轴。
+   形状走 M3 自己的刻度：extra-small 4（输入）、small 8（chip）、medium 12（卡片）、
+   extra-large 28（弹窗），按钮与导航指示器 full（999）。这是形状层，不跟着原版的
+   --r-* 走，也不再用 calc(var(--r…) + N) 打补丁。
 
    本文件不允许出现十六进制颜色。
    ========================================================================== */
+
+
+/* SHAPE:BEGIN */
+  html[data-skin="m3"]{
+  --shape-nav:999px;--shape-btn:999px;--shape-input:4px;--shape-chip:8px;--shape-card:12px;--shape-dialog:28px;--shape-panel:16px;--sh-nav-h:44px;--sh-btn-h:40px;--sh-input-h:44px;--sh-pad-card:16px;--sh-gap-card:16px;
+}
+/* SHAPE:END */
 
 html[data-skin="m3"]{
   /* 不换字体栈：本机没有 Roboto 时，卡片头那几个符号字形会掉进兜底字体，
@@ -57,7 +64,6 @@ html[data-skin="m3"] .login-aside{
 html[data-skin="m3"] .side{
   background:var(--m3-nav);
   border-color:var(--m3-line);
-  border-radius:calc(var(--r-xl) + 4px);
   box-shadow:none;
 }
 
@@ -105,7 +111,6 @@ html[data-skin="m3"] .cmd-trigger{
 html[data-skin="m3"] .card{
   background:var(--m3-surf);
   border-color:var(--m3-line);
-  border-radius:calc(var(--r-lg) + 6px);
   box-shadow:none;
   padding:calc(var(--dens-pad) + 2px) calc(var(--dens-pad) + 4px);
   margin-bottom:calc(var(--dens-gap) + 2px);
@@ -176,7 +181,6 @@ html[data-skin="m3"] .mode-seg button.on{
 html[data-skin="m3"] .input,
 html[data-skin="m3"] select,
 html[data-skin="m3"] textarea{
-  border-radius:calc(var(--r) + 4px);
   /* filled 变体：底色比所在卡面高一档，再加一条描边。之前用「中性灰底
      压在 accent 铺的卡面上」且无描边，实测输入框与卡面只差 0.3% 亮度，
      框在视觉上直接消失，只剩文字悬在卡上。 */
@@ -201,12 +205,10 @@ html[data-skin="m3"] .upd-tbl tbody tr:hover{background:color-mix(in srgb,var(--
 
 /* ---------------- 弹窗：28dp 圆角，阴影保留 ---------------- */
 html[data-skin="m3"] .modal{
-  border-radius:calc(var(--r-xl) + 8px);
   border-color:transparent;
   box-shadow:var(--shadow-lg);
 }
 html[data-skin="m3"] .sheet{
-  border-radius:calc(var(--r-xl) + 10px) calc(var(--r-xl) + 10px) 0 0;
   border-color:transparent;
 }
 html[data-skin="m3"] .sheet::before{
@@ -219,19 +221,16 @@ html[data-skin="m3"] .sheet::before{
 html[data-skin="m3"] .tpop{
   background:color-mix(in srgb,var(--acc) 4%,var(--card));
   border-color:transparent;
-  border-radius:calc(var(--r-xl) + 2px);
   box-shadow:var(--shadow-lg);
 }
 html[data-skin="m3"] .scheme,
 html[data-skin="m3"] .skin-opt{
-  border-radius:calc(var(--r) + 4px);
 }
 
 /* ---------------- 窄屏：导航指示器 + 无阴影 ---------------- */
 @media (max-width:960px){
   html[data-skin="m3"] .side{
     background:color-mix(in srgb,var(--acc) 4%,var(--side));
-    border-radius:calc(var(--r-xl) + 4px) calc(var(--r-xl) + 4px) 0 0;
     box-shadow:none;
   }
   html[data-skin="m3"] .nav-item{min-height:0;padding:7px 12px;margin:0}
@@ -268,7 +267,6 @@ html[data-skin="m3"] .login-card{
   padding:32px;
   background:color-mix(in srgb,var(--acc) 7%,var(--card));
   border:none;
-  border-radius:calc(var(--r-xl) + 8px);
   box-shadow:var(--shadow-lg);
 }
 
@@ -294,7 +292,6 @@ html[data-skin="m3"] .login-card label{
 html[data-skin="m3"] .login-card .input{
   height:46px;
   border:none;
-  border-radius:calc(var(--r) + 4px);
   background:color-mix(in srgb,var(--text) 8%,color-mix(in srgb,var(--acc) 7%,var(--card)));
   font-size:14px;
   padding-left:14px;
@@ -316,7 +313,6 @@ html[data-skin="m3"] .login-card .btn.primary{
 
 html[data-skin="m3"] #l2fa_row{
   background:color-mix(in srgb,var(--acc) 6%,transparent);
-  border-radius:calc(var(--r) + 6px);
   padding:14px;margin-top:16px !important;
 }
 html[data-skin="m3"] #l2fa_row .input{background:var(--card);border:none;height:44px}
@@ -327,7 +323,6 @@ html[data-skin="m3"] #forgot_hint{
   margin-top:18px !important;font-size:12px;line-height:1.8;
   color:color-mix(in srgb,var(--muted) 92%,transparent);
   background:color-mix(in srgb,var(--acc) 6%,transparent);
-  border-radius:calc(var(--r) + 4px);
   padding:12px 14px;
 }
 html[data-skin="m3"] #forgot_hint code{
@@ -357,7 +352,6 @@ html[data-skin="m3"] .la-feature{
   padding:14px 12px;
   background:color-mix(in srgb,var(--acc) 9%,var(--card));
   border:none;
-  border-radius:calc(var(--r) + 6px);
 }
 html[data-skin="m3"] .la-feature .la-ico{
   width:28px;height:28px;border-radius:9px;
@@ -369,10 +363,10 @@ html[data-skin="m3"] .la-feature .la-note{font-size:11px;line-height:1.5;color:c
 
 @media (max-width:760px){
   html[data-skin="m3"] .login-wrap{padding:20px 16px;justify-content:flex-start;padding-top:40px}
-  html[data-skin="m3"] .login-card{padding:24px 20px;border-radius:calc(var(--r-xl) + 4px)}
+  html[data-skin="m3"] .login-card{padding:24px 20px}
   html[data-skin="m3"] .login-aside{width:100%}
   html[data-skin="m3"] .la-features{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  html[data-skin="m3"] .la-feature{padding:10px 8px;border-radius:calc(var(--r) + 4px)}
+  html[data-skin="m3"] .la-feature{padding:10px 8px}
   html[data-skin="m3"] .la-feature .la-note{display:none}
 }
 
@@ -380,7 +374,6 @@ html[data-skin="m3"] .la-feature .la-note{font-size:11px;line-height:1.5;color:c
    去掉原版左侧 3px 色条，改成整块着色容器 + 圆角，符合 filled container 的读法。 */
 html[data-skin="m3"] .toast{
   border:none;border-left-width:0;
-  border-radius:calc(var(--r) + 6px);
   box-shadow:0 2px 6px color-mix(in srgb,var(--text) 12%,transparent);
   font-size:12.5px;
   padding:11px 14px;
@@ -395,4 +388,47 @@ html[data-skin="m3"]{
   --ico-sw:0; --ico-cap:round; --ico-join:round; --ico-fill:1; --ico-btn:18; --ico-head:24;
   --chart-lw:2.4; --chart-spark-lw:2; --chart-cap:round; --chart-grid:ticks; --chart-grid-op:.5;
   --chart-area:.16; --chart-point:1; --chart-point-r:2.5; --chart-donut-w:.42; --chart-donut-cap:round; --chart-glow:0;
+}
+
+/* ==========================================================================
+   形状与节奏（Material 3）
+   --------------------------------------------------------------------------
+   M3 用自己的形状刻度与控件高度重写：按钮 40 全圆、输入 4（extra-small）、
+   卡片 12（medium）、弹窗 28（extra-large）、导航行 44 全圆。
+   不是把原版的数值调大几像素——控件高度、圆角档位、留白节奏整套换过。
+   数值来自 tokens/shape.json（m3 行）。
+   ========================================================================== */
+html[data-skin="m3"] .nav-item{
+  height:var(--sh-nav-h);padding:0 16px;gap:10px;border-radius:var(--sh-nav);
+}
+html[data-skin="m3"] .mnav-item{
+  height:var(--sh-nav-h);border-radius:var(--sh-nav);
+}
+html[data-skin="m3"] .btn{
+  height:var(--sh-btn-h);padding:0 24px;border-radius:var(--sh-btn);font-weight:500;
+}
+html[data-skin="m3"] .input{
+  height:var(--sh-input-h);padding:0 12px;border-radius:var(--sh-input);
+}
+html[data-skin="m3"] textarea{
+  border-radius:var(--sh-input);
+}
+html[data-skin="m3"] .card{
+  padding:calc(var(--sh-pad-card) * var(--dens-f));
+  border-radius:var(--sh-card);margin-bottom:var(--sh-gap-card);
+}
+html[data-skin="m3"] .kpi{
+  padding:calc(var(--sh-pad-card) * var(--dens-f));border-radius:var(--sh-card);
+}
+html[data-skin="m3"] .modal{
+  border-radius:var(--sh-dialog);padding:calc(var(--sh-pad-card) + 8px);
+}
+html[data-skin="m3"] .sheet{
+  border-radius:var(--sh-panel) var(--sh-panel) 0 0;
+}
+html[data-skin="m3"] .tpop{
+  border-radius:var(--sh-card);padding:calc(var(--sh-pad-card) - 4px);
+}
+html[data-skin="m3"] .cmdbar{
+  border-radius:var(--sh-card);padding:8px 12px;gap:8px;
 }

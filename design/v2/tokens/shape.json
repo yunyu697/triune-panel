@@ -1,0 +1,29 @@
+{
+  "_comment": "三套皮肤各自的形状与节奏刻度，单一来源。每套按自己的规范取值，不做「原版 + N」。",
+  "shapes": {
+    "base": {
+      "label": "原版·文件面板",
+      "basis": "自定语言：控件与卡片同一族圆角，靠尺寸分档；行高紧凑、留白 18px，为的是同屏塞下更多内核状态",
+      "nav": 10, "btn": 10, "input": 10, "chip": 7, "card": 14, "dialog": 20, "panel": 20,
+      "navH": 34, "btnH": 30, "inputH": 34, "padCard": 18, "gapCard": 16
+    },
+    "hig": {
+      "label": "Apple HIG",
+      "basis": "控件收方（6–7）、卡片 12、弹窗 16；行高 32、按钮 28，间距走 8pt 网格（14/16）",
+      "nav": 7, "btn": 7, "input": 7, "chip": 5, "card": 12, "dialog": 16, "panel": 14,
+      "navH": 32, "btnH": 28, "inputH": 30, "padCard": 16, "gapCard": 14
+    },
+    "m3": {
+      "label": "Material 3",
+      "basis": "形状刻度 extra-small 4（输入）/ small 8（chip）/ medium 12（卡片）/ extra-large 28（弹窗）/ full（按钮与导航）；控件 40、行高 44，留白 16",
+      "nav": 999, "btn": 999, "input": 4, "chip": 8, "card": 12, "dialog": 28, "panel": 16,
+      "navH": 44, "btnH": 40, "inputH": 44, "padCard": 16, "gapCard": 16
+    }
+  },
+  "userAxes": {
+    "radius": { "sharp": 0.6, "default": 1, "soft": 1.3,
+                "note": "用户级圆角只做乘数：皮肤给比例，用户调整体软硬，不再覆盖成另一套数值" },
+    "density": { "compact": 0.82, "comfortable": 1.18, "default": 1,
+                 "note": "密度只作用于留白与字号，不碰圆角；高度保持各皮肤自己的规范值" }
+  }
+}

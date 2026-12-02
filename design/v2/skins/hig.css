@@ -5,11 +5,20 @@
    [data-mode][data-scheme] 那 14 个组合给出的 --acc/--bg/--card/--line…
    本文件不允许出现任何十六进制颜色，全部走 color-mix 或既有令牌。
 
-   两根轴照旧生效：圆角一律 calc(var(--r*)) 偏移，密度一律 calc(var(--dens-*))，
-   写死 px 就等于绕开「圆角风格」「界面密度」，验收会红。
+   形状只认语义令牌：--sh-btn / --sh-input / --sh-chip / --sh-card / --sh-dialog /
+   --sh-panel / --sh-nav，数值来自 tokens/shape.json。禁止 calc(var(--r…) + N)
+   这种在基准上打补丁的写法——那会让三套皮肤只剩几像素差别。
+   用户级「圆角」只做乘数（--shape-f），密度只动留白（--dens-f）。
 
    材质：毛玻璃只上导航与控制层（.side / .cmdbar / .tpop），内容卡保持哑光。
    ========================================================================== */
+
+
+/* SHAPE:BEGIN */
+  html[data-skin="hig"]{
+  --shape-nav:7px;--shape-btn:7px;--shape-input:7px;--shape-chip:5px;--shape-card:12px;--shape-dialog:16px;--shape-panel:14px;--sh-nav-h:32px;--sh-btn-h:28px;--sh-input-h:30px;--sh-pad-card:16px;--sh-gap-card:14px;
+}
+/* SHAPE:END */
 
 html[data-skin="hig"]{
   /* 不动 --font：换字体栈会让卡片头那几个图标字形变成替换字形（M3 那次实测
@@ -23,7 +32,6 @@ html[data-skin="hig"] .side{
   -webkit-backdrop-filter:blur(30px) saturate(180%);
   backdrop-filter:blur(30px) saturate(180%);
   border-color:var(--hig-hair);
-  border-radius:calc(var(--r-xl) + 2px);
   box-shadow:0 0 0 .5px color-mix(in srgb,var(--text) 8%,transparent),
              0 18px 40px -28px color-mix(in srgb,var(--text) 45%,transparent);
 }
@@ -40,7 +48,6 @@ html[data-skin="hig"] .nav-sec{
 /* 导航项：28–32 高、圆角 7、选中是强调色淡底，不要左侧竖条 */
 html[data-skin="hig"] .nav-item{
   min-height:32px;padding:6px 10px;
-  border-radius:calc(var(--r) + 1px);
   font-size:13.5px;letter-spacing:-.01em;
 }
 html[data-skin="hig"] .nav-item:hover{
@@ -60,12 +67,10 @@ html[data-skin="hig"] .cmdbar{
   -webkit-backdrop-filter:blur(24px) saturate(170%);
   backdrop-filter:blur(24px) saturate(170%);
   border-color:var(--hig-hair);
-  border-radius:calc(var(--r-lg) + 2px);
   box-shadow:0 0 0 .5px color-mix(in srgb,var(--text) 7%,transparent),
              0 10px 28px -24px color-mix(in srgb,var(--text) 40%,transparent);
 }
 html[data-skin="hig"] .cmd-trigger{
-  border-radius:calc(var(--r) + 1px);
   background:color-mix(in srgb,var(--text) 5%,transparent);
   border-color:transparent;
 }
@@ -74,7 +79,6 @@ html[data-skin="hig"] .cmd-trigger{
 html[data-skin="hig"] .card{
   background:var(--card);
   border-color:var(--hig-hair);
-  border-radius:calc(var(--r-lg) + 4px);
   box-shadow:0 1px 1px color-mix(in srgb,var(--text) 4%,transparent),
              0 8px 24px -20px color-mix(in srgb,var(--text) 30%,transparent);
   padding:calc(var(--dens-pad) - 2px) calc(var(--dens-pad) + 2px);
@@ -91,13 +95,11 @@ html[data-skin="hig"] .card h3{
 html[data-skin="hig"] .side-apply{
   background:var(--acc-btn);
   box-shadow:0 1px 2px color-mix(in srgb,var(--text) 14%,transparent);
-  border-radius:calc(var(--r) + 3px);
   font-weight:590;
 }
 
 /* ---------------- 按钮：扁平填充，不渐变 ---------------- */
 html[data-skin="hig"] .btn{
-  border-radius:calc(var(--r) + 2px);
   font-weight:500;letter-spacing:-.005em;
   border-color:var(--hig-hair);
 }
@@ -119,7 +121,6 @@ html[data-skin="hig"] .seg,
 html[data-skin="hig"] .mode-seg{
   background:color-mix(in srgb,var(--text) 6%,transparent);
   border-color:transparent;
-  border-radius:calc(var(--r) + 1px);
 }
 html[data-skin="hig"] .seg button.on,
 html[data-skin="hig"] .mode-seg button.on{
@@ -132,7 +133,6 @@ html[data-skin="hig"] .mode-seg button.on{
 html[data-skin="hig"] .input,
 html[data-skin="hig"] select,
 html[data-skin="hig"] textarea{
-  border-radius:calc(var(--r) + 1px);
   /* 发丝线在亮色卡面上只有 1.06，跟 4% 填色一起仍是两条看不见的线；
      混入文字色把描边抬到能辨认的程度，暗色下同向。 */
   border-color:color-mix(in srgb,var(--text) 18%,var(--hig-hair));
@@ -161,12 +161,10 @@ html[data-skin="hig"] .upd-tbl tbody tr:hover{
 
 /* ---------------- 弹窗：sheet 圆角 + 顶部把手 ---------------- */
 html[data-skin="hig"] .modal{
-  border-radius:calc(var(--r-xl) + 2px);
   border-color:transparent;
   box-shadow:0 30px 70px -30px color-mix(in srgb,var(--text) 55%,transparent);
 }
 html[data-skin="hig"] .sheet{
-  border-radius:calc(var(--r-xl) + 4px) calc(var(--r-xl) + 4px) 0 0;
   border-color:transparent;
   box-shadow:0 -12px 48px -24px color-mix(in srgb,var(--text) 55%,transparent);
 }
@@ -184,20 +182,17 @@ html[data-skin="hig"] .tpop{
   /* 浮层压在亮色页面上，和白底几乎同色，只剩阴影一条线索；
      发丝描边混一点文字色，才有一条看得见的边（同时保持 HIG 的轻）。 */
   border-color:color-mix(in srgb,var(--text) 20%,var(--hig-hair));
-  border-radius:calc(var(--r-lg) + 2px);
 }
 html[data-skin="hig"] .scheme,
 html[data-skin="hig"] .skin-opt{
-  border-radius:calc(var(--r) + 2px);
 }
 
 /* ---------------- 窄屏底部条 ---------------- */
 @media (max-width:960px){
   html[data-skin="hig"] .side{
     background:color-mix(in srgb,var(--side) 82%,transparent);
-    border-radius:calc(var(--r-xl) + 2px) calc(var(--r-xl) + 2px) 0 0;
   }
-  html[data-skin="hig"] .mnav-item{border-radius:calc(var(--r) + 1px);padding:5px 3px}
+  html[data-skin="hig"] .mnav-item{padding:5px 3px}
 }
 
 /* ==========================================================================
@@ -233,7 +228,6 @@ html[data-skin="hig"] .login-card{
   padding:38px 32px 28px;
   background:var(--card);
   border:1px solid var(--hig-hair);
-  border-radius:calc(var(--r-xl) + 4px);
   box-shadow:
     0 1px 1px color-mix(in srgb,var(--text) 5%,transparent),
     0 24px 60px -34px color-mix(in srgb,var(--text) 42%,transparent);
@@ -261,7 +255,7 @@ html[data-skin="hig"] .login-card label{
   margin:0 0 6px 2px;
 }
 html[data-skin="hig"] .login-card .input{
-  height:38px;border-radius:calc(var(--r) + 2px);
+  height:38px;
   background:color-mix(in srgb,var(--text) 4%,var(--card));
   border-color:var(--hig-hair);
   font-size:13.5px;
@@ -276,13 +270,11 @@ html[data-skin="hig"] .login-card .input:focus{
 html[data-skin="hig"] .login-card .btn.primary{
   width:100%;justify-content:center;
   height:38px;padding:0;
-  border-radius:calc(var(--r) + 3px);
   font-size:13.5px;font-weight:590;letter-spacing:.02em;
 }
 
 html[data-skin="hig"] #l2fa_row{
   background:color-mix(in srgb,var(--text) 4%,transparent);
-  border-radius:calc(var(--r) + 2px);
   padding:12px;margin-top:14px !important;
 }
 html[data-skin="hig"] #l2fa_row .input{background:var(--card)}
@@ -302,7 +294,7 @@ html[data-skin="hig"] #forgot_hint code{
 
 @media (max-width:760px){
   html[data-skin="hig"] .login-wrap{padding:16px}
-  html[data-skin="hig"] .login-card{padding:30px 22px 22px;border-radius:calc(var(--r-xl) + 2px)}
+  html[data-skin="hig"] .login-card{padding:30px 22px 22px}
   html[data-skin="hig"] .login-logo .mark{width:40px;height:40px;border-radius:10px}
 }
 
@@ -311,7 +303,6 @@ html[data-skin="hig"] #forgot_hint code{
 html[data-skin="hig"] .toast{
   border:1px solid var(--hig-hair);
   border-left-width:1px;
-  border-radius:calc(var(--r) + 4px);
   box-shadow:0 1px 1px color-mix(in srgb,var(--text) 5%,transparent),
              0 14px 34px -22px color-mix(in srgb,var(--text) 40%,transparent);
   font-size:12.5px;
@@ -326,4 +317,46 @@ html[data-skin="hig"]{
   --ico-sw:1.6; --ico-cap:round; --ico-join:round; --ico-fill:0; --ico-btn:15; --ico-head:20;
   --chart-lw:1.8; --chart-spark-lw:1.5; --chart-cap:round; --chart-grid:none; --chart-grid-op:.25;
   --chart-area:.26; --chart-point:0; --chart-point-r:3; --chart-donut-w:.34; --chart-donut-cap:round; --chart-glow:0;
+}
+
+/* ==========================================================================
+   形状与节奏（Apple HIG）
+   --------------------------------------------------------------------------
+   按 HIG 的控件尺寸与 8pt 网格重写：按钮 28 高、导航行 32、卡片圆角 12、
+   弹窗 16、浮层用 chip 档。这里给全所有几何，不再从原版继承再打补丁。
+   数值来自 tokens/shape.json（hig 行）。
+   ========================================================================== */
+html[data-skin="hig"] .nav-item{
+  height:var(--sh-nav-h);padding:0 8px;gap:7px;border-radius:var(--sh-nav);
+}
+html[data-skin="hig"] .mnav-item{
+  height:var(--sh-nav-h);border-radius:var(--sh-nav);
+}
+html[data-skin="hig"] .btn{
+  height:var(--sh-btn-h);padding:0 11px;border-radius:var(--sh-btn);
+}
+html[data-skin="hig"] .input{
+  height:var(--sh-input-h);padding:0 9px;border-radius:var(--sh-input);
+}
+html[data-skin="hig"] textarea{
+  border-radius:var(--sh-input);
+}
+html[data-skin="hig"] .card{
+  padding:calc(var(--sh-pad-card) * var(--dens-f)) calc(var(--sh-pad-card) * var(--dens-f) + 2px);
+  border-radius:var(--sh-card);margin-bottom:var(--sh-gap-card);
+}
+html[data-skin="hig"] .kpi{
+  padding:calc(var(--sh-pad-card) * var(--dens-f));border-radius:var(--sh-card);
+}
+html[data-skin="hig"] .modal{
+  border-radius:var(--sh-dialog);padding:calc(var(--sh-pad-card) + 4px);
+}
+html[data-skin="hig"] .sheet{
+  border-radius:var(--sh-panel) var(--sh-panel) 0 0;
+}
+html[data-skin="hig"] .tpop{
+  border-radius:var(--sh-chip);padding:calc(var(--sh-pad-card) - 4px);
+}
+html[data-skin="hig"] .cmdbar{
+  border-radius:var(--sh-card);padding:8px 14px;gap:8px;
 }

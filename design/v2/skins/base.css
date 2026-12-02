@@ -1,0 +1,45 @@
+/* ==========================================================================
+   Triune Panel · 皮肤层：原版（文件面板）
+   --------------------------------------------------------------------------
+   原版不是「没有规范」，而是自定一套：控件与卡片同一族圆角，只按尺寸分档；
+   行高紧凑、留白 18，为的是同屏塞下更多内核状态。
+
+   本节是形状与节奏的唯一出口：高度、圆角、内边距、间距都在这里给全，
+   不再依赖「某处写过一次 + 皮肤里再补一点」。
+   数值来源 design/v2/tokens/shape.json（base 行），构建前用 build-shape.py --check 校验。
+   ========================================================================== */
+
+html[data-skin="base"] .nav-item{
+  height:var(--sh-nav-h);padding:0 10px;gap:9px;border-radius:var(--sh-nav);
+}
+html[data-skin="base"] .mnav-item{
+  height:var(--sh-nav-h);border-radius:var(--sh-nav);
+}
+html[data-skin="base"] .btn{
+  height:var(--sh-btn-h);padding:0 12px;border-radius:var(--sh-btn);
+}
+html[data-skin="base"] .input{
+  height:var(--sh-input-h);padding:0 10px;border-radius:var(--sh-input);
+}
+html[data-skin="base"] textarea{
+  border-radius:var(--sh-input);
+}
+html[data-skin="base"] .card{
+  padding:calc(var(--sh-pad-card) * var(--dens-f)) calc(var(--sh-pad-card) * var(--dens-f) + 4px);
+  border-radius:var(--sh-card);margin-bottom:var(--sh-gap-card);
+}
+html[data-skin="base"] .kpi{
+  padding:calc(var(--sh-pad-card) * var(--dens-f));border-radius:var(--sh-card);
+}
+html[data-skin="base"] .modal{
+  border-radius:var(--sh-dialog);padding:calc(var(--sh-pad-card) + 4px);
+}
+html[data-skin="base"] .sheet{
+  border-radius:var(--sh-panel) var(--sh-panel) 0 0;
+}
+html[data-skin="base"] .tpop{
+  border-radius:var(--sh-chip);padding:var(--sh-pad-card);
+}
+html[data-skin="base"] .cmdbar{
+  border-radius:var(--sh-card);padding:9px calc(var(--sh-pad-card) - 4px);
+}

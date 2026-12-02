@@ -351,15 +351,28 @@ func TestThemeSchemesAreDistinct(t *testing.T) {
 
 func TestThemeDensityAndRadiusAxes(t *testing.T) {
 	blk := themeBlock(t)
+	// 轴本身（档位选择器 + 乘数）在主题块；由乘数展开的语义量（--dens-pad/--r-xl）
+	// 与皮肤的形状刻度一起放在主题块之后的 SHAPE 段，所以整页一起找。
+	html, err := os.ReadFile("index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, frag := range []string{
 		`html[data-density="compact"]`, `html[data-density="comfortable"]`,
 		`html[data-radius="sharp"]`, `html[data-radius="soft"]`,
-		"--dens-pad", "--r-xl",
+		"--dens-f", "--shape-f",
 	} {
 		if !strings.Contains(blk, frag) {
 			t.Errorf("主题块缺少密度或圆角轴 %q", frag)
 		}
 	}
+	for _, frag := range []string{"--dens-pad", "--r-xl", "--shape-card", "--shape-nav"} {
+		if !strings.Contains(string(html), frag) {
+			t.Errorf("index.html 缺少由轴展开的语义量 %q", frag)
+		}
+	}
+	// 皮肤源文件不在 webui 目录内，禁止用 calc(var(--r…) + N) 这条由
+	// design/v2/scripts/verify-shape.mjs 静态扫描把关。
 	app, err := os.ReadFile("app.js")
 	if err != nil {
 		t.Fatal(err)
