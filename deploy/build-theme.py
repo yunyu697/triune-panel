@@ -276,13 +276,16 @@ def css_block():
     for mode in ("light", "dark"):
         base = SCHEMES[0][mode]
         decl = "".join("%s:%s;" % (k, v) for k, v in tokens(base, mode).items())
-        lines.append('[data-mode="%s"]{%s}' % (mode, decl))
+        # 必须限定在 html 上：`[data-mode]` 这个属性名同时被外观切换按钮占用
+        # （<button data-mode="dark">），不限定作用域时整块令牌会漏到按钮子树上，
+        # 亮色模式里「暗色」那个按钮会拿到暗色的 --muted，字几乎看不见。
+        lines.append('html[data-mode="%s"]{%s}' % (mode, decl))
     lines.append("")
     for sc in SCHEMES:
         lines.append("/* --- %s %s --- */" % (sc["id"], sc["name"]))
         for mode in ("light", "dark"):
             decl = "".join("%s:%s;" % (k, v) for k, v in tokens(sc[mode], mode).items())
-            lines.append('[data-mode="%s"][data-scheme="%s"]{%s}' % (mode, sc["id"], decl))
+            lines.append('html[data-mode="%s"][data-scheme="%s"]{%s}' % (mode, sc["id"], decl))
         lines.append("")
     lines += [
         "/* 密度与圆角是独立于明暗与配色的第三、第四根轴；外观偏好只存本机。 */",

@@ -5,20 +5,25 @@
  * 卡面与页面 1.04、输入框与卡面 1.003，靠 border:1px transparent + box-shadow:none
  * 把两条层级线索一起抽掉。阈值没报错，因为阈值量的不是那件事。
  *
- * 所以这里不判「某个比值过没过」，判两条方法：
+ * 所以这里不判「某个比值过没过」，判四条方法：
  *   A 线索预算：每一对需要区分开的「面」，至少要有两条独立线索
  *     （填色差 / 描边 / 阴影）。一条都没有 = 层级消失；只有一条 = 靠运气。
  *   B 实心面墨色：带 --on-acc 文字的实心按钮，渐变两端都要扛得住；
  *     两端里最差的那个才是用户看到的那个。
- * 外加一条一致性断言（UI-01）：环卡文字不得与 /api/status 的字段互否。
+ *   C 浮层：弹窗 / 主题浮层的面板 vs 遮罩、面板内的输入框 vs 面板、面板内文字。
+ *     浮层是「另一套面」，主页面全绿时它照样能糊成一片。
+ *   D 逐条文字：全页每个文本节点用 Range 取真实文本矩形算墨色；阈值只用
+ *     WCAG 底线（正文 4.5 / 大字 3.0），这是外部标准，不是自拟目标值。
+ * 外加两条断言：环卡文字不得与 /api/status 互否（UI-01）；手机 390 不横向溢出。
  *
- * 不查全页文字对比度——那是审计期的一次性取证，放进发版门禁会让每次发版
- * 多跑两分钟，而它并不能替代「线索预算」这条真正会漏判的判据。
+ * 样本数一律先断言：量不到就报错，不报绿——零样本和真没问题在输出上长得一样。
  *
  * 用法：node .e2e/ui-legibility.js
  *   E2E_TP_BIN=...     复用已编译二进制
  *   E2E_CHANNEL=bundled  CI 用 Playwright 自带 Chromium
  *   VERBOSE=1           打印每个组合的读数
+ *   TEXT_VIEWS=a,b,c    覆盖逐条文字要扫的页面（默认 overview,ops,inbounds,gen,settings）
+ *   SKIP_MOBILE=1       跳过手机 390 这一遍
  */
 const fs = require("fs");
 const os = require("os");
@@ -33,6 +38,8 @@ const SKINS = ["base", "hig", "m3"];
 const MODES = ["light", "dark"];
 const SCHEMES = ["azure", "indigo", "forest", "rose", "solar", "steel", "ocean"];
 const VERBOSE = !!process.env.VERBOSE;
+const NO_ANIM = "*,*::before,*::after{transition:none!important;animation:none!important}";
+const TEXT_VIEWS = (process.env.TEXT_VIEWS || "overview,ops,inbounds,gen,settings").split(",").filter(Boolean);
 
 let pass = 0, fail = 0;
 function ck(name, ok, detail) {
@@ -40,7 +47,7 @@ function ck(name, ok, detail) {
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${ok || !detail ? "" : "  → " + detail}`);
 }
 
-/* ---------------- 颜色 ---------------- */
+/* ---------------- 颜色（Node 侧：判按钮与契约） ---------------- */
 function parseColor(s) {
   if (!s) return null;
   s = s.trim();
@@ -83,6 +90,9 @@ function ratio(a, b) {
   if (!a || !b) return 1;
   const l1 = lum(a), l2 = lum(b);
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+function rgbText(c) {
+  return c ? `rgb(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)})` : "?";
 }
 
 /* ---------------- 后端 ---------------- */
@@ -152,119 +162,308 @@ function cleanup() {
   if (builtBin) { try { fs.rmSync(builtBin, { force: true }); } catch (_) {} }
 }
 
-/* ---------------- 页面内取数 ---------------- */
-/* 在页面里按属性切皮肤/明暗/配色，不走导航：令牌全挂在 documentElement 的
-   data-* 上，改属性 CSS 立刻重算。42 个组合因此在一次加载内量完，且量的就是
-   浏览器真实计算后的值，不是 JS 里再算一遍的期望值。 */
-const MEASURE = function (opt) {
-  const { skin, mode, scheme } = opt;
-  const h = document.documentElement;
-  h.dataset.skin = skin; h.dataset.mode = mode; h.dataset.scheme = scheme;
-  const g = s => document.querySelector(s);
-  const cs = e => e ? getComputedStyle(e) : null;
-  const out = {};
-
-  const card = document.querySelector("#v-overview .card") || document.querySelector(".card");
-  /* 卡片的父容器往往自己不带底色（rgba(0,0,0,0)），直接拿它当「页面」会把
-     卡面与页面算成同一个颜色。必须沿祖先链找第一个真正不透明的面。 */
-  const hostBgOf = el => {
-    let n = el.parentElement;
-    while (n) {
-      const c = getComputedStyle(n).backgroundColor;
-      const p = /rgba?\(([^)]+)\)/.exec(c);
-      const a = p ? (p[1].split(",")[3] == null ? 1 : Number(p[1].split(",")[3])) : 1;
-      if (a > 0.9) return c;
+/* ---------------- 页面侧取数工具 ----------------
+ * 颜色解析、祖先链合成、文本矩形都必须在页面里做：只有页面拿得到真实的
+ * getComputedStyle 与 Range。addInitScript 注入，每次导航自动重装。 */
+function installPageUtil() {
+  const P = s => {
+    if (!s) return null;
+    s = String(s).trim();
+    let m = /^rgba?\(([^)]+)\)$/.exec(s);
+    if (m) {
+      const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number);
+      return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+    }
+    m = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/.exec(s);
+    if (m) return { r: m[1] * 255, g: m[2] * 255, b: m[3] * 255, a: m[4] == null ? 1 : Number(m[4]) };
+    m = /^#([0-9a-f]{3,8})$/i.exec(s);
+    if (m) {
+      let h = m[1];
+      if (h.length === 3) h = h.split("").map(c => c + c).join("");
+      return {
+        r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16),
+        a: h.length >= 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1
+      };
+    }
+    return null;
+  };
+  /* 标准 source-over。以前只按 fg 的 alpha 混，把半透明的“底”当成纯黑，
+     玻璃面 .82 白压在 transparent black 上就成了 rgb(209,209,209)——
+     一个页面上根本不存在的颜色，却能把 6.2:1 判成 4.05。 */
+  const over = (fg, bg) => {
+    if (!fg) return bg;
+    const fa = fg.a == null ? 1 : fg.a;
+    if (!bg) return { r: fg.r, g: fg.g, b: fg.b, a: fa };
+    const ba = bg.a == null ? 1 : bg.a;
+    if (fa >= 1) return { r: fg.r, g: fg.g, b: fg.b, a: 1 };
+    const oa = fa + ba * (1 - fa);
+    if (oa <= 0) return { r: 0, g: 0, b: 0, a: 0 };
+    return {
+      r: (fg.r * fa + bg.r * ba * (1 - fa)) / oa,
+      g: (fg.g * fa + bg.g * ba * (1 - fa)) / oa,
+      b: (fg.b * fa + bg.b * ba * (1 - fa)) / oa,
+      a: oa
+    };
+  };
+  const lum = c => {
+    const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+  };
+  const ratio = (a, b) => {
+    if (!a || !b) return 1;
+    const l1 = lum(a), l2 = lum(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  };
+  const cumOpacity = el => {
+    let o = 1, n = el;
+    while (n && n !== document.documentElement) {
+      const v = parseFloat(getComputedStyle(n).opacity);
+      if (!isNaN(v)) o *= v;
       n = n.parentElement;
     }
-    return getComputedStyle(document.body).backgroundColor;
+    return o;
   };
-  if (card) {
-    const cc = cs(card);
-    out.surface = {
-      cardBg: cc.backgroundColor, hostBg: hostBgOf(card),
-      borderW: cc.borderTopWidth, borderC: cc.borderTopColor,
-      shadow: cc.boxShadow, radius: cc.borderTopLeftRadius
-    };
-  }
-
-  const pickBtn = () => {
-    const list = [...document.querySelectorAll(".btn.primary")].filter(b => b.offsetParent !== null);
-    return list[0] || null;
+  const visible = el => {
+    let n = el;
+    while (n && n !== document.documentElement) {
+      const s = getComputedStyle(n);
+      if (s.display === "none" || s.visibility === "hidden" || s.opacity === "0") return false;
+      if (n.hasAttribute && (n.hasAttribute("hidden") || n.getAttribute("aria-hidden") === "true")) return false;
+      if (n.classList && n.classList.contains("view") && !n.classList.contains("active")) return false;
+      if (n.classList && n.classList.contains("overlay") && !n.classList.contains("show")) return false;
+      n = n.parentElement;
+    }
+    return true;
   };
-  const btn = pickBtn();
-  if (btn) {
-    const bc = cs(btn);
-    const stops = (bc.backgroundImage.match(/rgba?\([^)]*\)/g) || []);
-    out.btn = {
-      text: btn.textContent.trim().slice(0, 12),
-      color: bc.color,
-      stops: stops.length ? stops : [bc.backgroundColor],
-      gradient: /gradient/.test(bc.backgroundImage)
+  /* 祖先链逐层合成，**从近到远，遇到第一个真正不透明的层就停**。
+     两条都是踩出来的：
+       · 父容器经常是 rgba(0,0,0,0)，把它当「页面」会把卡面与页面算成同色；
+       · 页面级装饰渐变在卡面之下，卡面不透明之后它根本影响不到文字，
+         若还把它当候选底，muted 字会被算成压在深色端上——假红。
+     渐变层按每个停靠色各算一份候选（用户看到的是最不利的那一段），
+     有渐变时这一层就由渐变取代底色，不再把「忽略渐变」的底色也算一份。 */
+  const bgCandidates = el => {
+    const chain = [];
+    let n = el;
+    while (n) { chain.push(n); n = n.parentElement; }
+    let cands = [null];
+    let opaque = false;
+    for (const e of chain) {
+      const s = getComputedStyle(e);
+      const c = P(s.backgroundColor);
+      if (c && c.a > 0.001) {
+        /* 近层压在远层上：over(已累积的near, 这层far)。反过来写会让不透明层
+           把半透明遮罩整个吃掉——弹窗遮罩 58% 黑就是这么消失的，
+           背景一路穿到 body 的花纹高光，判出一堆假红。 */
+        cands = cands.map(b => (b ? over(b, c) : c));
+        if (c.a >= 0.999) opaque = true;
+      }
+      const img = s.backgroundImage || "none";
+      if (img.indexOf("gradient") >= 0) {
+        const cols = (img.match(/rgba?\([^)]*\)|color\(srgb[^)]*\)/g) || []).map(P).filter(Boolean);
+        if (cols.length) {
+          const next = [];
+          for (const cc of cols) for (const b of cands) next.push(b ? over(b, cc) : cc);
+          cands = next;
+          opaque = cols.every(x => x.a >= 0.999);
+        }
+      }
+      if (opaque) break;
+    }
+    return cands.map(b => (!b ? { r: 255, g: 255, b: 255, a: 1 }
+      : b.a < 1 ? over(b, { r: 255, g: 255, b: 255, a: 1 }) : b));
+  };
+  const pathOf = el => {
+    const parts = [];
+    let n = el;
+    for (let i = 0; i < 3 && n && n.nodeType === 1; i++) {
+      let s = n.tagName.toLowerCase();
+      if (n.id) s += "#" + n.id;
+      else if (typeof n.className === "string" && n.className.trim()) s += "." + n.className.trim().split(/\s+/).slice(0, 2).join(".");
+      parts.unshift(s);
+      n = n.parentElement;
+    }
+    return parts.join(" ");
+  };
+  /* 一个「面」：自己合成后的颜色、相对身后那层底的填色比、描边与阴影。 */
+  const faceOf = el => {
+    if (!el) return null;
+    const cs = getComputedStyle(el);
+    const backdrop = bgCandidates(el.parentElement)[0];
+    const self = over(P(cs.backgroundColor), backdrop);
+    return {
+      fill: ratio(self, backdrop), borderW: cs.borderTopWidth, borderC: cs.borderTopColor,
+      shadow: cs.boxShadow, radius: cs.borderTopLeftRadius, self, backdrop
     };
-  }
-  const sa = document.querySelector(".side-apply");
-  if (sa) {
-    const sc = cs(sa);
-    out.sideApply = {
-      color: sc.color,
-      stops: (sc.backgroundImage.match(/rgba?\([^)]*\)/g) || [sc.backgroundColor])
-    };
-  }
-  return out;
-};
-
-function judgeSurfaces(label, m) {
-  const s = m.surface;
-  if (!s) { ck(label + " 面/面：找到 .card", false, "页面上没有卡片，量不到就没法判"); return; }
-  const cardBg = parseColor(s.cardBg), hostBg = parseColor(s.hostBg);
-  const blended = over(cardBg, hostBg);
-  const fill = ratio(blended, hostBg);
-  const borderC = parseColor(s.borderC);
-  const bw = parseFloat(s.borderW) || 0;
-  const border = bw > 0 && borderC && borderC.a > 0.05 ? ratio(over(borderC, blended), blended) : 1;
-  const shadow = !!s.shadow && s.shadow !== "none";
-  const clues = [];
-  if (fill >= 1.02) clues.push("填色 " + fill.toFixed(3));
-  if (border >= 1.15) clues.push("描边 " + border.toFixed(3));
-  if (shadow) clues.push("阴影");
-  const ok = clues.length >= 2;
-  if (VERBOSE || !ok) {
-    console.log(`  ${label} 面/面 填色=${fill.toFixed(3)} 描边=${border.toFixed(3)} 阴影=${shadow ? "有" : "无"} 线索=${clues.length}`);
-  }
-  ck(label + " 面/面：卡面与页面至少两条线索", ok, "当前只有 " + clues.length + " 条 [" + clues.join(" / ") + "]");
+  };
+  /* 逐条文字：Range 取真实文本矩形（元素矩形会把背板算进采样框），
+     跳过不可见、脚本、原生控件；样本数与最差值一起返回。 */
+  const sweep = rootSel => {
+    const root = rootSel ? document.querySelector(rootSel) : document.body;
+    if (!root) return { n: 0, badCount: 0, bad: [], worst: null };
+    const out = [];
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = tw.nextNode())) {
+      const text = (node.nodeValue || "").replace(/\s+/g, " ").trim();
+      if (!text) continue;
+      const el = node.parentElement;
+      if (!el || el.closest("script,style,noscript,svg,select,option,textarea")) continue;
+      /* 置灰的控件不属于「要读的内容」：WCAG 也把 inactive 控件排除在
+         正文对比度之外。之前把它算进红项，等于用尺子去责怪一个本来
+         就按惯例灰掉的按钮。 */
+      if (el.closest("[disabled],[aria-disabled='true']")) continue;
+      if (!visible(el)) continue;
+      const rng = document.createRange();
+      rng.selectNodeContents(node);
+      const rects = Array.from(rng.getClientRects()).filter(r => r.width > 0.5 && r.height > 0.5);
+      if (!rects.length) continue;
+      const cs = getComputedStyle(el);
+      const base = P(cs.color);
+      if (!base) continue;
+      const op = cumOpacity(el);
+      const fg = { r: base.r, g: base.g, b: base.b, a: (base.a == null ? 1 : base.a) * op };
+      let worst = Infinity, worstBg = null;
+      for (const bg of bgCandidates(el)) {
+        const v = ratio(over(fg, bg), bg);
+        if (v < worst) { worst = v; worstBg = bg; }
+      }
+      if (!isFinite(worst)) continue;
+      const fs = parseFloat(cs.fontSize) || 16;
+      const fw = parseInt(cs.fontWeight, 10) || 400;
+      /* 只有符号没有字的节点（表格里的「—」「·」占位）按图形元素对待，
+         用 3.0 的底线；它承担的是「这里没有」，不是一段要读的话。 */
+      const mark = !/[\p{L}\p{N}]/u.test(text);
+      const need = mark ? 3 : (fs >= 24 || (fs >= 18.66 && fw >= 700)) ? 3 : 4.5;
+      out.push({ t: text.slice(0, 26), sel: pathOf(el), ratio: worst, need, fs, fw, bg: worstBg });
+    }
+    const bad = out.filter(x => x.ratio < x.need - 0.005).sort((a, b) => a.ratio - b.ratio);
+    out.sort((a, b) => a.ratio - b.ratio);
+    return { n: out.length, badCount: bad.length, bad: bad.slice(0, 6), worst: out[0] || null };
+  };
+  window.__L = { parse: P, over, ratio, visible, bgCandidates, faceOf, sweep, pathOf };
 }
 
-function judgeInk(label, m) {
-  if (!m.btn) { ck(label + " 实心面：找到主按钮", false, "没有可见的 .btn.primary"); return; }
-  const fg = parseColor(m.btn.color);
+/* ---------------- 判据 ---------------- */
+const NO_SURFACE = "页面上找不到要量的面，量不到就没法判（不是没问题）";
+
+function judgeFace(label, f, need = 2) {
+  if (!f) { ck(label, false, NO_SURFACE); return; }
+  const borderC = parseColor(f.borderC);
+  const bw = parseFloat(f.borderW) || 0;
+  const border = bw > 0 && borderC && borderC.a > 0.05 ? ratio(over(borderC, f.self), f.self) : 1;
+  const shadow = !!f.shadow && f.shadow !== "none";
+  const clues = [];
+  if (f.fill >= 1.02) clues.push("填色 " + f.fill.toFixed(3));
+  if (border >= 1.15) clues.push("描边 " + border.toFixed(3));
+  if (shadow) clues.push("阴影");
+  const ok = clues.length >= need;
+  if (VERBOSE || !ok) {
+    console.log(`  ${label} 填色=${f.fill.toFixed(3)} 描边=${border.toFixed(3)} 阴影=${shadow ? "有" : "无"} 线索=${clues.length}`);
+  }
+  ck(label, ok, "只有 " + clues.length + " 条线索 [" + clues.join(" / ") + "]（" + rgbText(f.self) + " 叠在 " + rgbText(f.backdrop) + " 上）");
+}
+
+function judgeInk(label, ink) {
+  if (!ink) { ck(label, false, "没有可量的实心面文字"); return; }
+  const fg = parseColor(ink.color);
   let worst = Infinity, worstBg = null;
-  for (const st of m.btn.stops) {
+  for (const st of ink.stops) {
     const bg = parseColor(st);
     const r = ratio(fg, bg);
     if (r < worst) { worst = r; worstBg = st; }
   }
   const ok = worst >= 4.5;
-  if (VERBOSE || !ok) console.log(`  ${label} 主按钮「${m.btn.text}」墨色 ${worst.toFixed(2)}:1（最差端 ${worstBg}）`);
-  ck(label + " 实心面：白字/墨色压渐变两端都 ≥ 4.5", ok, worst.toFixed(2) + ":1 @ " + worstBg);
-  if (m.sideApply) {
-    const fg2 = parseColor(m.sideApply.color);
-    let w2 = Infinity, b2 = null;
-    for (const st of m.sideApply.stops) {
-      const r = ratio(fg2, parseColor(st));
-      if (r < w2) { w2 = r; b2 = st; }
-    }
-    ck(label + " 侧栏「应用配置」墨色 ≥ 4.5", w2 >= 4.5, w2.toFixed(2) + ":1 @ " + b2);
-  }
+  if (VERBOSE || !ok) console.log(`  ${label} 墨色 ${worst.toFixed(2)}:1（最差端 ${worstBg}）`);
+  ck(label, ok, worst.toFixed(2) + ":1 @ " + worstBg);
 }
 
+function judgeText(label, r, minNodes) {
+  if (!r) { ck(label, false, "没拿到量器结果"); return; }
+  ck(label + " 样本数 ≥ " + minNodes + "（零样本不许报绿）", r.n >= minNodes, "只量到 " + r.n + " 个文本节点");
+  const worstTxt = r.worst ? `${r.worst.sel}「${r.worst.t}」${r.worst.ratio.toFixed(2)}:1(需${r.worst.need})` : "无";
+  if (VERBOSE) console.log(`  ${label} ${r.n} 条文本，最差 ${worstTxt}`);
+  const detail = r.bad.slice(0, 3).map(b => `${b.sel}「${b.t}」${b.ratio.toFixed(2)}<${b.need}`).join(" | ");
+  ck(`${label} 逐条文字墨色达标（${r.n} 条）`, r.badCount === 0, `${r.badCount} 条不达标：${detail}`);
+}
+
+/* ---------------- 页面内取数 ---------------- */
+const MEASURE = function () {
+  const L = window.__L;
+  /* 概览的面是 .wb-card，不是 .card。早先退回全局 .card，会抓到别的
+     视图里一张隐藏卡片——量出来的数看着正常，其实量的不是用户眼前的页。 */
+  const card = document.querySelector("#v-overview .wb-card")
+    || document.querySelector(".view.active .card")
+    || document.querySelector(".card");
+  const out = {};
+  if (card && card.offsetParent !== null) out.surface = L.faceOf(card);
+  else out.surfaceMissing = card ? "卡片在但不可见（隐藏视图？）" : "没有卡片";
+
+  const btns = [...document.querySelectorAll(".btn.primary")].filter(b => b.offsetParent !== null);
+  const btn = btns[0] || null;
+  if (btn) {
+    const bc = getComputedStyle(btn);
+    const stops = (bc.backgroundImage.match(/rgba?\([^)]*\)|color\(srgb[^)]*\)/g) || []);
+    out.btn = {
+      text: btn.textContent.trim().slice(0, 12),
+      color: bc.color,
+      stops: stops.length ? stops : [bc.backgroundColor]
+    };
+  }
+  const sa = document.querySelector(".side-apply");
+  if (sa) {
+    const sc = getComputedStyle(sa);
+    out.sideApply = {
+      color: sc.color,
+      stops: (sc.backgroundImage.match(/rgba?\([^)]*\)|color\(srgb[^)]*\)/g) || [sc.backgroundColor])
+    };
+  }
+  return out;
+};
+
+const MEASURE_OVERLAY = function (id) {
+  const L = window.__L;
+  const host = document.getElementById(id);
+  /* 浮层是 fade-in 的：刚打开时 opacity 还是 0，遮罩等于不存在，
+     取到的「底」会一路穿到 body 的花纹高光上——ocean 暗色就是这么假红的。
+     先把过渡关掉再打开，读到的就是稳定态。 */
+  if (host) { host.style.transition = "none"; host.style.opacity = ""; }
+  if (id === "themePop") host.classList.add("show");
+  else window.openModal(id);
+  if (host) { void host.offsetWidth; if (getComputedStyle(host).opacity !== "1") host.style.opacity = "1"; }
+  const sel = id === "themePop" ? "#themePop" : "#" + id + " .modal";
+  const panel = document.querySelector(sel);
+  let res = null;
+  if (panel) {
+    const face = L.faceOf(panel);
+    const txt = L.sweep(sel);
+    const field = panel.querySelector(".input");
+    const fface = field ? L.faceOf(field) : null;
+    const btn = panel.querySelector(".btn.primary");
+    let ink = null;
+    if (btn) {
+      const bc = getComputedStyle(btn);
+      const stops = (bc.backgroundImage.match(/rgba?\([^)]*\)|color\(srgb[^)]*\)/g) || []);
+      ink = { color: bc.color, stops: stops.length ? stops : [bc.backgroundColor], text: btn.textContent.trim().slice(0, 12) };
+    }
+    res = { face, txt, field: fface, ink };
+  }
+  if (id === "themePop") document.getElementById("themePop").classList.remove("show");
+  else window.closeModal(id);
+  return res;
+};
+
+/* ---------------- 主流程 ---------------- */
 (async () => {
   let browser = null;
+  const t0 = Date.now();
   try {
     await setup();
     const token = await getToken();
     browser = await launch();
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.addInitScript(installPageUtil);
     await page.goto(BASE + "/", { waitUntil: "domcontentloaded" });
     await page.evaluate(t => {
       localStorage.setItem("triune_token", t);
@@ -278,43 +477,111 @@ function judgeInk(label, m) {
     await page.reload({ waitUntil: "domcontentloaded" });
     // 切换皮肤/配色走的是 CSS 过渡：属性一改就立刻读 computedStyle，读到的是
     // 过渡中间帧（半旧半新的颜色），量出来的墨色和填色都不代表稳定态。
-    await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
+    await page.addStyleTag({ content: NO_ANIM });
     await page.waitForTimeout(200);
     const landed = await page.evaluate(() => !!document.querySelector("#app") && getComputedStyle(document.getElementById("app")).display !== "none");
-    ck("登录后落在主界面（量的是真界面不是登录页）", landed, "还在登录页，42 个组合都会量到同一份样式");
+    ck("登录后落在主界面（量的是真界面不是登录页）", landed, "还在登录页，所有组合都会量到同一份样式");
 
-    console.log("\n→ 42 个组合：面/面线索 + 实心面墨色");
+    const mount = (skin, mode, scheme) => page.evaluate(o => {
+      const h = document.documentElement;
+      h.dataset.skin = o.skin; h.dataset.mode = o.mode; h.dataset.scheme = o.scheme;
+    }, { skin, mode, scheme });
+
+    /* PROBE：只查一个元素的读数与它身后每一层底，用来判断「红得对不对」。
+       用法：PROBE="#themePop .mode-seg button" PROBE_SKIN=base PROBE_MODE=light \
+             PROBE_SCHEME=azure PROBE_OPEN=themePop node .e2e/ui-legibility.js */
+    if (process.env.PROBE) {
+      const po = {
+        skin: process.env.PROBE_SKIN || "base",
+        mode: process.env.PROBE_MODE || "light",
+        scheme: process.env.PROBE_SCHEME || "azure",
+        open: process.env.PROBE_OPEN || ""
+      };
+      await mount(po.skin, po.mode, po.scheme);
+      await page.evaluate(() => { if (window.goto) window.goto("overview"); });
+      await page.waitForTimeout(800);
+      const dump = await page.evaluate(o => {
+        const L = window.__L;
+        if (o.open === "themePop") document.getElementById("themePop").classList.add("show");
+        const el = document.querySelector(o.sel);
+        if (!el) return { error: "找不到 " + o.sel };
+        const cs = getComputedStyle(el);
+        const bgs = L.bgCandidates(el);
+        const fg = L.parse(cs.color);
+        return {
+          sel: L.pathOf(el), text: (el.textContent || "").trim().slice(0, 20),
+          color: cs.color, bg: cs.backgroundColor, bgImage: cs.backgroundImage.slice(0, 120),
+          opacity: cs.opacity, fontSize: cs.fontSize, fontWeight: cs.fontWeight,
+          candidates: bgs.map(b => ({ rgb: "rgb(" + Math.round(b.r) + "," + Math.round(b.g) + "," + Math.round(b.b) + ")", ratio: L.ratio(L.over(fg, b), b) })),
+          ancestors: (() => { const a = []; let n = el; for (let i = 0; i < 8 && n; i++) { const c = getComputedStyle(n); a.push({ sel: L.pathOf(n) + (n.id ? "#" + n.id : ""), bg: c.backgroundColor, img: c.backgroundImage.slice(0, 60), opacity: c.opacity, mode: n.dataset ? n.dataset.mode || "" : "", muted: c.getPropertyValue("--muted").trim(), color: c.color }); n = n.parentElement; } return a; })()
+        };
+      }, { sel: process.env.PROBE, open: po.open });
+      console.log("PROBE " + JSON.stringify(dump, null, 2));
+      return;
+    }
+
+    console.log("\n→ A/B：42 个组合的 面/面 线索 + 实心面墨色");
     for (const skin of SKINS) {
       for (const mode of MODES) {
         for (const scheme of SCHEMES) {
           const label = `${skin}/${mode}/${scheme}`;
-          const m = await page.evaluate(MEASURE, { skin, mode, scheme });
+          await mount(skin, mode, scheme);
+          const m = await page.evaluate(MEASURE);
           if (process.env.DUMP && label === process.env.DUMP) console.log("DUMP", label, JSON.stringify(m));
-          judgeSurfaces(label, m);
-          judgeInk(label, m);
+          judgeFace(label + " 卡面与页面至少两条线索", m.surface);
+          if (!m.btn) { ck(label + " 实心面：找到主按钮", false, "没有可见的 .btn.primary"); }
+          else judgeInk(label + " 实心面：白字/墨色压渐变两端都 ≥ 4.5", m.btn);
+          if (m.sideApply) {
+            const fg2 = parseColor(m.sideApply.color);
+            let w2 = Infinity, b2 = null;
+            for (const st of m.sideApply.stops) {
+              const r = ratio(fg2, parseColor(st));
+              if (r < w2) { w2 = r; b2 = st; }
+            }
+            ck(label + " 侧栏「应用配置」墨色 ≥ 4.5", w2 >= 4.5, w2.toFixed(2) + ":1 @ " + b2);
+          }
         }
       }
     }
 
-    console.log("\n→ 登录页主按钮（三个皮肤）");
-    await page.evaluate(() => localStorage.removeItem("triune_token"));
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(300);
+    console.log("\n→ C：浮层（面板 vs 遮罩 / 输入框 vs 面板 / 面板内文字）");
+    const OVERLAYS = [
+      { id: "mClient", name: "弹窗「新增用户」" },
+      { id: "mInbound", name: "弹窗「新增入站」" },
+      { id: "themePop", name: "主题浮层" }
+    ];
     for (const skin of SKINS) {
-      for (const scheme of ["azure", "solar", "forest"]) {
-        const m = await page.evaluate(({ sk, sc }) => {
-          const h = document.documentElement;
-          h.dataset.skin = sk; h.dataset.mode = "light"; h.dataset.scheme = sc;
-          const btn = document.querySelector(".login-card .btn.primary");
-          if (!btn) return null;
-          const bc = getComputedStyle(btn);
-          return { color: bc.color, stops: (bc.backgroundImage.match(/rgba?\([^)]*\)/g) || [bc.backgroundColor]) };
-        }, { skin, sc: scheme });
-        if (!m) { ck(`登录页 ${skin}/${scheme}：找到主按钮`, false); continue; }
-        const fg = parseColor(m.color);
-        let worst = Infinity;
-        for (const st of m.stops) worst = Math.min(worst, ratio(fg, parseColor(st)));
-        ck(`登录页 ${skin}/${scheme} 主按钮墨色 ≥ 4.5`, worst >= 4.5, worst.toFixed(2) + ":1");
+      for (const mode of MODES) {
+        for (const scheme of SCHEMES) {
+          const label = `${skin}/${mode}/${scheme}`;
+          await mount(skin, mode, scheme);
+          for (const ov of OVERLAYS) {
+            await page.waitForTimeout(60);
+            const r = await page.evaluate(MEASURE_OVERLAY, ov.id);
+            const tag = `${label} ${ov.name}`;
+            if (!r) { ck(tag + " 打开后能找到面板", false, "openModal 之后 DOM 里没有面板"); continue; }
+            judgeFace(tag + " 面板 vs 遮罩至少两条线索", r.face);
+            judgeText(tag + " 面板内文字", r.txt, 4);
+            if (r.field) judgeFace(tag + " 输入框 vs 面板至少两条线索", r.field);
+            if (r.ink) judgeInk(tag + " 主按钮墨色 ≥ 4.5", r.ink);
+          }
+        }
+      }
+    }
+
+    console.log("\n→ D：逐条文字（" + TEXT_VIEWS.join(" / ") + "）");
+    for (const skin of SKINS) {
+      for (const mode of MODES) {
+        for (const scheme of SCHEMES) {
+          const label = `${skin}/${mode}/${scheme}`;
+          await mount(skin, mode, scheme);
+          for (const v of TEXT_VIEWS) {
+            await page.evaluate(k => { if (window.goto) window.goto(k); }, v);
+            await page.waitForTimeout(120);
+            const r = await page.evaluate(() => window.__L.sweep());
+            judgeText(`${label} ${v}`, r, 30);
+          }
+        }
       }
     }
 
@@ -336,6 +603,7 @@ function judgeInk(label, m) {
       localStorage.setItem("triune_skin", "hig");
     }, token);
     await page.reload({ waitUntil: "domcontentloaded" });
+    await page.addStyleTag({ content: NO_ANIM });
     await page.waitForTimeout(500);
     const rings = await page.evaluate(() => {
       const cards = [...document.querySelectorAll("#ov_rings .ring-card")];
@@ -366,6 +634,85 @@ function judgeInk(label, m) {
     const compSing = (comps.json.cores || []).find(c => c.component === "singbox") || {};
     ck("环卡与「更新与证书」页对同一内核的路径认知一致",
       (!!compSing.bin) === !!(singbox && singbox.bin_set), `组件页 bin=${JSON.stringify(compSing.bin)} / status.bin_set=${singbox && singbox.bin_set}`);
+
+    console.log("\n→ 登录页主按钮（三个皮肤 × 三个配色）");
+    await page.evaluate(() => localStorage.removeItem("triune_token"));
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.addStyleTag({ content: NO_ANIM });
+    await page.waitForTimeout(300);
+    for (const skin of SKINS) {
+      for (const scheme of ["azure", "solar", "forest"]) {
+        const m = await page.evaluate(({ sk, sc }) => {
+          const h = document.documentElement;
+          h.dataset.skin = sk; h.dataset.mode = "light"; h.dataset.scheme = sc;
+          const btn = document.querySelector(".login-card .btn.primary");
+          if (!btn) return null;
+          const bc = getComputedStyle(btn);
+          return { color: bc.color, stops: (bc.backgroundImage.match(/rgba?\([^)]*\)|color\(srgb[^)]*\)/g) || [bc.backgroundColor]) };
+        }, { sk: skin, sc: scheme });
+        if (!m) { ck(`登录页 ${skin}/${scheme}：找到主按钮`, false); continue; }
+        const fg = parseColor(m.color);
+        let worst = Infinity;
+        for (const st of m.stops) worst = Math.min(worst, ratio(fg, parseColor(st)));
+        ck(`登录页 ${skin}/${scheme} 主按钮墨色 ≥ 4.5`, worst >= 4.5, worst.toFixed(2) + ":1");
+      }
+    }
+
+    if (!process.env.SKIP_MOBILE) {
+      console.log("\n→ E：手机 390（面/面 + 实心面 + 逐条文字 + 横向溢出）");
+      const mp = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      await mp.addInitScript(installPageUtil);
+      await mp.goto(BASE + "/", { waitUntil: "domcontentloaded" });
+      await mp.evaluate(t => {
+        localStorage.setItem("triune_token", t);
+        localStorage.setItem("triune_role", "owner");
+        localStorage.setItem("triune_user", "admin");
+        localStorage.setItem("triune_view", "overview");
+        localStorage.setItem("triune_skin", "m3");
+        localStorage.setItem("triune_mode", "light");
+        localStorage.setItem("triune_scheme", "azure");
+      }, token);
+      await mp.reload({ waitUntil: "domcontentloaded" });
+      await mp.addStyleTag({ content: NO_ANIM });
+      await mp.waitForTimeout(300);
+      const mLanded = await mp.evaluate(() => !!document.querySelector("#app") && getComputedStyle(document.getElementById("app")).display !== "none");
+      ck("手机 390 落在主界面", mLanded, "还在登录页，下面的窄屏断言全是废数");
+      for (const skin of SKINS) {
+        for (const mode of MODES) {
+          for (const scheme of SCHEMES) {
+            const label = `390 ${skin}/${mode}/${scheme}`;
+            await mp.evaluate(o => {
+              const h = document.documentElement;
+              h.dataset.skin = o.skin; h.dataset.mode = o.mode; h.dataset.scheme = o.scheme;
+              if (window.goto) window.goto("overview");
+            }, { skin, mode, scheme });
+            await mp.waitForTimeout(80);
+            const m = await mp.evaluate(MEASURE);
+            judgeFace(label + " 卡面与页面至少两条线索", m.surface);
+            if (m.btn) judgeInk(label + " 主按钮墨色 ≥ 4.5", m.btn);
+            const r = await mp.evaluate(() => window.__L.sweep());
+            judgeText(label + " 概览", r, 25);
+          }
+        }
+      }
+      for (const v of TEXT_VIEWS) {
+        await mp.evaluate(k => { if (window.goto) window.goto(k); }, v);
+        await mp.waitForTimeout(150);
+        const ov = await mp.evaluate(() => {
+          const de = document.documentElement;
+          const over = de.scrollWidth - window.innerWidth;
+          let worst = { sel: "", over: 0 };
+          for (const el of document.querySelectorAll(".view.active *")) {
+            const r = el.getBoundingClientRect();
+            if (r.width === 0) continue;
+            const o = Math.round(r.right - window.innerWidth);
+            if (o > worst.over) worst = { sel: el.tagName.toLowerCase() + "." + String(el.className || "").split(/\s+/)[0], over: o };
+          }
+          return { over, worst };
+        });
+        ck(`390 ${v} 没有页面级横向溢出`, ov.over <= 2, `scrollWidth 超 ${ov.over}px（最右元素 ${ov.worst.sel}）`);
+      }
+    }
   } catch (e) {
     fail++;
     console.error("FAIL 运行异常：" + (e && e.stack || e));
@@ -373,6 +720,6 @@ function judgeInk(label, m) {
     if (browser) { try { await browser.close(); } catch (_) {} }
     cleanup();
   }
-  console.log(`\n${pass} 项通过，${fail} 项失败`);
+  console.log(`\n${pass} 项通过，${fail} 项失败（${((Date.now() - t0) / 1000).toFixed(0)}s）`);
   process.exit(fail ? 1 : 0);
 })();

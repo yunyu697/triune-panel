@@ -32,7 +32,8 @@ html[data-skin="hig"] .side{
 html[data-skin="hig"] .nav-sec{
   font-size:11px;font-weight:600;letter-spacing:.06em;
   text-transform:none;
-  color:color-mix(in srgb,var(--muted) 88%,transparent);
+  /* 88% 透明度把分组标题压到 3.8:1（小字号更吃亏）。它是要读的字，用全强度 muted。 */
+  color:var(--muted);
   padding:12px 10px 6px;
 }
 
@@ -132,8 +133,12 @@ html[data-skin="hig"] .input,
 html[data-skin="hig"] select,
 html[data-skin="hig"] textarea{
   border-radius:calc(var(--r) + 1px);
-  border-color:var(--hig-hair);
-  background:color-mix(in srgb,var(--card) 92%,var(--bg));
+  /* 发丝线在亮色卡面上只有 1.06，跟 4% 填色一起仍是两条看不见的线；
+     混入文字色把描边抬到能辨认的程度，暗色下同向。 */
+  border-color:color-mix(in srgb,var(--text) 18%,var(--hig-hair));
+  /* 原来用 92% card + 8% bg：白卡与白底只差 1.01，等于没有填充，只剩一条发丝描边。
+     改成按文字色混 4%，卡面越亮填色越明确，暗色下同向。 */
+  background:color-mix(in srgb,var(--text) 4%,var(--card));
 }
 html[data-skin="hig"] .input:focus,
 html[data-skin="hig"] select:focus,
@@ -145,7 +150,8 @@ html[data-skin="hig"] textarea:focus{
 /* ---------------- 表格：去竖线、行悬停用淡填充 ---------------- */
 html[data-skin="hig"] .upd-tbl th{
   font-size:11px;font-weight:600;letter-spacing:.04em;
-  color:color-mix(in srgb,var(--muted) 90%,transparent);
+  /* 表头是 11px 的说明字，90% 透明度把它压到 4.3；表头要能扫读。 */
+  color:var(--muted);
   border-color:var(--hig-hair);
 }
 html[data-skin="hig"] .upd-tbl td{border-color:var(--hig-hair)}
@@ -175,7 +181,9 @@ html[data-skin="hig"] .tpop{
   background:color-mix(in srgb,var(--card) 96%,transparent);
   -webkit-backdrop-filter:blur(28px) saturate(180%);
   backdrop-filter:blur(28px) saturate(180%);
-  border-color:var(--hig-hair);
+  /* 浮层压在亮色页面上，和白底几乎同色，只剩阴影一条线索；
+     发丝描边混一点文字色，才有一条看得见的边（同时保持 HIG 的轻）。 */
+  border-color:color-mix(in srgb,var(--text) 20%,var(--hig-hair));
   border-radius:calc(var(--r-lg) + 2px);
 }
 html[data-skin="hig"] .scheme,
