@@ -7866,6 +7866,10 @@ function ovCoresRunning() { return OV.cores.filter(c => c.running).length; }
 function renderKpis() {
   const total = OV.traffic.reduce((s, r) => s + (r.total || 0), 0);
   const running = ovCoresRunning(), totalC = OV.cores.length;
+  // 三类计数分开报：「装了没」「生成配置没」「跑起来没」是三件事。只报一个
+  // 「已有配置数」会让「路径齐全却显示 0」这种矛盾无处解释。
+  const installed = OV.cores.filter(c => c.bin_found).length;
+  const configured = OV.cores.filter(c => c.config_exists).length;
   const spark = OV.daily.slice(-14).map(p => p.down + p.up);
   const yesterday = OV.daily.length > 1 ? (OV.daily[OV.daily.length - 2].up + OV.daily[OV.daily.length - 2].down) : 0;
   const today = OV.daily.length ? (OV.daily[OV.daily.length - 1].up + OV.daily[OV.daily.length - 1].down) : 0;
@@ -7897,10 +7901,23 @@ function renderKpis() {
       <div class="kpi-top"><div class="kpi-ic g4"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/></svg></div>
         <div class="kpi-lb">入站数量</div></div>
       <div class="kpi-val">${INB_N}</div>
-      <div class="kpi-delta">${OV.cores.filter(c => c.config_exists).length} 个内核已有配置</div>
+      <div class="kpi-delta">${installed} 个已装二进制 · ${configured} 个已生成配置</div>
     </div>`;
   const sp = $("kpi_spark");
   if (sp) drawSpark(sp, spark.length > 1 ? spark : [0, 1], cssVar("--chart-down"));
+}
+
+/* 环卡状态：bin_set / bin_found / config_exists / running 是同一份事实的四种取值，
+   必须在一处按优先级判定一次。以前文案与圆环各自 if/else，两个分支都漏了 bin_*，
+   于是「填了路径、装了二进制、只是还没生成配置」会被写成「未配置二进制路径」，
+   和「更新与证书」页显示的路径、版本当场互否——用户看到两个页面各说一套。
+   新增状态只改这里，两个渲染点跟着走，不会再分叉。 */
+function ringState(c) {
+  if (c.running) return { pct: 1, tone: "--ok", label: "运行", st: "配置与进程正常" };
+  if (!c.bin_set) return { pct: 0, tone: "--muted", label: "未配", st: "未设置内核二进制路径" };
+  if (!c.bin_found) return { pct: 0, tone: "--err", label: "失效", st: "已设路径，但文件不存在" };
+  if (!c.config_exists) return { pct: .3, tone: "--warn", label: "待配", st: "二进制已就绪，尚未生成配置" };
+  return { pct: .5, tone: "--warn", label: "待启", st: "有配置但未运行" };
 }
 
 function renderRings() {
@@ -7908,19 +7925,15 @@ function renderRings() {
   if (!el) return;
   if (!OV.cores.length) { el.innerHTML = `<div class="muted" style="grid-column:1/-1">未获取到内核状态</div>`; return; }
   el.innerHTML = OV.cores.map((c, i) => {
-    let pct = 0, color = cssVar("--muted"), label = "未配置", st = "未配置二进制路径";
-    if (c.running) { pct = 1; color = cssVar("--ok"); label = "运行中"; st = "配置与进程正常"; }
-    else if (c.config_exists) { pct = .5; color = cssVar("--warn"); label = "待启动"; st = "有配置但未运行"; }
+    const s = ringState(c);
     return `<div class="ring-card">
       <canvas id="ring_${i}" height="92"></canvas>
-      <div class="nm">${c.core}</div><div class="st">${st}</div></div>`;
+      <div class="nm">${c.core}</div><div class="st">${s.st}</div></div>`;
   }).join("");
   OV.cores.forEach((c, i) => {
     const cv = $("ring_" + i); if (!cv) return;
-    let pct = 0, color = cssVar("--muted"), label = "未配";
-    if (c.running) { pct = 1; color = cssVar("--ok"); label = "运行"; }
-    else if (c.config_exists) { pct = .5; color = cssVar("--warn"); label = "待启"; }
-    drawRing(cv, pct, color, label);
+    const s = ringState(c);
+    drawRing(cv, s.pct, cssVar(s.tone), s.label);
   });
 }
 

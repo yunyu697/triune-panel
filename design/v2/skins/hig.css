@@ -88,7 +88,7 @@ html[data-skin="hig"] .card h3{
 
 /* 侧栏底部「应用配置」：原版是 acc→acc2 渐变 + 光晕，HIG 用扁平强调色 */
 html[data-skin="hig"] .side-apply{
-  background:var(--acc);
+  background:var(--acc-btn);
   box-shadow:0 1px 2px color-mix(in srgb,var(--text) 14%,transparent);
   border-radius:calc(var(--r) + 3px);
   font-weight:590;
@@ -104,12 +104,14 @@ html[data-skin="hig"] .btn:hover{
   background:color-mix(in srgb,var(--text) 6%,transparent);
 }
 html[data-skin="hig"] .btn.primary{
-  background:var(--acc);
+  background:var(--acc-btn);
   border-color:transparent;
   color:var(--on-acc);
   box-shadow:0 1px 2px color-mix(in srgb,var(--text) 16%,transparent);
 }
-html[data-skin="hig"] .btn.primary:hover{filter:brightness(1.06);background:var(--acc)}
+/* 悬停不许用 brightness()：滤镜会把已经压到 4.6 的实心面再提亮，文字掉回 4 出头。
+   往文字色混，暗色更深、亮色更沉，方向始终是「对比更高」。 */
+html[data-skin="hig"] .btn.primary:hover{background:color-mix(in srgb,var(--acc-btn) 88%,var(--text))}
 
 /* ---------------- 分段控件：凹槽 + 白色滑块 ---------------- */
 html[data-skin="hig"] .seg,
@@ -233,7 +235,7 @@ html[data-skin="hig"] .login-card{
 html[data-skin="hig"] .login-logo{justify-content:center;gap:9px;margin-bottom:8px}
 html[data-skin="hig"] .login-logo .mark{
   width:44px;height:44px;border-radius:11px;
-  background:var(--acc);box-shadow:none;
+  background:var(--acc-btn);box-shadow:none;
 }
 html[data-skin="hig"] .login-logo b{
   font-size:15.5px;font-weight:590;letter-spacing:-.01em;

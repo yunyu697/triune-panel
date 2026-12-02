@@ -124,7 +124,7 @@ html[data-skin="m3"] .card .card{
 
 /* 「应用配置」：M3 filled button，全圆角、纯色、无光晕 */
 html[data-skin="m3"] .side-apply{
-  background:var(--acc);
+  background:var(--acc-btn);
   box-shadow:none;
   border-radius:999px;
   font-weight:500;
@@ -142,12 +142,15 @@ html[data-skin="m3"] .btn:hover{
   background:color-mix(in srgb,var(--text) 8%,transparent);
 }
 html[data-skin="m3"] .btn.primary{
-  background:var(--acc);
+  background:var(--acc-btn);
   border-color:transparent;
   color:var(--on-acc);
   box-shadow:none;
 }
-html[data-skin="m3"] .btn.primary:hover{filter:none;background:color-mix(in srgb,var(--acc) 88%,var(--text))}
+/* filled 面的底色用 --acc-btn（已按 on-acc 压到达标），不用 --acc：
+   --acc 还要给描边、图表、浅底当色源，压不得；两者混用就会出现
+   「按钮白字 2.68」这种只有换配色才发作的低对比。 */
+html[data-skin="m3"] .btn.primary:hover{filter:none;background:color-mix(in srgb,var(--acc-btn) 88%,var(--text))}
 html[data-skin="m3"] .btn.sm{border-radius:999px;padding-left:12px;padding-right:12px}
 
 /* ---------------- 分段：M3 的 segmented button ---------------- */
@@ -273,7 +276,7 @@ html[data-skin="m3"] .login-card{
 html[data-skin="m3"] .login-logo{justify-content:flex-start;gap:12px;margin-bottom:10px}
 html[data-skin="m3"] .login-logo .mark{
   width:46px;height:46px;border-radius:14px;
-  background:var(--acc);box-shadow:none;
+  background:var(--acc-btn);box-shadow:none;
 }
 html[data-skin="m3"] .login-logo b{font-size:17px;font-weight:600;letter-spacing:0}
 html[data-skin="m3"] .login-sub{
@@ -307,7 +310,7 @@ html[data-skin="m3"] .login-card .btn.primary{
   width:100%;justify-content:center;
   height:48px;padding:0;
   border:none;border-radius:999px;
-  background:var(--acc);box-shadow:none;
+  background:var(--acc-btn);box-shadow:none;
   font-size:14.5px;font-weight:600;letter-spacing:.02em;
 }
 

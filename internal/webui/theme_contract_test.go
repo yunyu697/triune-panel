@@ -286,6 +286,52 @@ func TestBrandFillsUseOnAccInk(t *testing.T) {
 	}
 }
 
+// --acc-btn / --acc2-btn 是按 --on-acc 反推出来的实心面色（见 build-theme.py 的
+// button_color）：反白文字坐在上面必须达标。--acc 不是这个角色——它还要给描边、
+// 图表、浅底当色源，不能为了文字压暗。所以「带文字的实心面」只能用 *-btn。
+func TestOnAccMeetsContrastOnButtonFills(t *testing.T) {
+	combos := parseCombos(t)
+	keys := make([]string, 0, len(combos))
+	for k := range combos {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		v := combos[k]
+		for _, bg := range []string{"--acc-btn", "--acc2-btn"} {
+			c, ok := contrast(v["--on-acc"], v[bg])
+			if !ok {
+				t.Errorf("%s: 解析不了 %s=%q", k, bg, v[bg])
+				continue
+			}
+			if c < 4.5 {
+				t.Errorf("%s: --on-acc %s 压在 %s %s 上只有 %.2f:1", k, v["--on-acc"], bg, v[bg], c)
+			}
+		}
+	}
+}
+
+// 皮肤不许把带 --on-acc 文字的实心面画在 --acc 上。这两套色分工不同（安全色 vs
+// 品牌色），混用只在浅色强调色的配色下暴露：蔚蓝是 3.68 已经压线，暖阳 2.68、
+// 森野 3.30 才明显。默认配色恰好"勉强能看"，于是这类问题能活过好几轮对账。
+func TestNoOnAccTextOnRawAccFill(t *testing.T) {
+	files := []string{"index.html", "../../design/v2/skins/hig.css", "../../design/v2/skins/m3.css"}
+	blockRe := regexp.MustCompile(`(?s)\{[^}]*\}`)
+	rawAccFill := regexp.MustCompile(`background:var\(--acc\);`)
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, block := range blockRe.FindAllString(string(b), -1) {
+			if strings.Contains(block, "color:var(--on-acc)") && rawAccFill.MatchString(block) {
+				t.Errorf("%s: 带 --on-acc 文字的实心面用了 --acc 当底色，应改用 --acc-btn —— %s",
+					f, strings.Join(strings.Fields(block), " "))
+			}
+		}
+	}
+}
+
 // 配色必须真的改变整套表面与语义层，而不是大家一起指向同一组值。
 func TestThemeSchemesAreDistinct(t *testing.T) {
 	combos := parseCombos(t)

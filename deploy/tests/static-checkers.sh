@@ -168,7 +168,7 @@ run 0 "历史小节不误伤（只查当次发布）" python3 deploy/check-docs-
 echo "→ e2e 登记（check-e2e-registry.py）"
 new_case e2e
 run 0 "真实清单通过" python3 deploy/check-e2e-registry.py
-edit .github/workflows/ci.yml 'sni-ui toast; do' '; do' || true
+edit .github/workflows/ci.yml ' toast ui-legibility; do' ' toast; do' || true
 run 1 "入库但 CI 不跑会红" python3 deploy/check-e2e-registry.py
 
 new_case e2e-missing

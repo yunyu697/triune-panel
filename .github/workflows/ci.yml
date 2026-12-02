@@ -169,7 +169,7 @@ jobs:
           for s in first-paint-flicker view-restore nav-sections theme-switch-flicker theme-contrast \
                    section-restore bypass-server lan-dns panel-update version-source layout-check backups-hostopt workbench-command \
                    inbound-addr acme-dns momo-target configs-batch support-panel \
-                   actions android-compat android-scroll modal sni-ui toast; do
+                   actions android-compat android-scroll modal sni-ui toast ui-legibility; do
             echo "→ ${s}"
             node ".e2e/${s}.js"
           done
