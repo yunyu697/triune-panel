@@ -1,0 +1,139 @@
+{
+  "$comment": "图标与图表的皮肤造型旋钮。颜色不在这里：图标一律 currentColor，图表色取自 tokens/schemes.json 的 --chart-* / --grid / --muted。这里的值是 skins/*.css 的实现摘要，也是 appearance.html 与 scripts/verify.mjs 的唯一期望值——改皮肤必须同步改这里。",
+  "version": 1,
+  "product": "triune-panel",
+  "axes": {
+    "skin": {
+      "attribute": "data-skin",
+      "values": [
+        "base",
+        "hig",
+        "m3"
+      ]
+    },
+    "mode": {
+      "attribute": "data-mode",
+      "values": [
+        "light",
+        "dark"
+      ],
+      "source": "tokens/schemes.json"
+    },
+    "scheme": {
+      "attribute": "data-scheme",
+      "source": "tokens/schemes.json"
+    }
+  },
+  "icons": {
+    "base": {
+      "name": "原版",
+      "style": "描边式（现状）",
+      "tokens": {
+        "--ico-sw": "2",
+        "--ico-cap": "round",
+        "--ico-join": "round",
+        "--ico-fill": "0",
+        "--ico-btn": "16",
+        "--ico-head": "20"
+      },
+      "basis": "沿用现状：24 视框、2px 描边、圆头，按钮 16 / 页段与页头 20（现状 7 种描边宽度统一到 2）",
+      "source": "internal/webui/index.html 现值（33 个内联 svg 的众数）"
+    },
+    "hig": {
+      "name": "Apple HIG",
+      "style": "描边式，按字重取细",
+      "tokens": {
+        "--ico-sw": "1.6",
+        "--ico-cap": "round",
+        "--ico-join": "round",
+        "--ico-fill": "0",
+        "--ico-btn": "15",
+        "--ico-head": "20"
+      },
+      "basis": "SF Symbols 是描边 + 字重轴：Regular 在 16–20pt 上远看比现状细一档（1.6），按钮 15 / 页头 20",
+      "source": "本稿 §3.1 定稿值；规范依据 Apple HIG · SF Symbols（weight 语义），不引用外部像素数"
+    },
+    "m3": {
+      "name": "Material 3",
+      "style": "填充式，无描边",
+      "tokens": {
+        "--ico-sw": "0",
+        "--ico-cap": "round",
+        "--ico-join": "round",
+        "--ico-fill": "1",
+        "--ico-btn": "18",
+        "--ico-head": "24"
+      },
+      "basis": "Material Symbols 是填充字形（fill=1），24dp 光学网格；等重不等大，按钮 18 / 页头 24",
+      "source": "本稿 §3.1 定稿值；字形取自 Material Symbols Rounded · fill1 · 24dp"
+    }
+  },
+  "charts": {
+    "base": {
+      "name": "原版",
+      "tokens": {
+        "--chart-lw": "2",
+        "--chart-spark-lw": "1.6",
+        "--chart-cap": "round",
+        "--chart-grid": "solid",
+        "--chart-grid-op": "0.45",
+        "--chart-area": "0.34",
+        "--chart-point": "0",
+        "--chart-point-r": "0",
+        "--chart-donut-w": "0.38",
+        "--chart-donut-cap": "butt",
+        "--chart-glow": "1"
+      },
+      "basis": "现状：4 条网格线 + 2px 圆头曲线 + 曲线下方辉光 + 面积 34%，环厚为半径的 38%、平头",
+      "source": "internal/webui/app.js drawFlowChart / drawDonut 现值"
+    },
+    "hig": {
+      "name": "Apple HIG",
+      "tokens": {
+        "--chart-lw": "1.8",
+        "--chart-spark-lw": "1.5",
+        "--chart-cap": "round",
+        "--chart-grid": "none",
+        "--chart-grid-op": "0.25",
+        "--chart-area": "0.26",
+        "--chart-point": "0",
+        "--chart-point-r": "3",
+        "--chart-donut-w": "0.34",
+        "--chart-donut-cap": "round",
+        "--chart-glow": "0"
+      },
+      "basis": "图表让数据本身说话：去掉网格只留一条基线，曲线细一档、无辉光，面积收淡；环略薄、圆头",
+      "source": "本稿 §3.2 定稿值；规范依据 Apple HIG · Charts（先数据后网格）"
+    },
+    "m3": {
+      "name": "Material 3",
+      "tokens": {
+        "--chart-lw": "2.4",
+        "--chart-spark-lw": "2",
+        "--chart-cap": "round",
+        "--chart-grid": "ticks",
+        "--chart-grid-op": "0.5",
+        "--chart-area": "0.16",
+        "--chart-point": "1",
+        "--chart-point-r": "2.5",
+        "--chart-donut-w": "0.42",
+        "--chart-donut-cap": "round",
+        "--chart-glow": "0"
+      },
+      "basis": "M3 的图表线更粗、面积更薄（容器色调），刻度用短刻线而非通栏网格；环加厚、圆头",
+      "source": "本稿 §3.2 定稿值；规范依据 Material 3 · Data visualization（色调分层 + 直角柱）"
+    }
+  },
+  "checks": {
+    "iconsNotUniform": "三皮肤的 --ico-sw 不得全同；M3 必须 --ico-fill=1 且描边组 display:none",
+    "iconSizesNotUniform": "--ico-btn / --ico-head 不得全同（填充字形等重不等大）",
+    "chartsNotUniform": "曲线宽度、面积 alpha、环端帽、是否常显点四项里至少三项在皮肤间不同",
+    "shapeOnly": "皮肤层只允许改上表 token，禁止出现颜色字面量；颜色仍取 --chart-* / --grid / --muted"
+  },
+  "forbidden": [
+    "在共用层写图标的 stroke-width 字面量（必须走 --ico-sw）",
+    "在 app.js 里写死线宽 / 端帽 / 网格样式（必须读 --chart-*）",
+    "用 CSS 把描边路径直接 fill 成填充图标（会把开放路径填成实心块）",
+    "为皮肤改 DOM（图标必须同构：描边组 + 填充组同时存在，靠 CSS 切换）"
+  ]
+}

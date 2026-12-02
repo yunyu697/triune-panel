@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Triune Panel · 图标与图表 · 三皮肤造型稿</title>
+<style>
+/* ===== 主题令牌：由 scripts/build-appearance.py 从 tokens/schemes.json 内联，勿手改 ===== */
+/* THEME:BEGIN */
+html[data-mode="light"][data-scheme="azure"]{--bg:#f4f6fa;--side:#ffffff;--card:#ffffff;--text:#141a22;--muted:#59626e;--line:#e5eaf1;--hover:#f1f4f9;--acc:#3b82f6;--acc-soft:#e0e9fa;--acc-text:#235ddb;--chart-up:#3b82f6;--chart-down:#22c55e;--chart-3:#8b5cf6;--grid:rgba(20,26,34,0.075);--shadow-sm:0 1px 2px rgba(16,24,40,.05);}
+html[data-mode="dark"][data-scheme="azure"]{--bg:#0d1016;--side:#11151c;--card:#151a22;--text:#e6eaf0;--muted:#a7aeba;--line:#232a34;--hover:#1b222c;--acc:#5b9cf8;--acc-soft:#1a283c;--acc-text:#7cabf9;--chart-up:#5b9cf8;--chart-down:#2fca7f;--chart-3:#a78bfa;--grid:rgba(255,255,255,.07);--shadow-sm:0 1px 2px rgba(0,0,0,.4);}
+html[data-mode="light"][data-scheme="indigo"]{--bg:#f5f6fd;--side:#ffffff;--card:#ffffff;--text:#191c2e;--muted:#5c6281;--line:#e4e7f5;--hover:#eef0fb;--acc:#6366f1;--acc-soft:#e5e6fc;--acc-text:#4f46e5;--chart-up:#6366f1;--chart-down:#10b981;--chart-3:#0891b2;--grid:rgba(25,28,46,0.075);--shadow-sm:0 1px 2px rgba(16,24,40,.05);}
+html[data-mode="dark"][data-scheme="indigo"]{--bg:#080d1a;--side:#0c1324;--card:#0f1729;--text:#e0e7f5;--muted:#9fabc3;--line:#1c2740;--hover:#152038;--acc:#818cf8;--acc-soft:#1d2340;--acc-text:#a5b0fb;--chart-up:#818cf8;--chart-down:#4ade80;--chart-3:#22d3ee;--grid:rgba(255,255,255,.07);--shadow-sm:0 1px 2px rgba(0,0,0,.4);}
+html[data-mode="light"][data-scheme="forest"]{--bg:#f3f8f5;--side:#ffffff;--card:#ffffff;--text:#14251b;--muted:#4e6a59;--line:#dcebe2;--hover:#e9f4ee;--acc:#16a34a;--acc-soft:#dbefe2;--acc-text:#15763a;--chart-up:#16a34a;--chart-down:#65a30d;--chart-3:#65a30d;--grid:rgba(20,37,27,0.075);--shadow-sm:0 1px 2px rgba(16,24,40,.05);}
+html[data-mode="dark"][data-scheme="forest"]{--bg:#0a120e;--side:#0f1a14;--card:#111e17;--text:#e3ece5;--muted:#9bb3a3;--line:#1e3228;--hover:#17271e;--acc:#34d399;--acc-soft:#113326;--acc-text:#5fe0b0;--chart-up:#34d399;--chart-down:#a3e635;--chart-3:#a3e635;--grid:rgba(255,255,255,.07);--shadow-sm:0 1px 2px rgba(0,0,0,.4);}
+html[data-mode="light"][data-scheme="rose"]{--bg:#fdf5f7;--side:#ffffff;--card:#ffffff;--text:#2b1620;--muted:#765864;--line:#f2dfe5;--hover:#fbebef;--acc:#e11d48;--acc-soft:#fadde4;--acc-text:#be123c;--chart-up:#e11d48;--chart-down:#0d9488;--chart-3:#a855f7;--grid:rgba(43,22,32,0.075);--shadow-sm:0 1px 2px rgba(16,24,40,.05);}
+html[data-mode="dark"][data-scheme="rose"]{--bg:#120e13;--side:#181219;--card:#1d151c;--text:#efe4e9;--muted:#bda8b1;--line:#2c212a;--hover:#261b23;--acc:#fb7185;--acc-soft:#3a1f26;--acc-text:#fc93a2;--chart-up:#fb7185;--chart-down:#2dd4bf;--chart-3:#c084fc;--grid:rgba(255,255,255,.07);--shadow-sm:0 1px 2px rgba(0,0,0,.4);}
+html[data-mode="light"][data-scheme="solar"]{--bg:#f7f2e9;--side:#fffdf8;--card:#fffdf8;--text:#3b3026;--muted:#6b5d4d;--line:#e9dfcd;--hover:#f3ebdb;--acc:#e08a2e;--acc-soft:#f4e7d4;--acc-text:#8f581c;--chart-up:#e08a2e;--chart-down:#5a9d3f;--chart-3:#c2410c;--grid:rgba(59,48,38,0.075);--shadow-sm:0 1px 2px rgba(16,24,40,.05);}
+html[data-mode="dark"][data-scheme="solar"]{--bg:#17110a;--side:#1e1610;--card:#251b12;--text:#f0e6d8;--muted:#beae9c;--line:#3a2c1e;--hover:#2c2116;--acc:#e8a04a;--acc-soft:#3b2915;--acc-text:#f0b76a;--chart-up:#e8a04a;--chart-down:#86efac;--chart-3:#f97316;--grid:rgba(255,255,255,.07);--shadow-sm:0 1px 2px rgba(0,0,0,.4);}
+html[data-mode="light"][data-scheme="steel"]{--bg:#eceff4;--side:#ffffff;--card:#ffffff;--text:#1f2732;--muted:#576174;--line:#dbe2ea;--hover:#e8edf4;--acc:#5470a8;--acc-soft:#dbe1ec;--acc-text:#415c8c;--chart-up:#5470a8;--chart-down:#2e8f5e;--chart-3:#3f7fa0;--grid:rgba(31,39,50,0.075);--shadow-sm:0 1px 2px rgba(16,24,40,.05);}
+html[data-mode="dark"][data-scheme="steel"]{--bg:#0e1319;--side:#131a22;--card:#18202a;--text:#dfe6ef;--muted:#a7b2c1;--line:#26313d;--hover:#1e2833;--acc:#7f9bd1;--acc-soft:#212a38;--acc-text:#9db4e0;--chart-up:#7f9bd1;--chart-down:#5eead4;--chart-3:#5fa8c9;--grid:rgba(255,255,255,.07);--shadow-sm:0 1px 2px rgba(0,0,0,.4);}
+html[data-mode="light"][data-scheme="ocean"]{--bg:#eef6f7;--side:#ffffff;--card:#ffffff;--text:#12303a;--muted:#456772;--line:#d7e6ea;--hover:#e5f0f3;--acc:#0f9db8;--acc-soft:#d5ecf0;--acc-text:#0a6d83;--chart-up:#0f9db8;--chart-down:#1f9d61;--chart-3:#0d9488;--grid:rgba(18,48,58,0.075);--shadow-sm:0 1px 2px rgba(16,24,40,.05);}
+html[data-mode="dark"][data-scheme="ocean"]{--bg:#061417;--side:#0a1c20;--card:#0d2429;--text:#d9eef2;--muted:#95b6bc;--line:#17363d;--hover:#103038;--acc:#22b8d4;--acc-soft:#0b3037;--acc-text:#4ecfe6;--chart-up:#22b8d4;--chart-down:#67e8f9;--chart-3:#2dd4bf;--grid:rgba(255,255,255,.07);--shadow-sm:0 1px 2px rgba(0,0,0,.4);}
+/* THEME:END */
+
+/* ===== 皮肤造型旋钮：由 scripts/build-appearance.py 从 tokens/appearance.json 内联，勿手改 ===== */
+/* SKINTOK:BEGIN */
+[data-skin="base"]{--ico-sw:2;--ico-cap:round;--ico-join:round;--ico-fill:0;--ico-btn:16;--ico-head:20;}
+[data-skin="hig"]{--ico-sw:1.6;--ico-cap:round;--ico-join:round;--ico-fill:0;--ico-btn:15;--ico-head:20;}
+[data-skin="m3"]{--ico-sw:0;--ico-cap:round;--ico-join:round;--ico-fill:1;--ico-btn:18;--ico-head:24;}
+[data-skin="base"]{--chart-lw:2;--chart-spark-lw:1.6;--chart-cap:round;--chart-grid:solid;--chart-grid-op:0.45;--chart-area:0.34;--chart-point:0;--chart-point-r:0;--chart-donut-w:0.38;--chart-donut-cap:butt;--chart-glow:1;}
+[data-skin="hig"]{--chart-lw:1.8;--chart-spark-lw:1.5;--chart-cap:round;--chart-grid:none;--chart-grid-op:0.25;--chart-area:0.26;--chart-point:0;--chart-point-r:3;--chart-donut-w:0.34;--chart-donut-cap:round;--chart-glow:0;}
+[data-skin="m3"]{--chart-lw:2.4;--chart-spark-lw:2;--chart-cap:round;--chart-grid:ticks;--chart-grid-op:0.5;--chart-area:0.16;--chart-point:1;--chart-point-r:2.5;--chart-donut-w:0.42;--chart-donut-cap:round;--chart-glow:0;}
+/* SKINTOK:END */
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg);color:var(--text);
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,"PingFang SC","Noto Sans SC",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--acc-text)}
+
+/* —— 顶部：吸顶，不用 fixed —— */
+.top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:14px;
+  padding:12px 22px;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  border-bottom:1px solid var(--line);backdrop-filter:blur(18px) saturate(160%)}
+.top h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em}
+.top .meta{font-size:11.5px;color:var(--muted)}
+.top .grow{flex:1}
+.ctl{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.seg{display:inline-flex;padding:2px;border-radius:9px;background:var(--hover);border:1px solid var(--line)}
+.seg button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;padding:4px 10px;border-radius:7px;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:var(--shadow-sm)}
+select{font:inherit;font-size:12px;color:var(--text);background:var(--card);border:1px solid var(--line);
+  border-radius:8px;padding:5px 8px}
+
+/* —— 版面 —— */
+main{max-width:1560px;margin:0 auto;padding:22px}
+.lede{max-width:1000px;margin:0 0 18px;color:var(--muted);font-size:13px}
+.lede b{color:var(--text);font-weight:600}
+h2{font-size:14px;font-weight:650;margin:30px 0 4px;letter-spacing:-.01em}
+h2 .n{display:inline-block;min-width:22px;color:var(--acc-text)}
+.sub{margin:0 0 12px;font-size:12px;color:var(--muted)}
+
+.stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:1080px){.stage{grid-template-columns:1fr}}
+
+.col{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:16px 16px 18px;min-width:0}
+.col>h3{margin:0;font-size:13px;font-weight:650;display:flex;align-items:baseline;gap:8px}
+.col>h3 .tag{font-size:11px;font-weight:500;color:var(--muted)}
+.col>.hint{margin:4px 0 14px;font-size:11.5px;color:var(--muted);min-height:32px}
+.kv{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.kv code{font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--hover);
+  border:1px solid var(--line);border-radius:6px;padding:2px 6px;color:var(--text)}
+
+/* —— 图标标本 —— */
+.icons{display:grid;grid-template-columns:1fr;gap:2px;border-top:1px solid var(--line)}
+.irow{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,48px);align-items:center;gap:8px;
+  padding:7px 2px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.irow .nm{font-size:11.5px;color:var(--muted);line-height:1.3;word-break:keep-all}
+.irow .cell{display:flex;align-items:center;justify-content:center;height:28px}
+.ihead{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,48px);gap:8px;padding:0 2px 6px;
+  font-size:10.5px;color:var(--muted);text-align:center}
+.ihead span:first-child{text-align:left}
+
+/* 图标本体：同构——描边组 + 填充组同时存在，靠皮肤切换 */
+.i{display:block;overflow:visible;color:currentColor}
+.i .i-o{opacity:calc(1 - var(--ico-fill))}
+.i .i-f{opacity:var(--ico-fill)}
+[data-skin] .i{stroke-width:var(--ico-sw);stroke-linecap:var(--ico-cap);stroke-linejoin:var(--ico-join)}
+
+/* —— 图表标本 —— */
+.charts{display:grid;grid-template-columns:1fr;gap:12px}
+.chart{margin:0}
+.chart figcaption{font-size:11px;color:var(--muted);margin:0 0 4px;display:flex;justify-content:space-between}
+.chart canvas{display:block;width:100%;border-radius:10px;background:color-mix(in srgb,var(--card) 92%,var(--hover))}
+.chart.trend canvas{height:132px}
+.chart.row{display:grid;grid-template-columns:1.1fr .9fr;gap:10px;align-items:end}
+.chart.row canvas{height:96px}
+
+/* —— 数值表 —— */
+table{width:100%;border-collapse:collapse;font-size:12px;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:11.5px;color:var(--muted);background:var(--hover)}
+tr:last-child td{border-bottom:0}
+td code,th code{font:11.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+td.num{font-variant-numeric:tabular-nums}
+.tblwrap{overflow:auto;border-radius:12px}
+
+/* —— 映射与判据 —— */
+.cols2{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}
+@media (max-width:1080px){.cols2{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px 16px}
+.card h4{margin:0 0 8px;font-size:12.5px;font-weight:650}
+.card ul{margin:0;padding-left:18px;font-size:12px;color:var(--muted)}
+.card li{margin:4px 0}
+.card li b{color:var(--text);font-weight:600}
+pre{font:11.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--hover);
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow:auto;margin:8px 0 0;color:var(--text)}
+.note{border-left:2px solid var(--acc);padding:2px 0 2px 10px;color:var(--muted);font-size:12px;margin:10px 0 0}
+footer{margin:34px 0 10px;font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>图标与图表 · 三皮肤造型稿</h1>
+  <span class="meta">DPP-1.0 v1.2.1 · 1440×900 同视口 · 三列同一份 DOM</span>
+  <span class="grow"></span>
+  <span class="ctl">模式
+    <span class="seg" id="modeSeg">
+      <button data-mode="light" class="on">亮色</button>
+      <button data-mode="dark">暗色</button>
+    </span>
+  </span>
+  <label class="ctl">配色 <select id="schemeSel"></select></label>
+  <span class="ctl">放大
+    <span class="seg" id="zoomSeg">
+      <button data-zoom="1" class="on">1×</button>
+      <button data-zoom="2">2×</button>
+      <button data-zoom="3">3×</button>
+    </span>
+  </span>
+  <span class="ctl" id="liveNote"></span>
+</header>
+
+<main>
+  <p class="lede">
+    这一页只定<strong>造型</strong>，不定颜色：图标吃 <code>currentColor</code>，图表吃 <code>--chart-* / --grid / --muted</code>，
+    七个配色 × 亮暗全部可切。三列结构完全相同，差异只来自 <code>design/v2/skins/*.css</code> 的两组旋钮
+    （<code>tokens/appearance.json</code>），所以「看起来不一样」是能拿计算值比出来的，不是画上去的。
+  </p>
+
+  <h2><span class="n">1</span>图标</h2>
+  <p class="sub">15 个代表图标 × 两个使用尺寸（按钮 / 页段与页头）。同一份 svg 里同时放描边组与填充组，皮肤决定显示哪组——DOM 不因皮肤而变。</p>
+  <div class="stage" id="iconStage">
+    <section class="col" data-skin="base">
+      <h3>原版 <span class="tag">描边式</span></h3>
+      <p class="hint">现状：24 视框、2px 圆头描边。作为对照，不改。</p>
+      <div class="kv" data-kv></div>
+      <div class="ihead"><span>图标</span><span>按钮</span><span>页头</span></div>
+      <div class="icons" data-icons></div>
+    </section>
+    <section class="col" data-skin="hig">
+      <h3>Apple HIG <span class="tag">描边更细</span></h3>
+      <p class="hint">SF Symbols 是带字重轴的描边字形：Regular 在 16–20pt 上比现状细一档，尺寸略收，跟 13.5px 导航配平。</p>
+      <div class="kv" data-kv></div>
+      <div class="ihead"><span>图标</span><span>按钮</span><span>页头</span></div>
+      <div class="icons" data-icons></div>
+    </section>
+    <section class="col" data-skin="m3">
+      <h3>Material 3 <span class="tag">填充式</span></h3>
+      <p class="hint">Material Symbols 是 fill=1 的实心字形，没有描边；要等重就得放大一档（24dp 光学网格）。描边组在 M3 下被 CSS 隐藏。</p>
+      <div class="kv" data-kv></div>
+      <div class="ihead"><span>图标</span><span>按钮</span><span>页头</span></div>
+      <div class="icons" data-icons></div>
+    </section>
+  </div>
+  <p class="note">M3 的填充字形取自 Material Symbols Rounded（fill1，24dp），路径存在 <code>tokens/icons-m3.json</code>；渲染时 <code>scale(.025) translate(0 960)</code> 归一到 24 视框，所以和描边图标共用同一 viewBox 与同一尺寸轴。</p>
+
+  <h2><span class="n">2</span>图表</h2>
+  <p class="sub">三个样张全部现画，参数从各列 <code>data-skin</code> 的计算值读出来——改了 <code>appearance.json</code> 这里会立刻变，不是截图。</p>
+  <div class="stage" id="chartStage">
+    <section class="col" data-skin="base">
+      <h3>原版</h3>
+      <p class="hint">4 条通栏网格 + 2px 曲线 + 曲线下辉光 + 34% 面积，环平头。</p>
+      <div class="charts">
+        <figure class="chart trend"><figcaption><span>流量趋势</span><span>grid solid</span></figcaption><canvas data-chart="trend" width="720" height="264"></canvas></figure>
+        <div class="chart row">
+          <figure class="chart"><figcaption><span>spark</span><span></span></figcaption><canvas data-chart="spark" width="540" height="192"></canvas></figure>
+          <figure class="chart"><figcaption><span>环</span><span></span></figcaption><canvas data-chart="donut" width="384" height="192"></canvas></figure>
+        </div>
+      </div>
+    </section>
+    <section class="col" data-skin="hig">
+      <h3>Apple HIG</h3>
+      <p class="hint">不留通栏网格，只留一条基线；曲线 1.8 无辉光，面积 26%，环圆头。</p>
+      <div class="charts">
+        <figure class="chart trend"><figcaption><span>流量趋势</span><span>grid none + 基线</span></figcaption><canvas data-chart="trend" width="720" height="264"></canvas></figure>
+        <div class="chart row">
+          <figure class="chart"><figcaption><span>spark</span><span></span></figcaption><canvas data-chart="spark" width="540" height="192"></canvas></figure>
+          <figure class="chart"><figcaption><span>环</span><span></span></figcaption><canvas data-chart="donut" width="384" height="192"></canvas></figure>
+        </div>
+      </div>
+    </section>
+    <section class="col" data-skin="m3">
+      <h3>Material 3</h3>
+      <p class="hint">线更粗（2.4）、面积更薄（16%），刻度改短刻线；刻度改短刻线、环圆头。</p>
+      <div class="charts">
+        <figure class="chart trend"><figcaption><span>流量趋势</span><span>grid ticks</span></figcaption><canvas data-chart="trend" width="720" height="264"></canvas></figure>
+        <div class="chart row">
+          <figure class="chart"><figcaption><span>spark</span><span></span></figcaption><canvas data-chart="spark" width="540" height="192"></canvas></figure>
+          <figure class="chart"><figcaption><span>环</span><span></span></figcaption><canvas data-chart="donut" width="384" height="192"></canvas></figure>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <h2><span class="n">3</span>数值表（唯一期望值）</h2>
+  <p class="sub">左列是令牌，右侧三列是各皮肤取值；「出处」写清这个数是选出来的还是抄现状的。实现时皮肤块只许写这些令牌，共用层不许出现字面量。</p>
+  <div class="tblwrap"><table id="tokenTable">
+    <thead><tr><th>令牌</th><th>原版</th><th>Apple HIG</th><th>Material 3</th><th>出处</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+
+  <h2><span class="n">4</span>结构规范与实现映射</h2>
+  <div class="cols2">
+    <div class="card">
+      <h4>图标：同构双组，CSS 切换</h4>
+      <pre>&lt;svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor"&gt;
+  &lt;g class="i-o"&gt;…现有描边路径…&lt;/g&gt;
+  &lt;g class="i-f" transform="scale(.025) translate(0 960)"&gt;
+    &lt;path fill="currentColor" stroke="none" d="…Material Symbols…"/&gt;
+  &lt;/g&gt;
+&lt;/svg&gt;</pre>
+      <ul>
+        <li><b>共用层</b>：<code>.i{stroke-width:var(--ico-sw);stroke-linecap:var(--ico-cap);stroke-linejoin:var(--ico-join)}</code></li>
+        <li><b>皮肤块</b>：只写 <code>--ico-sw / --ico-cap / --ico-join / --ico-fill / --ico-nav / --ico-btn / --ico-head</code></li>
+        <li><b>尺寸</b>：<code>width/height</code> 由 <code>--ico-nav|btn|head</code> 给，不写死 px</li>
+        <li><b>禁止</b>：给描边路径直接 <code>fill:currentColor</code>（开放路径会被填成实心块）</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>图表：app.js 只读令牌</h4>
+      <pre>const v = k =&gt; parseFloat(cssVar(k));
+ctx.lineWidth   = v("--chart-lw");
+ctx.lineCap     = cssVar("--chart-cap") || "round";
+ctx.globalAlpha = v("--chart-area");   // 面积顶端
+// grid: cssVar("--chart-grid") → solid | none | ticks</pre>
+      <ul>
+        <li>现状把 <code>1 / 2 / 1.6 / 1.8 / .45 / .75</code> 写死在 <code>drawFlowChart / drawSpark / drawDonut</code> 里，共 11 处字面量，全部改读令牌</li>
+        <li>环端帽 <code>--chart-donut-cap</code>、常显点 <code>--chart-point</code> 三项决定「曲线语言」</li>
+        <li>颜色不动：仍取 <code>--chart-up / --chart-down / --grid / --muted</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <h2><span class="n">5</span>验收判据（反同质化）</h2>
+  <div class="cols2">
+    <div class="card">
+      <h4>必须红的四种情况</h4>
+      <ul>
+        <li><b>三皮肤图标同宽</b>：<code>--ico-sw</code> 全等 → 红（今天的现状）</li>
+        <li><b>M3 没换填充</b>：<code>--ico-fill≠1</code> 或描边组仍可见 → 红</li>
+        <li><b>三皮肤图标同尺寸</b>：<code>--ico-nav</code> 全等 → 红（描边式与填充式等重不等大）</li>
+        <li><b>图表四项同值</b>：曲线宽 / 面积 / 环端帽 / 常显点 里不同项少于 3 项 → 红</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>怎么量</h4>
+      <ul>
+        <li>图标：<code>getComputedStyle(svg).strokeWidth</code> + 两个 <code>&lt;g&gt;</code> 的 <code>display</code>，逐皮肤逐尺寸</li>
+        <li>图表：<code>drawFlowChart</code> 收尾把实际用到的参数挂到 <code>canvas.__params</code>，验收读它而不是重算</li>
+        <li>期望值：<code>tokens/appearance.json</code>，不许在验收里写第二份数字</li>
+        <li>范围：3 皮 × 7 配色 × 2 模式 = 42 组，外加上面这页本身 1 组</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    口径：造型差异是设计决定，不是随手调参——每组数值都写在 §3 表格里，实现只许照抄。
+    颜色、圆角、密度三根轴仍由既有的令牌与皮肤层负责，本页不碰。
+  </footer>
+</main>
+
+<script>
+/* DATA:BEGIN */
+window.APPEARANCE = {
+ "schemes": [
+  {
+   "id": "azure",
+   "name": "蔚蓝"
+  },
+  {
+   "id": "forest",
+   "name": "森野"
+  },
+  {
+   "id": "indigo",
+   "name": "靛夜"
+  },
+  {
+   "id": "ocean",
+   "name": "海盐"
+  },
+  {
+   "id": "rose",
+   "name": "玫瑰"
+  },
+  {
+   "id": "solar",
+   "name": "暖阳"
+  },
+  {
+   "id": "steel",
+   "name": "雾蓝"
+  }
+ ],
+ "defaults": {
+  "mode": "light",
+  "scheme": "azure"
+ },
+ "skins": {
+  "base": {
+   "name": "原版",
+   "style": "描边式（现状）",
+   "tokens": {
+    "--ico-sw": "2",
+    "--ico-cap": "round",
+    "--ico-join": "round",
+    "--ico-fill": "0",
+    "--ico-btn": "16",
+    "--ico-head": "20"
+   },
+   "basis": "沿用现状：24 视框、2px 描边、圆头，按钮 16 / 页段与页头 20（现状 7 种描边宽度统一到 2）",
+   "source": "internal/webui/index.html 现值（33 个内联 svg 的众数）"
+  },
+  "hig": {
+   "name": "Apple HIG",
+   "style": "描边式，按字重取细",
+   "tokens": {
+    "--ico-sw": "1.6",
+    "--ico-cap": "round",
+    "--ico-join": "round",
+    "--ico-fill": "0",
+    "--ico-btn": "15",
+    "--ico-head": "20"
+   },
+   "basis": "SF Symbols 是描边 + 字重轴：Regular 在 16–20pt 上远看比现状细一档（1.6），按钮 15 / 页头 20",
+   "source": "本稿 §3.1 定稿值；规范依据 Apple HIG · SF Symbols（weight 语义），不引用外部像素数"
+  },
+  "m3": {
+   "name": "Material 3",
+   "style": "填充式，无描边",
+   "tokens": {
+    "--ico-sw": "0",
+    "--ico-cap": "round",
+    "--ico-join": "round",
+    "--ico-fill": "1",
+    "--ico-btn": "18",
+    "--ico-head": "24"
+   },
+   "basis": "Material Symbols 是填充字形（fill=1），24dp 光学网格；等重不等大，按钮 18 / 页头 24",
+   "source": "本稿 §3.1 定稿值；字形取自 Material Symbols Rounded · fill1 · 24dp"
+  }
+ },
+ "charts": {
+  "base": {
+   "name": "原版",
+   "tokens": {
+    "--chart-lw": "2",
+    "--chart-spark-lw": "1.6",
+    "--chart-cap": "round",
+    "--chart-grid": "solid",
+    "--chart-grid-op": "0.45",
+    "--chart-area": "0.34",
+    "--chart-point": "0",
+    "--chart-point-r": "0",
+    "--chart-donut-w": "0.38",
+    "--chart-donut-cap": "butt",
+    "--chart-glow": "1"
+   },
+   "basis": "现状：4 条网格线 + 2px 圆头曲线 + 曲线下方辉光 + 面积 34%，环厚为半径的 38%、平头",
+   "source": "internal/webui/app.js drawFlowChart / drawDonut 现值"
+  },
+  "hig": {
+   "name": "Apple HIG",
+   "tokens": {
+    "--chart-lw": "1.8",
+    "--chart-spark-lw": "1.5",
+    "--chart-cap": "round",
+    "--chart-grid": "none",
+    "--chart-grid-op": "0.25",
+    "--chart-area": "0.26",
+    "--chart-point": "0",
+    "--chart-point-r": "3",
+    "--chart-donut-w": "0.34",
+    "--chart-donut-cap": "round",
+    "--chart-glow": "0"
+   },
+   "basis": "图表让数据本身说话：去掉网格只留一条基线，曲线细一档、无辉光，面积收淡；环略薄、圆头",
+   "source": "本稿 §3.2 定稿值；规范依据 Apple HIG · Charts（先数据后网格）"
+  },
+  "m3": {
+   "name": "Material 3",
+   "tokens": {
+    "--chart-lw": "2.4",
+    "--chart-spark-lw": "2",
+    "--chart-cap": "round",
+    "--chart-grid": "ticks",
+    "--chart-grid-op": "0.5",
+    "--chart-area": "0.16",
+    "--chart-point": "1",
+    "--chart-point-r": "2.5",
+    "--chart-donut-w": "0.42",
+    "--chart-donut-cap": "round",
+    "--chart-glow": "0"
+   },
+   "basis": "M3 的图表线更粗、面积更薄（容器色调），刻度用短刻线而非通栏网格；环加厚、圆头",
+   "source": "本稿 §3.2 定稿值；规范依据 Material 3 · Data visualization（色调分层 + 直角柱）"
+  }
+ },
+ "icons": [
+  {
+   "key": "search",
+   "name": "搜索",
+   "outline": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/>",
+   "filled": "M380-320q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l224 224q11 11 11 28t-11 28q-11 11-28 11t-28-11L532-372q-30 24-69 38t-83 14Zm0-80q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"
+  },
+  {
+   "key": "add",
+   "name": "新增",
+   "outline": "<path d=\"M12 5v14M5 12h14\"/>",
+   "filled": "M440-440H240q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h200v-200q0-17 11.5-28.5T480-760q17 0 28.5 11.5T520-720v200h200q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H520v200q0 17-11.5 28.5T480-200q-17 0-28.5-11.5T440-240v-200Z"
+  },
+  {
+   "key": "tune",
+   "name": "生成配置",
+   "outline": "<path d=\"M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6\"/>",
+   "filled": "M451.5-131.5Q440-143 440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5ZM160-200q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm131.5-171.5Q280-383 280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360q-17 0-28.5-11.5ZM480-440q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm131.5-171.5Q600-623 600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600q-17 0-28.5-11.5ZM160-680q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z"
+  },
+  {
+   "key": "settings",
+   "name": "设置",
+   "outline": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 .33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/>",
+   "filled": "M433-80q-27 0-46.5-18T363-142l-9-66q-13-5-24.5-12T307-235l-62 26q-25 11-50 2t-39-32l-47-82q-14-23-8-49t27-43l53-40q-1-7-1-13.5v-27q0-6.5 1-13.5l-53-40q-21-17-27-43t8-49l47-82q14-23 39-32t50 2l62 26q11-8 23-15t24-12l9-66q4-26 23.5-44t46.5-18h94q27 0 46.5 18t23.5 44l9 66q13 5 24.5 12t22.5 15l62-26q25-11 50-2t39 32l47 82q14 23 8 49t-27 43l-53 40q1 7 1 13.5v27q0 6.5-2 13.5l53 40q21 17 27 43t-8 49l-48 82q-14 23-39 32t-50-2l-60-26q-11 8-23 15t-24 12l-9 66q-4 26-23.5 44T527-80h-94Zm49-260q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Z"
+  },
+  {
+   "key": "person_add",
+   "name": "新增用户",
+   "outline": "<path d=\"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>",
+   "filled": "M720-520h-80q-17 0-28.5-11.5T600-560q0-17 11.5-28.5T640-600h80v-80q0-17 11.5-28.5T760-720q17 0 28.5 11.5T800-680v80h80q17 0 28.5 11.5T920-560q0 17-11.5 28.5T880-520h-80v80q0 17-11.5 28.5T760-400q-17 0-28.5-11.5T720-440v-80Zm-473-7q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47ZM40-240v-32q0-34 17.5-62.5T104-378q62-31 126-46.5T360-440q66 0 130 15.5T616-378q29 15 46.5 43.5T680-272v32q0 33-23.5 56.5T600-160H120q-33 0-56.5-23.5T40-240Z"
+  },
+  {
+   "key": "link",
+   "name": "外部节点",
+   "outline": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"/><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"/>",
+   "filled": "M280-280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h120q17 0 28.5 11.5T440-640q0 17-11.5 28.5T400-600H280q-50 0-85 35t-35 85q0 50 35 85t85 35h120q17 0 28.5 11.5T440-320q0 17-11.5 28.5T400-280H280Zm80-160q-17 0-28.5-11.5T320-480q0-17 11.5-28.5T360-520h240q17 0 28.5 11.5T640-480q0 17-11.5 28.5T600-440H360Zm200 160q-17 0-28.5-11.5T520-320q0-17 11.5-28.5T560-360h120q50 0 85-35t35-85q0-50-35-85t-85-35H560q-17 0-28.5-11.5T520-640q0-17 11.5-28.5T560-680h120q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H560Z"
+  },
+  {
+   "key": "monitoring",
+   "name": "流量趋势",
+   "outline": "<path d=\"M3 17l6-6 4 4 8-8\"/><path d=\"M14 7h7v7\"/>",
+   "filled": "M131.5-131.5Q120-143 120-160v-40q0-17 11.5-28.5T160-240q17 0 28.5 11.5T200-200v40q0 17-11.5 28.5T160-120q-17 0-28.5-11.5Zm160 0Q280-143 280-160v-220q0-17 11.5-28.5T320-420q17 0 28.5 11.5T360-380v220q0 17-11.5 28.5T320-120q-17 0-28.5-11.5Zm160 0Q440-143 440-160v-140q0-17 11.5-28.5T480-340q17 0 28.5 11.5T520-300v140q0 17-11.5 28.5T480-120q-17 0-28.5-11.5Zm160 0Q600-143 600-160v-200q0-17 11.5-28.5T640-400q17 0 28.5 11.5T680-360v200q0 17-11.5 28.5T640-120q-17 0-28.5-11.5Zm160 0Q760-143 760-160v-360q0-17 11.5-28.5T800-560q17 0 28.5 11.5T840-520v360q0 17-11.5 28.5T800-120q-17 0-28.5-11.5ZM560-481q-16 0-30.5-6T503-504L400-607 188-395q-12 12-28.5 11.5T131-396q-11-12-10.5-28.5T132-452l211-211q12-12 26.5-17.5T400-686q16 0 31 5.5t26 17.5l103 103 212-212q12-12 28.5-11.5T829-771q11 12 10.5 28.5T828-715L617-504q-11 11-26 17t-31 6Z"
+  },
+  {
+   "key": "dns",
+   "name": "入站",
+   "outline": "<rect x=\"2\" y=\"2\" width=\"20\" height=\"8\" rx=\"2\"/><rect x=\"2\" y=\"14\" width=\"20\" height=\"8\" rx=\"2\"/>",
+   "filled": "M300-720q-25 0-42.5 17.5T240-660q0 25 17.5 42.5T300-600q25 0 42.5-17.5T360-660q0-25-17.5-42.5T300-720Zm0 400q-25 0-42.5 17.5T240-260q0 25 17.5 42.5T300-200q25 0 42.5-17.5T360-260q0-25-17.5-42.5T300-320ZM160-840h640q17 0 28.5 11.5T840-800v280q0 17-11.5 28.5T800-480H160q-17 0-28.5-11.5T120-520v-280q0-17 11.5-28.5T160-840Zm0 400h640q17 0 28.5 11.5T840-400v280q0 17-11.5 28.5T800-80H160q-17 0-28.5-11.5T120-120v-280q0-17 11.5-28.5T160-440Z"
+  },
+  {
+   "key": "restart",
+   "name": "刷新自检",
+   "outline": "<path d=\"M20 11a8 8 0 10-2.3 5.7\"/><path d=\"M20 4v7h-7\"/>",
+   "filled": "M393-132q-103-29-168-113.5T160-440q0-57 19-108.5t54-94.5q11-12 27-12.5t29 12.5q11 11 11.5 27T290-586q-24 31-37 68t-13 78q0 81 47.5 144.5T410-209q13 4 21.5 15t8.5 24q0 20-14 31.5t-33 6.5Zm174 0q-19 5-33-7t-14-32q0-12 8.5-23t21.5-15q75-24 122.5-87T720-440q0-100-70-170t-170-70h-3l16 16q11 11 11 28t-11 28q-11 11-28 11t-28-11l-84-84q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l84-84q11-11 28-11t28 11q11 11 11 28t-11 28l-16 16h3q134 0 227 93t93 227q0 109-65 194T567-132Z"
+  },
+  {
+   "key": "verified",
+   "name": "已应用",
+   "outline": "<path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/><path d=\"M9 12l2 2 4-4\"/>",
+   "filled": "m438-452-56-56q-12-12-28-12t-28 12q-12 12-12 28.5t12 28.5l84 85q12 12 28 12t28-12l170-170q12-12 12-28.5T636-593q-12-12-28.5-12T579-593L438-452Zm29 367q-6-1-12-3-135-45-215-166.5T160-516v-189q0-25 14.5-45t37.5-29l240-90q14-5 28-5t28 5l240 90q23 9 37.5 29t14.5 45v189q0 140-80 261.5T505-88q-6 2-12 3t-13 1q-7 0-13-1Z"
+  },
+  {
+   "key": "light",
+   "name": "亮色",
+   "outline": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>",
+   "filled": "M338.5-338.5Q280-397 280-480t58.5-141.5Q397-680 480-680t141.5 58.5Q680-563 680-480t-58.5 141.5Q563-280 480-280t-141.5-58.5ZM80-440q-17 0-28.5-11.5T40-480q0-17 11.5-28.5T80-520h80q17 0 28.5 11.5T200-480q0 17-11.5 28.5T160-440H80Zm720 0q-17 0-28.5-11.5T760-480q0-17 11.5-28.5T800-520h80q17 0 28.5 11.5T920-480q0 17-11.5 28.5T880-440h-80ZM451.5-771.5Q440-783 440-800v-80q0-17 11.5-28.5T480-920q17 0 28.5 11.5T520-880v80q0 17-11.5 28.5T480-760q-17 0-28.5-11.5Zm0 720Q440-63 440-80v-80q0-17 11.5-28.5T480-200q17 0 28.5 11.5T520-160v80q0 17-11.5 28.5T480-40q-17 0-28.5-11.5ZM226-678l-43-42q-12-11-11.5-28t11.5-29q12-12 29-12t28 12l42 43q11 12 11 28t-11 28q-11 12-27.5 11.5T226-678Zm494 495-42-43q-11-12-11-28.5t11-27.5q11-12 27.5-11.5T734-282l43 42q12 11 11.5 28T777-183q-12 12-29 12t-28-12Zm-42-495q-12-11-11.5-27.5T678-734l42-43q11-12 28-11.5t29 11.5q12 12 12 29t-12 28l-43 42q-12 11-28 11t-28-11ZM183-183q-12-12-12-29t12-28l43-42q12-11 28.5-11t27.5 11q12 11 11.5 27.5T282-226l-42 43q-11 12-28 11.5T183-183Z"
+  },
+  {
+   "key": "dark",
+   "name": "暗色",
+   "outline": "<path d=\"M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z\"/>",
+   "filled": "M480-120q-151 0-255.5-104.5T120-480q0-138 90-239.5T440-838q13-2 23 3.5t16 14.5q6 9 6.5 21t-7.5 23q-17 26-25.5 55t-8.5 61q0 90 63 153t153 63q31 0 61.5-9t54.5-25q11-7 22.5-6.5T819-479q10 5 15.5 15t3.5 24q-14 138-117.5 229T480-120Z"
+  },
+  {
+   "key": "logout",
+   "name": "登出",
+   "outline": "<path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/><path d=\"m16 17 5-5-5-5\"/><path d=\"M21 12H9\"/>",
+   "filled": "M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h240q17 0 28.5 11.5T480-800q0 17-11.5 28.5T440-760H200v560h240q17 0 28.5 11.5T480-160q0 17-11.5 28.5T440-120H200Zm487-320H400q-17 0-28.5-11.5T360-480q0-17 11.5-28.5T400-520h287l-75-75q-11-11-11-27t11-28q11-12 28-12.5t29 11.5l143 143q12 12 12 28t-12 28L669-309q-12 12-28.5 11.5T612-310q-11-12-10.5-28.5T613-366l74-74Z"
+  },
+  {
+   "key": "check",
+   "name": "对勾",
+   "outline": "<path d=\"M20 6 9 17l-5-5\"/>",
+   "filled": "m382-354 339-339q12-12 28-12t28 12q12 12 12 28.5T777-636L410-268q-12 12-28 12t-28-12L182-440q-12-12-11.5-28.5T183-497q12-12 28.5-12t28.5 12l142 143Z"
+  },
+  {
+   "key": "menu",
+   "name": "菜单",
+   "outline": "<path d=\"M4 7h16M4 12h16M4 17h10\"/>",
+   "filled": "M160-240q-17 0-28.5-11.5T120-280q0-17 11.5-28.5T160-320h640q17 0 28.5 11.5T840-280q0 17-11.5 28.5T800-240H160Zm0-200q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h640q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H160Zm0-200q-17 0-28.5-11.5T120-680q0-17 11.5-28.5T160-720h640q17 0 28.5 11.5T840-680q0 17-11.5 28.5T800-640H160Z"
+  }
+ ]
+};
+/* DATA:END */
+</script>
+<script>
+const D = window.APPEARANCE;
+const stage = document.documentElement;
+
+/* ---------- 顶部控制 ---------- */
+const schemeSel = document.getElementById("schemeSel");
+D.schemes.forEach(s => {
+  const o = document.createElement("option");
+  o.value = s.id; o.textContent = s.name;
+  schemeSel.appendChild(o);
+});
+schemeSel.value = D.defaults.scheme;
+stage.dataset.mode = D.defaults.mode;
+stage.dataset.scheme = D.defaults.scheme;
+
+document.getElementById("modeSeg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  [...e.currentTarget.children].forEach(x => x.classList.toggle("on", x === b));
+  stage.dataset.mode = b.dataset.mode;
+  paintAll();
+});
+schemeSel.addEventListener("change", () => { stage.dataset.scheme = schemeSel.value; paintAll(); });
+
+document.getElementById("zoomSeg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  [...e.currentTarget.children].forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".stage").forEach(s => s.style.zoom = b.dataset.zoom);
+  paintCharts();
+});
+
+/* 通过 query 预设：?mode=dark&scheme=rose&zoom=2（评审截图与脚本验收都走这条） */
+const Q = new URLSearchParams(location.search);
+if (Q.get("mode")) {
+  stage.dataset.mode = Q.get("mode");
+  [...document.getElementById("modeSeg").children].forEach(b => b.classList.toggle("on", b.dataset.mode === stage.dataset.mode));
+}
+if (Q.get("scheme")) { schemeSel.value = Q.get("scheme"); stage.dataset.scheme = schemeSel.value; }
+if (Q.get("zoom")) {
+  const z = Q.get("zoom");
+  [...document.getElementById("zoomSeg").children].forEach(b => b.classList.toggle("on", b.dataset.zoom === z));
+  document.querySelectorAll(".stage").forEach(st => st.style.zoom = z);
+}
+
+/* ---------- 图标 ---------- */
+const SIZE = ["--ico-btn", "--ico-head"];
+function svgFor(icon, px) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "i");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("width", px); svg.setAttribute("height", px);
+  svg.dataset.fill = "0";
+  svg.setAttribute("aria-hidden", "true");
+  const go = document.createElementNS(ns, "g");
+  go.setAttribute("class", "i-o");
+  go.innerHTML = icon.outline;           // 描边路径（现状那套）
+  const gf = document.createElementNS(ns, "g");
+  gf.setAttribute("class", "i-f");
+  gf.setAttribute("transform", "scale(.025) translate(0 960)");
+  const p = document.createElementNS(ns, "path");
+  p.setAttribute("fill", "currentColor");
+  p.setAttribute("stroke", "none");
+  p.setAttribute("d", icon.filled);      // Material Symbols fill1
+  gf.appendChild(p);
+  svg.append(go, gf);
+  return svg;
+}
+
+function renderIcons() {
+  document.querySelectorAll("[data-icons]").forEach(host => {
+    if (host.dataset.done) return;
+    const skin = host.closest("[data-skin]").dataset.skin;
+    D.icons.forEach(icon => {
+      const row = document.createElement("div");
+      row.className = "irow";
+      const nm = document.createElement("span");
+      nm.className = "nm"; nm.textContent = icon.name;
+      row.appendChild(nm);
+      const sizes = D.skins[skin].tokens;
+      SIZE.forEach(k => {
+        const cell = document.createElement("span");
+        cell.className = "cell";
+        cell.appendChild(svgFor(icon, sizes[k]));
+        row.appendChild(cell);
+      });
+      host.appendChild(row);
+    });
+    host.dataset.done = "1";
+  });
+}
+
+
+
+/* 每列 header 上写出实算值，方便肉眼对账 */
+function labelTokens() {
+  document.querySelectorAll("[data-kv]").forEach(kv => {
+    const col = kv.closest("[data-skin]");
+    const cs = getComputedStyle(col);
+    const g = k => cs.getPropertyValue(k).trim();
+    kv.innerHTML = "";
+    ["--ico-sw", "--ico-fill", "--ico-btn", "--ico-head"].forEach(k => {
+      const c = document.createElement("code");
+      c.textContent = k.replace("--ico-", "") + " " + (g(k) || "—");
+      kv.appendChild(c);
+    });
+  });
+}
+
+/* ---------- 图表 ---------- */
+function cssv(el, k, dflt) {
+  const v = getComputedStyle(el).getPropertyValue(k).trim();
+  return v === "" ? dflt : v;
+}
+function setup(cv, h) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth || 300;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+function series(n, seed) {
+  const a = [];
+  for (let i = 0; i < n; i++) a.push(.45 + .35 * Math.sin(i * .62 + seed) + .18 * Math.sin(i * 1.7 + seed * 2));
+  return a.map(v => Math.max(.05, v));
+}
+function drawTrend(cv, col) {
+  const H = 132, p = { l: 34, r: 10, t: 12, b: 22 };
+  const { ctx, w } = setup(cv, H);
+  const lw = parseFloat(cssv(col, "--chart-lw", 2));
+  const cap = cssv(col, "--chart-cap", "round");
+  const gridMode = cssv(col, "--chart-grid", "solid");
+  const gridOp = parseFloat(cssv(col, "--chart-grid-op", .45));
+  const area = parseFloat(cssv(col, "--chart-area", .34));
+  const point = parseFloat(cssv(col, "--chart-point", 0)) > 0;
+  const pr = parseFloat(cssv(col, "--chart-point-r", 0));
+  const glow = parseFloat(cssv(col, "--chart-glow", 0)) > 0;
+  const cw = w - p.l - p.r, ch = H - p.t - p.b;
+  const cGrid = cssv(col, "--grid", "rgba(0,0,0,.08)");
+  const cTxt = cssv(col, "--muted", "#666");
+  const up = cssv(col, "--chart-up", "#3b82f6"), dn = cssv(col, "--chart-down", "#22c55e");
+
+  ctx.font = "10px " + (cssv(col, "--font", "sans-serif") || "sans-serif");
+  ctx.textBaseline = "middle"; ctx.textAlign = "right";
+
+  /* 网格：solid = 通栏淡线；none = 只有基线；ticks = 左侧短刻线 */
+  const rows = 4;
+  for (let i = 0; i <= rows; i++) {
+    const y = p.t + ch - ch * i / rows;
+    if (gridMode === "solid") {
+      ctx.globalAlpha = gridOp; ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(p.l, y + .5); ctx.lineTo(w - p.r, y + .5); ctx.stroke(); ctx.globalAlpha = 1;
+    } else if (gridMode === "ticks" && i > 0) {
+      ctx.globalAlpha = gridOp; ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(p.l - 4, y + .5); ctx.lineTo(p.l, y + .5); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = cTxt; ctx.fillText((i * 25) + "%", p.l - 8, y);
+  }
+  if (gridMode === "none") {
+    ctx.globalAlpha = gridOp; ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(p.l, p.t + ch + .5); ctx.lineTo(w - p.r, p.t + ch + .5); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+
+  const X = i => p.l + (cw / 13) * i;
+  const Y = v => p.t + ch - ch * v;
+  const path = pts => {
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      ctx.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6,
+        p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
+    }
+  };
+  [[up, series(14, 0)], [dn, series(14, 2.4)]].forEach(([color, vals]) => {
+    const pts = vals.map((v, i) => [X(i), Y(v)]);
+    path(pts);
+    ctx.lineTo(pts[pts.length - 1][0], p.t + ch); ctx.lineTo(pts[0][0], p.t + ch); ctx.closePath();
+    const g = ctx.createLinearGradient(0, p.t, 0, p.t + ch);
+    g.addColorStop(0, hexA(color, area)); g.addColorStop(1, hexA(color, 0));
+    ctx.fillStyle = g; ctx.fill();
+
+    path(pts);
+    ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineJoin = cap; ctx.lineCap = cap;
+    if (glow) { ctx.shadowColor = hexA(color, .35); ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; }
+    ctx.stroke();
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+    if (point) {
+      pts.forEach(([x, y]) => {
+        ctx.beginPath(); ctx.arc(x, y, pr, 0, Math.PI * 2);
+        ctx.fillStyle = color; ctx.fill();
+      });
+    }
+  });
+  cv.__params = { lw, cap, gridMode, gridOp, area, point, pr, glow };
+}
+function drawSpark(cv, col) {
+  const { ctx, w } = setup(cv, 96);
+  const lw = parseFloat(cssv(col, "--chart-spark-lw", 1.6));
+  const color = cssv(col, "--chart-up", "#3b82f6");
+  const vals = series(22, 1.1), max = Math.max(...vals), min = Math.min(...vals);
+  ctx.beginPath();
+  vals.forEach((v, i) => {
+    const x = 2 + (w - 4) * i / (vals.length - 1);
+    const y = 88 - 76 * (v - min) / Math.max(.0001, max - min);
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  });
+  ctx.strokeStyle = color; ctx.lineWidth = lw;
+  ctx.lineCap = cssv(col, "--chart-cap", "round"); ctx.lineJoin = ctx.lineCap;
+  ctx.globalAlpha = .9; ctx.stroke(); ctx.globalAlpha = 1;
+  cv.__params = { lw };
+}
+function drawDonut(cv, col) {
+  const { ctx, w } = setup(cv, 96);
+  const ratio = parseFloat(cssv(col, "--chart-donut-w", .38));
+  const cap = cssv(col, "--chart-donut-cap", "butt");
+  const r = Math.min(w, 96) / 2 - 10, bw = r * ratio, ri = r - bw;
+  const cx = w / 2, cy = 48;
+  const parts = [[cssv(col, "--chart-up", "#3b82f6"), .46], [cssv(col, "--chart-down", "#22c55e"), .27], [cssv(col, "--chart-3", "#8b5cf6"), .17]];
+  ctx.lineWidth = bw; ctx.lineCap = cap;
+  ctx.beginPath(); ctx.arc(cx, cy, (r + ri) / 2, 0, Math.PI * 2);
+  ctx.strokeStyle = cssv(col, "--line", "#ddd"); ctx.stroke();
+  let a0 = -Math.PI / 2;
+  const gap = cap === "round" ? .06 : 0;
+  parts.forEach(([c, f]) => {
+    const a1 = a0 + Math.PI * 2 * f - gap;
+    ctx.beginPath(); ctx.arc(cx, cy, (r + ri) / 2, a0 + gap / 2, a1);
+    ctx.strokeStyle = c; ctx.stroke();
+    a0 += Math.PI * 2 * f;
+  });
+  ctx.fillStyle = cssv(col, "--text", "#111"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "600 15px " + (cssv(col, "--font", "sans-serif") || "sans-serif");
+  ctx.fillText("3 / 3", cx, cy - 2);
+  cv.__params = { bw, cap, ratio };
+}
+function hexA(c, a) {
+  c = (c || "").trim();
+  if (c.startsWith("rgb")) return c.replace(/rgba?\(([^)]+)\)/, (m, g) => "rgba(" + g.split(",").slice(0, 3).join(",") + "," + a + ")");
+  if (c.length === 4) c = "#" + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+  const n = parseInt(c.slice(1), 16);
+  return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+}
+
+function paintCharts() {
+  document.querySelectorAll("[data-chart]").forEach(cv => {
+    const col = cv.closest("[data-skin]");
+    const kind = cv.dataset.chart;
+    if (kind === "trend") drawTrend(cv, col);
+    else if (kind === "spark") drawSpark(cv, col);
+    else if (kind === "donut") drawDonut(cv, col);
+  });
+  // 把每列实算参数挂出去，验收与肉眼对账都用它
+  const snap = {};
+  document.querySelectorAll("#chartStage [data-skin]").forEach(col => {
+    const trend = col.querySelector('[data-chart="trend"]');
+    const donut = col.querySelector('[data-chart="donut"]');
+    const spark = col.querySelector('[data-chart="spark"]');
+    snap[col.dataset.skin] = {
+      lw: trend.__params.lw, grid: trend.__params.gridMode, area: trend.__params.area,
+      point: trend.__params.point, glow: trend.__params.glow,
+      spark: spark.__params.lw, donutCap: donut.__params.cap, donutW: donut.__params.ratio,
+      barR: 0
+    };
+  });
+  window.__chartSnap = snap;
+  document.getElementById("liveNote").textContent =
+    Object.entries(snap).map(([k, v]) => k + " " + v.lw + "/" + v.area).join("  ");
+}
+
+/* ---------- 数值表 ---------- */
+function renderTable() {
+  const tb = document.querySelector("#tokenTable tbody");
+  const rows = [];
+  const icoKeys = ["--ico-sw", "--ico-cap", "--ico-join", "--ico-fill", "--ico-nav", "--ico-btn", "--ico-head"];
+  const chartKeys = ["--chart-lw", "--chart-spark-lw", "--chart-cap", "--chart-grid", "--chart-grid-op",
+    "--chart-area", "--chart-point", "--chart-point-r", "--chart-donut-w", "--chart-donut-cap",
+    "--chart-bar-r", "--chart-glow"];
+  const srcOf = (k) => {
+    if (k.startsWith("--ico")) return "appearance.json · icons.<skin>.basis";
+    return "appearance.json · charts.<skin>.basis";
+  };
+  icoKeys.concat(chartKeys).forEach(k => {
+    const tr = document.createElement("tr");
+    const th = document.createElement("td"); th.innerHTML = "<code>" + k + "</code>";
+    tr.appendChild(th);
+    ["base", "hig", "m3"].forEach(s => {
+      const td = document.createElement("td");
+      const bag = k.startsWith("--ico") ? D.skins[s].tokens : D.charts[s].tokens;
+      td.className = "num"; td.innerHTML = "<code>" + (bag[k] ?? "—") + "</code>";
+      tr.appendChild(td);
+    });
+    const sd = document.createElement("td"); sd.textContent = srcOf(k).replace(/<skin>/g, "{base|hig|m3}");
+    tr.appendChild(sd);
+    rows.push(tr);
+  });
+  rows.forEach(r => tb.appendChild(r));
+}
+
+/* ---------- 启动 ---------- */
+function paintAll() { labelTokens(); paintCharts(); }
+renderIcons(); renderTable(); paintAll();
+if (Q.get("jump")) {
+  const el = document.getElementById(Q.get("jump"));
+  if (el) requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
+}
+window.addEventListener("resize", () => { paintCharts(); });
+</script>
+</body>
+</html>

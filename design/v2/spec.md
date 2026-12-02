@@ -107,3 +107,91 @@ node scripts/verify.mjs --skin=hig  # 只验一套皮肤
 - 数据仍是演示数据（2 个入站、3 个用户、14 天流量）。
 - 落地到运行界面已完成，不再需要手工并样式：`deploy/build-skins.py` 把 `skins/*.css` 写进 `index.html` 的 `/* SKINS:BEGIN */ … /* SKINS:END */` 块（`--check` 可校验一致性）；`#themePop` 里那一行皮肤分段、`app.js` 的 `triune_skin`/`setSkin`、`boot.js` 的首帧 `data-skin` 都已接上，DOM 与菜单结构未动。
 - 编排顺序：改皮肤先改 `design/v2/skins/*.css` → `python3 deploy/build-skins.py` → `python3 deploy/build-demo.py` → `go test ./...`；直接改 `index.html` 的皮肤块会被 `TestSkinAxisWiring` 与 `--check` 拦下。
+
+## 七、图标与图表：造型按皮肤分家（v2.4.5 已落地）
+
+### 为什么现在才做
+
+前六节只管「骨架」：圆角、材质、密度、字体。图标与图表两处一直躺在共用层，实测：
+
+- `internal/webui/index.html` 33 个内联 svg，`stroke-width` 用了 **7 种值**（1 / 1.5 / 1.9 / 2 / 2.2 / 2.4 / 2.6），皮肤层里跟 `svg / stroke` 相关的规则 **0 条**。
+- `internal/webui/app.js` 的 `drawFlowChart / drawSpark / drawDonut / drawBars` 把线宽、端帽、网格透明度、面积 alpha 写死 **11 处**，换皮肤一根线不变。
+
+按 §7.1「共用层只放结构…控件造型属于皮肤可改项」，这是违例；按「四套长得一样就不需要四套皮肤」的口径，这就是用户看到的「图标、图表在不同皮肤下一个样」。
+
+### 交付物
+
+| 文件 | 作用 |
+|---|---|
+| `appearance.html` | 造型稿：三列同视口并排，可切亮暗 / 7 配色 / 1–3× 放大；图标与图表全部现画 |
+| `tokens/appearance.json` | 唯一期望值：图标 7 个令牌 + 图表 12 个令牌，逐皮肤给值、给依据 |
+| `tokens/icons-m3.json` | M3 的填充字形（Material Symbols Rounded · fill1 · 24dp），只有路径，无颜色 |
+| `scripts/build-appearance.py` | 把上面三份令牌内联进 `appearance.html`（`--check` 校验一致性） |
+| `scripts/verify-appearance.mjs` | 同视口实算验收：3 皮 × 7 配色 × 2 模式 = 42 组，四类断言 |
+
+### 数值（摘自 `tokens/appearance.json`，改值只改那里）
+
+| 令牌 | 原版 | Apple HIG | Material 3 | 口径 |
+|---|---|---|---|---|
+| `--ico-sw` | 2 | 1.6 | 0 | 描边宽度；填充字形不描边，故为 0 |
+| `--ico-fill` | 0 | 0 | 1 | 1 = 显示填充组、隐藏描边组 |
+| `--ico-nav / btn / head` | 17 / 16 / 20 | 16 / 15 / 20 | 20 / 18 / 24 | 填充字形等重不等大 |
+| `--chart-lw` | 2 | 1.8 | 2.4 | 主曲线宽度 |
+| `--chart-spark-lw` | 1.6 | 1.5 | 2 | 迷你线 |
+| `--chart-grid` | solid | none | ticks | 通栏网格 / 只留基线 / 左侧短刻线 |
+| `--chart-grid-op` | .45 | .25 | .5 | 网格或刻线的透明度系数 |
+| `--chart-area` | .34 | .26 | .16 | 面积渐变顶端 alpha |
+| `--chart-point / -r` | 0 / 0 | 0 / 3 | 1 / 2.5 | 是否常显数据点 |
+| `--chart-donut-w / -cap` | 8 / butt | 9 / round | 10 / round | 环宽与端帽 |
+| `--chart-glow` | 1 | 0 | 0 | 曲线下方辉光，只有原版有 |
+
+### 结构规范与实现映射
+
+图标**同构双组**，DOM 不因皮肤而变（这是不变量，改了 `verify-appearance.mjs` 会红）：
+
+```html
+<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+  <g class="i-o">…现有描边路径…</g>
+  <g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="…"/></g>
+</svg>
+```
+
+- 共用层：`.i{stroke-width:var(--ico-sw);stroke-linecap:var(--ico-cap);stroke-linejoin:var(--ico-join)}`；两组用透明度分家——`.i .i-o{opacity:calc(1 - var(--ico-fill))}`、`.i .i-f{opacity:var(--ico-fill)}`。**不用 display 切换**：显示/隐藏要另写皮肤选择器或往每个 svg 上打属性，而透明度是令牌直接驱动的，换皮不改 DOM、不改选择器。
+- 皮肤块：只写 `appearance.json` 里那 19 个令牌，**不许出现颜色字面量**（沿用 §五 的静态检查）。
+- 图表：`app.js` 把 11 处字面量换成 `cssVar("--chart-*")`，并在 `draw*(...)` 收尾把实际参数挂到 `canvas.__params`，验收读它而不是重算。
+- 颜色不动：图标吃 `currentColor`，图表仍取 `--chart-up / --chart-down / --grid / --muted`。
+
+### 验收
+
+```
+python3 design/v2/scripts/build-appearance.py --check
+node design/v2/scripts/verify-appearance.mjs
+```
+
+- A 令牌：5 个图标令牌逐皮肤等于 `appearance.json`。
+- B 生效：`svg` 实算 `stroke-width` = `--ico-sw`；描边组与填充组的透明度分别等于 `1 - fill` 与 `fill`。
+- C 图表：`__chartSnap` 里线宽 / 面积 / 网格 / spark / 环宽 / 环端帽逐项等于令牌。
+- D 反同质化：三皮肤的描边宽度、侧栏尺寸、图表四项（线宽 / 面积 / 环端帽 / 常显点）**不得全同**，且四项里至少三项不同。
+
+现状：42 组全过。反证两次均当场见红——把 HIG 的 `--ico-sw` 改成 2、把 M3 的 `--ico-fill` 改成 0，分别报 20 项未达标；还原后复绿。
+
+### 已拍的板（2026-12-03）
+
+1. **M3 补齐全部填充字形** —— 已落：33 个静态图标 + 15 个导航图标 + 4 个 KPI 图标，全部带 `data-ms` 与填充组。
+2. **HIG 去网格可接受** —— 已落：趋势图与实时速率图共用同一套 `--chart-grid` 三态，HIG 为 `none`。
+3. **原版跟着改** —— 已落：7 种描边宽度归一为 2px，全部走令牌；原版基线写进 `index.html :root`。
+
+### 实施记录（v2.4.5）
+
+| 项 | 做法 |
+| --- | --- |
+| 静态图标 33 处 | `index.html` 每个 svg 加 `class="i"`、`data-ms`、`data-sz`，删掉硬编码 `stroke-width` 与固定宽高，内层拆 `g.i-o` / `g.i-f` |
+| 导航 15 个 | `app.js` 的 `ICONS` 配 `ICONS_M3`，`svgIcon()` 统一输出双组 |
+| KPI 4 个 | 内联 svg 换成 `svgIcon()` 调用，与其他图标同源 |
+| 尺寸两档 | `--ico-btn`(16/15/18) 与 `--ico-head`(20/20/24)；品牌盾与等待图标不绑尺寸，按原样 |
+| 图表 5 处 | `drawFlowChart`（网格三态/线宽/端帽/面积/辉光/常显点）、`drawLiveChart`（网格三态/线宽）、`drawSpark`（线宽）、`drawDonut`（环厚按半径比例 0.38/0.34/0.42、端帽 butt/round）、`drawRing` 不动 |
+| 可选参数 | 每个画布收尾写 `canvas.__params`，验收读实算值，不重算 |
+| 防退化 | 稿侧 `verify-appearance.mjs`（42 组）+ 实现侧 `verify-app-icons.mjs`（2 模式 × 3 皮肤，读 `demo.html` 实算值） |
+
+补一条量法教训：`build-skins.py` 会把 276 KB 皮肤 CSS 注入 `index.html`，**任何按行号锚定源码的脚本都会立刻失效**；稿侧生成器已改成按 `data-ms` 取图标。
+

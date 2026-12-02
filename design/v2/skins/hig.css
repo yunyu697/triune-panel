@@ -320,3 +320,10 @@ html[data-skin="hig"] .toast{
 html[data-skin="hig"] .toast.err{background:color-mix(in srgb,var(--err) 7%,var(--card))}
 html[data-skin="hig"] .toast.ok{background:color-mix(in srgb,var(--ok) 7%,var(--card))}
 html[data-skin="hig"] .toast.warn{background:color-mix(in srgb,var(--warn) 9%,var(--card))}
+
+/* —— 图标与图表造型（DPP-1.0 §7.1）：HIG 用描边式，图表去网格 —— */
+html[data-skin="hig"]{
+  --ico-sw:1.6; --ico-cap:round; --ico-join:round; --ico-fill:0; --ico-btn:15; --ico-head:20;
+  --chart-lw:1.8; --chart-spark-lw:1.5; --chart-cap:round; --chart-grid:none; --chart-grid-op:.25;
+  --chart-area:.26; --chart-point:0; --chart-point-r:3; --chart-donut-w:.34; --chart-donut-cap:round; --chart-glow:0;
+}

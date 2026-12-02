@@ -310,8 +310,32 @@ const MOBILE_NAV = [
   ["overview", "概览"], ["inbounds", "入站"], ["apply", "应用"],
   ["settings", "设置"], ["more", "更多"]
 ];
-const svgIcon = (k, size) =>
-  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k] || ICONS.overview}</svg>`;
+const ICONS_M3 = {
+  gen: "M451.5-131.5Q440-143 440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5ZM160-200q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm131.5-171.5Q280-383 280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360q-17 0-28.5-11.5ZM480-440q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm131.5-171.5Q600-623 600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600q-17 0-28.5-11.5ZM160-680q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z",
+  overview: "M200-520q-33 0-56.5-23.5T120-600v-160q0-33 23.5-56.5T200-840h160q33 0 56.5 23.5T440-760v160q0 33-23.5 56.5T360-520H200Zm0 400q-33 0-56.5-23.5T120-200v-160q0-33 23.5-56.5T200-440h160q33 0 56.5 23.5T440-360v160q0 33-23.5 56.5T360-120H200Zm400-400q-33 0-56.5-23.5T520-600v-160q0-33 23.5-56.5T600-840h160q33 0 56.5 23.5T840-760v160q0 33-23.5 56.5T760-520H600Zm0 400q-33 0-56.5-23.5T520-200v-160q0-33 23.5-56.5T600-440h160q33 0 56.5 23.5T840-360v160q0 33-23.5 56.5T760-120H600Z",
+  inbounds: "M300-720q-25 0-42.5 17.5T240-660q0 25 17.5 42.5T300-600q25 0 42.5-17.5T360-660q0-25-17.5-42.5T300-720Zm0 400q-25 0-42.5 17.5T240-260q0 25 17.5 42.5T300-200q25 0 42.5-17.5T360-260q0-25-17.5-42.5T300-320ZM160-840h640q17 0 28.5 11.5T840-800v280q0 17-11.5 28.5T800-480H160q-17 0-28.5-11.5T120-520v-280q0-17 11.5-28.5T160-840Zm0 400h640q17 0 28.5 11.5T840-400v280q0 17-11.5 28.5T800-80H160q-17 0-28.5-11.5T120-120v-280q0-17 11.5-28.5T160-440Z",
+  outbounds: "M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v40q0 17-11.5 28.5T800-680q-17 0-28.5-11.5T760-720v-40H200v560h560v-40q0-17 11.5-28.5T800-280q17 0 28.5 11.5T840-240v40q0 33-23.5 56.5T760-120H200Zm527-320H400q-17 0-28.5-11.5T360-480q0-17 11.5-28.5T400-520h327l-75-76q-11-11-11.5-27.5T652-652q11-11 28-11t28 11l144 144q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L708-308q-11 11-27.5 11.5T652-308q-11-11-11-28t11-28l75-76Z",
+  clients: "M40-272q0-34 17.5-62.5T104-378q62-31 126-46.5T360-440q66 0 130 15.5T616-378q29 15 46.5 43.5T680-272v32q0 33-23.5 56.5T600-160H120q-33 0-56.5-23.5T40-240v-32Zm698 112q11-18 16.5-38.5T760-240v-40q0-44-24.5-84.5T666-434q51 6 96 20.5t84 35.5q36 20 55 44.5t19 53.5v40q0 33-23.5 56.5T840-160H738ZM247-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47Zm466 0q-47 47-113 47-11 0-28-2.5t-28-5.5q27-32 41.5-71t14.5-81q0-42-14.5-81T544-792q14-5 28-6.5t28-1.5q66 0 113 47t47 113q0 66-47 113Z",
+  traffic: "M131.5-131.5Q120-143 120-160v-40q0-17 11.5-28.5T160-240q17 0 28.5 11.5T200-200v40q0 17-11.5 28.5T160-120q-17 0-28.5-11.5Zm160 0Q280-143 280-160v-220q0-17 11.5-28.5T320-420q17 0 28.5 11.5T360-380v220q0 17-11.5 28.5T320-120q-17 0-28.5-11.5Zm160 0Q440-143 440-160v-140q0-17 11.5-28.5T480-340q17 0 28.5 11.5T520-300v140q0 17-11.5 28.5T480-120q-17 0-28.5-11.5Zm160 0Q600-143 600-160v-200q0-17 11.5-28.5T640-400q17 0 28.5 11.5T680-360v200q0 17-11.5 28.5T640-120q-17 0-28.5-11.5Zm160 0Q760-143 760-160v-360q0-17 11.5-28.5T800-560q17 0 28.5 11.5T840-520v360q0 17-11.5 28.5T800-120q-17 0-28.5-11.5ZM560-481q-16 0-30.5-6T503-504L400-607 188-395q-12 12-28.5 11.5T131-396q-11-12-10.5-28.5T132-452l211-211q12-12 26.5-17.5T400-686q16 0 31 5.5t26 17.5l103 103 212-212q12-12 28.5-11.5T829-771q11 12 10.5 28.5T828-715L617-504q-11 11-26 17t-31 6Z",
+  import: "M280-280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h120q17 0 28.5 11.5T440-640q0 17-11.5 28.5T400-600H280q-50 0-85 35t-35 85q0 50 35 85t85 35h120q17 0 28.5 11.5T440-320q0 17-11.5 28.5T400-280H280Zm80-160q-17 0-28.5-11.5T320-480q0-17 11.5-28.5T360-520h240q17 0 28.5 11.5T640-480q0 17-11.5 28.5T600-440H360Zm200 160q-17 0-28.5-11.5T520-320q0-17 11.5-28.5T560-360h120q50 0 85-35t35-85q0-50-35-85t-85-35H560q-17 0-28.5-11.5T520-640q0-17 11.5-28.5T560-680h120q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H560Z",
+  apply: "M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q48 0 93.5 11t87.5 32q15 8 19.5 24t-5.5 30q-10 14-26.5 18t-32.5-4q-32-15-66.5-23t-69.5-8q-133 0-226.5 93.5T160-480q0 133 93.5 226.5T480-160q133 0 226.5-93.5T800-480q0-8-.5-15.5T798-511q-2-17 6.5-32.5T830-564q16-5 30 3t16 24q2 14 3 28t1 29q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm-56-328 372-373q11-11 27.5-11.5T852-781q11 11 11 28t-11 28L452-324q-12 12-28 12t-28-12L282-438q-11-11-11-28t11-28q11-11 28-11t28 11l86 86Z",
+  configs: "M465-339.5q-7-2.5-13-8.5L308-492q-12-12-11.5-28t11.5-28q12-12 28.5-12.5T365-549l75 75v-286q0-17 11.5-28.5T480-800q17 0 28.5 11.5T520-760v286l75-75q12-12 28.5-11.5T652-548q11 12 11.5 28T652-492L508-348q-6 6-13 8.5t-15 2.5q-8 0-15-2.5ZM240-160q-33 0-56.5-23.5T160-240v-80q0-17 11.5-28.5T200-360q17 0 28.5 11.5T240-320v80h480v-80q0-17 11.5-28.5T760-360q17 0 28.5 11.5T800-320v80q0 33-23.5 56.5T720-160H240Z",
+  settings: "M433-80q-27 0-46.5-18T363-142l-9-66q-13-5-24.5-12T307-235l-62 26q-25 11-50 2t-39-32l-47-82q-14-23-8-49t27-43l53-40q-1-7-1-13.5v-27q0-6.5 1-13.5l-53-40q-21-17-27-43t8-49l47-82q14-23 39-32t50 2l62 26q11-8 23-15t24-12l9-66q4-26 23.5-44t46.5-18h94q27 0 46.5 18t23.5 44l9 66q13 5 24.5 12t22.5 15l62-26q25-11 50-2t39 32l47 82q14 23 8 49t-27 43l-53 40q1 7 1 13.5v27q0 6.5-2 13.5l53 40q21 17 27 43t-8 49l-48 82q-14 23-39 32t-50-2l-60-26q-11 8-23 15t-24 12l-9 66q-4 26-23.5 44T527-80h-94Zm49-260q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Z",
+  audit: "M360-240h240q17 0 28.5-11.5T640-280q0-17-11.5-28.5T600-320H360q-17 0-28.5 11.5T320-280q0 17 11.5 28.5T360-240Zm0-160h240q17 0 28.5-11.5T640-440q0-17-11.5-28.5T600-480H360q-17 0-28.5 11.5T320-440q0 17 11.5 28.5T360-400ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h287q16 0 30.5 6t25.5 17l194 194q11 11 17 25.5t6 30.5v447q0 33-23.5 56.5T720-80H240Zm280-560q0 17 11.5 28.5T560-600h160L520-800v160Z",
+  backups: "M200-160q-33 0-56.5-23.5T120-240q0-33 23.5-56.5T200-320h560q33 0 56.5 23.5T840-240q0 33-23.5 56.5T760-160H200Zm0-480q-33 0-56.5-23.5T120-720q0-33 23.5-56.5T200-800h560q33 0 56.5 23.5T840-720q0 33-23.5 56.5T760-640H200Zm0 240q-33 0-56.5-23.5T120-480q0-33 23.5-56.5T200-560h560q33 0 56.5 23.5T840-480q0 33-23.5 56.5T760-400H200Zm68.5-291.5Q280-703 280-720t-11.5-28.5Q257-760 240-760t-28.5 11.5Q200-737 200-720t11.5 28.5Q223-680 240-680t28.5-11.5Zm0 240Q280-463 280-480t-11.5-28.5Q257-520 240-520t-28.5 11.5Q200-497 200-480t11.5 28.5Q223-440 240-440t28.5-11.5Zm0 240Q280-223 280-240t-11.5-28.5Q257-280 240-280t-28.5 11.5Q200-257 200-240t11.5 28.5Q223-200 240-200t28.5-11.5Z",
+  hostopt: "M360-400v-160q0-17 11.5-28.5T400-600h160q17 0 28.5 11.5T600-560v160q0 17-11.5 28.5T560-360H400q-17 0-28.5-11.5T360-400Zm0 240v-40h-80q-33 0-56.5-23.5T200-280v-80h-40q-17 0-28.5-11.5T120-400q0-17 11.5-28.5T160-440h40v-80h-40q-17 0-28.5-11.5T120-560q0-17 11.5-28.5T160-600h40v-80q0-33 23.5-56.5T280-760h80v-40q0-17 11.5-28.5T400-840q17 0 28.5 11.5T440-800v40h80v-40q0-17 11.5-28.5T560-840q17 0 28.5 11.5T600-800v40h80q33 0 56.5 23.5T760-680v80h40q17 0 28.5 11.5T840-560q0 17-11.5 28.5T800-520h-40v80h40q17 0 28.5 11.5T840-400q0 17-11.5 28.5T800-360h-40v80q0 33-23.5 56.5T680-200h-80v40q0 17-11.5 28.5T560-120q-17 0-28.5-11.5T520-160v-40h-80v40q0 17-11.5 28.5T400-120q-17 0-28.5-11.5T360-160Zm320-120v-400H280v400h400Z",
+  ops: "M560-600q-17 0-28.5-11.5T520-640v-160q0-17 11.5-28.5T560-840h240q17 0 28.5 11.5T840-800v160q0 17-11.5 28.5T800-600H560ZM160-440q-17 0-28.5-11.5T120-480v-320q0-17 11.5-28.5T160-840h240q17 0 28.5 11.5T440-800v320q0 17-11.5 28.5T400-440H160Zm400 320q-17 0-28.5-11.5T520-160v-320q0-17 11.5-28.5T560-520h240q17 0 28.5 11.5T840-480v320q0 17-11.5 28.5T800-120H560Zm-400 0q-17 0-28.5-11.5T120-160v-160q0-17 11.5-28.5T160-360h240q17 0 28.5 11.5T440-320v160q0 17-11.5 28.5T400-120H160Z",
+  more: "M240-400q-33 0-56.5-23.5T160-480q0-33 23.5-56.5T240-560q33 0 56.5 23.5T320-480q0 33-23.5 56.5T240-400Zm240 0q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm240 0q-33 0-56.5-23.5T640-480q0-33 23.5-56.5T720-560q33 0 56.5 23.5T800-480q0 33-23.5 56.5T720-400Z",
+  cores: "m438-452-56-56q-12-12-28-12t-28 12q-12 12-12 28.5t12 28.5l84 85q12 12 28 12t28-12l170-170q12-12 12-28.5T636-593q-12-12-28.5-12T579-593L438-452Zm29 367q-6-1-12-3-135-45-215-166.5T160-516v-189q0-25 14.5-45t37.5-29l240-90q14-5 28-5t28 5l240 90q23 9 37.5 29t14.5 45v189q0 140-80 261.5T505-88q-6 2-12 3t-13 1q-7 0-13-1Z"
+};
+
+function svgIcon(k, size) {
+  const sz = size || 18;
+  return `<svg class="i" data-ms="${k}" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">`
+    + `<g class="i-o">${ICONS[k] || ICONS.more}</g>`
+    + `<g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="${ICONS_M3[k] || ICONS_M3.more}"/></g></svg>`;
+}
+
 /* 分组标题与导航项都用 VIEWS 里的原名，不造简写。 */
 function renderNav() {
   const list = visibleViews();
@@ -7663,14 +7687,28 @@ function drawFlowChart(cv, points, tipEl) {
   const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
   const step = cw / Math.max(1, n - 1);
 
-  // 网格 + Y 轴刻度
+  // 网格三态：solid 通栏 / none 只留基线 / ticks 短刻线（皮肤令牌决定）
+  const tGrid = cssVar("--chart-grid") || "solid";
+  const tGridOp = parseFloat(cssVar("--chart-grid-op") || ".45");
+  const tLw = parseFloat(cssVar("--chart-lw") || "2");
+  const tCap = cssVar("--chart-cap") || "round";
+  const tArea = parseFloat(cssVar("--chart-area") || ".34");
+  const tGlow = cssVar("--chart-glow") === "1";
+  const tPoint = cssVar("--chart-point") === "1";
+  const tPointR = parseFloat(cssVar("--chart-point-r") || "0");
   for (let i = 0; i <= 4; i++) {
     const y = pad.t + ch - ch * i / 4;
-    ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(pad.l, y + .5); ctx.lineTo(W - pad.r, y + .5); ctx.stroke();
     ctx.fillStyle = cText; ctx.textAlign = "right";
     ctx.fillText(tickLabels[i], pad.l - 8, y);
+    if (tGrid === "none" && i !== 0) continue;
+    ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
+    ctx.globalAlpha = tGrid === "ticks" ? Math.min(1, tGridOp + .25) : tGridOp;
+    ctx.beginPath();
+    if (tGrid === "ticks") { ctx.moveTo(W - pad.r - 7, y + .5); ctx.lineTo(W - pad.r, y + .5); }
+    else { ctx.moveTo(pad.l, y + .5); ctx.lineTo(W - pad.r, y + .5); }
+    ctx.stroke();
   }
+  ctx.globalAlpha = 1;
   const X = i => pad.l + step * i;
   const Y = v => pad.t + ch - ch * (v / nice);
 
@@ -7686,15 +7724,21 @@ function drawFlowChart(cv, points, tipEl) {
     ctx.lineTo(pts[0][0], pad.t + ch);
     ctx.closePath();
     const g = ctx.createLinearGradient(0, pad.t, 0, pad.t + ch);
-    g.addColorStop(0, hexA(s.color, .34));
+    g.addColorStop(0, hexA(s.color, tArea));
     g.addColorStop(1, hexA(s.color, 0));
     ctx.fillStyle = g; ctx.fill();
     // 描线
     ctx.beginPath(); smoothPath(ctx, pts);
-    ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.lineCap = "round";
-    ctx.shadowColor = hexA(s.color, .35); ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+    ctx.strokeStyle = s.color; ctx.lineWidth = tLw; ctx.lineJoin = "round"; ctx.lineCap = tCap;
+    if (tGlow) { ctx.shadowColor = hexA(s.color, .35); ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; }
     ctx.stroke();
     ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    if (tPoint) {
+      // 点太密就只剩末点，否则曲线会被钉成一串珠子
+      const dots = n <= 12 ? pts : [pts[pts.length - 1]];
+      ctx.fillStyle = s.color;
+      dots.forEach(q => { ctx.beginPath(); ctx.arc(q[0], q[1], tPointR, 0, Math.PI * 2); ctx.fill(); });
+    }
   });
 
   // X 轴日期
@@ -7705,6 +7749,8 @@ function drawFlowChart(cv, points, tipEl) {
   });
 
   // 交互层
+  cv.__params = { lw: tLw, cap: tCap, grid: tGrid, gridOp: tGridOp, area: tArea,
+                  glow: tGlow ? 1 : 0, point: tPoint ? 1 : 0, pointR: tPointR };
   cv._geo = { pts: points, X, Y, pad, cw, ch, tip: tipEl };
   if (!cv._hoverBound) {
     cv._hoverBound = true;
@@ -7765,7 +7811,8 @@ function drawSpark(cv, values, color) {
   g.addColorStop(0, hexA(color, .35)); g.addColorStop(1, hexA(color, 0));
   ctx.fillStyle = g; ctx.fill();
   ctx.beginPath(); smoothPath(ctx, pts);
-  ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.stroke();
+  const slw = parseFloat(cssVar("--chart-spark-lw") || "1.6");
+  ctx.strokeStyle = color; ctx.lineWidth = slw; ctx.stroke();
 }
 
 /* —— 实时速率双线 —— */
@@ -7786,13 +7833,22 @@ function drawLiveChart(cv, hist) {
   for (let i = 0; i <= 2; i++) yw = Math.max(yw, ctx.measureText(fmtRate(max * i / 2) + "/s").width);
   const pad = { l: Math.min(W - 100, Math.ceil(yw) + 12), r: 8, t: 10, b: 16 };
   const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+  // 与趋势图同一套网格三态，别让「实时速率」还留着通栏网格
+  const lGrid = cssVar("--chart-grid") || "solid";
+  const lGridOp = parseFloat(cssVar("--chart-grid-op") || ".45");
   for (let i = 0; i <= 2; i++) {
     const y = pad.t + ch - ch * i / 2;
-    ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(pad.l, y + .5); ctx.lineTo(W - pad.r, y + .5); ctx.stroke();
     ctx.fillStyle = cssVar("--muted"); ctx.textAlign = "right";
     ctx.fillText(fmtRate(max * i / 2) + "/s", pad.l - 6, y);
+    if (lGrid === "none" && i !== 0) continue;
+    ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
+    ctx.globalAlpha = lGrid === "ticks" ? Math.min(1, lGridOp + .25) : lGridOp;
+    ctx.beginPath();
+    if (lGrid === "ticks") { ctx.moveTo(W - pad.r - 7, y + .5); ctx.lineTo(W - pad.r, y + .5); }
+    else { ctx.moveTo(pad.l, y + .5); ctx.lineTo(W - pad.r, y + .5); }
+    ctx.stroke();
   }
+  ctx.globalAlpha = 1;
   const X = i => pad.l + cw * i / (hist.length - 1);
   const Y = v => pad.t + ch - ch * (v / max);
   [{ key: "down", color: cDn }, { key: "up", color: cUp }].forEach(s => {
@@ -7803,7 +7859,7 @@ function drawLiveChart(cv, hist) {
     g.addColorStop(0, hexA(s.color, .28)); g.addColorStop(1, hexA(s.color, 0));
     ctx.fillStyle = g; ctx.fill();
     ctx.beginPath(); smoothPath(ctx, pts);
-    ctx.strokeStyle = s.color; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.strokeStyle = s.color; ctx.lineWidth = parseFloat(cssVar("--chart-lw") || "2"); ctx.stroke();
   });
 }
 
@@ -7812,25 +7868,27 @@ function drawDonut(cv, items) {
   const s = chartSetup(cv, 172); if (!s) return;
   const { ctx, W, H } = s;
   const total = items.reduce((s, i) => s + i.value, 0);
-  const cx = W / 2, cy = H / 2, r = Math.min(W, H) / 2 - 12, ri = r * 0.62;
+  const cx = W / 2, cy = H / 2, r = Math.min(W, H) / 2 - 12;
+  // 环厚按半径比例给，换画布尺寸不用重算；端帽由皮肤决定平头还是圆头
+  const ratio = parseFloat(cssVar("--chart-donut-w") || ".38");
+  const bw = r * ratio, rm = r - bw / 2;
+  const cap = cssVar("--chart-donut-cap") || "butt";
+  ctx.lineCap = cap;
   if (!total) {
-    ctx.strokeStyle = cssVar("--line"); ctx.lineWidth = r - ri;
-    ctx.beginPath(); ctx.arc(cx, cy, (r + ri) / 2, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = cssVar("--line"); ctx.lineWidth = bw;
+    ctx.beginPath(); ctx.arc(cx, cy, rm, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = cssVar("--muted"); ctx.font = "12px " + (cssVar("--font") || "sans-serif");
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("暂无流量", cx, cy);
+    cv.__params = { w: ratio, cap };
     return;
   }
+  const gap = cap === "round" ? .05 : Math.min(.012, 1.6 / total);
   let a = -Math.PI / 2;
   items.forEach(it => {
     const ang = it.value / total * Math.PI * 2;
     ctx.beginPath();
-    ctx.arc(cx, cy, r, a, a + ang - 0.012);
-    ctx.arc(cx, cy, ri, a + ang - 0.012, a, true);
-    ctx.closePath();
-    const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-    g.addColorStop(0, it.color); g.addColorStop(1, hexA(it.color, .62));
-    ctx.fillStyle = g; ctx.fill();
-    ctx.strokeStyle = cssVar("--card"); ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.arc(cx, cy, rm, a + gap / 2, Math.max(a + gap / 2, a + ang - gap / 2));
+    ctx.strokeStyle = it.color; ctx.lineWidth = bw; ctx.stroke();
     a += ang;
   });
   ctx.fillStyle = cssVar("--text"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -7838,6 +7896,7 @@ function drawDonut(cv, items) {
   ctx.fillText(fmtBytes(total), cx, cy - 7);
   ctx.fillStyle = cssVar("--muted"); ctx.font = "11px " + (cssVar("--font") || "sans-serif");
   ctx.fillText("总流量", cx, cy + 11);
+  cv.__params = { w: ratio, cap };
 }
 
 /* —— 状态环（内核运行状态） —— */
@@ -7879,26 +7938,26 @@ function renderKpis() {
     : "暂无对比数据";
   $("kpis").innerHTML = `
     <div class="kpi">
-      <div class="kpi-top"><div class="kpi-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 3 7v6c0 5 4 8 9 9 5-1 9-4 9-9V7z"/></svg></div>
+      <div class="kpi-top"><div class="kpi-ic">${svgIcon("cores",19)}</div>
         <div class="kpi-lb">内核运行中</div></div>
       <div class="kpi-val">${running}<span class="unit">/ ${totalC}</span></div>
       <div class="kpi-delta">${running === totalC && totalC ? "全部在线" : (totalC - running) + " 个未运行"} · 各内核独立并存</div>
     </div>
     <div class="kpi">
-      <div class="kpi-top"><div class="kpi-ic g2"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+      <div class="kpi-top"><div class="kpi-ic g2">${svgIcon("clients",19)}</div>
         <div class="kpi-lb">用户总数</div></div>
       <div class="kpi-val">${CLIENT_N}</div>
       <div class="kpi-delta">${OV.traffic.filter(r => r.enabled).length} 个启用中 · ${OV.traffic.filter(r => !r.enabled).length} 个停用</div>
     </div>
     <div class="kpi">
-      <div class="kpi-top"><div class="kpi-ic g3"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+      <div class="kpi-top"><div class="kpi-ic g3">${svgIcon("traffic",19)}</div>
         <div class="kpi-lb">累计流量</div></div>
       <div class="kpi-val">${fmtBytes(total)}</div>
       <div class="kpi-delta">${deltaHTML}</div>
       <canvas class="kpi-spark" id="kpi_spark"></canvas>
     </div>
     <div class="kpi">
-      <div class="kpi-top"><div class="kpi-ic g4"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/></svg></div>
+      <div class="kpi-top"><div class="kpi-ic g4">${svgIcon("inbounds",19)}</div>
         <div class="kpi-lb">入站数量</div></div>
       <div class="kpi-val">${INB_N}</div>
       <div class="kpi-delta">${installed} 个已装二进制 · ${configured} 个已生成配置</div>

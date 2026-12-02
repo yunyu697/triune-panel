@@ -389,3 +389,10 @@ html[data-skin="m3"] .toast.err{background:color-mix(in srgb,var(--err) 10%,var(
 html[data-skin="m3"] .toast.ok{background:color-mix(in srgb,var(--ok) 10%,var(--card))}
 html[data-skin="m3"] .toast.warn{background:color-mix(in srgb,var(--warn) 12%,var(--card))}
 html[data-skin="m3"] .toast b{font-size:13px}
+
+/* —— 图标与图表造型（DPP-1.0 §7.1）：M3 用填充字形，图表线更粗、短刻线 —— */
+html[data-skin="m3"]{
+  --ico-sw:0; --ico-cap:round; --ico-join:round; --ico-fill:1; --ico-btn:18; --ico-head:24;
+  --chart-lw:2.4; --chart-spark-lw:2; --chart-cap:round; --chart-grid:ticks; --chart-grid-op:.5;
+  --chart-area:.16; --chart-point:1; --chart-point-r:2.5; --chart-donut-w:.42; --chart-donut-cap:round; --chart-glow:0;
+}
