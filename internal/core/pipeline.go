@@ -294,8 +294,15 @@ func (m *PipelineManager) Apply(name string, ins []InboundWithClients, note stri
 		if !m.waitAlive(name) {
 			// 启动即退出：check 不 bind socket，端口被占 / 证书在运行期
 			// 加载失败等都要到这一刻才暴露。
+			tail := m.logTail(name, 15)
+			msg := fmt.Sprintf("%s 启动后立即退出。最近日志：\n%s", name, tail)
+			// 日志是英文的现象描述，补一句「改哪里」：应用失败时用户
+			// 拿到的就这一条错误，没有第二个地方能看到建议。
+			if hint := KernelHint(tail); hint != "" {
+				msg += "\n\n建议：" + hint
+			}
 			return m.revertAfterStartFailure(name, bin, cfgPath, dir, oldCfg, hash, res.validated,
-				fmt.Errorf("%s 启动后立即退出。最近日志：\n%s", name, m.logTail(name, 15)))
+				fmt.Errorf("%s", msg))
 		}
 		restarted = true
 	}

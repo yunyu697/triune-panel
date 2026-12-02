@@ -156,6 +156,8 @@ func (a *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/auth2fa/disable", a.write(a.handleAuth2FADisable))
 	mux.HandleFunc("POST /api/inbounds", a.write(a.createInbound))
 	// JSON 配置导入（3x-ui / xray 的入站定义）：dry_run=true 时只预览不写库
+	// 保存前体检：端口是否真被占、证书是否真能用、这组内核×协议是否成立
+	mux.HandleFunc("POST /api/inbounds/preflight", a.write(a.inboundPreflight))
 	mux.HandleFunc("POST /api/inbounds/import-json", a.write(a.handleImportJSON))
 	// JSON → 入站表单：只解析单条入站，返回逐字段的回填数据（不写库）。
 	// 与上面那个批量导入的分工见 parsejson.go 顶部注释。
@@ -245,6 +247,8 @@ func (a *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/panel/tls", a.write(a.handlePanelTLS))
 	mux.HandleFunc("GET /api/panel/tls/cert", a.write(a.handlePanelCertDownload))
 	mux.HandleFunc("POST /api/certs/issue", a.write(a.handleCertsIssue))
+	// 没有域名的用户占多数：自签证书必须能一键生成，否则 QUIC 类协议无从下手
+	mux.HandleFunc("POST /api/certs/selfsigned", a.write(a.handleCertsSelfSigned))
 
 	// ---- 仅超级管理员：账号管理、销毁审计、整面板回滚 ----
 	mux.HandleFunc("GET /api/admins", a.ownerOnly(a.handleAdminsList))

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.4.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.4.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -3560,8 +3560,11 @@ html[data-skin="m3"] .toast b{font-size:13px}
       </details>
     </div>
     <p class="muted" id="ib_hint" style="font-size:12.5px;margin:0 0 4px"></p>
+    <!-- 体检结论画在这里：端口是否真被占、证书能否用、协议组合是否成立 -->
+    <div class="full" id="ib_pf" style="display:none"></div>
     <div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mInbound"]'>取消</button>
+      <button class="btn" data-act="ibPreflightNow">体检</button>
       <button class="btn primary" data-act="saveInbound">保存</button>
     </div>
   </div>
@@ -7730,6 +7733,8 @@ async function mockRoute(path, opts) {
     ip: "203.0.113.10", ip_source: "setting",
     domains: ["vps.example.com", "cdn.example.com"], public_host: "vps.example.com"
   };
+  // 演示模式：保存前体检（真机由后端真 bind 端口、真读证书、真比对协议能力）
+  if (api === "inbounds" && rest === "/preflight") return demoPreflight(opts.body || {});
   if (api === "inbounds" && m === "GET") return MDB.inbounds;
   if (api === "inbounds" && m === "POST") {
     const b = Object.assign({}, opts.body);
@@ -7945,6 +7950,17 @@ async function mockRoute(path, opts) {
   if (api === "external-nodes" && m === "DELETE") { MDB.external = MDB.external.filter(x=>x.id!==+rest.split("/")[1]); return {ok:1}; }
   // 演示：DNS-01 的服务商清单（真机同样来自 GET /api/certs/providers）。
   // 必须放在 api === "certs" 之前，否则会被那条前缀匹配吃掉。
+  // 演示模式：一键自签（真机由后端生成 ECDSA P-256 证书并写 data/certs/selfsigned/）
+  if (api === "certs" && rest === "/selfsigned") {
+    const hosts = (opts.body?.hosts || []).filter(Boolean);
+    if (!hosts.length) throw new Error("至少填一个证书名字");
+    const slug = String(opts.body?.name || hosts[0]).toLowerCase().replace(/[^a-z0-9.-]/g, "-");
+    return { cert_path: "/opt/triune-panel/data/certs/selfsigned/" + slug + "/fullchain.pem",
+      key_path: "/opt/triune-panel/data/certs/selfsigned/" + slug + "/privkey.pem",
+      hosts, ok: true, problems: [],
+      warnings: ["这是自签证书：客户端要允许不安全证书，SNI 必须填 " + hosts[0]],
+      msg: "已生成。客户端必须允许不安全证书，SNI 填 " + hosts[0] };
+  }
   if (api === "certs" && rest === "/providers") return { providers: [
     { id:"cloudflare", label:"Cloudflare（小黄云）", env:["CLOUDFLARE_DNS_API_TOKEN"],
       hint:"Cloudflare 控制台 → API 令牌 → 用「编辑区域 DNS」模板，区域只选这一个域名。" +
@@ -8126,6 +8142,42 @@ function demoOutbounds(core) {
    实际部署时这一步由后端 /api/inbounds/parse-json 完成（internal/importer）；
    演示页没有后端，这里放一份精简实现，保证 demo.html 里「粘贴 → 填入」
    这条路也能走通。两边字段名保持一致，别单独改其中一边。 */
+// 演示模式的入站体检：判据与后端同形（协议能力、TLS 强制、证书成对、端口冲突），
+// 只是不做真 bind / 真读证书——演示页没有内核，也没有用户的证书文件。
+function demoPreflight(b) {
+  const specs = IB_SPECS[b.core] || { protocols: [], transports: [], tls: [] };
+  const checks = [], errors = [], warnings = [];
+  const add = (name, level, detail) => {
+    checks.push({ name, level, detail });
+    if (level === "error") errors.push(detail);
+    else if (level === "warn") warnings.push(detail);
+  };
+
+  if (!IB_SPECS[b.core]) add("协议组合", "error", "未知内核 " + b.core + "：可选 singbox / xray / mihomo");
+  else if (!specs.protocols.includes(b.protocol)) add("协议组合", "error", b.core + " 不支持 " + b.protocol);
+  else add("协议组合", "ok", b.core + " × " + b.protocol + " 可以生成");
+
+  const needsTLS = ["hysteria2", "tuic", "anytls"].includes(b.protocol);
+  if (needsTLS && b.tls !== "tls") add("TLS 要求", "error", b.protocol + " 跑在 QUIC 上，必须用标准 TLS");
+  if (needsTLS && b.transport && b.transport !== "tcp") add("传输", "error", b.protocol + " 自带传输层，不能再选传输 " + b.transport);
+
+  if (b.tls === "tls") {
+    let st = {};
+    try { st = JSON.parse(b.settings || "{}"); } catch (e) { /* 演示里 JSON 坏了就不细判 */ }
+    if (st.certificate_path && st.key_path) add("证书", "ok", "证书与私钥路径都已填（演示不做真实校验）");
+    else if (needsTLS) add("证书", "error", b.protocol + " 必须有证书：点「生成自签证书」即可，不用域名");
+    else add("证书", "warn", "证书路径留空：只有面板 ACME 已为该域名签过证书时才成立");
+  }
+
+  if (!(b.port >= 1 && b.port <= 65535)) add("端口", "error", "端口必须是 1-65535");
+  else {
+    const other = MDB.inbounds.find(i => i.id !== b.id && i.port === b.port && i.enabled && !i.draft);
+    if (other) add("端口", "error", "端口 " + b.port + " 已被入站「" + other.name + "」占用");
+    else add("端口", "ok", "端口 " + b.port + " 空闲（演示模式不做系统级端口探测）");
+  }
+  return { ok: errors.length === 0, errors, warnings, checks };
+}
+
 function demoFillInbound(text, core) {
   const asObj = v => {
     if (!v) return {};
@@ -12765,8 +12817,32 @@ function ibDynamic(userTriggered) {
   if (tls === "tls") {
     tlsRows += `<div><label>TLS 域名 SNI</label><input id="ib_f_sni" class="input" value="${esc(s.server_name)}" placeholder="panel.example.com"></div>`;
     tlsRows += `<div><label>ALPN</label>${sel("ib_f_alpn", IB_ALPN, s.alpn || "")}</div>`;
-    tlsRows += `<div><label>证书路径 <span class="muted" style="font-weight:400">（留空可用面板 ACME）</span></label><input id="ib_f_cert" class="input" value="${esc(s.certificate_path)}" placeholder="/opt/triune-panel/data/certs/fullchain.pem"></div>`;
-    tlsRows += `<div><label>私钥路径</label><input id="ib_f_key" class="input" value="${esc(s.key_path)}" placeholder="/opt/triune-panel/data/certs/privkey.pem"></div>`;
+    // 路径是绝对路径，两列并排必被截断，用户没法一眼确认自己选的是哪张证书
+    tlsRows += `<div class="full"><label>证书路径 <span class="muted" style="font-weight:400">（留空可用面板 ACME）</span></label><input id="ib_f_cert" class="input mono" value="${esc(s.certificate_path)}" placeholder="/opt/triune-panel/data/certs/fullchain.pem"></div>`;
+    tlsRows += `<div class="full"><label>私钥路径</label><input id="ib_f_key" class="input mono" value="${esc(s.key_path)}" placeholder="/opt/triune-panel/data/certs/privkey.pem"></div>`;
+    // 没有域名的用户占多数，而 QUIC 类协议必须有证书。以前这里只有两个空
+    // 输入框，用户得自己去搜 openssl 命令——面板明明会签证书，却把这一步
+    // 推给用户。按钮直接生成并回填，省掉「生成完还要抄路径」的手工环节。
+    tlsRows += `<div class="full">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn sm" data-act="ibSelfSignBox">生成自签证书</button>
+        <span class="muted" style="font-size:11.5px">没有域名也能用：生成后自动填好证书与私钥路径，客户端需允许不安全证书</span>
+      </div>
+      <div id="ib_ss" style="display:none;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px">
+        <div class="frm">
+          <div class="full"><label>证书覆盖的名字 / IP <span class="muted" style="font-weight:400">（逗号分隔；第一个同时作为 SNI）</span></label>
+            <input id="ib_ss_hosts" class="input mono" placeholder="hy2.local"></div>
+          <div><label>有效期（天）</label><input id="ib_ss_days" class="input" type="number" min="1" max="36500" value="3650"></div>
+          <div class="full" style="display:flex;gap:8px;align-items:center">
+            <input type="checkbox" id="ib_ss_over">
+            <span class="muted" style="font-size:12.5px;font-weight:400">覆盖同名目录里已有的证书（会让已发出的客户端失效）</span>
+          </div>
+          <div class="full" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="btn primary sm" data-act="ibSelfSignRun">生成并填入</button>
+            <span class="muted" id="ib_ss_msg" style="font-size:12px"></span>
+          </div>
+        </div>
+      </div></div>`;
     // 没有现成文件时可以直接粘贴 PEM：保存时后端会落盘成文件，
     // 这样 sing-box（只认路径）也能用，不用先手动 scp 证书上机。
     tlsRows += `<div class="full"><details>
@@ -13173,6 +13249,109 @@ async function openInboundModal(id) {
   openModal("mInbound");
   setTimeout(() => $("ib_name").focus(), 120);
 }
+// 表单 → 保存体。体检与保存必须用同一份构造：分开写的话，检的和存下去
+// 的可能不是同一条入站，用户看到「通过」却保存了另一个值。
+function ibFormBody(){
+  const editing = $("ib_name").dataset.editing;
+  let settings;
+  try { settings = JSON.stringify(ibFormToSettings()); }
+  catch(e){ throw new Error("Settings JSON 无效: " + e.message); }
+  // 节点地址：跟随面板设置时显式传空串（= 用全局），否则用输入框里的值。
+  // 空着却选了「用 IP / 用域名」是没填完，不能静默退回跟随——那会让用户
+  // 以为链接用的是 IP，实际发出去的是别处的地址。
+  const addrMode = $("ib_nodehost").dataset.mode || "inherit";
+  const nodeHost = addrMode === "inherit" ? "" : $("ib_nodehost").value.trim();
+  if (addrMode !== "inherit" && !nodeHost) {
+    throw new Error("节点地址选了「" + (addrMode === "ip" ? "用 IP" : "用域名") + "」但没填值，或改回「跟随面板设置」");
+  }
+  const body = { name:$("ib_name").value, core:$("ib_core").value, protocol:ibProto(),
+    listen:$("ib_listen").value, port:+$("ib_port").value, transport:$("ib_transport").value,
+    tls:$("ib_tls").value, settings, node_host:nodeHost };
+  if (!body.name || !body.port) throw new Error("名称与端口不能为空");
+  // 从 JSON 填表时勾了「一并创建用户」：和入站一起提交。
+  // 分两个请求会出现「入站建好了、用户没建上」——面板上看着和成功一模一样。
+  const userBox = $("ib_imp_users");
+  const wantUsers = !editing && userBox && userBox.checked && __ibImpClients.length;
+  if (wantUsers) {
+    body.clients = __ibImpClients.map(c => ({
+      name: c.name, credential: c.credential,
+      quota_gb: c.quota_gb || 0, expires_at: c.expires_at || null
+    }));
+  } else if (!editing && __ibImpClients.length) {
+    // 解析出了用户但用户取消了勾选：明确传空数组 = 这条入站不要用户。
+    // 不传的话后端会当成「没人提过用户」而自动补一个随机用户，等于把用户
+    // 刚刚取消掉的勾选又替他点回去了。
+    body.clients = [];
+  }
+  return body;
+}
+
+// 体检结果直接画在入站弹窗里，不弹新层：用户要一边看结论一边改上面那几格，
+// 弹窗挡住表单等于让他背下来再改。
+function ibRenderPreflight(res){
+  const box = $("ib_pf"); if (!box) return;
+  const rows = (res.checks || []).map(c => {
+    const col = c.level === "error" ? "var(--err)" : c.level === "warn" ? "var(--warn)" : "var(--ok)";
+    const mark = c.level === "error" ? "✕" : c.level === "warn" ? "!" : "✓";
+    return `<div style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.55">
+      <span style="color:${col};font-weight:700;min-width:10px">${mark}</span>
+      <span><b>${escHtml(c.name)}</b>　${escHtml(c.detail)}</span></div>`;
+  }).join("");
+  const head = res.ok
+    ? (res.warnings && res.warnings.length ? `体检通过（${res.warnings.length} 条提示）` : "体检通过：端口空闲、证书可用、协议组合成立")
+    : `体检没通过：${res.errors.length} 个问题`;
+  box.innerHTML = `<div style="padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--hover);margin-top:10px">
+    <div style="font-weight:600;font-size:12.5px;margin-bottom:6px;color:${res.ok ? "var(--ok)" : "var(--err)"}">${escHtml(head)}</div>${rows}</div>`;
+  box.style.display = "";
+  box.scrollIntoView({ block:"nearest" });
+}
+
+// 手点「体检」：不保存，只把结论摆出来。
+async function ibPreflightNow(){
+  let body;
+  try { body = ibFormBody(); }
+  catch(e){ toast(e.message, "err"); return; }
+  try {
+    const r = await req("/api/inbounds/preflight", { method:"POST", body });
+    ibRenderPreflight(r);
+    toast(r.ok ? (r.warnings.length ? "体检通过，有 " + r.warnings.length + " 条提示" : "体检通过") : "体检没通过：" + r.errors[0],
+      r.ok ? "ok" : "err");
+  } catch(e){ toast("体检失败：" + e.message, "err"); }
+}
+
+function ibSelfSignBox(){
+  const box = $("ib_ss"); if (!box) return;
+  const opening = box.style.display === "none";
+  box.style.display = opening ? "" : "none";
+  if (!opening) return;
+  const inp = $("ib_ss_hosts");
+  if (inp && !inp.value.trim()) {
+    const node = ($("ib_nodehost").value || "").trim();
+    const proto = typeof ibProto === "function" ? ibProto() : "hy2";
+    inp.value = node || (proto + ".local");
+  }
+  if (inp) inp.focus();
+}
+
+async function ibSelfSignRun(){
+  const hosts = ($("ib_ss_hosts").value || "").split(",").map(x => x.trim()).filter(Boolean);
+  if (!hosts.length) { toast("先填一个名字：有域名填域名，没有域名填一个固定名字（例如 hy2.local），客户端 SNI 要填同一个", "err"); return; }
+  const msg = $("ib_ss_msg");
+  if (msg) msg.textContent = "生成中…";
+  try {
+    const r = await req("/api/certs/selfsigned", { method:"POST", body:{
+      hosts, days: +$("ib_ss_days").value || 3650, overwrite: !!$("ib_ss_over").checked } });
+    $("ib_f_cert").value = r.cert_path;
+    $("ib_f_key").value = r.key_path;
+    const sni = $("ib_f_sni"); if (sni) sni.value = (r.hosts && r.hosts[0]) || hosts[0];
+    if (msg) msg.textContent = "已生成：" + r.cert_path;
+    toast("自签证书已生成并填入：客户端需允许不安全证书，SNI 填 " + ((r.hosts && r.hosts[0]) || hosts[0]), "ok");
+  } catch(e) {
+    if (msg) msg.textContent = "生成失败";
+    toast("生成自签证书失败：" + e.message, "err");
+  }
+}
+
 async function saveInbound() {
   const editing = $("ib_name").dataset.editing;
   // Reality 必须有服务端私钥。缺了就自动生成——但只在这里兜底，
@@ -13191,36 +13370,23 @@ async function saveInbound() {
       try { await ibDerivePub(true); } catch (e) { /* 交给后端 apply 时报错 */ }
     }
   }
-  let settings;
-  try { settings = JSON.stringify(ibFormToSettings()); }
-  catch(e){ toast("Settings JSON 无效: " + e.message, "err"); return; }
-  // 节点地址：跟随面板设置时显式传空串（= 用全局），否则用输入框里的值。
-  // 空着却选了「用 IP / 用域名」是没填完，不能静默退回跟随——那会让用户
-  // 以为链接用的是 IP，实际发出去的是别处的地址。
-  const addrMode = $("ib_nodehost").dataset.mode || "inherit";
-  const nodeHost = addrMode === "inherit" ? "" : $("ib_nodehost").value.trim();
-  if (addrMode !== "inherit" && !nodeHost) {
-    toast("节点地址选了「" + (addrMode === "ip" ? "用 IP" : "用域名") + "」但没填值，或改回「跟随面板设置」", "err");
-    return;
-  }
-  const body = { name:$("ib_name").value, core:$("ib_core").value, protocol:ibProto(),
-    listen:$("ib_listen").value, port:+$("ib_port").value, transport:$("ib_transport").value,
-    tls:$("ib_tls").value, settings, node_host:nodeHost };
-  if (!body.name || !body.port) { toast("名称与端口不能为空", "err"); return; }
-  // 从 JSON 填表时勾了「一并创建用户」：和入站一起提交。
-  // 分两个请求会出现「入站建好了、用户没建上」——面板上看着和成功一模一样。
-  const userBox = $("ib_imp_users");
-  const wantUsers = !editing && userBox && userBox.checked && __ibImpClients.length;
-  if (wantUsers) {
-    body.clients = __ibImpClients.map(c => ({
-      name: c.name, credential: c.credential,
-      quota_gb: c.quota_gb || 0, expires_at: c.expires_at || null
-    }));
-  } else if (!editing && __ibImpClients.length) {
-    // 解析出了用户但用户取消了勾选：明确传空数组 = 这条入站不要用户。
-    // 不传的话后端会当成「没人提过用户」而自动补一个随机用户，等于把用户
-    // 刚刚取消掉的勾选又替他点回去了。
-    body.clients = [];
+  let body;
+  try { body = ibFormBody(); }
+  catch(e){ toast(e.message, "err"); return; }
+  const wantUsers = Array.isArray(body.clients) && body.clients.length > 0;
+  // 保存前体检：端口是不是真被别的程序占着、证书能不能用、这组「内核 × 协议 ×
+  // TLS」起不起来。以前这些只能在「应用配置」时由内核以英文日志吐出，用户
+  // 拿到一句「启动失败」却不知道该改哪一格。
+  let pf = null;
+  try { pf = await req("/api/inbounds/preflight", { method:"POST", body }); }
+  catch(e){ /* 体检接口不可用（旧版本后端 / 演示未覆盖）不该阻塞保存 */ }
+  if (pf) {
+    ibRenderPreflight(pf);
+    if (!pf.ok) { toast("体检没通过：" + pf.errors[0], "err"); return; }
+    if (pf.warnings && pf.warnings.length) {
+      const go = await ask("体检通过，但有 " + pf.warnings.length + " 条提示", pf.warnings.join("\n") + "\n\n仍然保存吗？");
+      if (!go) return;
+    }
   }
   try {
     if (editing) { await req("/api/inbounds/"+editing, { method:"PUT", body:Object.assign({},body,{id:+editing}) }); toast("入站已更新，如已启用请记得「应用配置」"); }

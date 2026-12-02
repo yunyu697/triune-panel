@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.4.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.4.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -3398,8 +3398,11 @@ html[data-skin="m3"] .toast b{font-size:13px}
       </details>
     </div>
     <p class="muted" id="ib_hint" style="font-size:12.5px;margin:0 0 4px"></p>
+    <!-- 体检结论画在这里：端口是否真被占、证书能否用、协议组合是否成立 -->
+    <div class="full" id="ib_pf" style="display:none"></div>
     <div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mInbound"]'>取消</button>
+      <button class="btn" data-act="ibPreflightNow">体检</button>
       <button class="btn primary" data-act="saveInbound">保存</button>
     </div>
   </div>
