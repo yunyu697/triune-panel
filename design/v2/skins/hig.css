@@ -16,7 +16,7 @@
 
 /* SHAPE:BEGIN */
   html[data-skin="hig"]{
-  --shape-nav:7px;--shape-btn:7px;--shape-input:7px;--shape-chip:5px;--shape-card:12px;--shape-dialog:16px;--shape-panel:14px;--sh-nav-h:32px;--sh-btn-h:28px;--sh-input-h:30px;--sh-pad-card:16px;--sh-gap-card:14px;--st-side-w:220px;--st-bar-h:52px;--st-bar-r:0px;
+  --shape-nav:7px;--shape-btn:7px;--shape-input:7px;--shape-chip:5px;--shape-card:12px;--shape-dialog:16px;--shape-panel:14px;--sh-nav-h:32px;--sh-btn-h:28px;--sh-input-h:30px;--sh-pad-card:16px;--sh-gap-card:14px;--st-side-w:220px;--st-bar-h:52px;--st-bar-r:0px;--st-nav-r:7px;--st-ind-r:0px;
 }
 /* SHAPE:END */
 

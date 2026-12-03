@@ -1100,29 +1100,56 @@ function paintSkin(persist = true) {
   const now = $("skinNow");
   if (now) now.textContent = SKIN_NAME[themeSkin] || "原版";
   paintThemeHead();   // 切换皮肤后头部那行也要跟着变
-  placeApply();       // 三套皮肤的主操作落点不同，见 placeApply
+  composeSkin();      // 三套骨架的节点归属不同，见 composeSkin
   setTimeout(() => { if (typeof redrawCharts === "function") redrawCharts(); }, 60);
 }
-/* 「应用配置」在四套骨架里的落点不一样，但它是同一个动作、同一个节点：
-   原版/M3 留在侧栏（M3 由 CSS 固定成右下 FAB），HIG 挪进统一工具栏当
-   bordered 按钮。只搬节点，不复制按钮——两个同 id 的按钮会让权限隐藏、
-   事件与 aria 全部对不上。窄屏（<=960）一律搬回侧栏，手机那套有自己的底栏。 */
-function placeApply() {
-  const btn = $("sideApply"), bar = $("cmdbar"), side = document.querySelector("#app .side");
-  if (!btn || !bar || !side) return;
+/* 三套骨架不是同一份 DOM 换样式：
+   · 主操作「应用配置」是同一个节点——原版/M3 留在侧栏（M3 由 CSS 固定成 FAB），
+     HIG 挪进统一工具栏当默认按钮。复制节点会让同 id 的两枚按钮抢事件与 aria。
+   · 状态三件（内核 / 实时 / 版本）也不该待在同一个位置：HIG 是工具栏的
+     「标题 + 副标题」，M3 的 app bar 只放标题和动作，状态降为内容顶部的一排
+     chip。窄屏（<=960）一律回到命令条里，手机那套有自己的底栏。
+   只搬节点，不重建，节点上挂的事件与 aria 都跟着走。 */
+function composeSkin() {
+  const bar = $("cmdbar"), side = document.querySelector("#app .side"),
+        main = document.querySelector("#app .main");
+  if (!bar || !side || !main) return;
   const wide = window.innerWidth > 960;
-  const wantBar = themeSkin === "hig" && wide;
-  const host = wantBar ? bar : side;
-  if (btn.parentElement === host) return;
-  if (wantBar) {
-    const status = bar.querySelector(".cmd-status");
-    bar.insertBefore(btn, status || null);
-  } else {
-    const foot = side.querySelector(".side-foot");
-    side.insertBefore(btn, foot || null);
+  const btn = $("sideApply"), status = bar.querySelector(".cmd-status"),
+        page = bar.querySelector(".cmd-page");
+
+  if (status) {
+    if (wide && themeSkin === "hig" && page) {
+      if (status.parentElement !== page) page.appendChild(status);
+    } else if (wide && themeSkin === "m3") {
+      if (status.previousElementSibling !== bar) bar.after(status);
+    } else if (status.parentElement !== bar) {
+      bar.appendChild(status);
+    }
+  }
+
+  if (btn) {
+    const wantBar = wide && themeSkin === "hig";
+    const host = wantBar ? bar : side;
+    if (btn.parentElement !== host) {
+      if (wantBar) {
+        // 插在「页面名」与动作之间：工具栏最右是主按钮
+        bar.appendChild(btn);
+      } else {
+        const foot = side.querySelector(".side-foot");
+        side.insertBefore(btn, foot || null);
+      }
+    }
+  }
+
+  // 搜索触发器的快捷键提示按平台写：Apple 用 ⌘，其余用 Ctrl
+  const kbd = bar.querySelector(".cmd-trigger .kbd");
+  if (kbd) {
+    const want = wide && themeSkin === "hig" ? "⌘K" : "Ctrl K";
+    if (kbd.textContent !== want) kbd.textContent = want;
   }
 }
-window.addEventListener("resize", () => { if (typeof placeApply === "function") placeApply(); });
+window.addEventListener("resize", () => { if (typeof composeSkin === "function") composeSkin(); });
 
 function setSkin(v) {
   if (!SKINS.includes(v) || v === themeSkin) return;

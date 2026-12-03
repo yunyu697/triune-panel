@@ -29,7 +29,9 @@ def block(spec: dict) -> str:
             f"--sh-nav-h:{spec['navH']}px;--sh-btn-h:{spec['btnH']}px;--sh-input-h:{spec['inputH']}px;"
             f"--sh-pad-card:{spec['padCard']}px;--sh-gap-card:{spec['gapCard']}px;"
             f"--st-side-w:{spec['structure']['sideW']}px;--st-bar-h:{spec['structure']['barH']}px;"
-            f"--st-bar-r:{spec['structure']['barR']}px;")
+            f"--st-bar-r:{spec['structure']['barR']}px;"
+            f"--st-nav-r:{spec['structure'].get('navR', spec['nav'])}px;"
+            f"--st-ind-r:{spec['structure'].get('indR', 0)}px;")
 
 
 def splice(text: str, body: str) -> str:

@@ -105,15 +105,21 @@ td b{font-weight:600}
 .s-hig .who{margin-top:auto;display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);padding:8px}
 .s-hig .who i{width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--text) 12%,transparent)}
 .s-hig .main{flex:1;min-width:0;display:flex;flex-direction:column}
-.s-hig .toolbar{height:52px;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line-2)}
-.s-hig .toolbar h2{font-size:15px;font-weight:600;letter-spacing:-.01em}
-.s-hig .toolbar .sp{flex:1}
-.s-hig .tbtn{height:26px;padding:0 10px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);
-  display:flex;align-items:center;font-size:12px}
+.s-hig .toolbar{height:52px;display:flex;align-items:center;gap:8px;padding:0 16px 0 20px;border-bottom:1px solid var(--line-2)}
+.s-hig .tbt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.s-hig .toolbar h2{font-size:13px;font-weight:600;letter-spacing:-.01em;line-height:1.15}
+.s-hig .tb-sub{font-size:11px;color:var(--muted);display:flex;align-items:center;white-space:nowrap}
+.s-hig .tb-sub i{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.5;margin:0 6px}
+.s-hig .search{margin-left:auto;width:230px;height:28px;border-radius:6px;display:flex;align-items:center;gap:7px;
+  padding:0 8px 0 9px;background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--muted);font-size:12px}
+.s-hig .search u{width:11px;height:11px;border-radius:50%;border:1.4px solid currentColor;flex:none;text-decoration:none}
+.s-hig .search kbd{margin-left:auto;font:inherit;font-size:11px;letter-spacing:.02em;opacity:.8}
+.s-hig .tbtn{height:28px;padding:0 10px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);
+  display:flex;align-items:center;gap:5px;font-size:12px}
 .s-hig .tbtn.acc{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var(--line))}
-.s-hig .iconbtn{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:var(--surface-2);
-  display:flex;align-items:center;justify-content:center}
-.s-hig .iconbtn b{width:11px;height:11px;border-radius:2px;background:var(--muted);opacity:.5}
+.s-hig .iconbtn{width:28px;height:28px;border-radius:6px;border:0;background:transparent;
+  display:flex;align-items:center;justify-content:center;color:var(--text)}
+.s-hig .iconbtn b{width:13px;height:13px;border-radius:3px;background:currentColor;opacity:.55}
 .s-hig .body{flex:1;overflow:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:18px}
 .s-hig .seclbl{font-size:11px;letter-spacing:.04em;color:var(--muted);margin-bottom:6px}
 .s-hig .group{background:var(--surface-2);border:1px solid var(--line-2);border-radius:12px;overflow:hidden}
@@ -140,9 +146,9 @@ td b{font-weight:600}
 .s-m3 .rail .menu{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   color:var(--muted);margin-bottom:6px}
 .s-m3 .rail .menu b{width:14px;height:2px;background:currentColor;box-shadow:0 5px 0 currentColor,0 -5px 0 currentColor}
-.s-m3 .ri{width:72px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:999px;
-  color:var(--muted);font-size:10.5px;line-height:1.2}
-.s-m3 .ri .ic{width:38px;height:24px;border-radius:999px;display:flex;align-items:center;justify-content:center}
+.s-m3 .ri{width:72px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  border-radius:0;color:var(--muted);font-size:12px;line-height:1.1}
+.s-m3 .ri .ic{width:56px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
 .s-m3 .ri .ic b{width:14px;height:14px;border-radius:4px;background:currentColor;opacity:.8}
 .s-m3 .ri.on{color:var(--text)}
 .s-m3 .ri.on .ic{background:var(--acc-soft)}
@@ -150,12 +156,14 @@ td b{font-weight:600}
 .s-m3 .rail .av{margin-top:auto;width:28px;height:28px;border-radius:50%;background:var(--acc-soft)}
 .s-m3 .main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
 .s-m3 .appbar{height:64px;display:flex;align-items:center;gap:10px;padding:0 16px 0 20px;background:var(--surface)}
-.s-m3 .appbar h2{font-size:20px;font-weight:400;letter-spacing:0}
+.s-m3 .appbar h2{font-size:22px;font-weight:400;letter-spacing:0;line-height:1.15}
 .s-m3 .appbar .sp{flex:1}
-.s-m3 .appbar .ib{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.s-m3 .appbar .ib{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .s-m3 .appbar .ib b{width:13px;height:13px;border-radius:2px;background:currentColor;opacity:.7}
 .s-m3 .body{flex:1;overflow:auto;padding:4px 20px 90px;display:flex;flex-direction:column;gap:12px}
-.s-m3 .chips{display:flex;gap:8px;margin:2px 0 4px}
+.s-m3 .chips{display:flex;align-items:center;gap:8px;margin:2px 0 4px}
+.s-m3 .chips .chip em{display:inline-block}
+.s-m3 .chips .ver{margin-left:auto;font-size:11px;color:var(--muted)}
 .s-m3 .chip{height:32px;padding:0 14px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;
   font-size:12px;color:var(--muted)}
 .s-m3 .chip.on{background:var(--acc-soft);border-color:transparent;color:var(--text)}
@@ -279,12 +287,15 @@ td b{font-weight:600}
       </aside>
       <div class="main">
         <div class="toolbar">
-          <h2>概览</h2>
+          <div class="tbt">
+            <h2>概览</h2>
+            <div class="tb-sub"><span>内核 2/3</span><i></i><span>↓ 0/s</span><i></i><span>v2.1.1</span></div>
+          </div>
+          <div class="search"><u></u><span>搜索页面与操作</span><kbd>⌘K</kbd></div>
+          <div class="iconbtn"><b></b></div>
+          <div class="iconbtn"><b></b></div>
+          <div class="iconbtn"><b></b></div>
           <div class="tbtn acc">应用配置</div>
-          <div class="sp"></div>
-          <div class="iconbtn"><b></b></div>
-          <div class="iconbtn"><b></b></div>
-          <div class="iconbtn"><b></b></div>
         </div>
         <div class="body">
           <div>
@@ -349,7 +360,9 @@ td b{font-weight:600}
         </div>
         <div class="body">
           <div class="chips">
-            <div class="chip on">全部</div><div class="chip">待处理 3</div><div class="chip">已完成</div>
+            <div class="chip"><em style="width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:6px"></em>内核 2/3</div>
+            <div class="chip">↓ 0/s</div>
+            <div class="ver">v2.1.1</div>
           </div>
           <div class="tonal">
             <div class="hd"><b>今日流量</b><span>近 14 天</span></div>
@@ -388,8 +401,8 @@ td b{font-weight:600}
     <h3>结构差异（同一份内容，三套重排）</h3>
     <table>
       <tr><th>层</th><th>原版 · 文件面板</th><th>Apple HIG</th><th>Material 3</th></tr>
-      <tr><td>导航形态</td><td><b>240px 文字侧栏</b>，三段分组 + 底部常驻主按钮</td><td><b>220px 源列表</b>，分组微标题 + 选中态实心块，无主按钮</td><td><b>80px 导航轨</b>，图标在上文字在下，选中为胶囊指示器</td></tr>
-      <tr><td>顶栏</td><td>浮动命令条：搜索 + 两个动作</td><td>统一工具栏 52px：标题 + bordered 主按钮 + 圆形图标按钮，底部分隔线</td><td>Top app bar 64px：标题 20/400 + 图标按钮，无分隔线</td></tr>
+      <tr><td>导航形态</td><td><b>240px 浮动卡片侧栏</b>：圆角 14 + 阴影，做成一张纸浮在底上；logo 带产品名与版本号，三段分组 + 底部常驻主按钮</td><td><b>220px 源列表贴边满高</b>：无圆角无阴影，只靠右侧一条发丝线与内容分界；logo 缩成 20px 标记 + 12px 名，版本号不上侧栏；选中是 16% accent 实心块，无竖直色标</td><td><b>80px 导航轨贴边满高</b>：项 72×56 自身不带圆角，选中靠 <b>56×32 的 16 圆指示器</b>；图标 24 在上、标签 12 在下；分区标题全撤，设置/退出收成两枚 48 圆形钮</td></tr>
+      <tr><td>顶栏</td><td>浮动命令条 46px：小标题 + 搜索 + 两个带文字按钮 + 三枚状态胶囊挤在右侧</td><td>统一工具栏 52px：<b>13/600 标题 + 11px 状态副标题行</b>（内核/速率/版本降级为文字），搜索变成 28px macOS 搜索字段（⌘K），动作只留 28px 图标，唯一 bordered 按钮是「应用配置」</td><td>Top app bar 64px：<b>22/400 标题 + 三枚 48 圆形图标动作</b>，状态全部搬出顶栏，成为内容顶部 32px 的 assist chip 排；无分隔线，靠底色分层</td></tr>
       <tr><td>内容容器</td><td>独立卡片网格（边框 + 阴影 + 14 圆角）</td><td>inset 分组列表（连续块 + 行分隔线，无阴影）</td><td>色调面 tonal（无边框无阴影，靠色阶）+ filter chips</td></tr>
       <tr><td>数据行</td><td>卡片内小卡 / 圆环阵列</td><td>左右标签行，44px，右侧状态胶囊</td><td>list item 44dp，leading 圆形图标，trailing 值</td></tr>
       <tr><td>主操作</td><td>侧栏底部常驻「应用配置」</td><td>工具栏 bordered 按钮（accent 文字）</td><td>右下 FAB 52×16 圆角</td></tr>
@@ -403,10 +416,15 @@ td b{font-weight:600}
     <table>
       <tr><th>令牌 / 选择器</th><th>原版 · base</th><th>Apple HIG</th><th>Material 3</th></tr>
       <tr><td><code>--side-w</code> 侧栏宽</td><td><b>240px</b>（实测）</td><td><b>220px</b>（实测）</td><td><b>80px</b> 轨（实测）</td></tr>
-      <tr><td><code>--sh-nav</code> 导航行高</td><td><b>34px</b></td><td><b>32px</b></td><td><b>44px</b>（list item 基线）</td></tr>
+      <tr><td><code>--sh-nav</code> 导航行高</td><td><b>34px</b></td><td><b>32px</b></td><td><b>56px</b>（轨道项，指示器 56×32）</td></tr>
+      <tr><td><code>structure.navR</code> 导航项圆角</td><td><b>10px</b></td><td><b>7px</b>（乘圆角轴）</td><td><b>0</b>（圆角交给指示器）</td></tr>
+      <tr><td><code>structure.indR</code> 指示器圆角</td><td>—（整行铺色）</td><td>—（整行实心块）</td><td><b>16px</b>（56×32 胶囊）</td></tr>
       <tr><td><code>--sh-card</code> 容器圆角</td><td><b>14px</b></td><td><b>12px</b></td><td><b>12px</b></td></tr>
       <tr><td>容器层级手段</td><td>边框 + 阴影（实测有 shadow）</td><td>底色分区 + 发丝线（shadow: none）</td><td>色调面（shadow: none）</td></tr>
       <tr><td>顶栏高度</td><td><b>46px</b> 浮动命令条</td><td><b>52px</b> 统一工具栏</td><td><b>64px</b> top app bar</td></tr>
+      <tr><td>状态三件去处</td><td>顶栏右侧三枚胶囊（<code>#pillCore/#pillLive/.verinfo</code>）</td><td>标题下 11px 副标题行，胶囊去壳、<code>·</code> 分隔</td><td>搬出顶栏，成内容顶部 assist chip 排（32 高 / 8 圆角 / 描边）</td></tr>
+      <tr><td>搜索 / 动作</td><td>搜索框 + 两个带文字按钮</td><td>28px 搜索字段（⌘K）+ 28px 纯图标</td><td>48 圆形图标按钮，文字与快捷键全隐</td></tr>
+      <tr><td>卡内数据块</td><td>卡里再套三枚小卡</td><td>一条分组带 + 竖直发丝线</td><td>tonal 色块，不描边</td></tr>
       <tr><td>主操作落点</td><td>侧栏底部常驻（<code>.side-apply</code>）</td><td>工具栏 bordered 按钮（<code>.cmdbar .btn-hig</code>）</td><td>右下 FAB（<code>.side-apply</code> 固定定位）</td></tr>
       <tr><td>数据行构造</td><td>卡片内 <code>.todo</code> / <code>.kpi</code> / 圆环</td><td><code>.row</code> 44px 左右标签 + <code>.pill</code></td><td><code>.li</code> 44dp leading 圆 + trailing 值</td></tr>
     </table>

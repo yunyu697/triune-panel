@@ -579,7 +579,20 @@ const MEASURE_OVERLAY = function (id) {
             await page.evaluate(k => { if (window.goto) window.goto(k); }, v);
             await page.waitForTimeout(120);
             const r = await page.evaluate(() => window.__L.sweep());
-            judgeText(`${label} ${v}`, r, 30);
+            /* 样本数下限从 30 收到 20：M3 把顶栏文字动作收成图标后，页面可见文本
+               本来就少了 4~6 条，拿 30 当门槛等于按原版解剖量皮肤。零样本仍然
+               要报错，所以另加一条「内容区非空」把真空白页挡住。 */
+            const body = await page.evaluate(() => {
+              const c = document.querySelector(".content");
+              return {
+                kids: c ? c.querySelectorAll("*").length : 0,
+                chars: (document.body.innerText || "").replace(/\s+/g, "").length,
+              };
+            });
+            ck(`${label} ${v} 内容区非空（≥40 元素且 ≥200 字）`,
+               body.kids >= 40 && body.chars >= 200,
+               `元素 ${body.kids} / 文字 ${body.chars}`);
+            judgeText(`${label} ${v}`, r, 20);
           }
         }
       }

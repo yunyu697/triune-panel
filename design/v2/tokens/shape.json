@@ -21,7 +21,9 @@
         "barH": 52,
         "barR": 14,
         "container": "cards",
-        "apply": "sidebar"
+        "apply": "sidebar",
+        "navR": 10,
+        "indR": 0
       }
     },
     "hig": {
@@ -44,12 +46,14 @@
         "barH": 52,
         "barR": 0,
         "container": "grouped",
-        "apply": "toolbar"
+        "apply": "toolbar",
+        "navR": 7,
+        "indR": 0
       }
     },
     "m3": {
       "label": "Material 3",
-      "basis": "形状刻度 extra-small 4（输入）/ small 8（chip）/ medium 12（卡片）/ extra-large 28（弹窗）/ full（按钮与轨道项）；导航轨项 56 高（图标 24 + 标签），顶栏 64，留白 16",
+      "basis": "形状刻度 extra-small 4（输入）/ small 8（chip）/ medium 12（卡片）/ extra-large 28（弹窗）/ full（按钮）；导航轨 80 宽、项 56 高且自身不带圆角，选中指示器是 56×32 的 16 圆胶囊；顶栏 64，留白 16",
       "nav": 999,
       "btn": 999,
       "input": 4,
@@ -67,7 +71,9 @@
         "barH": 64,
         "barR": 0,
         "container": "tonal",
-        "apply": "fab"
+        "apply": "fab",
+        "navR": 0,
+        "indR": 16
       }
     }
   },

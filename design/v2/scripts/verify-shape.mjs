@@ -76,6 +76,8 @@ const probe = (skin, radius = "default", density = "comfortable") => ev(`(() => 
   const out = {
     navH: Math.round(nav.getBoundingClientRect().height),
     navR: px(cs(nav).borderTopLeftRadius),
+    // 导航指示器（M3 轨道：项自身无圆角，选中是图标后面那枚胶囊）
+    navIndR: px(getComputedStyle(nav, "::after").borderTopLeftRadius),
     btnH: Math.round(btn.getBoundingClientRect().height),
     btnR: px(cs(btn).borderTopLeftRadius),
     inputH: Math.round(input.getBoundingClientRect().height),
@@ -96,7 +98,8 @@ const got = {};
 for (const skin of SKINS) {
   const spec = TOK.shapes[skin];
   const m = got[skin] = await probe(skin);
-  const want = { navH: spec.navH, navR: spec.nav, btnH: spec.btnH, btnR: spec.btn, inputH: spec.inputH,
+  const want = { navH: spec.navH, navR: spec.structure.navR ?? spec.nav, navIndR: spec.structure.indR ?? 0,
+                 btnH: spec.btnH, btnR: spec.btn, inputH: spec.inputH,
                  inputR: spec.input, cardR: spec.card, cardPad: Math.round(spec.padCard * TOK.userAxes.density.comfortable), dialogR: spec.dialog,
                  cmdR: spec.structure.barR, cmdH: spec.structure.barH, sideW: spec.structure.sideW };
   for (const k of Object.keys(want)) {
@@ -117,14 +120,15 @@ for (const skin of SKINS) {
   const base = TOK.shapes[skin];
   for (const [r, f] of [["sharp", TOK.userAxes.radius.sharp], ["soft", TOK.userAxes.radius.soft]]) {
     const m = await probe(skin, r);
-    if (base.nav !== 999) {
-      const want = Math.round(base.nav * f);
+    const baseNavR = base.structure.navR ?? base.nav;
+    if (baseNavR !== 999) {
+      const want = Math.round(baseNavR * f);
       if (Math.abs(m.navR - want) > 2) fails.push(`${skin} radius=${r}: 导航圆角 ${m.navR} ≠ ${want}`);
     }
     if (m.navH !== base.navH) fails.push(`${skin} radius=${r}: 圆角轴不应改行高（${m.navH} vs ${base.navH}）`);
   }
   const c = await probe(skin, "default", "compact");
-  if (c.navR !== base.nav) fails.push(`${skin} density=compact: 密度轴不应改圆角（${c.navR} vs ${base.nav}）`);
+  if (c.navR !== (base.structure.navR ?? base.nav)) fails.push(`${skin} density=compact: 密度轴不应改圆角（${c.navR} vs ${base.structure.navR ?? base.nav}）`);
   if (c.cardPad >= Math.round(TOK.shapes[skin].padCard * TOK.userAxes.density.comfortable)) fails.push(`${skin} density=compact: 卡片内距没有收紧`);
 }
 
