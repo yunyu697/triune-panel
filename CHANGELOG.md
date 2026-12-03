@@ -8,6 +8,27 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 
 ---
 
+## v2.5.0
+
+### 修 v2.4.9 带进来的两处回归：轨道底部图标越切越多、状态行从 M3 切回去回不了家
+
+界面自查（3 皮肤 × 10 视图，真二进制 + Chrome 1440×960 @1x）查出两处回归，都在 v2.4.9 新加的那段节点搬移里。**纯 JS，刷新即可。**
+
+- **P0 · M3 轨道底部工具位逐次累积重复**。`renderNav()` 每次用 `innerHTML` 重建 `#nav`，本来就带一份新的备份/偏好；`composeSkin()` 只把新节点 append 进 `.rail-util`，从不删上一批，而旧节点已经不在 `#nav` 里，躲得过重建。切 10 次页后 `.rail-util .nav-item` 到 22 个（备份 ×11、偏好 ×11），轨道 `scrollHeight 1424 / clientHeight 960`，图标被挤出视口；切回 HIG 时旧节点又被 append 回 `#nav`，侧栏出现两套「备份管理 / 偏好与安全」。改为：M3 下搬之前先清空 `.rail-util` 里的旧节点，只搬当前 `#nav` 里的那一份；切回时若 `#nav` 已有同名项就只删轨道里的旧副本，最后清掉多余历史副本。
+- **P1 · 状态行从 M3 切回 HIG / 原版搬不回去**。`composeSkin()` 用 `bar.querySelector(".cmd-status")` 只在命令条子树里找，M3 下该节点已搬到 `.main`（命令条兄弟），切回时取到 null，整段搬移静默跳过：M3→HIG 后状态行仍停在 `main`、右缘 1431 顶到窗口边，原版同样掉成命令条下方独立一行。查找改为 `main.querySelector(".cmd-status")`，三种父级都取得到。
+
+**实测值**（demo 与真二进制同源，CDP `getBoundingClientRect`）：
+
+| 判据 | 修复前 | 修复后 |
+| --- | --- | --- |
+| M3 切 10 页后 `.rail-util .nav-item` | 22 | 2（再切 20 页仍 2） |
+| `#app .side .nav-item` / 去重后 | 11 / 9（HIG 切换后） | 9 / 9，6 次皮肤往返 + 20 次切页无重复 |
+| `.side` scrollHeight / clientHeight | 1424 / 960（M3） | 960 / 960 |
+| `.cmd-status` 父节点（M3 / HIG / 原版） | main / main / cmdbar | main / `.cmd-page` / `#cmdbar` |
+| `.cmd-status` 左缘（HIG） | 1185 | 236（标题下方副标题行） |
+
+**验收**：形状 7/7 维、外观 14 组 × 3 皮肤、图标 6 组、可读性 1493 项 0 失败、`go test ./...` 全绿、发布前检查 22 项全过。
+
 ## v2.4.9
 
 ### 组件级对账：HIG 与 M3 的零件逐个对回官方那一页

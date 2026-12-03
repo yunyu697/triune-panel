@@ -1117,7 +1117,10 @@ function composeSkin() {
         main = document.querySelector("#app .main");
   if (!bar || !side || !main) return;
   const wide = window.innerWidth > 960;
-  const btn = $("sideApply"), status = bar.querySelector(".cmd-status"),
+  /* 状态三件在 M3 下被搬到 .main（命令条的兄弟），只在 bar 子树里找会漏：
+     从 M3 切回 HIG/原版时取到 null，后面整段搬移静默跳过，状态行就留在
+     内容区顶部、版本串顶着窗口右缘。所以从 .main 这一级往下找。 */
+  const btn = $("sideApply"), status = main.querySelector(".cmd-status"),
         page = bar.querySelector(".cmd-page");
 
   if (status) {
@@ -1157,18 +1160,28 @@ function composeSkin() {
     return w;
   })();
   const UTIL_VIEWS = ["backups", "settings"];
+  const nav = $("nav");
   if (wide && themeSkin === "m3") {
+    /* 每次 renderNav() 都会用 innerHTML 重建 #nav，连带生成一份新的备份/偏好；
+       上一轮搬进 .rail-util 的那份已经不在 #nav 里，躲得过重建，只 append 不删
+       就会一次多两个：切 10 次页 = 22 个图标，轨道被撑出视口。所以搬之前先
+       清空轨道里的旧节点，再只搬当前 #nav 里的那一份。 */
+    utilWrap.querySelectorAll(".nav-item").forEach(el => el.remove());
     UTIL_VIEWS.forEach(v => {
-      const el = side.querySelector(`.nav-item[data-v="${v}"]`);
-      if (el && el.parentElement !== utilWrap) utilWrap.appendChild(el);
+      const el = nav && nav.querySelector(`.nav-item[data-v="${v}"]`);
+      if (el) utilWrap.appendChild(el);
     });
     utilWrap.hidden = false;
   } else {
-    const nav = $("nav");
+    /* 切回去时 #nav 里通常已经有 renderNav 刚建好的同名项，这时只丢掉轨道里
+       的旧副本；只有在这是唯一一份（没赶上重建）时才搬回去，避免重复。 */
     UTIL_VIEWS.forEach(v => {
+      const dup = nav && nav.querySelector(`.nav-item[data-v="${v}"]`);
       const el = utilWrap.querySelector(`.nav-item[data-v="${v}"]`);
-      if (el && nav) nav.appendChild(el);
+      if (dup) { if (el) el.remove(); }
+      else if (el && nav) nav.appendChild(el);
     });
+    utilWrap.querySelectorAll(".nav-item").forEach(el => el.remove());
     utilWrap.hidden = true;
   }
 
