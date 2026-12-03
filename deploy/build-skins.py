@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / "internal/webui/index.html"
 SKINS = [("原版 文件面板", ROOT / "design/v2/skins/base.css"),
          ("Apple HIG", ROOT / "design/v2/skins/hig.css"),
-         ("Material 3", ROOT / "design/v2/skins/m3.css")]
+         ("Material 3", ROOT / "design/v2/skins/m3.css"),
+         ("结构层 三套骨架", ROOT / "design/v2/skins/structure.css")]
 BEGIN = "/* SKINS:BEGIN"
 END = "/* SKINS:END */"
 

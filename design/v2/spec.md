@@ -259,3 +259,41 @@ node .e2e/ui-legibility.js                   # 可读性 1283 项
 ### 一处踩坑
 
 `--nav-h` 已被移动端底栏的 JS（量固定导航条高度）占用，形状令牌最初同名，结果 `--nav-h` 被运行期改成 900+px，导航行高整片失真。几何令牌统一加 `sh-` 前缀（`--sh-nav-h`），写进 `project-pitfalls` 的 DT-83。
+
+## 九、骨架重做：三套不再是同一副骨架（v2.4.7）
+
+v2.4.6 把形状令牌分家了，但骨架没动，肉眼仍是「同一套界面换了几像素」。这一节记录骨架层的做法与实测值，验收读同一份 `tokens/shape.json`。
+
+### 9.1 三套的骨架差异
+
+| 层 | 原版 · 文件面板 | Apple HIG | Material 3 |
+| --- | --- | --- | --- |
+| 导航形态 | 240px 文字侧栏 + 分组标题 | 220px 源列表（选中实心块） | 80px 导航轨（图标在上、标签在下） |
+| 顶栏 | 浮动命令条 52 高、14 圆角、外边距 14/18 | 统一工具栏 52 高、贴顶、下边发丝线、0 圆角 | top app bar 64 高、0 圆角、标题 20/400 |
+| 导航项 | 34 高 | 32 高 | 56 高（图标 20 + 标签 10.5） |
+| 容器 | 独立卡片：边框 + 阴影 + 14 圆角、两列错落 | inset 分组列表：连续块 + 行间发丝线、无阴影 | 色调面：12 圆角、无边框无阴影、靠色阶 |
+| 主操作 | 侧栏底部常驻按钮 | 工具栏 bordered 按钮 | 右下 FAB 52 / 16 |
+
+依据：Apple HIG 的 Sidebars / Toolbars / Lists and Tables（inset grouped）；Material 3 的 Navigation rail / Top app bar / Lists / FAB / Color roles；原版沿用现有面板语言。
+
+### 9.2 实现约束
+
+- 结构层单独成文件 `design/v2/skins/structure.css`，在 base/hig/m3 之后注入，保证能覆盖皮肤的形状值。
+- 只改 `@media (min-width:961px)`：手机那套「底部导航 + 单列卡」本身就是第四套骨架，不再叠。
+- 结构值全部来自 `shape.json` 的 `structure` 段（sideW / barH / barR / container / apply），由 `build-shape.py` 写成 `--st-*`，CSS 里不许写死数字。
+- 圆角一律用乘数后的 `--sh-*`，否则用户切「锐/圆」时骨架不跟随（验收里 `radius=sharp` 会抓到）。
+- HIG 的主按钮是搬节点（`placeApply()` 把 `#sideApply` 移进 `.cmdbar`），不复制按钮；窄屏自动搬回侧栏。
+
+### 9.3 验收
+
+`node design/v2/scripts/verify-shape.mjs` 新增三项骨架判据：
+
+1. `sideW` / `barH` / `barR` 与 `structure` 令牌一致（容差 1px）；
+2. 容器层级手段与 `container` 一致：base 必须带阴影，grouped / tonal 必须无阴影；
+3. 原有 7 维差异与用户轴检查继续跑（三套 7/7 维不同）。
+
+### 9.4 踩坑
+
+- **顶栏被压扁**：`.cmdbar` 是 `.main` 纵向 flex 的直接子项，内容一多就按 flex-shrink 缩，写 `height:52` 实测 32，三套高度差直接消失。补 `flex:0 0 auto`。
+- **过渡期读数**：切皮肤触发 `box-shadow` 过渡，验收在切换瞬间读到过渡起点（原版 elev-1），误判「HIG 还有阴影」。量器里先注入 `transition:none` 再读，判据不变。
+- **M3 的 999 泛滥**：`border-radius:999px` 铺到指标块、内核环卡、快捷块上，120px 高的块被拉成胶囊，「面」与「控件」分不出来。999 只留 chip / FAB / 按钮。

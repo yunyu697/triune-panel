@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="light" data-scheme="azure">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Triune Panel · 三套皮肤结构重做（设计稿）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#eef1f6;--surface:#ffffff;--surface-2:#f6f8fb;--text:#182130;--muted:#5f6d80;
+  --line:#dde4ee;--line-2:#e9eef6;--acc:#2a6df5;--acc-soft:rgba(42,109,245,.10);--on-acc:#fff;
+  --rail:#f2f5fa;--hig-rail:#e7ebf2;--m3-card:#ffffff;
+}
+html[data-mode="dark"]{--bg:#0c1117;--surface:#141b23;--surface-2:#1a222c;--text:#e6edf6;--muted:#9aabbd;
+  --line:#26313c;--line-2:#202932;--acc-soft:rgba(120,170,255,.16);--rail:#11171e}
+body{font-family:-apple-system,"SF Pro Text","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+  background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1560px;margin:0 auto;padding:22px 26px 60px}
+h1{font-size:20px;letter-spacing:-.01em}
+.lede{margin-top:6px;font-size:13px;color:var(--muted);line-height:1.7;max-width:1000px}
+.bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:16px 0 14px;position:sticky;top:0;z-index:30;
+  padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.bar .g{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.bar button{font:inherit;font-size:12px;padding:5px 10px;border:1px solid var(--line);border-radius:7px;
+  background:transparent;color:var(--text);cursor:pointer}
+.bar button.on{background:var(--acc);color:#fff;border-color:transparent}
+.frame{background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  box-shadow:0 24px 60px -40px rgba(16,24,40,.5)}
+.shell{display:none;height:820px;font-size:13px}
+.shell.on{display:flex}
+.tbl{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 14px 12px}
+.tbl h3{font-size:13px;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line-2);vertical-align:top}
+th{color:var(--muted);font-weight:500;white-space:nowrap}
+td b{font-weight:600}
+.mono{font-variant-numeric:tabular-nums}
+
+
+/* charts per shell */
+.s-base .card.wide{grid-column:1 / -1}
+.s-base .spark{display:block;width:100%;height:74px;margin-top:10px}
+.s-hig .chartbox{padding:12px 14px 10px}
+.s-hig .chartbox svg{display:block;width:100%;height:96px}
+.s-hig .legend{display:flex;gap:14px;font-size:11px;color:var(--muted);padding:0 14px 12px}
+.s-hig .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:1px}
+.s-m3 .chartbox{padding:6px 2px 0}
+.s-m3 .chartbox svg{display:block;width:100%;height:104px}
+.s-m3 .legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:6px}
+.s-m3 .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+
+/* ============================ A · 原版（文件面板） ============================ */
+.s-base{gap:0;background:var(--bg)}
+.s-base .side{width:240px;flex:none;background:var(--surface);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;padding:14px 12px;gap:4px}
+.s-base .brand{display:flex;align-items:center;gap:9px;padding:6px 6px 14px}
+.s-base .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(140deg,var(--acc),#7aa8ff)}
+.s-base .brand b{font-size:14px}
+.s-base .brand span{font-size:10.5px;color:var(--muted)}
+.s-base .grp{font-size:11px;color:var(--muted);padding:10px 8px 3px}
+.s-base .nav{display:flex;align-items:center;gap:9px;height:34px;padding:0 10px;border-radius:10px;color:var(--muted)}
+.s-base .nav .ic{width:16px;height:16px;border-radius:4px;background:currentColor;opacity:.55}
+.s-base .nav.on{background:var(--acc-soft);color:var(--text)}
+.s-base .nav.on .ic{background:var(--acc);opacity:1}
+.s-base .apply{margin-top:auto;height:34px;border-radius:10px;background:var(--acc);color:#fff;
+  display:flex;align-items:center;justify-content:center;gap:7px;font-weight:600;font-size:12.5px}
+.s-base .who{display:flex;align-items:center;gap:8px;padding:10px 6px 2px;font-size:12px;border-top:1px solid var(--line-2);margin-top:8px}
+.s-base .who i{width:22px;height:22px;border-radius:50%;background:var(--acc-soft)}
+.s-base .main{flex:1;min-width:0;display:flex;flex-direction:column}
+.s-base .cmd{display:flex;align-items:center;gap:9px;margin:14px 18px 0;padding:8px 12px;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px -26px rgba(16,24,40,.6)}
+.s-base .cmd .search{flex:1;height:28px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line-2);
+  display:flex;align-items:center;padding:0 10px;color:var(--muted);font-size:12px}
+.s-base .btn{height:28px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);
+  display:flex;align-items:center;font-size:12px}
+.s-base .btn.pri{background:var(--acc);color:#fff;border-color:transparent}
+.s-base .body{flex:1;overflow:auto;padding:14px 18px 20px;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:start}
+.s-base .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+  box-shadow:0 1px 2px rgba(16,24,40,.05),0 12px 30px -22px rgba(16,24,40,.25)}
+.s-base .card h4{font-size:13px;display:flex;align-items:baseline;gap:8px}
+.s-base .card h4 span{font-size:11px;color:var(--muted);font-weight:400}
+.s-base .todo{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:8px;background:var(--surface-2);
+  margin-top:8px;font-size:12px}
+.s-base .todo u{width:6px;height:6px;border-radius:50%;background:#e8a33d}
+.s-base .rings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;text-align:center}
+.s-base .ring{width:56px;height:56px;margin:0 auto;border-radius:50%;border:4px solid var(--acc);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+.s-base .ring.off{border-color:var(--line)}
+.s-base .ring+p{font-size:11px;margin-top:7px;letter-spacing:.04em}
+.s-base .ring+p em{display:block;font-style:normal;color:var(--muted);font-size:10.5px}
+.s-base .kpis{display:flex;gap:12px;margin-top:14px}
+.s-base .kpi{flex:1;background:var(--surface-2);border-radius:10px;padding:9px 10px}
+.s-base .kpi b{display:block;font-size:16px;margin-top:3px}
+.s-base .kpi span{font-size:10.5px;color:var(--muted)}
+
+/* ============================ B · Apple HIG ============================ */
+.s-hig{background:var(--surface);font-family:"SF Pro Text","PingFang SC",-apple-system,sans-serif}
+.s-hig .side{width:220px;flex:none;background:var(--hig-rail);border-right:1px solid var(--line-2);
+  display:flex;flex-direction:column;padding:10px 10px 8px}
+.s-hig .top{display:flex;align-items:center;gap:7px;padding:4px 8px 12px;font-size:12px;color:var(--muted)}
+.s-hig .top i{width:18px;height:18px;border-radius:5px;background:linear-gradient(140deg,var(--acc),#86b0ff)}
+.s-hig .grp{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:12px 8px 4px}
+.s-hig .nav{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:7px;font-size:12.5px}
+.s-hig .nav .ic{width:15px;height:15px;border-radius:3px;background:var(--acc);opacity:.75}
+.s-hig .nav.on{background:color-mix(in srgb,var(--text) 10%,transparent)}
+.s-hig .who{margin-top:auto;display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);padding:8px}
+.s-hig .who i{width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--text) 12%,transparent)}
+.s-hig .main{flex:1;min-width:0;display:flex;flex-direction:column}
+.s-hig .toolbar{height:52px;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line-2)}
+.s-hig .toolbar h2{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.s-hig .toolbar .sp{flex:1}
+.s-hig .tbtn{height:26px;padding:0 10px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);
+  display:flex;align-items:center;font-size:12px}
+.s-hig .tbtn.acc{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var(--line))}
+.s-hig .iconbtn{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:var(--surface-2);
+  display:flex;align-items:center;justify-content:center}
+.s-hig .iconbtn b{width:11px;height:11px;border-radius:2px;background:var(--muted);opacity:.5}
+.s-hig .body{flex:1;overflow:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:18px}
+.s-hig .seclbl{font-size:11px;letter-spacing:.04em;color:var(--muted);margin-bottom:6px}
+.s-hig .group{background:var(--surface-2);border:1px solid var(--line-2);border-radius:12px;overflow:hidden}
+.s-hig .row{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-top:1px solid var(--line-2);font-size:12.5px}
+.s-hig .row:first-child{border-top:0}
+.s-hig .row .t{flex:1;min-width:0}
+.s-hig .row .t b{font-weight:500;display:block}
+.s-hig .row .t em{font-style:normal;font-size:11px;color:var(--muted);display:block;margin-top:1px}
+.s-hig .row .v{font-variant-numeric:tabular-nums;color:var(--muted)}
+.s-hig .dot{width:8px;height:8px;border-radius:50%;background:#2f9e63}
+.s-hig .dot.off{background:color-mix(in srgb,var(--text) 25%,transparent)}
+.s-hig .pill{font-size:11px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,#2f9e63 14%,transparent);color:#227a4d}
+.s-hig .pill.off{background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--muted)}
+.s-hig .stats{display:flex;gap:0}
+.s-hig .stats>div{flex:1;padding:12px 14px;border-left:1px solid var(--line-2)}
+.s-hig .stats>div:first-child{border-left:0}
+.s-hig .stats span{font-size:11px;color:var(--muted)}
+.s-hig .stats b{display:block;font-size:17px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
+
+/* ============================ C · Material 3 ============================ */
+.s-m3{background:var(--bg);font-family:Roboto,"Google Sans","Noto Sans",system-ui,sans-serif}
+.s-m3 .rail{width:80px;flex:none;background:var(--surface);display:flex;flex-direction:column;
+  align-items:center;padding:12px 0 10px;gap:4px;border-right:1px solid var(--line-2)}
+.s-m3 .rail .menu{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:var(--muted);margin-bottom:6px}
+.s-m3 .rail .menu b{width:14px;height:2px;background:currentColor;box-shadow:0 5px 0 currentColor,0 -5px 0 currentColor}
+.s-m3 .ri{width:72px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:999px;
+  color:var(--muted);font-size:10.5px;line-height:1.2}
+.s-m3 .ri .ic{width:38px;height:24px;border-radius:999px;display:flex;align-items:center;justify-content:center}
+.s-m3 .ri .ic b{width:14px;height:14px;border-radius:4px;background:currentColor;opacity:.8}
+.s-m3 .ri.on{color:var(--text)}
+.s-m3 .ri.on .ic{background:var(--acc-soft)}
+.s-m3 .ri.on .ic b{background:var(--acc);opacity:1}
+.s-m3 .rail .av{margin-top:auto;width:28px;height:28px;border-radius:50%;background:var(--acc-soft)}
+.s-m3 .main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.s-m3 .appbar{height:64px;display:flex;align-items:center;gap:10px;padding:0 16px 0 20px;background:var(--surface)}
+.s-m3 .appbar h2{font-size:20px;font-weight:400;letter-spacing:0}
+.s-m3 .appbar .sp{flex:1}
+.s-m3 .appbar .ib{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.s-m3 .appbar .ib b{width:13px;height:13px;border-radius:2px;background:currentColor;opacity:.7}
+.s-m3 .body{flex:1;overflow:auto;padding:4px 20px 90px;display:flex;flex-direction:column;gap:12px}
+.s-m3 .chips{display:flex;gap:8px;margin:2px 0 4px}
+.s-m3 .chip{height:32px;padding:0 14px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;
+  font-size:12px;color:var(--muted)}
+.s-m3 .chip.on{background:var(--acc-soft);border-color:transparent;color:var(--text)}
+.s-m3 .tonal{background:var(--m3-card);border:1px solid var(--m3-edge);border-radius:12px;padding:16px}
+.s-m3 .tonal .hd{display:flex;align-items:baseline;gap:10px}
+.s-m3 .tonal .hd b{font-size:13px;font-weight:500}
+.s-m3 .tonal .hd span{font-size:11px;color:var(--muted)}
+.s-m3 .big{font-size:30px;font-weight:400;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:10px}
+.s-m3 .big small{font-size:12px;color:var(--muted);font-weight:400;margin-left:6px}
+.s-m3 .li{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 4px;font-size:12.5px}
+.s-m3 .li+.li{border-top:1px solid var(--line-2)}
+.s-m3 .li .lead{width:28px;height:28px;border-radius:50%;background:var(--acc-soft);display:flex;align-items:center;justify-content:center}
+.s-m3 .li .lead b{width:10px;height:10px;border-radius:3px;background:var(--acc)}
+.s-m3 .li .tx{flex:1;min-width:0}
+.s-m3 .li .tx em{font-style:normal;display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.s-m3 .li .tr{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
+.s-m3 .fab{position:absolute;right:24px;bottom:24px;height:52px;padding:0 20px;border-radius:16px;background:var(--acc);
+  color:#fff;display:flex;align-items:center;gap:9px;font-size:13px;font-weight:500;
+  box-shadow:0 8px 18px -8px color-mix(in srgb,var(--acc) 60%,transparent)}
+.s-m3 .fab b{width:14px;height:2px;background:currentColor;box-shadow:0 0 0 0 transparent;position:relative}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>三套皮肤：结构重做（不是换数值）</h1>
+  <p class="lede">同一份信息、同一套数据，三套用各自规范的导航形态、页面容器、控件构造与数据展示重排。原版保留「文件面板」的工作台语言，HIG 用 macOS 的源列表 + 统一工具栏 + 分组列表，M3 用导航轨 + top app bar + 色调面与 FAB。切换下方模式/配色可看同一结构在两个明暗下的表现。</p>
+
+  <div class="bar">
+    <span class="g">方案
+      <button data-k="shell" data-v="base" class="on">原版 · 文件面板</button>
+      <button data-k="shell" data-v="hig">Apple HIG</button>
+      <button data-k="shell" data-v="m3">Material 3</button>
+    </span>
+    <span class="g">模式<button data-k="mode" data-v="light" class="on">亮</button><button data-k="mode" data-v="dark">暗</button></span>
+    <span class="g">配色</span>
+  </div>
+
+  <div class="frame">
+    <!-- ===== A 原版 ===== -->
+    <div class="shell s-base on" data-shell="base">
+      <aside class="side">
+        <div class="brand"><div class="mark"></div><div><b>Triune Panel</b><br><span>v2.4.6</span></div></div>
+        <div class="grp">查看</div>
+        <div class="nav on"><i class="ic"></i>概览</div>
+        <div class="nav"><i class="ic"></i>流量与审计</div>
+        <div class="nav"><i class="ic"></i>出站与路由</div>
+        <div class="nav"><i class="ic"></i>主机状态</div>
+        <div class="grp">配置</div>
+        <div class="nav"><i class="ic"></i>入站与用户</div>
+        <div class="nav"><i class="ic"></i>节点与配置</div>
+        <div class="grp">维护</div>
+        <div class="nav"><i class="ic"></i>更新与证书</div>
+        <div class="nav"><i class="ic"></i>备份管理</div>
+        <div class="nav"><i class="ic"></i>偏好与安全</div>
+        <div class="apply">应用配置</div>
+        <div class="who"><i></i>admin · 超级管理员</div>
+      </aside>
+      <div class="main">
+        <div class="cmd">
+          <div class="search">搜索页面与操作　Ctrl K</div>
+          <div class="btn">新增入站</div>
+          <div class="btn pri">生成配置</div>
+        </div>
+        <div class="body">
+          <div class="card">
+            <h4>今天要处理<span>汇总待办，点一下直达</span></h4>
+            <div class="todo"><u></u>内核未安装 mihomo</div>
+            <div class="todo"><u></u>备份占用 232.17 MB</div>
+            <div class="todo"><u></u>主机网络可以优化</div>
+          </div>
+          <div class="card">
+            <h4>内核状态<span>运行状态与实时速率</span></h4>
+            <div class="rings">
+              <div><div class="ring">92%</div><p>SINGBOX<em>运行中</em></p></div>
+              <div><div class="ring">64%</div><p>XRAY<em>运行中</em></p></div>
+              <div><div class="ring off">—</div><p>MIHOMO<em>未配置</em></p></div>
+            </div>
+          </div>
+          <div class="card">
+            <h4>今日流量<span>近 14 天 · 上行 / 下行</span></h4>
+            <div class="kpis">
+              <div class="kpi"><span>区间合计</span><b>48.71 GB</b></div>
+              <div class="kpi"><span>日均流量</span><b>16.24 GB</b></div>
+              <div class="kpi"><span>峰值日</span><b>42.10 GB</b></div>
+            </div>
+          </div>
+          <div class="card">
+            <h4>快捷操作<span>常用动作一步到位</span></h4>
+            <div class="todo">新增入站</div>
+            <div class="todo">新增用户</div>
+            <div class="todo">生成配置</div>
+          </div>
+          <div class="card wide">
+            <h4>流量趋势<span>近 14 天 · 上行 / 下行</span></h4>
+            <svg class="spark" viewBox="0 0 312 70" preserveAspectRatio="none">
+              <path d="M0,44 L26,38 L52,50 L78,30 L104,34 L130,20 L156,26 L182,14 L208,22 L234,10 L260,18 L286,8 L312,14" fill="none" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+              <path d="M0,44 L26,38 L52,50 L78,30 L104,34 L130,20 L156,26 L182,14 L208,22 L234,10 L260,18 L286,8 L312,14" fill="none" stroke="var(--muted)" stroke-width="1.4" opacity=".55" vector-effect="non-scaling-stroke" transform="translate(0 10)"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== B HIG ===== -->
+    <div class="shell s-hig" data-shell="hig">
+      <aside class="side">
+        <div class="top"><i></i>Triune Panel</div>
+        <div class="grp">查看</div>
+        <div class="nav on"><i class="ic"></i>概览</div>
+        <div class="nav"><i class="ic"></i>流量与审计</div>
+        <div class="nav"><i class="ic"></i>出站与路由</div>
+        <div class="nav"><i class="ic"></i>主机状态</div>
+        <div class="grp">配置</div>
+        <div class="nav"><i class="ic"></i>入站与用户</div>
+        <div class="nav"><i class="ic"></i>节点与配置</div>
+        <div class="grp">维护</div>
+        <div class="nav"><i class="ic"></i>更新与证书</div>
+        <div class="nav"><i class="ic"></i>备份管理</div>
+        <div class="nav"><i class="ic"></i>偏好与安全</div>
+        <div class="who"><i></i>admin</div>
+      </aside>
+      <div class="main">
+        <div class="toolbar">
+          <h2>概览</h2>
+          <div class="tbtn acc">应用配置</div>
+          <div class="sp"></div>
+          <div class="iconbtn"><b></b></div>
+          <div class="iconbtn"><b></b></div>
+          <div class="iconbtn"><b></b></div>
+        </div>
+        <div class="body">
+          <div>
+            <div class="seclbl">今天要处理</div>
+            <div class="group">
+              <div class="row"><span class="dot"></span><div class="t"><b>内核未安装 mihomo</b><em>配置里有 mihomo 出口，但没有二进制</em></div><span class="v">处理</span></div>
+              <div class="row"><span class="dot"></span><div class="t"><b>备份占用 232.17 MB</b><em>最近 30 天 18 份</em></div><span class="v">清理</span></div>
+              <div class="row"><span class="dot"></span><div class="t"><b>主机网络可以优化</b><em>BBR 未开启</em></div><span class="v">查看</span></div>
+            </div>
+          </div>
+          <div>
+            <div class="seclbl">内核状态</div>
+            <div class="group">
+              <div class="row"><div class="t"><b>sing-box</b><em>配置与进程正常</em></div><span class="pill">运行中</span></div>
+              <div class="row"><div class="t"><b>xray</b><em>配置与进程正常</em></div><span class="pill">运行中</span></div>
+              <div class="row"><div class="t"><b>mihomo</b><em>未设置内核二进制路径</em></div><span class="pill off">未配置</span></div>
+            </div>
+          </div>
+          <div>
+            <div class="seclbl">今日流量</div>
+            <div class="group stats">
+              <div><span>区间合计</span><b>48.71 GB</b></div>
+              <div><span>日均流量</span><b>16.24 GB</b></div>
+              <div><span>峰值日</span><b>42.10 GB</b></div>
+            </div>
+          </div>
+          <div>
+            <div class="seclbl">流量趋势</div>
+            <div class="group">
+              <div class="chartbox">
+                <svg viewBox="0 0 312 96" preserveAspectRatio="none">
+                  <path d="M0,44 L26,38 L52,50 L78,30 L104,34 L130,20 L156,26 L182,14 L208,22 L234,10 L260,18 L286,8 L312,14" fill="none" stroke="var(--acc)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+                  <path d="M0,44 L26,38 L52,50 L78,30 L104,34 L130,20 L156,26 L182,14 L208,22 L234,10 L260,18 L286,8 L312,14" fill="none" stroke="var(--muted)" stroke-width="1.2" opacity=".5" vector-effect="non-scaling-stroke" transform="translate(0 16)"/>
+                </svg>
+              </div>
+              <div class="legend"><span><i style="background:var(--acc)"></i>上行</span><span><i style="background:var(--muted);opacity:.5"></i>下行</span></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== C M3 ===== -->
+    <div class="shell s-m3" data-shell="m3">
+      <div class="rail">
+        <div class="menu"><b></b></div>
+        <div class="ri on"><span class="ic"><b></b></span>概览</div>
+        <div class="ri"><span class="ic"><b></b></span>流量</div>
+        <div class="ri"><span class="ic"><b></b></span>入站</div>
+        <div class="ri"><span class="ic"><b></b></span>节点</div>
+        <div class="ri"><span class="ic"><b></b></span>维护</div>
+        <div class="av"></div>
+      </div>
+      <div class="main">
+        <div class="appbar">
+          <h2>概览</h2>
+          <div class="sp"></div>
+          <div class="ib"><b></b></div>
+          <div class="ib"><b></b></div>
+          <div class="ib"><b></b></div>
+        </div>
+        <div class="body">
+          <div class="chips">
+            <div class="chip on">全部</div><div class="chip">待处理 3</div><div class="chip">已完成</div>
+          </div>
+          <div class="tonal">
+            <div class="hd"><b>今日流量</b><span>近 14 天</span></div>
+            <div class="big">48.71 GB<small>区间合计 · 日均 16.24 GB</small></div>
+          </div>
+          <div class="tonal">
+            <div class="hd"><b>流量趋势</b><span>近 14 天</span></div>
+            <div class="chartbox">
+              <svg viewBox="0 0 312 104" preserveAspectRatio="none">
+                <path d="M0,44 L26,38 L52,50 L78,30 L104,34 L130,20 L156,26 L182,14 L208,22 L234,10 L260,18 L286,8 L312,14 L312,70 L0,70 Z" fill="var(--acc-soft)" stroke="none"/>
+                <path d="M0,44 L26,38 L52,50 L78,30 L104,34 L130,20 L156,26 L182,14 L208,22 L234,10 L260,18 L286,8 L312,14" fill="none" stroke="var(--acc)" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
+              </svg>
+            </div>
+            <div class="legend"><span><i style="background:var(--acc)"></i>上行</span><span><i style="background:var(--acc-soft);border:1px solid var(--acc)"></i>下行</span></div>
+          </div>
+
+          <div class="tonal">
+            <div class="hd"><b>内核</b><span>3 个</span></div>
+            <div class="li"><span class="lead"><b></b></span><div class="tx">sing-box<em>配置与进程正常</em></div><span class="tr">运行中</span></div>
+            <div class="li"><span class="lead"><b></b></span><div class="tx">xray<em>配置与进程正常</em></div><span class="tr">运行中</span></div>
+            <div class="li"><span class="lead"><b></b></span><div class="tx">mihomo<em>未设置二进制路径</em></div><span class="tr">未配置</span></div>
+          </div>
+          <div class="tonal">
+            <div class="hd"><b>今天要处理</b><span>3 项</span></div>
+            <div class="li"><span class="lead"><b></b></span><div class="tx">内核未安装 mihomo<em>配置里有 mihomo 出口</em></div></div>
+            <div class="li"><span class="lead"><b></b></span><div class="tx">备份占用 232.17 MB<em>最近 30 天 18 份</em></div></div>
+            <div class="li"><span class="lead"><b></b></span><div class="tx">主机网络可以优化<em>BBR 未开启</em></div></div>
+          </div>
+        </div>
+        <div class="fab"><b></b>应用配置</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tbl">
+    <h3>结构差异（同一份内容，三套重排）</h3>
+    <table>
+      <tr><th>层</th><th>原版 · 文件面板</th><th>Apple HIG</th><th>Material 3</th></tr>
+      <tr><td>导航形态</td><td><b>240px 文字侧栏</b>，三段分组 + 底部常驻主按钮</td><td><b>220px 源列表</b>，分组微标题 + 选中态实心块，无主按钮</td><td><b>80px 导航轨</b>，图标在上文字在下，选中为胶囊指示器</td></tr>
+      <tr><td>顶栏</td><td>浮动命令条：搜索 + 两个动作</td><td>统一工具栏 52px：标题 + bordered 主按钮 + 圆形图标按钮，底部分隔线</td><td>Top app bar 64px：标题 20/400 + 图标按钮，无分隔线</td></tr>
+      <tr><td>内容容器</td><td>独立卡片网格（边框 + 阴影 + 14 圆角）</td><td>inset 分组列表（连续块 + 行分隔线，无阴影）</td><td>色调面 tonal（无边框无阴影，靠色阶）+ filter chips</td></tr>
+      <tr><td>数据行</td><td>卡片内小卡 / 圆环阵列</td><td>左右标签行，44px，右侧状态胶囊</td><td>list item 44dp，leading 圆形图标，trailing 值</td></tr>
+      <tr><td>主操作</td><td>侧栏底部常驻「应用配置」</td><td>工具栏 bordered 按钮（accent 文字）</td><td>右下 FAB 52×16 圆角</td></tr>
+      <tr><td>层级手段</td><td>阴影 + 边框</td><td>底色分区 + 发丝线</td><td>表面色阶（surface / container / container-high）</td></tr>
+    </table>
+  </div>
+</div>
+
+  <div class="tbl">
+    <h3>实现映射与实测（同一份令牌生成三套，验收读同一份值）</h3>
+    <table>
+      <tr><th>令牌 / 选择器</th><th>原版 · base</th><th>Apple HIG</th><th>Material 3</th></tr>
+      <tr><td><code>--side-w</code> 侧栏宽</td><td><b>240px</b>（实测）</td><td><b>220px</b>（实测）</td><td><b>80px</b> 轨（实测）</td></tr>
+      <tr><td><code>--sh-nav</code> 导航行高</td><td><b>34px</b></td><td><b>32px</b></td><td><b>44px</b>（list item 基线）</td></tr>
+      <tr><td><code>--sh-card</code> 容器圆角</td><td><b>14px</b></td><td><b>12px</b></td><td><b>12px</b></td></tr>
+      <tr><td>容器层级手段</td><td>边框 + 阴影（实测有 shadow）</td><td>底色分区 + 发丝线（shadow: none）</td><td>色调面（shadow: none）</td></tr>
+      <tr><td>顶栏高度</td><td><b>46px</b> 浮动命令条</td><td><b>52px</b> 统一工具栏</td><td><b>64px</b> top app bar</td></tr>
+      <tr><td>主操作落点</td><td>侧栏底部常驻（<code>.side-apply</code>）</td><td>工具栏 bordered 按钮（<code>.cmdbar .btn-hig</code>）</td><td>右下 FAB（<code>.side-apply</code> 固定定位）</td></tr>
+      <tr><td>数据行构造</td><td>卡片内 <code>.todo</code> / <code>.kpi</code> / 圆环</td><td><code>.row</code> 44px 左右标签 + <code>.pill</code></td><td><code>.li</code> 44dp leading 圆 + trailing 值</td></tr>
+    </table>
+    <p style="font-size:11.5px;color:var(--muted);margin-top:8px">出处：Apple HIG — Sidebars / Toolbars / Lists and Tables（inset grouped）；Material 3 — Navigation rail / Top app bar / Lists / FAB / Color roles；原版沿用现有面板语言（卡片工作台 + 常驻主按钮）。</p>
+  </div>
+
+<script>
+const S = {
+  base:{side:240, nav:34, radius:[10,8,14]},
+  hig:{side:220, nav:32, radius:[7,7,12]},
+  m3:{rail:80, nav:44, radius:[999,8,12]}
+};
+const SCHEMES = {
+  azure:["#2a6df5","#6f9bff"], forest:["#2f8f57","#59b47b"], indigo:["#4f46e5","#7c74f2"],
+  ocean:["#0e94a8","#37b6c8"], rose:["#d94f78","#ef8aa6"], solar:["#c97f22","#e3a552"],
+  steel:["#55688c","#7d8fae"]
+};
+const NAMES = {azure:"天青",forest:"森林",indigo:"靛蓝",ocean:"海盐",rose:"玫瑰",solar:"暖阳",steel:"雾蓝"};
+let mode="light", scheme="azure", shell="base";
+{const h=location.hash.slice(1).split(":");
+ if(["base","hig","m3"].includes(h[0])) shell=h[0];
+ if(h[1]==="dark") mode="dark";
+ if(h[2]&&SCHEMES[h[2]]) scheme=h[2];}
+const bar = document.querySelector(".bar");
+Object.entries(NAMES).forEach(([k,v])=>{
+  const b=document.createElement("button"); b.dataset.k="scheme"; b.dataset.v=k; b.textContent=v;
+  if(k===scheme) b.classList.add("on"); bar.querySelector(".g:last-child").appendChild(b);
+});
+function paint(){
+  const r=document.documentElement;
+  r.dataset.mode=mode; r.dataset.scheme=scheme;
+  const [a1,a2]=SCHEMES[scheme];
+  r.style.setProperty("--acc",a1);
+  r.style.setProperty("--acc-soft", mode==="dark" ? a1+"2e" : a1+"1a");
+  r.style.setProperty("--bg", mode==="dark" ? "#0c1117" : "#eef1f6");
+  r.style.setProperty("--surface", mode==="dark" ? "#141b23" : "#ffffff");
+  r.style.setProperty("--surface-2", mode==="dark" ? "#1b232d" : "#f6f8fb");
+  r.style.setProperty("--rail", mode==="dark" ? "#11171e" : "#f2f5fa");
+  r.style.setProperty("--hig-rail", mode==="dark" ? "#1b232d" : "#e7ebf2");
+  r.style.setProperty("--m3-card", mode==="dark" ? "#1e2731" : "#ffffff");
+  /* 色调面与页面之间要有两条线索（DPP 判据）：色调 + 一条面边线 */
+  r.style.setProperty("--m3-edge", mode==="dark" ? "#39434f" : "#c9d1dc");
+  r.style.setProperty("--text", mode==="dark" ? "#e6edf6" : "#182130");
+  r.style.setProperty("--muted", mode==="dark" ? "#9aabbd" : "#5f6d80");
+  r.style.setProperty("--line", mode==="dark" ? "#26313c" : "#dde4ee");
+  r.style.setProperty("--line-2", mode==="dark" ? "#202932" : "#e9eef6");
+  document.querySelectorAll(".shell").forEach(s=>s.classList.toggle("on", s.dataset.shell===shell));
+  bar.querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.v===(b.dataset.k==="shell"?shell:b.dataset.k==="mode"?mode:scheme)));
+}
+bar.addEventListener("click", e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.k==="shell") shell=b.dataset.v;
+  if(b.dataset.k==="mode") mode=b.dataset.v;
+  if(b.dataset.k==="scheme") scheme=b.dataset.v;
+  paint();
+});
+paint();
+</script>
+</body>
+</html>

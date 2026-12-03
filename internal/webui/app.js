@@ -1100,8 +1100,30 @@ function paintSkin(persist = true) {
   const now = $("skinNow");
   if (now) now.textContent = SKIN_NAME[themeSkin] || "原版";
   paintThemeHead();   // 切换皮肤后头部那行也要跟着变
+  placeApply();       // 三套皮肤的主操作落点不同，见 placeApply
   setTimeout(() => { if (typeof redrawCharts === "function") redrawCharts(); }, 60);
 }
+/* 「应用配置」在四套骨架里的落点不一样，但它是同一个动作、同一个节点：
+   原版/M3 留在侧栏（M3 由 CSS 固定成右下 FAB），HIG 挪进统一工具栏当
+   bordered 按钮。只搬节点，不复制按钮——两个同 id 的按钮会让权限隐藏、
+   事件与 aria 全部对不上。窄屏（<=960）一律搬回侧栏，手机那套有自己的底栏。 */
+function placeApply() {
+  const btn = $("sideApply"), bar = $("cmdbar"), side = document.querySelector("#app .side");
+  if (!btn || !bar || !side) return;
+  const wide = window.innerWidth > 960;
+  const wantBar = themeSkin === "hig" && wide;
+  const host = wantBar ? bar : side;
+  if (btn.parentElement === host) return;
+  if (wantBar) {
+    const status = bar.querySelector(".cmd-status");
+    bar.insertBefore(btn, status || null);
+  } else {
+    const foot = side.querySelector(".side-foot");
+    side.insertBefore(btn, foot || null);
+  }
+}
+window.addEventListener("resize", () => { if (typeof placeApply === "function") placeApply(); });
+
 function setSkin(v) {
   if (!SKINS.includes(v) || v === themeSkin) return;
   themeSkin = v; paintSkin();

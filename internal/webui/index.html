@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.4.6 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.4.7 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -84,7 +84,7 @@ html[data-radius="soft"]{--shape-f:1.32}
    用户级「圆角/密度」只做乘数，不再把基准改写成另一套数值。 */
 :root{
 /* SHAPE:BEGIN */
-  --shape-nav:10px;--shape-btn:10px;--shape-input:10px;--shape-chip:7px;--shape-card:14px;--shape-dialog:20px;--shape-panel:20px;--sh-nav-h:34px;--sh-btn-h:30px;--sh-input-h:34px;--sh-pad-card:18px;--sh-gap-card:16px;
+  --shape-nav:10px;--shape-btn:10px;--shape-input:10px;--shape-chip:7px;--shape-card:14px;--shape-dialog:20px;--shape-panel:20px;--sh-nav-h:34px;--sh-btn-h:30px;--sh-input-h:34px;--sh-pad-card:18px;--sh-gap-card:16px;--st-side-w:240px;--st-bar-h:52px;--st-bar-r:14px;
 /* SHAPE:END */
 --sh-nav:calc(var(--shape-nav) * var(--shape-f));--sh-btn:calc(var(--shape-btn) * var(--shape-f));--sh-input:calc(var(--shape-input) * var(--shape-f));--sh-chip:calc(var(--shape-chip) * var(--shape-f));--sh-card:calc(var(--shape-card) * var(--shape-f));--sh-dialog:calc(var(--shape-dialog) * var(--shape-f));--sh-panel:calc(var(--shape-panel) * var(--shape-f));
 --r-xl:var(--sh-panel);--r-lg:var(--sh-card);--r:var(--sh-btn);--r-sm:var(--sh-chip);
@@ -1459,7 +1459,7 @@ html[data-skin="base"] .cmdbar{
 
 /* SHAPE:BEGIN */
   html[data-skin="hig"]{
-  --shape-nav:7px;--shape-btn:7px;--shape-input:7px;--shape-chip:5px;--shape-card:12px;--shape-dialog:16px;--shape-panel:14px;--sh-nav-h:32px;--sh-btn-h:28px;--sh-input-h:30px;--sh-pad-card:16px;--sh-gap-card:14px;
+  --shape-nav:7px;--shape-btn:7px;--shape-input:7px;--shape-chip:5px;--shape-card:12px;--shape-dialog:16px;--shape-panel:14px;--sh-nav-h:32px;--sh-btn-h:28px;--sh-input-h:30px;--sh-pad-card:16px;--sh-gap-card:14px;--st-side-w:220px;--st-bar-h:52px;--st-bar-r:0px;
 }
 /* SHAPE:END */
 
@@ -1826,7 +1826,7 @@ html[data-skin="hig"] .cmdbar{
 
 /* SHAPE:BEGIN */
   html[data-skin="m3"]{
-  --shape-nav:999px;--shape-btn:999px;--shape-input:4px;--shape-chip:8px;--shape-card:12px;--shape-dialog:28px;--shape-panel:16px;--sh-nav-h:44px;--sh-btn-h:40px;--sh-input-h:44px;--sh-pad-card:16px;--sh-gap-card:16px;
+  --shape-nav:999px;--shape-btn:999px;--shape-input:4px;--shape-chip:8px;--shape-card:12px;--shape-dialog:28px;--shape-panel:16px;--sh-nav-h:56px;--sh-btn-h:40px;--sh-input-h:44px;--sh-pad-card:16px;--sh-gap-card:16px;--st-side-w:80px;--st-bar-h:64px;--st-bar-r:0px;
 }
 /* SHAPE:END */
 
@@ -2238,6 +2238,167 @@ html[data-skin="m3"] .tpop{
 }
 html[data-skin="m3"] .cmdbar{
   border-radius:var(--sh-card);padding:8px 12px;gap:8px;
+}
+
+/* ===== 结构层 三套骨架 · 来自 design/v2/skins/structure.css ===== */
+/* ==========================================================================
+   Triune Panel · 结构层（v2.4.7）
+   --------------------------------------------------------------------------
+   皮肤不止「换个圆角」。这一层改的是**骨架**：导航形态、顶栏形态、内容容器、
+   主操作落点、数据行构造。放在三套皮肤之后加载，所以能覆盖它们的形状值。
+
+   依据（各自规范的原始构造，不是同一套骨架换色）：
+   · 原版  文件面板：240px 文字侧栏 + 浮动命令条 + 独立卡片（边框+阴影）+ 底部常驻主按钮
+   · HIG   侧栏源列表（source list）+ 统一工具栏（unified toolbar）+ inset 分组列表
+   · M3    导航轨（navigation rail）+ top app bar + 色调面（tonal surface）+ FAB
+
+   桌面专属：<=960px 一律回到手机那套「底部导航 + 单列卡」，那套本身已经是
+   另一套结构，再叠一层只会把底栏挤坏。
+   ========================================================================== */
+
+@media (min-width:961px){
+  /* 分组列表/色调面的容器边线：HIG 的发丝线（70% line）与原版描边同源，
+     压在卡面上只有 1.08，量器判「面与面只有一条线索」。这里按面边线取
+     14% 的 text，实测 ≥1.24，既够辨别又不抢内容。 */
+  html[data-skin]{--sh-edge:color-mix(in srgb,var(--text) 14%,transparent)}
+
+  /* 顶栏是 .main 这个纵向 flex 的直接子项：不锁 flex-shrink 的话，内容一多
+     它就被压扁（高度写 52 实测 32），三套的顶栏高度差也跟着消失。 */
+  html[data-skin] .cmdbar{flex:0 0 auto}
+
+  /* ======================= 原版 · 文件面板 ======================= */
+  html[data-skin="base"]{--side-w:var(--st-side-w)}
+  /* 命令条是浮在内容上的一条，不是窗口工具栏：左右各留 18 才对得上卡片边缘 */
+  html[data-skin="base"] .cmdbar{
+    max-width:none;width:auto;margin:14px 18px 0;padding:8px 12px;
+    height:var(--st-bar-h);border-radius:var(--st-bar-r);box-shadow:var(--float-shadow),inset 0 1px 0 var(--glass-hi);
+  }
+  html[data-skin="base"] .content{max-width:none;padding:14px 18px 28px}
+  /* 两列错落卡片，卡片自带完整边界（边框 + 阴影各司其职） */
+  html[data-skin="base"] #workbench{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-auto-rows:8px;row-gap:14px;column-gap:14px;
+  }
+  html[data-skin="base"] .wb-card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--sh-card);
+    box-shadow:var(--elev-1);padding:16px 18px;
+  }
+  html[data-skin="base"] .wb-card:hover{box-shadow:var(--elev-2);border-color:var(--acc-soft)}
+  html[data-skin="base"] .wb-head{margin-bottom:12px}
+  /* 主操作常驻侧栏底部：只管「应用」，不跟着滚动走 */
+  html[data-skin="base"] .side-apply{
+    margin-top:12px;height:34px;border-radius:10px;
+  }
+
+  /* ======================= Apple HIG ======================= */
+  html[data-skin="hig"]{--side-w:var(--st-side-w)}
+  /* 源列表：选中态是实心块，文字 13.5，行 32 */
+  html[data-skin="hig"] .nav-item{min-height:var(--sh-nav-h);padding:5px 8px;border-radius:var(--sh-nav)}
+  /* 统一工具栏：横贯窗口、贴顶、下边一条发丝线；不再是浮在内容上的一张卡 */
+  html[data-skin="hig"] .cmdbar{
+    position:sticky;top:0;max-width:none;width:100%;margin:0;
+    height:var(--st-bar-h);padding:0 20px;flex-wrap:nowrap;gap:12px;
+    border:0;border-bottom:1px solid var(--hig-hair);border-radius:var(--st-bar-r);
+    background:var(--card);box-shadow:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+  html[data-skin="hig"] .cmd-page h2{font-size:15px;font-weight:600;letter-spacing:-.01em;max-width:none}
+  html[data-skin="hig"] .cmd-trigger{height:26px;min-width:170px;border-radius:7px;background:color-mix(in srgb,var(--text) 5%,transparent);border-color:transparent}
+  html[data-skin="hig"] .content{max-width:none;padding:16px 20px 24px}
+  /* inset 分组列表：连续块 + 行间发丝线，取消每张卡的独立边界与阴影 */
+  html[data-skin="hig"] #workbench{display:block}
+  html[data-skin="hig"] #workbench>.wb-card{
+    background:var(--card);border:1px solid var(--sh-edge);border-radius:0;
+    /* 取消每张卡自己的 elev-1：分组块是一整块，层次交给底色与发丝线 */
+    box-shadow:none;padding:0;margin:0;
+  }
+  html[data-skin="hig"] .wb-card+.wb-card{margin-top:-1px}
+  html[data-skin="hig"] #workbench>.wb-card:first-child{border-radius:var(--sh-card) var(--sh-card) 0 0}
+  html[data-skin="hig"] #workbench>.wb-card:last-child{border-radius:0 0 var(--sh-card) var(--sh-card)}
+  html[data-skin="hig"] #workbench>.wb-card:hover,
+  html[data-skin="hig"] #workbench>.wb-card:active{box-shadow:none;transform:none;border-color:var(--sh-edge)}
+  /* 卡头变成 44px 的分组行：左标题，右工具，行底一条发丝线 */
+  html[data-skin="hig"] .wb-head{
+    height:44px;margin:0;padding:0 14px;border-bottom:1px solid var(--hig-hair);
+  }
+  html[data-skin="hig"] .wb-head h3{font-size:13px;font-weight:600}
+  html[data-skin="hig"] .wb-head h3 .hint{font-size:11px}
+  html[data-skin="hig"] .wb-card.collapsed .wb-head{border-bottom:0}
+  html[data-skin="hig"] .wb-body{padding:12px 14px}
+  /* 主操作：工具栏里的 bordered 按钮（由 app.js 把它挪进 .cmdbar） */
+  html[data-skin="hig"] .cmdbar .side-apply{
+    order:2;margin:0;width:auto;height:26px;padding:0 10px;border-radius:7px;
+    background:transparent;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--hig-hair));
+    color:var(--acc-text);font-size:12px;font-weight:500;box-shadow:none;
+  }
+  html[data-skin="hig"] .cmdbar .side-apply:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+  html[data-skin="hig"] .cmdbar .side-apply .sa-l{display:inline}
+  html[data-skin="hig"] .cmdbar .side-apply .sa-s{display:none}
+  html[data-skin="hig"] .cmdbar .side-apply svg{width:14px;height:14px}
+
+  /* ======================= Material 3 ======================= */
+  /* 导航轨：80px，只剩图标 + 11px 标签，分组标题让位 */
+  html[data-skin="m3"]{--side-w:var(--st-side-w)}
+  html[data-skin="m3"] .side{padding:12px 0 10px;align-items:center;gap:2px}
+  html[data-skin="m3"] .logo{
+    flex-direction:column;justify-content:center;gap:3px;padding:2px 0 10px;width:100%;
+  }
+  html[data-skin="m3"] .logo b,
+  html[data-skin="m3"] .logo .logo-v{display:none}
+  html[data-skin="m3"] .logo .mark{width:28px;height:28px}
+  html[data-skin="m3"] .nav-sec{display:none}
+  html[data-skin="m3"] #nav{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px}
+  html[data-skin="m3"] .nav-item{
+    flex-direction:column;justify-content:center;gap:3px;
+    width:72px;min-height:56px;padding:6px 0;margin:0 0 2px;
+    border-radius:999px;font-size:10.5px;line-height:1.1;text-align:center;
+  }
+  html[data-skin="m3"] .nav-item svg{width:20px;height:20px}
+  html[data-skin="m3"] .nav-item.on::before{display:none}
+  html[data-skin="m3"] .nav-item .badge{display:none}
+  /* top app bar：64px、贴顶、无边框；标题 20/400 */
+  html[data-skin="m3"] .cmdbar{
+    max-width:none;width:100%;margin:0;height:var(--st-bar-h);padding:0 20px;flex-wrap:nowrap;
+    border:0;border-radius:var(--st-bar-r);background:var(--card);box-shadow:none;
+  }
+  html[data-skin="m3"] .cmd-page h2{font-size:20px;font-weight:400;letter-spacing:0;max-width:none}
+  html[data-skin="m3"] .cmd-trigger{height:32px;border-radius:8px;background:color-mix(in srgb,var(--text) 5%,transparent)}
+  html[data-skin="m3"] .content{max-width:none;padding:8px 20px 96px}
+  /* 色调面：无边框无阴影，靠 --card 与 --bg 的色阶分层 */
+  html[data-skin="m3"] #workbench{display:block}
+  html[data-skin="m3"] #workbench>.wb-card{
+    background:var(--card);border:1px solid var(--sh-edge);border-radius:var(--sh-card);
+    box-shadow:none;padding:16px;margin:0 0 12px;
+  }
+  html[data-skin="m3"] #workbench>.wb-card:hover,
+  html[data-skin="m3"] #workbench>.wb-card:active{box-shadow:none;transform:none;border-color:var(--sh-edge)}
+  html[data-skin="m3"] .wb-head{margin-bottom:10px}
+  /* 主操作：右下 FAB，从侧栏常驻按钮改造成浮起的主操作 */
+  html[data-skin="m3"] .side-apply{
+    position:fixed;right:24px;bottom:24px;z-index:32;
+    width:auto;height:52px;padding:0 20px;border-radius:16px;
+    background:var(--acc-btn);color:var(--on-acc);
+    font-size:13px;font-weight:500;gap:9px;
+    box-shadow:0 6px 14px -6px color-mix(in srgb,var(--acc-btn) 55%,transparent),
+               0 12px 26px -14px color-mix(in srgb,var(--text) 55%,transparent);
+  }
+  html[data-skin="m3"] .side-apply .sa-l{display:inline}
+  html[data-skin="m3"] .side-apply .sa-s{display:none}
+  html[data-skin="m3"] .side-apply:hover{background:color-mix(in srgb,var(--acc-btn) 90%,var(--text))}
+  /* 轨里放不下三行账号信息：账号区收成图标，角色由顶部状态与设置页承担 */
+  html[data-skin="m3"] .side-foot{margin-top:auto;width:100%;border-top:0;padding:0}
+  html[data-skin="m3"] .whoami{display:none}
+  html[data-skin="m3"] .side-tools{align-items:center;gap:2px}
+  html[data-skin="m3"] .theme-btn{width:40px;height:40px;padding:0;justify-content:center;border-radius:50%}
+  html[data-skin="m3"] .theme-btn span{display:none}
+  /* 指标块不再是胶囊：M3 的 tonal 面是 12，不是 999（999 只给 chip/FAB） */
+  /* 999 只留给 chip / FAB / 按钮；面（指标块、内核环卡、快捷块）一律 12，
+     否则 120px 高的块会被拉成胶囊，M3 的「面」和「控件」就分不出来了。 */
+  html[data-skin="m3"] #workbench :is(.kpi,.ring-card,.quick,.todo-row,.rings>div,.kpis>div,.mini-stats>div,.rank-row){
+    border-radius:var(--sh-card);
+  }
+  html[data-skin="m3"] .kpi:hover,html[data-skin="m3"] .quick:hover{box-shadow:none}
+
 }
 
 /* SKINS:END */

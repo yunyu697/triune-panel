@@ -51,6 +51,14 @@ await new Promise(r => setTimeout(r, 1800));
 const ev = async expr => (await S("Runtime.evaluate", { expression: expr, returnByValue: true })).result.value;
 
 const probe = (skin, radius = "default", density = "comfortable") => ev(`(() => {
+  /* 皮肤切换会触发 box-shadow 的过渡：不改判据，但必须先把过渡关掉，
+     否则读到的是过渡起点（原版的 elev-1），会误判成「HIG 还带阴影」。 */
+  if (!document.getElementById("__notrans")) {
+    const st = document.createElement("style");
+    st.id = "__notrans";
+    st.textContent = "*,*::before,*::after{transition:none!important;animation:none!important}";
+    document.head.appendChild(st);
+  }
   const h = document.documentElement;
   h.dataset.skin = "${skin}"; h.dataset.radius = "${radius}"; h.dataset.density = "${density}";
   const px = v => parseFloat(v) || 0;
@@ -75,7 +83,10 @@ const probe = (skin, radius = "default", density = "comfortable") => ev(`(() => 
     cardR: px(cs(kpi).borderTopLeftRadius),
     cardPad: Math.round(px(cs(kpi).paddingTop)),
     dialogR: px(cs(modal).borderTopLeftRadius),
-    cmdR: px(cs(cmd).borderTopLeftRadius)
+    cmdR: px(cs(cmd).borderTopLeftRadius),
+    cmdH: Math.round(cmd.getBoundingClientRect().height),
+    sideW: Math.round(document.querySelector("#app .side").getBoundingClientRect().width),
+    cardShadow: cs(document.querySelector("#workbench > .wb-card")).boxShadow, dbg:(()=>{const e=document.querySelector("#workbench > .wb-card");return [document.documentElement.dataset.skin,e&&e.className,cs(e).borderRadius];})()
   };
   stage.remove();
   return out;
@@ -86,10 +97,19 @@ for (const skin of SKINS) {
   const spec = TOK.shapes[skin];
   const m = got[skin] = await probe(skin);
   const want = { navH: spec.navH, navR: spec.nav, btnH: spec.btnH, btnR: spec.btn, inputH: spec.inputH,
-                 inputR: spec.input, cardR: spec.card, cardPad: Math.round(spec.padCard * TOK.userAxes.density.comfortable), dialogR: spec.dialog, cmdR: spec.card };
+                 inputR: spec.input, cardR: spec.card, cardPad: Math.round(spec.padCard * TOK.userAxes.density.comfortable), dialogR: spec.dialog,
+                 cmdR: spec.structure.barR, cmdH: spec.structure.barH, sideW: spec.structure.sideW };
   for (const k of Object.keys(want)) {
     if (Math.abs(m[k] - want[k]) > 1) fails.push(`${skin}.${k}: 实测 ${m[k]} ≠ 令牌 ${want[k]}`);
   }
+}
+
+/* 骨架形态：三套的层级手段不同，不能都靠阴影 */
+for (const skin of SKINS) {
+  const c = TOK.shapes[skin].structure.container;
+  const has = got[skin].cardShadow !== "none";
+  if (c === "cards" && !has) fails.push(`${skin}: 文件面板应靠边框+阴影分层，实测无阴影`);
+  if (c !== "cards" && has) fails.push(`${skin}: ${c} 容器不应带阴影（实测 ${got[skin].cardShadow}）`);
 }
 
 /* 圆角是乘数：sharp 0.6、soft 1.32（全圆角元素按比例仍然是胶囊，单独放行 999） */
