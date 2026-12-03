@@ -425,7 +425,9 @@ addEventListener("resize", () => {
 });
 requestAnimationFrame(scrollNavToActive);
 
-$("nav").addEventListener("click", e => {
+/* 委托挂在整条侧栏而不是 #nav：M3 会把「备份 / 偏好」两项搬进轨道底部，
+   挂在 #nav 上它们就点不动了（搬节点不改事件，改的是委托范围）。 */
+document.querySelector("#app .side").addEventListener("click", e => {
   const b = e.target.closest(".nav-item");
   if (b) goto(b.dataset.v);
 });
@@ -1140,6 +1142,34 @@ function composeSkin() {
         side.insertBefore(btn, foot || null);
       }
     }
+  }
+
+  /* M3 的导航轨只放 3–7 个顶级目的地；备份与偏好是工具页，收进轨道底部
+     的图标位（仍是同一批节点，搬不复制）。切回别的皮肤或窄屏时按原顺序
+     搬回 #nav —— 这两项本来就是导航里的最后两项，append 即还原。 */
+  const utilWrap = (() => {
+    let w = side.querySelector(".rail-util");
+    if (!w) {
+      w = document.createElement("div");
+      w.className = "rail-util";
+      side.insertBefore(w, side.querySelector(".side-foot"));
+    }
+    return w;
+  })();
+  const UTIL_VIEWS = ["backups", "settings"];
+  if (wide && themeSkin === "m3") {
+    UTIL_VIEWS.forEach(v => {
+      const el = side.querySelector(`.nav-item[data-v="${v}"]`);
+      if (el && el.parentElement !== utilWrap) utilWrap.appendChild(el);
+    });
+    utilWrap.hidden = false;
+  } else {
+    const nav = $("nav");
+    UTIL_VIEWS.forEach(v => {
+      const el = utilWrap.querySelector(`.nav-item[data-v="${v}"]`);
+      if (el && nav) nav.appendChild(el);
+    });
+    utilWrap.hidden = true;
   }
 
   // 搜索触发器的快捷键提示按平台写：Apple 用 ⌘，其余用 Ctrl
@@ -9990,6 +10020,7 @@ function applyRole() {
   // 只读账号没有应用权限：常驻按钮与概览的两个入口都带 .need-admin，
   // 由 body[data-role="viewer"] 的规则统一藏掉（见 index.html），不在这里逐个判。
   renderNav();
+  if (typeof composeSkin === "function") composeSkin();
   // 角色变了，可用的分组也跟着变（只读账号没有「常用」「运维」），
   // 停在设置页时得按新权限重挑一次，否则会停在刚被禁用的那组。
   if (CURRENT === "settings") setSectSaved();

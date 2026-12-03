@@ -50,6 +50,7 @@
   /* ======================= Apple HIG ======================= */
   /* 源列表不是浮在窗口里的一张卡：侧栏贴左、满高、右边一条发丝线，
      顶栏横贯整个窗口。这是 macOS 窗口的构造，不是「卡片外框换圆角」。 */
+  .rail-util{display:none}
   html[data-skin="hig"]{--side-w:var(--st-side-w)}
   html[data-skin="hig"] .side{
     margin:0;border:0;border-radius:0;box-shadow:none;
@@ -59,9 +60,12 @@
   html[data-skin="hig"] .logo .mark{width:20px;height:20px}
   html[data-skin="hig"] .logo b{font-size:12px;font-weight:600;letter-spacing:-.005em}
   html[data-skin="hig"] .logo .logo-v{display:none}
-  html[data-skin="hig"] .nav-sec{padding:12px 8px 4px;font-size:11px;letter-spacing:0;font-weight:500}
+  html[data-skin="hig"] .nav-sec{padding:12px 8px 4px;font-size:11px;letter-spacing:0;font-weight:600;color:var(--muted)}
   /* 源列表行：图标 + 13px 标签，选中是淡色实心块（不是整条渐变竖标） */
-  html[data-skin="hig"] .nav-item{min-height:var(--sh-nav-h);padding:4px 8px;border-radius:calc(var(--st-nav-r) * var(--shape-f));font-size:13px;gap:8px}
+  html[data-skin="hig"] .nav-item{min-height:var(--sh-nav-h);padding:4px 8px;border-radius:calc(var(--st-nav-r) * var(--shape-f));font-size:13px;gap:8px;color:var(--text)}
+  /* HIG：侧栏图标默认就是 app 的 accent 色（不是灰色），只有分区标题与说明文字才是次要色 */
+  html[data-skin="hig"] .nav-item svg{color:var(--acc)}
+  html[data-skin="hig"] .nav-item.on svg{color:var(--acc)}
   html[data-skin="hig"] .nav-item.on{font-weight:500;background:color-mix(in srgb,var(--acc) 16%,transparent)}
   html[data-skin="hig"] .nav-item.on::before{display:none}
   /* 统一工具栏：左边「标题 + 状态行」，右边图标动作、搜索字段、主按钮 */
@@ -83,10 +87,11 @@
   html[data-skin="hig"] .cmd-page .top-pill+.top-pill::before{content:"·";margin:0 6px}
   html[data-skin="hig"] .cmd-page #verinfo{font-size:11px}
   html[data-skin="hig"] .cmd-page #verinfo:not(:empty)::before{content:"·";margin:0 6px}
-  /* 搜索字段：28 高、6 圆角、无边框，快捷键写作 ⌘K */
+  /* 搜索字段：macOS 的 NSSearchField 是带描边的输入框（24 高、白底、1px 边），
+     不是「灰底无边的胶囊」——后者是 iOS 的搜索栏。快捷键写作 ⌘K */
   html[data-skin="hig"] .cmd-trigger{
-    margin-left:auto;height:28px;min-width:190px;padding:0 8px;gap:6px;
-    border:0;border-radius:6px;background:color-mix(in srgb,var(--text) 6%,transparent);
+    margin-left:auto;height:24px;min-width:190px;padding:0 7px;gap:6px;
+    border:1px solid var(--hig-hair);border-radius:6px;background:var(--card);
     font-size:12px;color:var(--muted);
   }
   /* 工具栏动作只给图标（NSToolbar 的 icon-only），28×28 */
@@ -172,13 +177,13 @@
   html[data-skin="m3"] .cmd-page h2{font-size:22px;font-weight:400;letter-spacing:0;line-height:1.2}
   html[data-skin="m3"] .cmd-page #pageSub{display:none}
   html[data-skin="m3"] .cmd-trigger{
-    margin-left:auto;width:48px;height:48px;min-width:0;padding:0;justify-content:center;
+    margin:4px 4px 4px auto;width:40px;height:40px;min-width:0;padding:0;justify-content:center;
     border:0;border-radius:50%;background:transparent;color:var(--muted);
   }
   html[data-skin="m3"] .cmd-trigger>span:not(.ci){display:none}
   html[data-skin="m3"] .cmd-quick{gap:0}
   html[data-skin="m3"] .cmd-quick .btn{
-    width:48px;height:48px;min-width:0;padding:0;justify-content:center;
+    width:40px;height:40px;min-width:0;margin:4px;padding:0;justify-content:center;
     border:0;border-radius:50%;background:transparent;color:var(--muted);
   }
   html[data-skin="m3"] .cmd-quick .btn span{display:none}
@@ -188,8 +193,9 @@
   html[data-skin="m3"] .main>.cmd-status{margin:0;padding:8px 16px 2px;display:flex;align-items:center;gap:8px}
   html[data-skin="m3"] .main>.cmd-status .top-pill{
     height:32px;padding:0 12px;border-radius:8px;background:var(--card);
-    border:1px solid var(--sh-edge);font-size:12px;gap:6px;
+    border:1px solid var(--sh-edge);font-size:14px;gap:8px;
   }
+  html[data-skin="m3"] .main>.cmd-status .top-pill .pulse{width:8px;height:8px}
   html[data-skin="m3"] .main>.cmd-status #verinfo{margin-left:auto;font-size:11px}
   html[data-skin="m3"] .content{max-width:none;padding:8px 16px 96px}
   /* 色调面：无阴影，靠色阶分层；面边线保留（DPP 要求面与面两条线索） */
@@ -206,7 +212,7 @@
   /* 主操作：右下 FAB */
   html[data-skin="m3"] .side-apply{
     position:fixed;right:24px;bottom:24px;z-index:32;
-    width:auto;height:52px;padding:0 20px;border-radius:16px;
+    width:auto;height:56px;padding:0 20px;border-radius:16px;
     background:var(--acc-btn);color:var(--on-acc);
     font-size:13px;font-weight:500;gap:9px;
     box-shadow:0 6px 14px -6px color-mix(in srgb,var(--acc-btn) 55%,transparent),
@@ -216,7 +222,15 @@
   html[data-skin="m3"] .side-apply .sa-s{display:none}
   html[data-skin="m3"] .side-apply:hover{background:color-mix(in srgb,var(--acc-btn) 90%,var(--text))}
   /* 轨里放不下账号三行：账号区收成图标，底部只留设置与退出两枚 48 圆钮 */
-  html[data-skin="m3"] .side-foot{margin-top:auto;width:100%;border-top:0;padding:0}
+  /* 轨道底部：备份 / 偏好两枚工具页图标（轨道只留 3–7 个顶级目的地） */
+  html[data-skin="m3"] .rail-util{display:flex;flex-direction:column;align-items:center;gap:2px;padding-bottom:4px}
+  html[data-skin="m3"] .rail-util .nav-item{
+    width:48px;min-width:48px;min-height:48px;padding:0;margin:0;justify-content:center;border-radius:50%;
+  }
+  html[data-skin="m3"] .rail-util .nav-item span{display:none}
+  html[data-skin="m3"] .rail-util .nav-item::after{display:none}
+  html[data-skin="m3"] .rail-util .nav-item.on{background:var(--acc-soft)}
+  html[data-skin="m3"] .side-foot{margin-top:0;width:100%;border-top:0;padding:0}
   html[data-skin="m3"] .whoami{display:none}
   html[data-skin="m3"] .side-tools{align-items:center;gap:0}
   html[data-skin="m3"] .theme-btn,

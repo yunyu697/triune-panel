@@ -98,10 +98,10 @@ td b{font-weight:600}
   display:flex;flex-direction:column;padding:10px 10px 8px}
 .s-hig .top{display:flex;align-items:center;gap:7px;padding:4px 8px 12px;font-size:12px;color:var(--muted)}
 .s-hig .top i{width:18px;height:18px;border-radius:5px;background:linear-gradient(140deg,var(--acc),#86b0ff)}
-.s-hig .grp{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:12px 8px 4px}
+.s-hig .grp{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:12px 8px 4px}
 .s-hig .nav{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:7px;font-size:12.5px}
-.s-hig .nav .ic{width:15px;height:15px;border-radius:3px;background:var(--acc);opacity:.75}
-.s-hig .nav.on{background:color-mix(in srgb,var(--text) 10%,transparent)}
+.s-hig .nav .ic{width:15px;height:15px;border-radius:3px;background:var(--acc)}
+.s-hig .nav.on{background:color-mix(in srgb,var(--acc) 16%,transparent)}
 .s-hig .who{margin-top:auto;display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);padding:8px}
 .s-hig .who i{width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--text) 12%,transparent)}
 .s-hig .main{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -110,8 +110,8 @@ td b{font-weight:600}
 .s-hig .toolbar h2{font-size:13px;font-weight:600;letter-spacing:-.01em;line-height:1.15}
 .s-hig .tb-sub{font-size:11px;color:var(--muted);display:flex;align-items:center;white-space:nowrap}
 .s-hig .tb-sub i{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.5;margin:0 6px}
-.s-hig .search{margin-left:auto;width:230px;height:28px;border-radius:6px;display:flex;align-items:center;gap:7px;
-  padding:0 8px 0 9px;background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--muted);font-size:12px}
+.s-hig .search{margin-left:auto;width:230px;height:24px;border-radius:6px;display:flex;align-items:center;gap:7px;
+  padding:0 8px 0 9px;background:var(--surface);border:1px solid var(--line-2);color:var(--muted);font-size:11.5px}
 .s-hig .search u{width:11px;height:11px;border-radius:50%;border:1.4px solid currentColor;flex:none;text-decoration:none}
 .s-hig .search kbd{margin-left:auto;font:inherit;font-size:11px;letter-spacing:.02em;opacity:.8}
 .s-hig .tbtn{height:28px;padding:0 10px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);
@@ -153,19 +153,23 @@ td b{font-weight:600}
 .s-m3 .ri.on{color:var(--text)}
 .s-m3 .ri.on .ic{background:var(--acc-soft)}
 .s-m3 .ri.on .ic b{background:var(--acc);opacity:1}
-.s-m3 .rail .av{margin-top:auto;width:28px;height:28px;border-radius:50%;background:var(--acc-soft)}
+.s-m3 .rail .util{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:4px}
+.s-m3 .rail .ub{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.s-m3 .rail .ub b{width:13px;height:13px;border-radius:3px;background:currentColor;opacity:.8}
+.s-m3 .rail .ub.on{background:var(--acc-soft);color:var(--text)}
+.s-m3 .rail .ub.on b{background:var(--acc);opacity:1}
 .s-m3 .main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
 .s-m3 .appbar{height:64px;display:flex;align-items:center;gap:10px;padding:0 16px 0 20px;background:var(--surface)}
 .s-m3 .appbar h2{font-size:22px;font-weight:400;letter-spacing:0;line-height:1.15}
 .s-m3 .appbar .sp{flex:1}
-.s-m3 .appbar .ib{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.s-m3 .appbar .ib{width:40px;height:40px;margin:4px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .s-m3 .appbar .ib b{width:13px;height:13px;border-radius:2px;background:currentColor;opacity:.7}
 .s-m3 .body{flex:1;overflow:auto;padding:4px 20px 90px;display:flex;flex-direction:column;gap:12px}
 .s-m3 .chips{display:flex;align-items:center;gap:8px;margin:2px 0 4px}
 .s-m3 .chips .chip em{display:inline-block}
 .s-m3 .chips .ver{margin-left:auto;font-size:11px;color:var(--muted)}
 .s-m3 .chip{height:32px;padding:0 14px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;
-  font-size:12px;color:var(--muted)}
+  font-size:14px;color:var(--muted)}
 .s-m3 .chip.on{background:var(--acc-soft);border-color:transparent;color:var(--text)}
 .s-m3 .tonal{background:var(--m3-card);border:1px solid var(--m3-edge);border-radius:12px;padding:16px}
 .s-m3 .tonal .hd{display:flex;align-items:baseline;gap:10px}
@@ -180,7 +184,7 @@ td b{font-weight:600}
 .s-m3 .li .tx{flex:1;min-width:0}
 .s-m3 .li .tx em{font-style:normal;display:block;font-size:11px;color:var(--muted);margin-top:1px}
 .s-m3 .li .tr{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
-.s-m3 .fab{position:absolute;right:24px;bottom:24px;height:52px;padding:0 20px;border-radius:16px;background:var(--acc);
+.s-m3 .fab{position:absolute;right:24px;bottom:24px;height:56px;padding:0 20px;border-radius:16px;background:var(--acc);
   color:#fff;display:flex;align-items:center;gap:9px;font-size:13px;font-weight:500;
   box-shadow:0 8px 18px -8px color-mix(in srgb,var(--acc) 60%,transparent)}
 .s-m3 .fab b{width:14px;height:2px;background:currentColor;box-shadow:0 0 0 0 transparent;position:relative}
@@ -345,10 +349,17 @@ td b{font-weight:600}
         <div class="menu"><b></b></div>
         <div class="ri on"><span class="ic"><b></b></span>概览</div>
         <div class="ri"><span class="ic"><b></b></span>流量</div>
+        <div class="ri"><span class="ic"><b></b></span>出站</div>
+        <div class="ri"><span class="ic"><b></b></span>主机</div>
         <div class="ri"><span class="ic"><b></b></span>入站</div>
         <div class="ri"><span class="ic"><b></b></span>节点</div>
-        <div class="ri"><span class="ic"><b></b></span>维护</div>
-        <div class="av"></div>
+        <div class="ri"><span class="ic"><b></b></span>证书</div>
+        <div class="util">
+          <div class="ub"><b></b></div>
+          <div class="ub"><b></b></div>
+          <div class="ub"><b></b></div>
+          <div class="ub"><b></b></div>
+        </div>
       </div>
       <div class="main">
         <div class="appbar">
@@ -401,11 +412,11 @@ td b{font-weight:600}
     <h3>结构差异（同一份内容，三套重排）</h3>
     <table>
       <tr><th>层</th><th>原版 · 文件面板</th><th>Apple HIG</th><th>Material 3</th></tr>
-      <tr><td>导航形态</td><td><b>240px 浮动卡片侧栏</b>：圆角 14 + 阴影，做成一张纸浮在底上；logo 带产品名与版本号，三段分组 + 底部常驻主按钮</td><td><b>220px 源列表贴边满高</b>：无圆角无阴影，只靠右侧一条发丝线与内容分界；logo 缩成 20px 标记 + 12px 名，版本号不上侧栏；选中是 16% accent 实心块，无竖直色标</td><td><b>80px 导航轨贴边满高</b>：项 72×56 自身不带圆角，选中靠 <b>56×32 的 16 圆指示器</b>；图标 24 在上、标签 12 在下；分区标题全撤，设置/退出收成两枚 48 圆形钮</td></tr>
-      <tr><td>顶栏</td><td>浮动命令条 46px：小标题 + 搜索 + 两个带文字按钮 + 三枚状态胶囊挤在右侧</td><td>统一工具栏 52px：<b>13/600 标题 + 11px 状态副标题行</b>（内核/速率/版本降级为文字），搜索变成 28px macOS 搜索字段（⌘K），动作只留 28px 图标，唯一 bordered 按钮是「应用配置」</td><td>Top app bar 64px：<b>22/400 标题 + 三枚 48 圆形图标动作</b>，状态全部搬出顶栏，成为内容顶部 32px 的 assist chip 排；无分隔线，靠底色分层</td></tr>
-      <tr><td>内容容器</td><td>独立卡片网格（边框 + 阴影 + 14 圆角）</td><td>inset 分组列表（连续块 + 行分隔线，无阴影）</td><td>色调面 tonal（无边框无阴影，靠色阶）+ filter chips</td></tr>
+      <tr><td>导航形态</td><td><b>240px 浮动卡片侧栏</b>：圆角 14 + 阴影，做成一张纸浮在底上；logo 带产品名与版本号，三段分组 + 底部常驻主按钮</td><td><b>220px 源列表贴边满高</b>：无圆角无阴影，只靠右侧一条发丝线与内容分界；logo 缩成 20px 标记 + 12px 名，版本号不上侧栏；选中是 16% accent 淡块 + accent 图标，无竖直色标</td><td><b>80px 导航轨贴边满高</b>：项 72×56 自身不带圆角，选中靠 <b>56×32 的 16 圆指示器</b>；图标 24 在上、标签 12 在下；分区标题全撤，<b>目的地只留 7 个</b>（规范上限 3–7），备份/偏好收进轨道底部 48 圆形工具位</td></tr>
+      <tr><td>顶栏</td><td>浮动命令条 46px：小标题 + 搜索 + 两个带文字按钮 + 三枚状态胶囊挤在右侧</td><td>统一工具栏 52px：<b>13/600 标题 + 11px 状态副标题行</b>（内核/速率/版本降级为文字），搜索变成 24px 描边搜索字段（白底 + 1px 发丝线，⌘K），动作只留 28px accent 图标，唯一 bordered 按钮是「应用配置」</td><td>Top app bar 64px：<b>22/400 标题 + 三枚 40×40 图标按钮</b>（4px 外边 → 48 触控槽），状态全部搬出顶栏，成为内容顶部 32px 的 assist chip 排；无分隔线，靠底色分层</td></tr>
+      <tr><td>内容容器</td><td>独立卡片网格（边框 + 阴影 + 14 圆角）</td><td>inset 分组列表（连续块 + 行分隔线，无阴影）</td><td>outlined 卡（白底 + 1px 描边、无阴影）+ assist chips（32 高 / 14 标签）</td></tr>
       <tr><td>数据行</td><td>卡片内小卡 / 圆环阵列</td><td>左右标签行，44px，右侧状态胶囊</td><td>list item 44dp，leading 圆形图标，trailing 值</td></tr>
-      <tr><td>主操作</td><td>侧栏底部常驻「应用配置」</td><td>工具栏 bordered 按钮（accent 文字）</td><td>右下 FAB 52×16 圆角</td></tr>
+      <tr><td>主操作</td><td>侧栏底部常驻「应用配置」</td><td>工具栏 bordered 按钮（accent 文字）</td><td>右下 FAB 56×16 圆角</td></tr>
       <tr><td>层级手段</td><td>阴影 + 边框</td><td>底色分区 + 发丝线</td><td>表面色阶（surface / container / container-high）</td></tr>
     </table>
   </div>
@@ -422,13 +433,13 @@ td b{font-weight:600}
       <tr><td><code>--sh-card</code> 容器圆角</td><td><b>14px</b></td><td><b>12px</b></td><td><b>12px</b></td></tr>
       <tr><td>容器层级手段</td><td>边框 + 阴影（实测有 shadow）</td><td>底色分区 + 发丝线（shadow: none）</td><td>色调面（shadow: none）</td></tr>
       <tr><td>顶栏高度</td><td><b>46px</b> 浮动命令条</td><td><b>52px</b> 统一工具栏</td><td><b>64px</b> top app bar</td></tr>
-      <tr><td>状态三件去处</td><td>顶栏右侧三枚胶囊（<code>#pillCore/#pillLive/.verinfo</code>）</td><td>标题下 11px 副标题行，胶囊去壳、<code>·</code> 分隔</td><td>搬出顶栏，成内容顶部 assist chip 排（32 高 / 8 圆角 / 描边）</td></tr>
-      <tr><td>搜索 / 动作</td><td>搜索框 + 两个带文字按钮</td><td>28px 搜索字段（⌘K）+ 28px 纯图标</td><td>48 圆形图标按钮，文字与快捷键全隐</td></tr>
+      <tr><td>状态三件去处</td><td>顶栏右侧三枚胶囊（<code>#pillCore/#pillLive/.verinfo</code>）</td><td>标题下 11px 副标题行，胶囊去壳、<code>·</code> 分隔</td><td>搬出顶栏，成内容顶部 assist chip 排（32 高 / 8 圆角 / 14 标签 / 描边）</td></tr>
+      <tr><td>搜索 / 动作</td><td>搜索框 + 两个带文字按钮</td><td>24px 描边搜索字段（⌘K）+ 28px 纯图标</td><td>40×40 图标按钮（48 触控槽），文字与快捷键全隐</td></tr>
       <tr><td>卡内数据块</td><td>卡里再套三枚小卡</td><td>一条分组带 + 竖直发丝线</td><td>tonal 色块，不描边</td></tr>
       <tr><td>主操作落点</td><td>侧栏底部常驻（<code>.side-apply</code>）</td><td>工具栏 bordered 按钮（<code>.cmdbar .btn-hig</code>）</td><td>右下 FAB（<code>.side-apply</code> 固定定位）</td></tr>
       <tr><td>数据行构造</td><td>卡片内 <code>.todo</code> / <code>.kpi</code> / 圆环</td><td><code>.row</code> 44px 左右标签 + <code>.pill</code></td><td><code>.li</code> 44dp leading 圆 + trailing 值</td></tr>
     </table>
-    <p style="font-size:11.5px;color:var(--muted);margin-top:8px">出处：Apple HIG — Sidebars / Toolbars / Lists and Tables（inset grouped）；Material 3 — Navigation rail / Top app bar / Lists / FAB / Color roles；原版沿用现有面板语言（卡片工作台 + 常驻主按钮）。</p>
+    <p style="font-size:11.5px;color:var(--muted);margin-top:8px">出处：Apple HIG — Sidebars（图标默认 accent、不建议关键动作放侧栏底部）/ Toolbars / Search fields / Lists and Tables（inset grouped）；Material 3 — Navigation rail（80 宽、指示器胶囊、3–7 个目的地）/ Top app bar / Chips（32 高、label large 14）/ Cards（outlined）/ FAB（56）；原版沿用现有面板语言（卡片工作台 + 常驻主按钮）。</p>
   </div>
 
 <script>

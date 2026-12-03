@@ -308,16 +308,16 @@ v2.4.7 只换了外壳容器，内部零件还是原版那一套：侧栏是一�
 | --- | --- | --- | --- |
 | 侧栏本体 | 浮动卡片：14 圆角 + 阴影 + 外边距 | 贴边满高，0 圆角 0 阴影，右侧一条发丝线 | 贴边满高 80 宽导航轨 |
 | 侧栏头部 | logo 48 + 产品名 + 版本号 | 20px 标记 + 12px 名，版本号不上侧栏 | 只留 26px 标记居中 |
-| 分区标题 | 有（三段） | 有，11px 常规字重 | 全撤（M3 导航轨不带标题） |
-| 导航项 | 34 高 / 10 圆角 / 左侧渐变竖标 | 32 高 / 7 圆角 / 选中 16% accent 实心块、无竖标 | 72×56、自身 0 圆角，选中靠 56×32 的 16 圆指示器 |
-| 顶栏 | 浮动命令条 46 高 | 工具栏 52 高：13/600 标题 + 11px 状态副标题 | app bar 64 高：22/400 标题 + 三枚 48 圆形动作 |
-| 搜索 | 输入框 + `Ctrl K` 徽标 | 28px 搜索字段，⌘K 靠右 | 48 圆形图标按钮，无文字无快捷键 |
-| 文字动作 | 「新增入站」「生成配置」两个带文字按钮 | 两个 28px 纯图标 | 两个 48 圆形图标 |
+| 分区标题 | 有（三段） | 有，11px / 600（macOS 侧栏分组标题惯例） | 全撤（M3 导航轨不带标题） |
+| 导航项 | 34 高 / 10 圆角 / 左侧渐变竖标 | 32 高 / 7 圆角 / 选中 16% accent 淡块 + accent 图标，无竖标 | 72×56、自身 0 圆角，选中靠 56×32 的 16 圆指示器；**轨道 7 个目的地 + 底部 2 个工具位**（规范上限 3–7） |
+| 顶栏 | 浮动命令条 46 高 | 工具栏 52 高：13/600 标题 + 11px 状态副标题 | app bar 64 高：22/400 标题 + 三枚 40×40 图标按钮（margin 4 → 48 触控槽） |
+| 搜索 | 输入框 + `Ctrl K` 徽标 | 24 高描边搜索字段（白底 + 1px 发丝线 + 6 圆角，NSSearchField 造型），⌘K 靠右 | 40 圆形图标按钮，无文字无快捷键 |
+| 文字动作 | 「新增入站」「生成配置」两个带文字按钮 | 两个 28px 纯图标（accent 着色） | 两个 40×40 图标按钮 |
 | 状态三件 | 顶栏右侧三枚胶囊 | 标题下 11px 副标题行，胶囊去壳、`·` 分隔 | 搬出顶栏，内容顶部 32 高 assist chip 排 |
 | 主操作 | 侧栏底部常驻 | 工具栏唯一 bordered 按钮 | 右下 FAB |
-| 卡内数据块 | 卡里再套三枚小卡 | 一条分组带 + 竖直发丝线 | tonal 色块，不描边 |
+| 卡内数据块 | 卡里再套三枚小卡 | 一条分组带 + 竖直发丝线 | 无边框浅色块；外层卡是 **outlined card**：白底 + 1px 描边、无阴影（v2.4.9 更正：此前误写「tonal」） |
 
-依据：Apple HIG — Sidebars / Toolbars / Lists and Tables（inset grouped）/ Toolbars 的 search field 与统一工具栏；Material 3 — Navigation rail（指示器为 active indicator，item 自身不圆角）/ Top app bar / Assist chips / FAB / Color roles。
+依据：Apple HIG — [Sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars)（图标默认 accent、行高随尺寸档、不建议把关键动作放侧栏底部）/ [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars)（标题可带第二行、控件圆角与栏同心）/ [Search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields)（放大镜 + 清除 + 占位、NSSearchField 为描边输入框）；Material 3 — Navigation rail（80 宽、指示器胶囊、选中填充变色、标签一词、**3–7 个目的地**、FAB 与菜单顶部对齐）/ Top app bar / Chips（assist chip 32 高、label large 14）/ FAB / Cards（outlined / filled 两式）/ Color roles。
 
 ### 10.2 实现约束
 
@@ -335,3 +335,39 @@ v2.4.7 只换了外壳容器，内部零件还是原版那一套：侧栏是一�
 - **内核环被拉成椭圆**：`.ring-card canvas` 没有 CSS 尺寸，改宽容器后按属性 300×92 铺开，环变成 200×100 椭圆（HIG 最明显）。补 `width:92px;height:92px;margin:0 auto`。
 - **可读性量器的样本下限变成了新解剖的敌人**：M3 把顶栏文字动作收成图标后，可见文本少了 4~6 条，`≥30 节点`的门槛开始误报。改法是同时既不放过空白页也不按原版解剖量皮肤——门槛收到 20，另加「内容区 ≥40 元素且 ≥200 字」挡住真空白。
 - **截图 dsf 双写会出空白**：命令行 `--force-device-scale-factor=2` 与 `Emulation.setDeviceMetricsOverride{deviceScaleFactor:2}` 同时传，截出整片白；canvas 图表在 dsf=2 下会错位成大图。截图统一 dsf=1（1440×960），切皮肤后 `dispatchEvent(new Event('resize'))` 再等约 0.9s。
+
+## 十一、组件级对账：每个零件都指回官方那一页（v2.4.9）
+
+v2.4.8 换了解剖，但零件的具体数值多半凭印象。这一版把 HIG 与 M3 的每个控件都对到官方文档原文，用 CDP 读真实渲染值，不符的改掉。对账口径三档，代码与文档里一律标明属于哪一档：**官方明写**（页面/规范里有该值）、**平台惯例**（官方未给数字，取平台同类控件的通行做法）、**刻意偏差**（已知与规范不同，写了理由）。
+
+### 11.1 官方明写且已对上
+
+| 零件 | 官方要求 | 改建后实测 | 出处 |
+| --- | --- | --- | --- |
+| HIG 侧栏图标色 | 默认用 app 的 accent 色，只有分区标题等次要元素才降级 | 未选中图标 `rgb(59,130,246)`，行标签回主文字色 | HIG · Sidebars |
+| HIG 搜索字段 | 搜索字段是带描边/浅底的输入框，含放大镜、清除与占位文字（不是 iOS 那种无框搜索栏） | `190×24`、`1px` 发丝线、白底、6 圆角 | HIG · Search fields |
+| M3 assist chip | 高 32dp、标签 label large 14dp | 高 32、字号 14、8 圆角、前导点 8 | M3 · Chips |
+| M3 FAB | 标准 FAB 56dp | 56 高、16 圆角 | M3 · FAB |
+| M3 图标按钮 | 图标 24 落在 40×40 容器，最小触控 48 | 容器 `40×40` + `margin 4` 撑出 48 触控槽 | M3 · Icon buttons |
+| M3 导航轨目的地数 | 3–7 个顶级目的地 | `#nav` 7 项 + `.rail-util` 2 项（备份、偏好） | M3 · Navigation rail |
+
+### 11.2 平台惯例（官方未给数字）
+
+- HIG 侧栏行高 32 / 圆角 7 / 字号 13、分区标题 11px / 600、工具栏 52、标题 13 / 600、图标动作 28 与配色 28×28：Sidebars 页只给「行高随 small/medium/large 变化」，数字取 macOS Finder / Mail 的通行档。
+- M3 轨道项 72×56、指示器 56×32 / 16 圆、app bar 64、标题 22 / 400：Navigation rail 只说「指示器为胶囊、项内容居中」，尺寸取 M3 动效与度量文档的默认档。
+- HIG 工具头条「标题 + 第二行状态」：Toolbars 页只说标题可带副标题，Notes 的「Notes / 103 notes」作范例。
+
+### 11.3 刻意偏差（保留，写清理由）
+
+1. **HIG 选中态是 16% accent 淡块，不是 macOS 的实心 accent 高亮**。实心 accent 上的白字在 azure / emerald 这类亮色系下对照率跌破 4.5（可读性判据），所以保留淡块 + accent 图标 + accent 文字三线索，整行可辨。
+2. **HIG 侧栏底部仍有「主题外观 / 退出登录」两个动作**。Sidebars 页明确建议不要把关键信息或动作放在侧栏底部；但这两项在窄屏和 M3 皮肤下本来就落在底部工具位，挪进工具栏会让工具栏在同屏挤 6 个控件。当前做成次要小按钮、与主操作分离，属已知偏差。
+3. **M3 外层卡用 outlined 而非 filled/tonal**。outlined card 是 M3 Cards 规范里正式的一式（`outlineVariant` 1px + surface 底），与导航轨的 `surfaceContainer` 底只差一个色阶，视觉上足够分层，且不需要为 12 个容器各配一档色。
+
+### 11.4 验收
+
+改完重跑：形状 7/7 维、外观 14 组 × 3 皮肤、图标 6 组、可读性 1493 项 0 失败、`go test ./...` 全绿、文档口吻检查通过。截图按三套皮肤 × 亮暗实拍（1440×960 @1x）。
+
+### 11.5 踩坑
+
+- **搬出 `#nav` 的节点收不到点击**：M3 把备份/偏好搬进 `.rail-util` 后，导航点击委托还挂 `#nav`，两项直接失效。委托改挂 `#app .side`，并在 `renderNav()` 之后补一次 `composeSkin()`，否则换角色重渲会把搬家结果冲掉。
+- **只改 `dataset.skin` 不调 `setSkin()`**：`composeSkin()` 读的是内存里的 skin 变量，外部脚本直接改 dataset 会得到「轨宽变了但节点没搬」的半成品。截图脚本一律走 `window.setSkin()`。
