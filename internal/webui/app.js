@@ -2567,16 +2567,27 @@ function logout(){
 async function loadAll() {
   // 按角色决定拉什么：只读账号拉设置 / 配置生成会被 403，
   // 与其刷一串错误提示，不如根本不请求。用户列表例外——服务端会给脱敏副本。
-  // 角色无关的先发，和 /api/me 并行跑：顶栏 x/3、入站、流量不该等角色这一跳。
-  // 需要角色的（设置 / 配置生成 / 管理员）放在第二批，等 /api/me 回来再决定拉不拉——
-  // ROLE 还是空字符串时 isViewer() 恒为 false，先发就会让只读账号吃一串 403。
-  await Promise.allSettled([loadStatus(), loadInbounds(), loadClients(), loadTraffic(), loadRevisions(),
+  // 角色先用本机缓存（登录成功时写过）定下来，所有请求一起发：等 /api/me 回来再发
+  // 第二批会白白多一跳，首屏的配置生成、设置页会慢半拍。缓存与真实角色不一致
+  // （被别人改了权限）时，/api/me 一回来就补一次——多一次请求，好过首屏白等。
+  const roleWas = ROLE;
+  // 只有「角色已知」才敢按角色先发：本机没有缓存（直接塞 token、或换了浏览器）时
+  // 先发就等于按管理员去拉，只读账号会吃 403。这种情况等 /api/me 回来再补，宁可慢半拍。
+  const roleKnown = !!roleWas || DEMO;
+  const jobs = [loadStatus(), loadInbounds(), loadClients(), loadTraffic(), loadRevisions(),
                 loadVersion(), loadCerts(), loadComponents(), loadLive(), loadExternal(),
-                loadOverview(), loadSessions(), loadLoginHistory(), loadMe()]);
-  const needRole = [];
-  if (!isViewer()) needRole.push(loadSettings(), loadGen(), loadAuth2FA());
-  if (isOwner()) needRole.push(loadAdmins());
-  await Promise.allSettled(needRole);
+                loadOverview(), loadSessions(), loadLoginHistory(), loadMe()];
+  if (roleKnown) {
+    if (!isViewer()) jobs.push(loadSettings(), loadGen(), loadAuth2FA());
+    if (isOwner()) jobs.push(loadAdmins());
+  }
+  await Promise.allSettled(jobs);
+  if (!roleKnown || ROLE !== roleWas) {   // 角色未知或缓存过期：按真实角色补齐
+    const fix = [];
+    if (!isViewer()) fix.push(loadSettings(), loadGen(), loadAuth2FA());
+    if (isOwner()) fix.push(loadAdmins());
+    await Promise.allSettled(fix);
+  }
   markScrollableTables();
   labelize();   // 动态生成的表单（规则行、场景字段）也要接上标签   // 表格内容填进去之后才知道要不要横滑
   scrollNavToActive();      // 角色过滤后导航项可能变少，重新对齐
