@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.5.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.5.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -1366,8 +1366,8 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
 
 /* 不确定进度：贴在卡片顶边上的一道扫光。放在文字中间会被读成一条分割线，
    贴在边上才是「这块正在加载」。有结果时淡出——那时该看的是对勾/叉。 */
-.upwait-bar{position:absolute;top:0;left:0;right:0;height:2px;background:transparent;
-  overflow:hidden;transition:opacity .3s}
+.upwait-bar{position:absolute;top:1px;left:14px;right:14px;height:2px;background:transparent;
+  border-radius:2px;overflow:hidden;transition:opacity .3s}
 .upwait-bar i{display:block;height:100%;width:38%;
   background:linear-gradient(90deg,transparent,var(--acc) 30%,var(--acc) 70%,transparent);
   animation:upwaitFlow 1.5s ease-in-out infinite}
@@ -1387,6 +1387,9 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
 .upwait-steps li.on::before{border-color:var(--acc);background:var(--acc);
   animation:upwaitDot 1.3s ease-in-out infinite}
 .upwait-steps li.ok::before{border-color:var(--ok);background:var(--ok)}
+/* 完成态在绿点里叠一个对勾：只靠颜色区分「完成 / 进行中」，色弱用户分不出来 */
+.upwait-steps li.ok::after{content:"";position:absolute;left:8.5px;top:15px;width:3px;height:6px;
+  border:solid var(--card);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 @keyframes upwaitDot{0%,100%{box-shadow:0 0 0 0 var(--acc-soft)}60%{box-shadow:0 0 0 5px transparent}}
 .upwait-act{margin-top:18px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .upwait-hint{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.75;text-align:left}
@@ -4176,16 +4179,16 @@ html[data-skin="m3"] .cmdbar{
 <div id="upwait" class="upwait hide" role="alertdialog" aria-modal="true" aria-labelledby="upwait_title">
   <div class="upwait-card">
     <div class="upwait-ring" aria-hidden="true">
-      <svg class="i" data-ms="hourglass_empty" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      <svg class="i upwait-ico" data-ms="hourglass_empty" viewBox="0 0 24 24" fill="none" stroke="currentColor"
            stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path class="i-ok" pathLength="1" d="M4.8 12.6l4.7 4.7L19.2 7.6"/>
         <path class="i-fail" pathLength="1" d="M6.6 6.6l10.8 10.8M17.4 6.6L6.6 17.4"/>
         <path class="i-back" pathLength="1" d="M4.2 9.8a8 8 0 1 1 1.9 9.3M4.2 4.6v5.4h5.4"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M320-160h320v-120q0-66-47-113t-113-47q-66 0-113 47t-47 113v120Zm273-407q47-47 47-113v-120H320v120q0 66 47 113t113 47q66 0 113-47ZM200-80q-17 0-28.5-11.5T160-120q0-17 11.5-28.5T200-160h40v-120q0-61 28.5-114.5T348-480q-51-32-79.5-85.5T240-680v-120h-40q-17 0-28.5-11.5T160-840q0-17 11.5-28.5T200-880h560q17 0 28.5 11.5T800-840q0 17-11.5 28.5T760-800h-40v120q0 61-28.5 114.5T612-480q51 32 79.5 85.5T720-280v120h40q17 0 28.5 11.5T800-120q0 17-11.5 28.5T760-80H200Z"/></g></svg>
     </div>
     <h3 id="upwait_title">正在更新面板</h3>
-    <p class="upwait-sub" id="upwait_sub">正在下载新版本…</p>
+    <p class="upwait-sub" id="upwait_sub" aria-live="polite">正在下载新版本…</p>
     <div class="upwait-bar" aria-hidden="true"><i></i></div>
     <div class="upwait-ver" id="upwait_ver"></div>
-    <ol class="upwait-steps" id="upwait_steps">
+    <ol class="upwait-steps" id="upwait_steps" aria-live="polite">
       <li data-step="1">下载并校验新版本</li>
       <li data-step="2">替换二进制并重启</li>
       <li data-step="3">等待面板回来</li>

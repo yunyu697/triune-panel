@@ -8679,6 +8679,15 @@ function updMsg(title, sub) {
   $("upwait_sub").textContent = sub;
 }
 
+/* 等待期的副标题要说清「在等什么 + 等了多久」。判定的真实预算有 90 秒
+   （见 updBudget），写死一句「这几秒」会让慢机器上的正常等待被读成卡死。 */
+function updWaitSub(t0) {
+  const n = Math.max(1, Math.round((Date.now() - t0) / 1000));
+  const what = UPD.kind === "rollback" ? "已发出回滚，正在等新进程接手" : "正在等新进程接手";
+  $("upwait_sub").textContent = what + "（已等 " + n + " 秒）"
+    + (n >= 15 ? "，比平时慢，仍在等" : "");
+}
+
 /* 走到第 n 步：之前的都算完成，当前高亮。n 超出步数就是全完成。 */
 function updStep(n, txt) {
   for (const li of $("upwait_steps").children) {
@@ -8824,7 +8833,7 @@ async function runPanelOp(kind, body) {
   setUpdRun({ kind, t0: Date.now(), old: UPD.old, expect: UPD.expect });
 
   updStep(2, "替换二进制并重启");
-  updMsg("正在重启面板", "面板会换一个新进程，这几秒页面连不上是正常的。");
+  updMsg("正在重启面板", "面板会换一个新进程，这段时间页面连不上是正常的。");
   $("upwait_ver").textContent = UPD.old
     ? UPD.old + " → " + (isRollback ? (UPD.expect || "备份版本") : (UPD.expect || "新版本"))
     : (UPD.expect || "");
@@ -8866,7 +8875,7 @@ function resumeUpdWait() {
 
   updShow(UPD.kind === "rollback" ? "正在回滚面板" : "正在更新面板",
     "页面刚才被重新载入，正在接着等面板回来…");
-  updStep(2, "替换二进制并重启");
+  updStep(3, "等待面板回来");
   if (UPD.old) $("upwait_ver").textContent = UPD.old +
     (UPD.expect ? " → " + UPD.expect : " → 新版本");
   updWatch();
@@ -8880,6 +8889,10 @@ async function updWatch() {
   const budget = updBudget();
   const step = async () => {
     if (!UPD.on) return;
+    /* 第三步「等待面板回来」就是轮询本身：原来只在成功之后才点亮它，
+       于是整个等待期界面都停在「替换二进制」上，看着像卡死。 */
+    updStep(3, "等待面板回来");
+    updWaitSub(UPD.t0);
     let v = "";
     try { v = await probePanelVersion(); } catch (e) { v = ""; }
     if (!UPD.on) return;
@@ -8900,7 +8913,7 @@ async function updWatch() {
    换不到（过期 / 用过了 / 更新期间改过密码）就明说，别丢一句 unauthorized。 */
 async function updBackOnline(v) {
   stopUpdPoll();
-  updStep(3, "等待面板回来");
+  updStep(4);
   $("upwait_sub").textContent = "面板已经起来了，正在恢复登录状态…";
 
   if (!UPD.ticket) {
