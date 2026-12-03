@@ -221,6 +221,8 @@
   html[data-skin="m3"] .side-apply .sa-l{display:inline}
   html[data-skin="m3"] .side-apply .sa-s{display:none}
   html[data-skin="m3"] .side-apply:hover{background:color-mix(in srgb,var(--acc-btn) 90%,var(--text))}
+  /* FAB 悬浮在内容之上：主区留出底部安全区，最后一行能滚到它上面 */
+  html[data-skin="m3"] .main{padding-bottom:104px}
   /* 轨里放不下账号三行：账号区收成图标，底部只留设置与退出两枚 48 圆钮 */
   /* 轨道底部：备份 / 偏好两枚工具页图标（轨道只留 3–7 个顶级目的地） */
   html[data-skin="m3"] .rail-util{display:flex;flex-direction:column;align-items:center;gap:2px;padding-bottom:4px}

@@ -183,3 +183,4 @@ jobs:
           # 这里复用 CI 刚编好的二进制，也省一次 go build。
           go build -o .e2e/tp-first-paint ./cmd/server
           E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/first-paint-server.js
+          E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/ui-shape.js

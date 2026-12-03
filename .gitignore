@@ -50,6 +50,7 @@ screenshots/mobile-*.png
 !.e2e/sni-ui.js
 !.e2e/toast.js
 !.e2e/ui-legibility.js
+!.e2e/ui-shape.js
 
 # Python 字节码（deploy 下的辅助脚本）
 __pycache__/
