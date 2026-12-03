@@ -384,8 +384,14 @@ $("moreBody").addEventListener("click", e => {
   const b = e.target.closest("[data-v]");
   if (b) { closeMoreSheet(); goto(b.dataset.v); }
 });
-function openMoreSheet() { $("moreSheet").classList.add("show"); syncBodyLock(); }
-function closeMoreSheet() { $("moreSheet").classList.remove("show"); syncBodyLock(); }
+function openMoreSheet() {
+  if (!lastOpenOverlay()) FOCUS_BACK = document.activeElement;
+  $("moreSheet").classList.add("show");
+  syncBodyLock();
+  const first = focusables($("moreSheet"))[0];
+  if (first) setTimeout(() => first.focus({preventScroll:true}), 0);
+}
+function closeMoreSheet() { $("moreSheet").classList.remove("show"); syncBodyLock(); restoreFocus(); }
 
 /* ---- 窄屏可用性 ---- */
 /* 导航条在 960px 以下变成横向可滑的一行。切到靠后的页面时，选中的入口可能
@@ -443,8 +449,12 @@ function goto(v, sect, animate = true) {
     v = alias[0];
     if (!sect) sect = alias[1];
   }
-  // 只读账号直接跳走隐藏页时，退回概览——避免「页面空白 + 一串 403」
-  if (isViewer() && !VIEWER_VIEWS.includes(v)) v = "overview";
+  // 只读账号直接跳走隐藏页时，退回概览——避免「页面空白 + 一串 403」。
+  // 但退回去要说话：以前是静默弹回，用户以为点了没反应/面板坏了。
+  if (isViewer() && !VIEWER_VIEWS.includes(v)) {
+    if (animate !== false) toast("当前账号是只读角色，看不到「" + (TITLES[v] || v) + "」，已留在概览", "warn");
+    v = "overview";
+  }
   // 首帧分段标记由下面的 setVSect 按需重建；先撤掉，否则它的 !important
   // 会压住 JS 刚设的 hidden。设置页那套由 setSect() 自己撤，这里管分段。
   document.documentElement.removeAttribute("data-boot-vsec");
@@ -473,8 +483,10 @@ function goto(v, sect, animate = true) {
   if (mn) mn.scrollTop = 0;
   scrollNavToActive();
   markScrollableTables();
+  labelize();
   $("pageTitle").textContent = TITLES[v];
   $("pageSub").textContent = SUBS[v] || "";
+  dedupeCmdbar();
   loadAll();
   if (v === "overview") {
     setTimeout(loadOverview, 30);
@@ -608,6 +620,15 @@ document.addEventListener("keydown", e => {
     $("cmdOverlay").classList.contains("show") ? closeCommand() : openCommand();
     return;
   }
+  // Esc 的层级：命令面板 → 抽屉/弹窗 → 主题浮层。以前只有命令面板接管 Escape，
+  // 于是「按 Esc 关不掉」成了全站最常见的一处不合预期。弹窗与浮层都按最上层先关。
+  if (e.key === "Escape" && !$("cmdOverlay").classList.contains("show")) {
+    const ov = lastOpenOverlay();
+    if (ov) { e.preventDefault(); closeOverlay(ov); return; }
+    if ($("themePop") && $("themePop").classList.contains("show")) {
+      e.preventDefault(); closeThemePop(true); return;
+    }
+  }
   if (!$("cmdOverlay").classList.contains("show")) return;
   if (e.key === "Escape") { e.preventDefault(); closeCommand(); }
   else if (e.key === "ArrowDown") { e.preventDefault(); cmdMove(1); }
@@ -663,9 +684,9 @@ function wbInitHeads() {
     head.innerHTML = `<h3>${escHtml(card.dataset.title)}<span class="hint">${escHtml(card.dataset.hint || "")}</span></h3>
       <div class="wb-tools">${tools.map(([act, label, tip]) =>
         `<button class="wb-tool" data-act="${act}" data-args='${escJson([k])}'
-           aria-label="${tip}" title="${tip}">${label}</button>`).join("")}
+           aria-label="${tip}「${escHtml(card.dataset.title)}」" title="${tip}">${label}</button>`).join("")}
         <button class="wb-tool" data-drag="1" data-key="${k}" draggable="true"
-           aria-label="拖动排序" title="拖动排序">⠿</button></div>`;
+           aria-label="拖动排序「${escHtml(card.dataset.title)}」" title="拖动排序">⠿</button></div>`;
   });
 }
 function wbPaintHeads() {
@@ -703,7 +724,10 @@ async function wbEnsure() {
   wbInitDrag();
   wbInitMasonry();
   let raw = "";
-  try { raw = (await req("/api/settings"))[WB_SETTING] || ""; } catch (_) {}
+  await loadMe();   // 先等角色：只读账号读 /api/settings 会 403，读不到就直接用本机布局
+  if (!isViewer()) {
+    try { raw = (await req("/api/settings"))[WB_SETTING] || ""; } catch (_) {}
+  }
   if (!raw) { try { raw = localStorage.getItem("triune_wb_layout") || ""; } catch (_) {} }
   WB = wbNormalize(raw);
   wbApply();
@@ -838,6 +862,7 @@ const TODO_PROVIDERS = [
     return null;
   }},
   {key:"hostopt", async run() {
+    if (isViewer()) return null;   // 只读账号无权读主机优化，别让概览先打一发 403
     const j = await req("/api/host-opt");
     // 判定的是「BBR 此刻有没有在跑」，不是「面板应用过没有」。
     // applied 只说面板动过手；一台早就手工调好 BBR 的主机 applied=false、
@@ -881,15 +906,145 @@ function toast(msg, type = "ok") {
   $("toasts").appendChild(el);
   setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 320); }, 3000);
 }
+let FOCUS_BACK = null;   // 打开浮层前的焦点，关掉后还回去
+/* 表单的「看得见的标签」要变成「程序能读的标签」。
+   这套界面里绝大多数字段写的是 <div><label>名称</label><input></div>——视觉上
+   对齐得很好，但 label 既没有 for、也没包住控件，读屏过去只报「编辑框」。
+   这里一次性把它们接上：有 id 就补 for（点标签也能聚焦，顺带把靶子变大），
+   没 id 就补 aria-label。包裹型的（<label><input>文字</label>）本来就有隐式标签，
+   直接跳过，绝不重复标注。 */
+function labelize(root){
+  const scope = root || document;
+  const clean = t => (t || "").replace(/\s+/g, " ").trim().replace(/[:：]$/, "");
+  // 1) 标题式 label：<label>名称</label><input>，把 for 补上（点标签也能聚焦）
+  scope.querySelectorAll("#app label, .overlay label").forEach(l => {
+    if (l.hasAttribute("for")) return;
+    if (l.querySelector("input,select,textarea")) return;      // 包裹型：已有关联
+    let n = l.nextElementSibling, ctl = null;
+    while (n && !ctl) {
+      ctl = n.matches && n.matches("input:not([type=hidden]),select,textarea")
+        ? n : (n.querySelector && n.querySelector("input:not([type=hidden]),select,textarea"));
+      if (!ctl) n = n.nextElementSibling;
+    }
+    if (!ctl || ctl.closest("label")) return;
+    if (ctl.id) { l.setAttribute("for", ctl.id); return; }
+    if (!ctl.getAttribute("aria-label")) {
+      const t = clean(l.textContent);
+      if (t) ctl.setAttribute("aria-label", t);
+    }
+  });
+  // 2) 没有标题 label 的控件：按「所在行/所在条的说明文字」兜底，最后才用 placeholder
+  scope.querySelectorAll("#app input:not([type=hidden]):not([type=button]):not([type=submit]), #app select, #app textarea, .overlay input:not([type=hidden]):not([type=button]):not([type=submit]), .overlay select, .overlay textarea")
+    .forEach(ctl => {
+      if (ctl.getAttribute("aria-label") || ctl.getAttribute("aria-labelledby")) return;
+      if (ctl.closest("label")) return;
+      if (ctl.id && document.querySelector('label[for="' + ctl.id + '"]')) return;
+      // 规则行里的策略下拉：行名 + 「策略」
+      const row = ctl.closest(".set-row");
+      if (row && ctl.tagName === "SELECT") {
+        const sp = row.querySelector("label span");
+        const t = clean(sp && sp.textContent);
+        if (t) { ctl.setAttribute("aria-label", t + " 的策略"); return; }
+      }
+      // 同一小容器里、紧挨在前面的短说明（「下载源」「规则标签」「搜索规则集…」）
+      let pv = ctl.previousElementSibling;
+      while (pv) {
+        const t = clean(pv.textContent);
+        if (t && t.length <= 24 && !pv.querySelector("input,select,textarea") && !pv.closest("button,a")) {
+          ctl.setAttribute("aria-label", t); return;
+        }
+        pv = pv.previousElementSibling;
+      }
+      const ph = clean(ctl.getAttribute("placeholder"));
+      if (ph) { ctl.setAttribute("aria-label", ph.replace(/[.。…]+/g, "")); return; }
+      const cell = ctl.closest("td");
+      if (cell) {
+        const t = cell.closest("table");
+        const th = t && t.querySelectorAll("thead th")[cell.cellIndex];
+        const tt = clean(th && th.textContent);
+        if (tt) { ctl.setAttribute("aria-label", tt + " 列"); return; }
+      }
+      // 最后一道：用 id 当名字，至少读屏不会只报「编辑框」
+      if (ctl.id) ctl.setAttribute("aria-label", ctl.id.replace(/_/g, " "));
+    });
+}
 function openModal(id){
   const ov = $(id);
+  if (!lastOpenOverlay()) FOCUS_BACK = document.activeElement;
   ov.classList.add("show");
   // 上次关掉时停在中段的弹窗，再打开应该从头看；顺带重算表格横滑提示
   const m = ov.querySelector(".modal"); if (m) m.scrollTop = 0;
   markScrollableTables();
   syncBodyLock();
+  labelize(ov);
+  // 焦点进门：不挪焦点的话，键盘用户按 Tab 会从背景页面继续走，
+  // 视觉上弹窗开着、焦点却在后面（UI-06 的另一半）。
+  const first = focusables(ov.querySelector(".modal") || ov)[0];
+  if (first) setTimeout(() => first.focus({preventScroll:true}), 0);
 }
-function closeModal(id){ $(id).classList.remove("show"); syncBodyLock(); }
+function closeModal(id){ $(id).classList.remove("show"); syncBodyLock(); restoreFocus(); }
+/* 最上层的浮层：弹窗与抽屉都铺满视口，按 DOM 里最后一个显示的算。
+   弹窗都写在 body 末尾且互不嵌套，所以「最后一个」就是「最上层」。 */
+function lastOpenOverlay(){
+  const list = document.querySelectorAll(".overlay.show,.more-sheet.show");
+  return list.length ? list[list.length - 1] : null;
+}
+function closeOverlay(el){
+  if (!el) return;
+  if (el.classList.contains("more-sheet")) closeMoreSheet();
+  else closeModal(el.id);
+}
+function restoreFocus(){
+  if (lastOpenOverlay()) return;   // 还压着别的层，不要抢焦点
+  if (FOCUS_BACK && FOCUS_BACK.isConnected && typeof FOCUS_BACK.focus === "function") {
+    FOCUS_BACK.focus({preventScroll:true});
+  }
+  FOCUS_BACK = null;
+}
+function focusables(box){
+  if (!box) return [];
+  return [...box.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+    .filter(x => x.offsetParent !== null || x === document.activeElement);
+}
+/* Tab 圈在弹窗里。以前没有这一条：Tab 第 28 次起焦点跑到背景页面，
+   键盘用户会在「看不见的控件」上打转。 */
+function trapTab(e){
+  if (e.key !== "Tab") return false;
+  const ov = lastOpenOverlay();
+  if (!ov) return false;
+  const box = ov.querySelector(".modal") || ov;
+  const f = focusables(box);
+  if (!f.length) return false;
+  const first = f[0], last = f[f.length - 1];
+  if (!box.contains(document.activeElement)) { e.preventDefault(); first.focus(); return true; }
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); return true; }
+  if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); return true; }
+  return true;   // 在圈内，放行
+}
+document.addEventListener("keydown", e => { trapTab(e); }, true);
+/* 顶栏那两枚常驻快捷动作（新增入站 / 生成配置）在页面里往往已经有同一个入口：
+   入站页的卡头就有一枚「+ 新增入站」，概览的快捷卡也有一枚。同屏两个同名按钮，
+   用户会以为其中一个能带出不一样的结果。这里按「同动作 + 同参数」在当页找孪生，
+   找到就把顶栏那枚藏起来（页面内的那个更贴近上下文，留着它）。 */
+function dedupeCmdbar() {
+  const bar = document.querySelector("#cmdbar .cmd-quick");
+  if (!bar) return;
+  const view = document.getElementById("v-" + CURRENT);
+  bar.querySelectorAll("button").forEach(b => {
+    b.hidden = false;
+    if (!view) return;
+    const act = b.dataset.act || "", args = b.dataset.args || "";
+    if (!act) return;
+    const twin = [...view.querySelectorAll("button,a")].some(x => {
+      if ((x.dataset.act || "") !== act) return false;
+      if ((x.dataset.args || "") !== args) return false;
+      if (x.closest(".hide")) return false;
+      const r = x.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+    if (twin) b.hidden = true;
+  });
+}
 /* 弹窗开着时锁住页面滚动。窄屏是文档滚动，不锁的话手指在遮罩上一拖，
    背后的页面跟着滑，看着像整页在抖。按 DOM 现状重算而不做计数——
    计数一旦漏减就会把页面永久锁死，那是比不锁严重得多的故障。 */
@@ -1204,10 +1359,28 @@ $("schemes").addEventListener("click", e => {
   const b = e.target.closest(".scheme");
   if (b) setScheme(b.dataset.s);
 });
-function toggleThemePop() { $("themePop").classList.toggle("show"); }
-document.addEventListener("click", e => {
-  if (!e.target.closest("#themePop") && !e.target.closest("#themeBtn")) $("themePop").classList.remove("show");
-});
+function openThemePop() {
+  FOCUS_BACK = document.activeElement;
+  const el = $("themePop"); if (!el) return;
+  el.classList.add("show");
+  // 窄屏上必须让 HIG 的侧栏暂时不是 containing block，见 index.html 的媒体查询
+  document.documentElement.dataset.tpop = "1";
+  const btn = $("themeBtn"); if (btn) btn.setAttribute("aria-expanded", "true");
+  const first = focusables(el)[0];
+  if (first) setTimeout(() => first.focus({preventScroll:true}), 0);
+}
+function closeThemePop(restore = false) {
+  const el = $("themePop"); if (!el) return;
+  el.classList.remove("show");
+  delete document.documentElement.dataset.tpop;
+  const btn = $("themeBtn"); if (btn) btn.setAttribute("aria-expanded", "false");
+  if (restore && btn) btn.focus({preventScroll:true});
+  else restoreFocus();
+}
+function toggleThemePop() {
+  const el = $("themePop");
+  if (el && el.classList.contains("show")) closeThemePop(true); else openThemePop();
+}
 (function initTheme() {
   let mode = localStorage.getItem("triune_mode");
   let scheme = localStorage.getItem("triune_scheme");
@@ -2394,13 +2567,18 @@ function logout(){
 async function loadAll() {
   // 按角色决定拉什么：只读账号拉设置 / 配置生成会被 403，
   // 与其刷一串错误提示，不如根本不请求。用户列表例外——服务端会给脱敏副本。
-  const jobs = [loadStatus(), loadInbounds(), loadClients(), loadTraffic(), loadRevisions(),
+  // 角色无关的先发，和 /api/me 并行跑：顶栏 x/3、入站、流量不该等角色这一跳。
+  // 需要角色的（设置 / 配置生成 / 管理员）放在第二批，等 /api/me 回来再决定拉不拉——
+  // ROLE 还是空字符串时 isViewer() 恒为 false，先发就会让只读账号吃一串 403。
+  await Promise.allSettled([loadStatus(), loadInbounds(), loadClients(), loadTraffic(), loadRevisions(),
                 loadVersion(), loadCerts(), loadComponents(), loadLive(), loadExternal(),
-                loadOverview(), loadMe(), loadSessions(), loadLoginHistory()];
-  if (!isViewer()) jobs.push(loadSettings(), loadGen(), loadAuth2FA());
-  if (isOwner()) jobs.push(loadAdmins());
-  await Promise.allSettled(jobs);
-  markScrollableTables();   // 表格内容填进去之后才知道要不要横滑
+                loadOverview(), loadSessions(), loadLoginHistory(), loadMe()]);
+  const needRole = [];
+  if (!isViewer()) needRole.push(loadSettings(), loadGen(), loadAuth2FA());
+  if (isOwner()) needRole.push(loadAdmins());
+  await Promise.allSettled(needRole);
+  markScrollableTables();
+  labelize();   // 动态生成的表单（规则行、场景字段）也要接上标签   // 表格内容填进去之后才知道要不要横滑
   scrollNavToActive();      // 角色过滤后导航项可能变少，重新对齐
 }
 function fmtBytes(b) {
@@ -2943,18 +3121,51 @@ function normVer(s) {
   const m = String(s || "").match(/v?\d+\.\d+\.\d+[-\w.]*/i);
   return m ? m[0].toLowerCase() : String(s || "").trim().toLowerCase();
 }
-async function loadStatus() {
+/* 内核状态：读成功 → 正常；读失败 → 「未知」，不再挂着上一次的旧数字冒充现状。
+   以前只有上电与切页各读一次，8 秒窗口里 0 次请求；进程在后台重启了，
+   顶栏那个 x/3 会一直停在旧值上，看起来像「内核还活着」。 */
+let STATUS_ERROR = "";
+let STATUS_KNOWN = true;
+async function loadStatus(opts) {
+  const quiet = !!(opts && opts.quiet);
   try {
     const j = await req("/api/status");
     OV.cores = j.cores || [];
-    const pc = $("pillCore");
-    if (pc) {
-      pc.innerHTML = `<i class="pulse"></i> 内核 <b>${OV.cores.filter(c => c.running).length}/${OV.cores.length}</b>`;
-      pc.title = "sing-box / xray / mihomo 是三个独立进程，可以同时运行，各自管自己的入站";
-    }
+    STATUS_ERROR = ""; STATUS_KNOWN = true;
+    paintCorePill();
     if ($("v-overview") && $("v-overview").classList.contains("active")) { renderKpis(); renderRings(); }
-  } catch(e){}
+  } catch (e) {
+    STATUS_KNOWN = false;
+    STATUS_ERROR = (e && e.message) || "接口无响应";
+    paintCorePill();
+    if (!quiet) console.warn("loadStatus", e);
+  }
 }
+function paintCorePill() {
+  const pc = $("pillCore");
+  if (!pc) return;
+  const cores = OV.cores || [];
+  if (!STATUS_KNOWN) {
+    pc.innerHTML = `<i class="pulse off"></i> 内核 <b title="读不到状态">未知</b>`;
+    pc.title = "读不到内核状态：" + STATUS_ERROR + "。下面的 x/3 是上一次成功读到的旧值，别当现状看。";
+    pc.classList.add("stale");
+    return;
+  }
+  pc.classList.remove("stale");
+  pc.innerHTML = `<i class="pulse"></i> 内核 <b>${cores.filter(c => c.running).length}/${cores.length}</b>`;
+  pc.title = "sing-box / xray / mihomo 是三个独立进程，可以同时运行，各自管自己的入站";
+}
+/* 15 秒轮询一次；页面在后台时跳过，切回来立刻补一次。
+   轮询只碰 /api/status（一次读三个进程的 pid 与 bin_found），开销可以忽略。 */
+setInterval(() => {
+  const app = $("app");
+  if (!app || app.classList.contains("hide") || document.hidden) return;
+  loadStatus({quiet:true});
+}, 15000);
+document.addEventListener("visibilitychange", () => {
+  const app = $("app");
+  if (!document.hidden && app && !app.classList.contains("hide")) loadStatus({quiet:true});
+});
 /* 内核是否已装（bin_found）。界面所有「未安装」提示都走这里，口径只有一个：
    设置里有路径且文件真的在。OV.cores 来自 /api/status。 */
 function coreStatus(name) {
@@ -5101,8 +5312,8 @@ function renderSets() {
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         <span>${g}</span><span class="cnt">选中 ${picked}/${arr.length} · ${usable} 可用</span>
         <span class="gh-acts">
-          <button class="btn sm ghost" data-gact="on" data-gi="${gi}" title="勾选本组内当前可见的可用规则集">全选</button>
-          <button class="btn sm ghost" data-gact="off" data-gi="${gi}" title="取消勾选本组全部规则集" ${picked?"":"disabled"}>清空</button>
+          <button class="btn sm ghost" data-gact="on" data-gi="${gi}" aria-label="全选「${g}」组" title="勾选本组内当前可见的可用规则集">全选</button>
+          <button class="btn sm ghost" data-gact="off" data-gi="${gi}" aria-label="清空「${g}」组" title="取消勾选本组全部规则集" ${picked?"":"disabled"}>清空</button>
         </span></div>
       <div class="gb">${arr.map(setRowHTML).join("")}</div></div>`;
   }).join("");
@@ -7161,7 +7372,9 @@ async function openInboundModal(id) {
     if ($("ib_tls").value === "reality") ibPutSettings(realityDefaultSettings());
     ibDynamic(false);
     // 默认组合自动生成 Reality 密钥（失败不阻塞，可后补）
-    if ($("ib_tls").value === "reality") genReality().catch(()=>{});
+    // 静默生成：弹窗一打开就弹「已生成新的密钥对」，用户会以为自己点了什么，
+    // 而且这条消息每条新建都要看一遍。密钥直接落在输入框里，看得见就够了。
+    if ($("ib_tls").value === "reality") genReality(true).catch(()=>{});
   }
   openModal("mInbound");
   setTimeout(() => $("ib_name").focus(), 120);
@@ -7678,7 +7891,7 @@ async function loadTraffic() {
       <td class="ta-r num"><b>${fmtBytes(r.total)}</b></td><td>${bar}</td>
       <td class="ta-r">${r.quota_gb ? r.quota_gb + " GB" : "不限"}</td>
       <td>${st}</td></tr>`;
-    }).join("") || `<tr><td colspan="8" class="empty">暂无数据（开启统计并应用后生效）</td></tr>`;
+    }).join("") || `<tr><td colspan="8" class="empty">还没有流量记录。到「偏好与安全 → 流量统计」打开<b>开启流量统计</b>，保存后到「应用」生成配置并重启内核，之后这里才有数据。</td></tr>`;
     const st = $("st_traffic"); if (st) st.textContent = fmtBytes(totalAll);
   } catch(e){}
   loadDaily();
@@ -8480,42 +8693,57 @@ async function loadCerts() {
     el.classList.remove("hide");
     let worst = 0; // 0 正常 / 1 即将到期 / 2 需要处理
     el.innerHTML = j.map(c => {
+      const self = c.kind === "self-signed";
       const names = (c.domains && c.domains.length) ? c.domains.join(", ") : (c.domain || "?");
       const dom = escHtml(names);
+      let body, tail;
       if (c.error) {
         worst = 2;
-        return `<span style="color:var(--err)">✕ ${dom}：签发 / 续期失败 — ${escHtml(c.error)}</span>`;
-      }
-      const d = certDaysLeft(c.not_after);
-      const until = String(c.not_after || "").replace("T", " ").slice(0, 16);
-      let tail;
-      if (d === null) {
-        worst = Math.max(worst, 1);
-        tail = `<span style="color:var(--warn)">到期时间未知</span>`;
-      } else if (d < 0) {
-        worst = 2;
-        tail = `<span style="color:var(--err)">已过期 ${-d} 天</span>`;
-      } else if (d <= 14) {
-        worst = 2;
-        tail = `<span style="color:var(--err)">仅剩 ${d} 天 · 自动续期可能已失败</span>`;
-      } else if (d <= 30) {
-        worst = Math.max(worst, 1);
-        tail = `<span style="color:var(--warn)">剩余 ${d} 天</span>`;
+        body = `✕ ${dom}：签发 / 续期失败 — ${escHtml(c.error)}`;
       } else {
-        tail = `<span style="color:var(--ok)">剩余 ${d} 天</span>`;
+        const d = certDaysLeft(c.not_after);
+        const until = String(c.not_after || "").replace("T", " ").slice(0, 16);
+        if (d === null) {
+          worst = Math.max(worst, 1);
+          tail = `<span style="color:var(--warn)">到期时间未知</span>`;
+        } else if (d < 0) {
+          worst = 2;
+          tail = `<span style="color:var(--err)">已过期 ${-d} 天</span>`;
+        } else if (!self && d <= 14) {
+          worst = 2;
+          tail = `<span style="color:var(--err)">仅剩 ${d} 天 · 自动续期可能已失败</span>`;
+        } else if (!self && d <= 30) {
+          worst = Math.max(worst, 1);
+          tail = `<span style="color:var(--warn)">剩余 ${d} 天</span>`;
+        } else {
+          tail = `<span style="color:var(--ok)">剩余 ${d} 天</span>`;
+        }
+        // 把「用哪种方式签的」和两个文件的完整路径一起写出来：用户下一步就是
+        // 把路径填进入站的 TLS 设置，让他自己拼 data/certs/<domain>/... 容易漏一层。
+        const via = self ? "自签 · 不会自动续期" : (c.challenge ? (c.provider ? `DNS-01 · ${c.provider}` : "HTTP-01") : "");
+        const cp = certPathsOf(c);
+        body = `✓ ${dom}：有效期至 ${escHtml(until)} · ${tail}` + (via ? ` · ${escHtml(via)}` : "") +
+          (cp.cert ? `\n   证书 ${escHtml(cp.cert)}\n   私钥 ${escHtml(cp.key)}` : "");
       }
-      // 把「用哪种方式签的」和两个文件的完整路径一起写出来：用户下一步就是
-      // 把路径填进入站的 TLS 设置，让他自己拼 data/certs/<domain>/... 容易漏一层。
-      const via = c.challenge ? (c.provider ? `DNS-01 · ${c.provider}` : "HTTP-01") : "";
-      const cp = certPathsOf(c);
-      return `✓ ${dom}：有效期至 ${escHtml(until)} · ${tail}` + (via ? ` · ${escHtml(via)}` : "") +
-        (cp.cert ? `\n   证书 ${escHtml(cp.cert)}\n   私钥 ${escHtml(cp.key)}` : "");
-    }).join("\n");
+      const del = self && isAdminish()
+        ? `<button class="btn sm" title="删除这张自签证书（文件一并删掉）" data-act="delSelfSigned" data-args='${escJson([c.name])}'>删除</button>`
+        : "";
+      return `<div class="certrow"><div class="certtxt">${body}</div>${del}</div>`;
+    }).join("");
     badge.classList.remove("hide", "b-ok", "b-warn", "b-err", "b-idle");
     if (worst === 2) { badge.classList.add("b-err"); badge.textContent = "证书需要处理"; }
     else if (worst === 1) { badge.classList.add("b-warn"); badge.textContent = "证书即将到期"; }
     else { badge.classList.add("b-ok"); badge.textContent = "证书正常"; }
   } catch(e){}
+}
+function isAdminish() { return !isViewer(); }
+async function delSelfSigned(name) {
+  if (!await ask("删除自签证书", "会把 " + name + " 的证书与私钥文件一起删掉，已经用它的入站会连不上。确定删除？")) return;
+  try {
+    await req("/api/certs/selfsigned/" + encodeURIComponent(name), { method: "DELETE" });
+    toast("已删除自签证书 " + name);
+    loadCerts();
+  } catch (e) { toast("删除失败：" + (e.message || e), "err"); }
 }
 /* ---- ACME 验证方式（HTTP-01 / DNS-01）----
    服务商清单从后端取，因为它是「编译进二进制的那几个 lego provider」：
@@ -9366,7 +9594,7 @@ async function loadComponents() {
         ? `<button class="btn sm" data-act="fetchVersions" data-args="${escJson([c.component])}">版本列表</button>`
         : `<select class="sel-sm" id="ch_${c.component}" data-comp="${c.component}" data-act="pickChannel" data-args='[]' data-el="1" title="安装分支：稳定版不含 alpha / beta / rc">
              ${channelOptions(c.component)}</select>
-           <button class="btn sm primary" data-act="fetchVersions" data-args="${escJson([c.component,true])}">一键安装</button>`;
+           <button class="btn sm primary" data-act="fetchVersions" data-args="${escJson([c.component,true])}" aria-label="一键安装 ${escHtml(c.component)}">一键安装</button>`;
       const rb = c.backups && c.backups.length
         ? `<button class="btn sm" data-act="coreRollbackDlg" data-args="${escJson([c.component])}">回滚(${c.backups.length})</button>` : "";
       rows.push(`<tr>
@@ -10018,7 +10246,14 @@ async function changeMyPassword() {
 }
 
 /* ---- 管理员账号（仅超级管理员） ---- */
-async function loadMe() {
+let ME_P = null;
+function loadMe() {
+  // 幂等：工作台、loadAll 都要「先知道角色」，各自 await 同一个 promise。
+  // 既不重复打 /api/me，也不会在 ROLE 还是空字符串时按管理员去拉接口（403 的来源）。
+  if (!ME_P) ME_P = loadMeOnce();
+  return ME_P;
+}
+async function loadMeOnce() {
   try {
     const j = await req("/api/me");
     ME = j; ROLE = j.role || "";

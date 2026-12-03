@@ -249,6 +249,7 @@ func (a *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/certs/issue", a.write(a.handleCertsIssue))
 	// 没有域名的用户占多数：自签证书必须能一键生成，否则 QUIC 类协议无从下手
 	mux.HandleFunc("POST /api/certs/selfsigned", a.write(a.handleCertsSelfSigned))
+	mux.HandleFunc("DELETE /api/certs/selfsigned/{name}", a.write(a.handleSelfSignedDelete))
 
 	// ---- 仅超级管理员：账号管理、销毁审计、整面板回滚 ----
 	mux.HandleFunc("GET /api/admins", a.ownerOnly(a.handleAdminsList))

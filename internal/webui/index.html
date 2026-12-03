@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.5.2 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.5.3 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -393,6 +393,10 @@ body[data-role="admin"] .need-owner{display:none!important}
 .top-pill b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
 .pulse{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent);
   animation:pulse 2.2s infinite}
+/* 状态读不到时点变灰并停止呼吸：绿色的「在跳」是「现在活着」的信号，
+   不能拿来盖住一次失败的读取。 */
+.pulse.off{background:var(--muted);animation:none;box-shadow:none}
+.top-pill.stale{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
 .content{padding:24px 28px calc(48px + env(safe-area-inset-bottom));max-width:1240px;width:100%;margin:0 auto}
 @media (max-width:960px){
@@ -496,6 +500,14 @@ body[data-role="admin"] .need-owner{display:none!important}
    左侧小字写明它现在保存的是哪一块，避免按错。 */
 /* bottom 留 12px：贴 0 时底边会被滚动容器裁掉一截，看起来像被切了。
    iPhone 的 Home Indicator 还要再让开一截，否则保存按钮正好压在横条底下。 */
+/* 证书清单：ACME 与自签两类混在一个列表里，用 kind 区分能不能删。
+   以前只有一个 <pre> 文本块，自签证书生成完就「消失」了——用户接下来要填的
+   两条路径只能在 toast 里闪一下。 */
+.certlist{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.certrow{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);
+  border-radius:var(--r-lg);background:color-mix(in srgb,var(--hover) 60%,var(--card))}
+.certtxt{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;
+  font-family:var(--mono);line-height:1.6}
 .set-bar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:8;display:flex;gap:12px;align-items:center;
   margin:10px 0 0;padding:10px 14px;background:var(--card);
   border:1px solid var(--line);border-radius:var(--r-lg);
@@ -653,7 +665,7 @@ label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:5px}
 .input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--acc) 24%,var(--line))}
 .input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
 textarea{min-height:96px;font-family:var(--mono);font-size:12.5px;resize:vertical}
-.frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:16px}
+.frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:16px;align-items:end}
 .frm .full{grid-column:1/-1}
 /* 明确要两列的表单：窄屏必须退回一列。
    以前这里在 HTML 上写内联 style="grid-template-columns:1fr 1fr"，媒体查询盖不掉，
@@ -664,6 +676,11 @@ textarea{min-height:96px;font-family:var(--mono);font-size:12.5px;resize:vertica
 .b-ok{background:var(--ok-soft);color:var(--ok)} .b-err{background:var(--err-soft);color:var(--err)}
 .b-warn{background:var(--warn-soft);color:var(--warn)} .b-idle{background:var(--hover);color:var(--muted)}
 .b-acc{background:var(--acc-soft);color:var(--acc-text)}
+/* 勾选框统一 16px：默认 13px 在「设置页 11 个开关」那一列里既难点中也难看清，
+   而且和 22px 的行高不成比例。勾选框本体不是触摸目标，真正的靶子是包着它的
+   label——所以同时把带勾选框的 label 抬到 ≥24px（HIG/M3 的 24 底线）。 */
+input[type=checkbox],input[type=radio]{width:16px;height:16px;flex:none;margin:0;accent-color:var(--acc)}
+label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;align-items:center;gap:7px;min-height:26px;margin-bottom:6px}
 .sw{position:relative;display:inline-block;width:38px;height:21px;flex:none;vertical-align:middle}
 .sw input{opacity:0;width:0;height:0}
 .sw i{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--line);border-radius:99px;transition:background var(--t-fast);cursor:pointer}
@@ -699,7 +716,7 @@ textarea{min-height:96px;font-family:var(--mono);font-size:12.5px;resize:vertica
 .tag-chip .x{font-size:14px;line-height:1;opacity:.45;padding:0 1px}
 .tag-chip .x:hover{opacity:1;color:var(--err)}
 .tag-empty{font-size:12.5px;color:var(--muted)}
-.seg.sm button{padding:3px 9px;font-size:12px}
+.seg.sm button{padding:4px 9px;font-size:12px;min-height:24px;display:inline-flex;align-items:center}
 /* 大号分段控件：设置页分组用。图标 + 文字、15px、44px 高，
    比 .seg 的 13px/28px 明显一档，远看也能认出当前在哪一组。
    放在 .seg 之后：两者选择器权重相同，靠源序覆盖基础尺寸。
@@ -814,7 +831,7 @@ td.ta-r,th.ta-r{text-align:right}
 .cfg-bulk.hide{display:none}
 .cfg-bulk #cfg_bulk_n{font-weight:600;color:var(--acc-text)}
 /* 表格里的复选框：不加额外内边距，避免把行高撑起来 */
-table input[type=checkbox]{width:15px;height:15px;cursor:pointer;accent-color:var(--acc)}
+table input[type=checkbox]{width:16px;height:16px;cursor:pointer;accent-color:var(--acc)}
 th.ta-c,td.ta-c{text-align:center}
 td.num{font-variant-numeric:tabular-nums}
 
@@ -860,7 +877,7 @@ td.num{font-variant-numeric:tabular-nums}
   .upd-tbl .sel-sm{max-width:78px;padding:3px 16px 3px 6px;font-size:11.5px}
   /* overflow-wrap:anywhere 在表格里不总能压住 min-content，窄屏再加一道 break-all：
      版本串本来就该按字符断，宁可断得难看，也不能把「操作」顶出去。 */
-  .upd-tbl td:nth-child(3){word-break:break-all}
+  .upd-tbl td:nth-child(3){overflow-wrap:anywhere;word-break:normal}
   .upd-tbl thead{display:none}
   .upd-tbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;
     padding:10px 4px;border-bottom:1px solid var(--line)}
@@ -923,7 +940,13 @@ td.num{font-variant-numeric:tabular-nums}
 .dots i{width:11px;height:11px;border-radius:50%;display:block;border:1px solid rgba(128,128,128,.32)}
 .scheme .hex{display:block;margin-top:4px;padding:0 1px;font-family:var(--mono);font-size:9.5px;
   color:var(--muted);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:960px){.tpop{position:fixed;bottom:auto;top:54px;left:12px;right:12px;width:auto}}
+@media (max-width:960px){.tpop{position:fixed;bottom:auto;top:54px;left:12px;right:12px;width:auto;max-height:calc(100vh - 66px)}
+  /* HIG 的侧栏带 backdrop-filter，它会生成 containing block，把后代 .tpop 的
+     position:fixed 劫持成「相对底栏」定位（top:54px 被算成 795+54=849，整块在屏幕外）。
+     只在浮层打开的那一下撤掉滤镜——底栏本来就被浮层挡着，看不出差别；
+     常驻撤掉则会让 HIG 的材质少一层。 */
+  html[data-tpop="1"][data-skin="hig"] .side{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 
 /* ============ 弹层 ============ */
 .overlay{position:fixed;top:0;right:0;bottom:0;left:0;background:var(--mask);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
@@ -1009,22 +1032,32 @@ td.num{font-variant-numeric:tabular-nums}
 .set-group>.gh .cnt{font-size:11px;color:var(--muted);font-weight:400;margin-left:auto}
 .set-group>.gh .gh-acts{display:flex;gap:6px;align-items:center;flex:0 0 auto;cursor:default}
 .set-group>.gh .gh-acts .btn{padding:2px 8px;font-size:11.5px;font-weight:500}
-.set-group>.gb{padding:10px 14px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:8px}
+.set-group>.gb{padding:10px 14px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:8px}
 .set-group.closed .gb{display:none}
 .set-row{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:8px;transition:background var(--t-fast);
   border:1px solid transparent}
 .set-row:hover{background:var(--hover);border-color:var(--line)}
 .set-row.off{opacity:.42}
 .set-row label{display:flex;align-items:center;gap:7px;margin:0;color:var(--text);font-size:13px;cursor:pointer;flex:1;min-width:0}
-.set-row label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.set-row input[type=checkbox]{width:auto;accent-color:var(--acc);flex:none}
+.set-row label span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  white-space:normal;line-height:1.3;word-break:break-word}
+.set-row input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc);flex:none}
 .set-row select{width:auto;padding:3px 7px;font-size:12px;border-radius:6px;flex:none}
 .set-row .tagcore{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;flex:none}
+/* 窄屏：一格只有 ~275px，勾选框 + 名称 + 标签 + 下拉挤在一行必然裁字。
+   名称独占首行，标签与下拉落到第二行——一条规则换来的可读性，比省下的
+   24px 行高值。 */
+@media (max-width:760px){
+  .set-row{flex-wrap:wrap;row-gap:3px}
+  .set-row label{flex:1 1 100%}
+  .set-row .tagcore{margin-left:23px}
+  .set-row select{margin-left:auto}
+}
 .inb-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:9px}
 .inb-pick label{display:flex;align-items:center;gap:8px;margin:0;color:var(--text);font-size:13px;cursor:pointer;
   border:1px solid var(--line);border-radius:var(--r-lg);padding:9px 11px;background:var(--card);transition:all var(--t-fast)}
 .inb-pick label:hover{border-color:color-mix(in srgb,var(--acc) 42%,var(--line));background:var(--hover)}
-.inb-pick input{width:auto;accent-color:var(--acc);flex:none}
+.inb-pick input{width:16px;height:16px;accent-color:var(--acc);flex:none}
 .inb-pick .meta{margin-left:auto;font-size:11.5px;color:var(--muted)}
 
 /* 其他 */
@@ -1033,10 +1066,10 @@ pre.log{background:var(--hover);border:1px solid var(--line);border-radius:var(-
 canvas{display:block;width:100%}
 .checks{display:flex;flex-wrap:wrap;gap:8px 16px;padding:4px 0}
 .checks label{display:flex;align-items:center;gap:6px;margin:0;color:var(--text);font-size:13.5px;cursor:pointer}
-.checks input{width:auto;accent-color:var(--acc)}
+.checks input{width:16px;height:16px;accent-color:var(--acc)}
 .radio-row{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px}
 .radio-row label{display:flex;align-items:center;gap:6px;margin:0;color:var(--text);font-size:13.5px;cursor:pointer}
-.radio-row input{width:auto;accent-color:var(--acc)}
+.radio-row input{width:16px;height:16px;accent-color:var(--acc)}
 .sub-token{display:inline-flex;align-items:center;gap:6px;max-width:300px;flex-wrap:wrap}
 .sub-token a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 入站列表里那行「→ 1.2.3.4」：长域名必须能断行，否则 320px 下会把
@@ -2883,9 +2916,8 @@ html[data-skin="m3"] .cmdbar{
     <section id="v-hostopt" class="view">
       <div class="grid-2">
         <div class="card">
-          <h3>系统概览<span class="spacer"></span>
-            <button class="btn sm" data-act="loadHostOpt">重新检测</button>
-          </h3>
+          <!-- 同一动作不摆两枚按钮：系统概览与网络体检同属一次检测，按钮只留在下面那张卡 -->
+          <h3>系统概览<span class="spacer"></span></h3>
           <div id="ho_sys"></div>
           <p class="muted" id="ho_sys_warn" style="margin-top:8px;font-size:12px"></p>
         </div>
@@ -3119,7 +3151,7 @@ html[data-skin="m3"] .cmdbar{
           每行一条，语法 <code>类型,值,策略</code>，策略可选 DIRECT / PROXY / REJECT。<br>
         类型：DOMAIN、DOMAIN-SUFFIX、DOMAIN-KEYWORD、IP-CIDR、IP-CIDR6、GEOSITE、GEOIP。<br>
         示例：<code>DOMAIN-SUFFIX,example.com,DIRECT</code>、<code>IP-CIDR,1.2.3.0/24,PROXY</code>、<code>GEOSITE,bilibili,DIRECT</code></p>
-        <textarea id="gen_rules" class="input mono" style="min-height:96px" placeholder="DOMAIN-SUFFIX,corp.example.com,DIRECT&#10;DOMAIN-KEYWORD,baidu,DIRECT"></textarea>
+        <textarea id="gen_rules" class="input mono" aria-label="自定义分流规则（每行一条，类型,值,策略）" style="min-height:96px" placeholder="DOMAIN-SUFFIX,corp.example.com,DIRECT&#10;DOMAIN-KEYWORD,baidu,DIRECT"></textarea>
         <div class="tag-bar">
           <span class="muted" style="font-size:12.5px;white-space:nowrap">规则标签</span>
           <div id="gen_tags" class="tag-list"></div>
@@ -3136,7 +3168,7 @@ html[data-skin="m3"] .cmdbar{
           <button class="btn sm" data-act="selectSets" data-args='[true]' title="勾选当前筛选下所有可用规则集">全选</button>
           <button class="btn sm" data-act="selectSets" data-args='[false]' title="取消勾选当前筛选下的规则集">清空</button>
           <span class="hint" id="gen_sets_count"></span>
-          <input id="gen_set_search" class="input" style="width:180px;min-width:0;max-width:100%;flex:0 1 180px;padding:5px 10px;font-size:12.5px"
+          <input id="gen_set_search" class="input" aria-label="搜索规则集" style="width:180px;min-width:0;max-width:100%;flex:0 1 180px;padding:5px 10px;font-size:12.5px"
                  placeholder="搜索规则集…" data-act="filterSets">
         </h3>
         <p class="muted" style="margin-bottom:12px">苹果系统更新 / Apple ID 登录、Microsoft 账号登录、Windows 更新与激活、系统连通性检测等<b>关键服务域名始终强制直连</b>，不受这里的策略影响——它们走代理会导致更新失败、登录被判异地或系统误判「无网络」。
@@ -3157,7 +3189,7 @@ html[data-skin="m3"] .cmdbar{
         <div class="mirror-bar">
           <span class="muted" style="font-size:12.5px;white-space:nowrap">下载源</span>
           <select id="gen_mirror" class="input" style="width:auto" data-act="genMirrorSet" data-el="value"></select>
-          <input id="gen_mirror_prefix" class="input hide" style="flex:1;min-width:220px"
+          <input id="gen_mirror_prefix" class="input hide" aria-label="镜像前缀地址" style="flex:1;min-width:220px"
                  placeholder="https://你的镜像前缀/" data-enter="checkMirror" title="回车即测试">
           <button class="btn sm" data-act="checkMirror" title="真去拉一次规则集，确认拿到的是文件而不是网页">测试</button>
           <span class="hint" id="gen_mirror_note"></span>
@@ -3267,7 +3299,7 @@ html[data-skin="m3"] .cmdbar{
           </p>
         </div>
         <div class="card-actions">
-          <button class="btn primary" data-act="saveUpdateSettings">保存更新设置</button>
+          <button class="btn primary" data-act="saveUpdateSettings" aria-label="保存「组件更新」设置">保存更新设置</button>
           <span class="muted" id="updsetmsg"></span>
         </div>
       </div>
@@ -3327,19 +3359,19 @@ html[data-skin="m3"] .cmdbar{
           <label><input type="checkbox" id="s_acme"> 启用自动签发 / 续期</label>
         </div>
         <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">
-          <button class="btn primary sm" data-act="saveCertSettings">保存证书设置</button>
+          <button class="btn primary sm" data-act="saveCertSettings" aria-label="保存「ACME 证书」设置">保存证书设置</button>
           <button class="btn sm" data-act="openHttpsModal">一键启用 HTTPS</button>
           <button class="btn sm" data-act="issueCert">立即签发 / 续期检查</button>
           <span class="muted" id="certmsg"></span>
         </div>
-        <pre class="log hide" id="certinfo" style="margin-top:12px"></pre>
+        <div class="certlist hide" id="certinfo"></div>
       </div>
 
       <!-- 更新与证书页的常驻保存条：与设置页同构。两张卡各有自己的保存按钮，
            但页面一长同样会滚出视野；分段条不在这里，所以脏点不能只打在设置分组上。 -->
       <div class="set-bar" id="ops_bar" style="visibility:hidden">
         <span class="sb-hint" id="ops_bar_hint">当前分区：<b>ACME 证书</b></span>
-        <button class="btn primary" id="ops_bar_btn" data-act="saveCertSettings">保存证书设置</button>
+        <button class="btn primary" id="ops_bar_btn" data-act="saveCertSettings" aria-label="保存「ACME 证书」设置">保存证书设置</button>
       </div>
     </section>
 
@@ -3568,7 +3600,7 @@ html[data-skin="m3"] .cmdbar{
             <div class="checks" id="nt_events"></div></div>
         </div>
         <div class="card-actions">
-          <button class="btn primary" data-act="saveNotify">保存通知设置</button>
+          <button class="btn primary" data-act="saveNotify" aria-label="保存「变更通知」设置">保存通知设置</button>
           <button class="btn" data-act="testNotify">发送测试</button>
           <span class="muted" id="nt_msg"></span>
         </div>
@@ -3697,7 +3729,7 @@ html[data-skin="m3"] .cmdbar{
       <div class="card">
         <h3>修订历史<span class="spacer"></span>
           <select id="rev_core" class="input" style="width:130px"><option>singbox</option><option>xray</option><option>mihomo</option></select>
-          <button class="btn sm" data-act="loadRevisions">刷新</button>
+          <button class="btn sm" data-act="loadRevisions">刷新修订列表</button>
         </h3>
         <p class="muted" style="font-size:12.5px;margin:-4px 0 12px">
           每次「应用配置」都会留下一条修订；失败时运行中的配置一个字节都不会变。
@@ -3712,7 +3744,7 @@ html[data-skin="m3"] .cmdbar{
         <h3>内核运行日志</h3>
         <div style="display:flex;gap:10px;margin-bottom:10px">
           <select id="lg_core" class="input" style="width:140px"><option>singbox</option><option>xray</option><option>mihomo</option></select>
-          <button class="btn sm" data-act="loadLogs">刷新</button>
+          <button class="btn sm" data-act="loadLogs">刷新日志</button>
         </div>
         <pre class="log" id="lgout">（暂无日志）</pre>
       </div>

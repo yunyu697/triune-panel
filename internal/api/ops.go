@@ -188,13 +188,18 @@ func (a *Server) handleUUID(w http.ResponseWriter, r *http.Request) {
 // Version 由构建时 ldflags 注入：go build -ldflags "-X triune/internal/api.Version=v1.0.0"
 var Version = "dev"
 
-// GET /api/certs：ACME 证书状态。
+// GET /api/certs：ACME 证书状态 + 自签证书清单。
+//
+// 两类证书的来源不同、生命周期也完全不同（一个会自动续、一个永远不会），
+// 但用户面对的是同一件事：我手上到底有几张证书、哪张快到期、路径是什么。
+// 所以合成一个列表，用 kind 区分；前端按 kind 决定能不能删、要不要提示续期。
 func (a *Server) handleCerts(w http.ResponseWriter, r *http.Request) {
-	if a.CertMgr == nil {
-		writeJSON(w, 200, []map[string]any{})
-		return
+	out := []map[string]any{}
+	if a.CertMgr != nil {
+		out = append(out, a.CertMgr.Status()...)
 	}
-	writeJSON(w, 200, a.CertMgr.Status())
+	out = append(out, a.selfSignedRows()...)
+	writeJSON(w, 200, out)
 }
 
 // GET /api/certs/providers：可选的 DNS-01 服务商。

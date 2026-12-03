@@ -113,13 +113,17 @@ function cleanup() {
     try { localStorage.setItem("triune_token", t); } catch (e) {}
   }, token);
   const page = await ctx.newPage();
-  await page.goto(BASE, { waitUntil: "networkidle" });
+  // 不用 networkidle：清单一进页就会去上游查四个组件的版本列表，上游慢时那几个
+  // 请求能挂 30 秒，networkidle 永远等不到，整条门禁会被判超时（不是被测界面慢）。
+  await page.goto(BASE, { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#app:not(.hide)", { timeout: 15000 });
+  await page.waitForTimeout(400);
 
   for (const skin of SKINS) {
     await page.evaluate((s) => localStorage.setItem("triune_skin", s), skin);
-    await page.reload({ waitUntil: "networkidle" });
+    await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForSelector("#app:not(.hide)", { timeout: 15000 });
+    await page.waitForTimeout(400);
     const applied = await evalStable(page, () => document.documentElement.dataset.skin);
     ck(`${skin} 皮肤已生效`, applied === skin, `页面皮肤=${applied}`);
 

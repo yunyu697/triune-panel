@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -85,4 +86,68 @@ func selfSignedSlug(name, fallback string) string {
 		out = out[:64]
 	}
 	return out
+}
+
+// selfSignedRows 列出自签证书目录下的每一对文件。
+//
+// 为什么必须列出来：ACME 那套会自己续期、自己出现在 /api/certs 里；自签证书
+// 不会（它没有到期提醒，也不会被自动换新）。生成完只弹一句 toast，关掉页面
+// 之后就只剩 data/certs/selfsigned/<名字>/ 两个文件——用户下一步恰恰是把
+// 这两条路径填进入站的 TLS 设置，看不见就只能靠记忆或者去翻目录。
+func (a *Server) selfSignedRows() []map[string]any {
+	root := filepath.Join(a.DataDir, "certs", "selfsigned")
+	ents, err := os.ReadDir(root)
+	if err != nil {
+		return nil
+	}
+	out := []map[string]any{}
+	for _, e := range ents {
+		if !e.IsDir() {
+			continue
+		}
+		dir := filepath.Join(root, e.Name())
+		cp := filepath.Join(dir, "fullchain.pem")
+		kp := filepath.Join(dir, "privkey.pem")
+		if _, err := os.Stat(cp); err != nil {
+			continue
+		}
+		rep := certmgr.InspectCertificate(cp, kp, "")
+		row := map[string]any{
+			"kind": "self-signed", "name": e.Name(),
+			"not_after": rep.NotAfter.Format(time.RFC3339),
+			"cert_path": cp, "key_path": kp,
+			"ok": rep.OK, "problems": rep.Problems, "warnings": rep.Warnings,
+		}
+		if len(rep.DNS) > 0 {
+			row["domains"] = rep.DNS
+		}
+		if !rep.OK && len(rep.Problems) > 0 {
+			row["error"] = rep.Problems[0]
+		}
+		out = append(out, row)
+	}
+	return out
+}
+
+// DELETE /api/certs/selfsigned/{name}：删掉一张自签证书（连同目录）。
+// 只删自签区，绝不碰 ACME 目录——那边删了证书会让线上入站直接起不来。
+func (a *Server) handleSelfSignedDelete(w http.ResponseWriter, r *http.Request) {
+	root := filepath.Join(a.DataDir, "certs", "selfsigned")
+	name := selfSignedSlug(r.PathValue("name"), "")
+	dir := filepath.Join(root, name)
+	// 二次确认没有跳出目录：selfSignedSlug 已经收敛过一次，这里再挡一层。
+	if !strings.HasPrefix(dir, root+string(os.PathSeparator)) {
+		fail(w, 400, "名字不合法")
+		return
+	}
+	if _, err := os.Stat(dir); err != nil {
+		fail(w, 404, "没有这张自签证书："+name)
+		return
+	}
+	if err := os.RemoveAll(dir); err != nil {
+		fail(w, 400, "删除失败："+err.Error())
+		return
+	}
+	a.auditOK(r, AuditCert, "", "删除自签证书 "+name)
+	writeJSON(w, 200, map[string]any{"ok": 1, "msg": "已删除自签证书 " + name})
 }
