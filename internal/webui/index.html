@@ -898,16 +898,29 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
 .ib-more[open] .mc{display:inline}
 .ib-more-list{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:6px;min-width:112px}
 .ib-more-list .btn{justify-content:center}
-/* 用户行的「更多」和入站同一套内联 details：.tbl-wrap 有 overflow-x，浮层会被裁。 */
+/* 桌面入站「更多」也走浮层（与用户段同款）：5 个动作内联展开会把 65px 的行顶到 200+。
+   浮层右对齐挂在操作格下沿，宽度落在表格框内，不会被 .tbl-wrap 的 overflow 裁掉；
+   最后一行向上弹。手机仍在下面的媒体块里改回内联 2 列。 */
+/* 桌面表格框不再裁剪：入站只有 2 行时，5 个动作的浮层比整张表还高，
+   靠 overflow:hidden 的祖先永远放不下。手机仍是卡片，不依赖横滑。 */
+@media (min-width:761px){
+  #v-inbounds .tbl-wrap{overflow:visible}
+}
+#ibtbody .ib-acts{position:relative}
+/* 浮层横向排在「更多」左边、与按钮同一行：竖向弹会盖住下一行的「更多」，
+   点第二行反而触发第一行的「自检」。横向只压住同一行的其他格，行高不变。 */
+#ibtbody .ib-more-list{position:absolute;right:100%;top:0;z-index:30;margin:0 6px 0 0;padding:4px;
+  display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;width:max-content;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg)}
 .cl-more{display:inline-block;position:relative;vertical-align:top;margin-left:6px}
 /* 桌面「更多」走浮层：内联展开会把 4 行表格顶成 169px 空白行。
    浮层右对齐挂在操作格下沿，宽度落在表格框内，不会被 .tbl-wrap 的 overflow 裁掉；
    最后一行改为向上弹，避免超出表格框底。 */
 #cltbody .cl-acts{position:relative}
-#cltbody .cl-more-list{position:absolute;right:0;top:100%;z-index:30;
-  margin-top:6px;padding:6px;min-width:132px;background:var(--card);
-  border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg)}
-#cltbody tr:last-child .cl-more-list{top:auto;bottom:100%;margin:6px 0 0 0;margin-bottom:6px}
+#cltbody .cl-more-list{position:absolute;right:100%;top:0;z-index:30;margin:0 6px 0 0;padding:4px;
+  display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;width:max-content;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg)}
+
 .cl-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .cl-more>summary::-webkit-details-marker{display:none}
 .cl-more .mc{display:none}
@@ -955,7 +968,8 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
   #v-inbounds [data-vsect="inbound"] .ib-more>summary{width:100%;justify-content:center}
   #v-inbounds [data-vsect="inbound"] .ib-more[open]{flex:1 1 100%}
   #v-inbounds [data-vsect="inbound"] .ib-more-list{display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+    grid-template-columns:repeat(2,minmax(0,1fr));position:static;gap:6px;margin:6px 0 0;
+    width:auto;min-width:0;padding:0;background:none;border:0;box-shadow:none}
   #v-inbounds [data-vsect="inbound"] .ib-more-list .btn{width:100%}
   #v-inbounds .ib-addr{display:block;margin-top:2px}
   #v-inbounds .ib-m{display:inline;margin:0 0 0 6px;white-space:normal}
@@ -987,13 +1001,13 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
   #v-inbounds [data-vsect="user"] .cl-exp{display:block!important;grid-area:exp;font-size:12.5px;text-align:right}
   #v-inbounds [data-vsect="user"] .cl-exp::before{content:"到期 ";color:var(--muted)}
   #v-inbounds [data-vsect="user"] .cl-sw{display:block!important;grid-area:sw;justify-self:end;padding-top:2px}
-  #v-inbounds [data-vsect="user"] .cl-acts{display:flex!important;grid-area:acts;gap:6px}
+  #v-inbounds [data-vsect="user"] .cl-acts{display:flex!important;grid-area:acts;gap:6px;flex-wrap:wrap}
   #v-inbounds [data-vsect="user"] .cl-acts>.btn{flex:1 1 calc(50% - 3px)}
   #v-inbounds [data-vsect="user"] .cl-more{flex:1 1 calc(50% - 3px);margin-left:0}
   #v-inbounds [data-vsect="user"] .cl-more>summary{width:100%;justify-content:center}
   #v-inbounds [data-vsect="user"] .cl-more[open]{flex:1 1 100%}
   #v-inbounds [data-vsect="user"] .cl-more-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-    position:static;gap:6px;margin:6px 0 0;min-width:0;padding:0;background:none;border:0;box-shadow:none}
+    position:static;gap:6px;margin:6px 0 0;width:auto;min-width:0;padding:0;background:none;border:0;box-shadow:none}
   #v-inbounds [data-vsect="user"] .cl-more-list .btn{width:100%}
   #v-inbounds [data-vsect="user"] tbody tr.cl-empty-tr{display:block;padding:0;border-bottom:0}
   #v-inbounds [data-vsect="user"] tbody tr.cl-empty-tr td.empty{display:block!important;
@@ -3234,6 +3248,12 @@ html[data-skin="m3"] .cmdbar{
           <button class="cl-chip" id="clChip" hidden data-act="clearClFilter"
                   title="清除入站筛选"><span id="clChipTxt"></span><span class="x" aria-hidden="true">×</span></button>
           <button class="btn primary sm need-admin" data-act="openClientModal">+ 新增用户</button></h3>
+        <!-- 复用入站筛选条的排版（.ib-tools/.ib-q），用户多起来才出现。 -->
+        <div class="ib-tools" id="clTools" hidden>
+          <span class="ib-q-n" id="clQN" aria-live="polite"></span>
+          <input class="ib-q" id="clQ" type="search" autocomplete="off" aria-label="筛选用户"
+                 placeholder="筛选：名称 / 凭据 / 订阅令牌">
+        </div>
         <div class="tbl-wrap"><table>
           <thead><tr><th>名称</th><th>凭据</th><th>订阅链接</th><th>配额</th><th>到期</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="cltbody"></tbody>

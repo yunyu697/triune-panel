@@ -1060,16 +1060,29 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
 .ib-more[open] .mc{display:inline}
 .ib-more-list{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:6px;min-width:112px}
 .ib-more-list .btn{justify-content:center}
-/* 用户行的「更多」和入站同一套内联 details：.tbl-wrap 有 overflow-x，浮层会被裁。 */
+/* 桌面入站「更多」也走浮层（与用户段同款）：5 个动作内联展开会把 65px 的行顶到 200+。
+   浮层右对齐挂在操作格下沿，宽度落在表格框内，不会被 .tbl-wrap 的 overflow 裁掉；
+   最后一行向上弹。手机仍在下面的媒体块里改回内联 2 列。 */
+/* 桌面表格框不再裁剪：入站只有 2 行时，5 个动作的浮层比整张表还高，
+   靠 overflow:hidden 的祖先永远放不下。手机仍是卡片，不依赖横滑。 */
+@media (min-width:761px){
+  #v-inbounds .tbl-wrap{overflow:visible}
+}
+#ibtbody .ib-acts{position:relative}
+/* 浮层横向排在「更多」左边、与按钮同一行：竖向弹会盖住下一行的「更多」，
+   点第二行反而触发第一行的「自检」。横向只压住同一行的其他格，行高不变。 */
+#ibtbody .ib-more-list{position:absolute;right:100%;top:0;z-index:30;margin:0 6px 0 0;padding:4px;
+  display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;width:max-content;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg)}
 .cl-more{display:inline-block;position:relative;vertical-align:top;margin-left:6px}
 /* 桌面「更多」走浮层：内联展开会把 4 行表格顶成 169px 空白行。
    浮层右对齐挂在操作格下沿，宽度落在表格框内，不会被 .tbl-wrap 的 overflow 裁掉；
    最后一行改为向上弹，避免超出表格框底。 */
 #cltbody .cl-acts{position:relative}
-#cltbody .cl-more-list{position:absolute;right:0;top:100%;z-index:30;
-  margin-top:6px;padding:6px;min-width:132px;background:var(--card);
-  border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg)}
-#cltbody tr:last-child .cl-more-list{top:auto;bottom:100%;margin:6px 0 0 0;margin-bottom:6px}
+#cltbody .cl-more-list{position:absolute;right:100%;top:0;z-index:30;margin:0 6px 0 0;padding:4px;
+  display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;width:max-content;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg)}
+
 .cl-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .cl-more>summary::-webkit-details-marker{display:none}
 .cl-more .mc{display:none}
@@ -1117,7 +1130,8 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
   #v-inbounds [data-vsect="inbound"] .ib-more>summary{width:100%;justify-content:center}
   #v-inbounds [data-vsect="inbound"] .ib-more[open]{flex:1 1 100%}
   #v-inbounds [data-vsect="inbound"] .ib-more-list{display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+    grid-template-columns:repeat(2,minmax(0,1fr));position:static;gap:6px;margin:6px 0 0;
+    width:auto;min-width:0;padding:0;background:none;border:0;box-shadow:none}
   #v-inbounds [data-vsect="inbound"] .ib-more-list .btn{width:100%}
   #v-inbounds .ib-addr{display:block;margin-top:2px}
   #v-inbounds .ib-m{display:inline;margin:0 0 0 6px;white-space:normal}
@@ -1149,13 +1163,13 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
   #v-inbounds [data-vsect="user"] .cl-exp{display:block!important;grid-area:exp;font-size:12.5px;text-align:right}
   #v-inbounds [data-vsect="user"] .cl-exp::before{content:"到期 ";color:var(--muted)}
   #v-inbounds [data-vsect="user"] .cl-sw{display:block!important;grid-area:sw;justify-self:end;padding-top:2px}
-  #v-inbounds [data-vsect="user"] .cl-acts{display:flex!important;grid-area:acts;gap:6px}
+  #v-inbounds [data-vsect="user"] .cl-acts{display:flex!important;grid-area:acts;gap:6px;flex-wrap:wrap}
   #v-inbounds [data-vsect="user"] .cl-acts>.btn{flex:1 1 calc(50% - 3px)}
   #v-inbounds [data-vsect="user"] .cl-more{flex:1 1 calc(50% - 3px);margin-left:0}
   #v-inbounds [data-vsect="user"] .cl-more>summary{width:100%;justify-content:center}
   #v-inbounds [data-vsect="user"] .cl-more[open]{flex:1 1 100%}
   #v-inbounds [data-vsect="user"] .cl-more-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-    position:static;gap:6px;margin:6px 0 0;min-width:0;padding:0;background:none;border:0;box-shadow:none}
+    position:static;gap:6px;margin:6px 0 0;width:auto;min-width:0;padding:0;background:none;border:0;box-shadow:none}
   #v-inbounds [data-vsect="user"] .cl-more-list .btn{width:100%}
   #v-inbounds [data-vsect="user"] tbody tr.cl-empty-tr{display:block;padding:0;border-bottom:0}
   #v-inbounds [data-vsect="user"] tbody tr.cl-empty-tr td.empty{display:block!important;
@@ -3396,6 +3410,12 @@ html[data-skin="m3"] .cmdbar{
           <button class="cl-chip" id="clChip" hidden data-act="clearClFilter"
                   title="清除入站筛选"><span id="clChipTxt"></span><span class="x" aria-hidden="true">×</span></button>
           <button class="btn primary sm need-admin" data-act="openClientModal">+ 新增用户</button></h3>
+        <!-- 复用入站筛选条的排版（.ib-tools/.ib-q），用户多起来才出现。 -->
+        <div class="ib-tools" id="clTools" hidden>
+          <span class="ib-q-n" id="clQN" aria-live="polite"></span>
+          <input class="ib-q" id="clQ" type="search" autocomplete="off" aria-label="筛选用户"
+                 placeholder="筛选：名称 / 凭据 / 订阅令牌">
+        </div>
         <div class="tbl-wrap"><table>
           <thead><tr><th>名称</th><th>凭据</th><th>订阅链接</th><th>配额</th><th>到期</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="cltbody"></tbody>
@@ -10128,6 +10148,9 @@ let CLIENT_N = 0, CL_INBS = [], CL_MASKED = false;
    null = 不筛。跳转与清除都在同一页里完成，不写 localStorage——
    下次自己打开用户列表时应该看到全部人。 */
 let CL_INB = null;
+/* 用户段的本地筛选：和入站一样只在内存里，不跨刷新。 */
+let CL_Q = "";
+let CL_ALL = [];
 /* 入站表的「用户数」和用户表都要 /api/clients。并发 callers 共享同一跳，
    避免首屏多打一次请求把环卡拖慢半拍；下一个 tick 自动失效，不会拿旧数据。 */
 let _clJob = null;
@@ -10155,41 +10178,60 @@ async function loadClients() {
     }
     if (chip) chip.hidden = CL_INB == null;
     if (chipTxt) chipTxt.textContent = filtName ? `只看「${filtName}」的用户` : "";
-    const j = CL_INB == null ? j0 : j0.filter(x => (x.inbound_ids || []).includes(CL_INB));
-    $("cltbody").innerHTML = j.map(x => { const c = x.client, m = !!x.masked;
-      const cred = m
-        ? '<span class="muted" title="只读账号看不到凭据">—</span>'
-        : `<span class="mono" title="${c.credential}">${c.credential.slice(0,14)}…</span>`;
-      /* 订阅列只留「链接 + 复制」这一个高频动作；二维码/重置/删除收进「更多」，
-         桌面上操作列也从三颗按钮变回「编辑 + 更多」，手机才有位置做卡片。 */
-      const sub = m
-        ? '<span class="muted" title="只读账号看不到订阅令牌">—</span>'
-        : `<span class="sub-token"><a href="${DEMO?"#":"/sub/"+c.sub_token}" target="_blank" class="mono">/sub/${c.sub_token.slice(0,10)}…</a>
-        <button class="btn sm" title="复制订阅链接" data-act="copySub" data-args="${escJson([c.sub_token])}">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-        复制</button></span>`;
-      const sw = m
-        ? (c.enabled ? '<span class="badge b-ok">启用</span>' : '<span class="badge b-idle">停用</span>')
-        : `<label class="sw"><input type="checkbox" ${c.enabled?"checked":""} data-act="toggleClient" data-args="${escJson([c.id])}" data-el="checked"><i></i></label>`;
-      const more = m ? "" : `<details class="cl-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="cl-more-list">
-        <button class="btn sm" title="生成订阅/节点二维码，手机扫码即用" data-act="userQRSub" data-args="${escJson([c.sub_token,c.name])}">二维码</button>
-        <button class="btn sm" title="重置后旧订阅链接立即失效" data-act="resetSubToken" data-args="${escJson([c.id])}">重置订阅</button>
-        <button class="btn sm danger" data-act="delClient" data-args="${escJson([c.id])}">删除</button></div></details>`;
-      const ops = m
-        ? '<span class="muted" style="font-size:12px">只读</span>'
-        : `<button class="btn sm" data-act="openClientModal" data-args="${escJson([c.id])}">编辑</button>${more}`;
-      return `<tr>
-      <td class="cl-name"><b>${c.name}</b></td>
-      <td class="cl-cred">${cred}</td>
-      <td class="cl-sub">${sub}</td>
-      <td class="cl-quota">${c.quota_gb ? c.quota_gb + " GB" : "不限"}</td>
-      <td class="cl-exp">${c.expires_at ? c.expires_at.slice(0,10) : '<span class="muted">永久</span>'}</td>
-      <td class="cl-sw">${sw}</td>
-      <td class="cl-acts ta-r">${ops}</td></tr>`;
-    }).join("") || (CL_INB != null
-      ? `<tr class="cl-empty-tr"><td colspan="7" class="empty">这条入站还没有绑定用户；编辑用户时勾上它即可</td></tr>`
-      : `<tr class="cl-empty-tr"><td colspan="7" class="empty">暂无用户，点击右上角「+ 新增用户」创建</td></tr>`);
+    CL_ALL = j0;
+    renderClients();
   } catch(e){}
+}
+/* 用户段自己也有筛选（名称 / 凭据 / 订阅令牌），和入站那条互不干扰：
+   入站 chip 是「只看这条入站的人」，输入框是在结果里再收窄。 */
+function clMatch(x, q) {
+  const c = x.client || {};
+  return [c.name, c.credential, c.sub_token, c.quota_gb ? c.quota_gb + " GB" : "不限",
+    c.expires_at || ""].join(" ").toLowerCase().includes(q);
+}
+function renderClients() {
+  const box = $("cltbody"); if (!box) return;
+  const q = CL_Q;
+  const base = CL_INB == null ? CL_ALL : CL_ALL.filter(x => (x.inbound_ids || []).includes(CL_INB));
+  const j = q ? base.filter(x => clMatch(x, q)) : base;
+  const tools = $("clTools"), qn = $("clQN");
+  if (tools) tools.hidden = CL_ALL.length < 6;
+  if (qn) qn.textContent = q ? `${j.length} / ${base.length}` : "";
+  box.innerHTML = j.map(x => { const c = x.client, m = !!x.masked;
+    const cred = m
+      ? '<span class="muted" title="只读账号看不到凭据">—</span>'
+      : `<span class="mono" title="${c.credential}">${c.credential.slice(0,14)}…</span>`;
+    /* 订阅列只留「链接 + 复制」这一个高频动作；二维码/重置/删除收进「更多」，
+       桌面上操作列也从三颗按钮变回「编辑 + 更多」，手机才有位置做卡片。 */
+    const sub = m
+      ? '<span class="muted" title="只读账号看不到订阅令牌">—</span>'
+      : `<span class="sub-token"><a href="${DEMO?"#":"/sub/"+c.sub_token}" target="_blank" class="mono">/sub/${c.sub_token.slice(0,10)}…</a>
+      <button class="btn sm" title="复制订阅链接" data-act="copySub" data-args="${escJson([c.sub_token])}">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      复制</button></span>`;
+    const sw = m
+      ? (c.enabled ? '<span class="badge b-ok">启用</span>' : '<span class="badge b-idle">停用</span>')
+      : `<label class="sw"><input type="checkbox" ${c.enabled?"checked":""} data-act="toggleClient" data-args="${escJson([c.id])}" data-el="checked"><i></i></label>`;
+    const more = m ? "" : `<details class="cl-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="cl-more-list">
+      <button class="btn sm" title="生成订阅/节点二维码，手机扫码即用" data-act="userQRSub" data-args="${escJson([c.sub_token,c.name])}">二维码</button>
+      <button class="btn sm" title="重置后旧订阅链接立即失效" data-act="resetSubToken" data-args="${escJson([c.id])}">重置订阅</button>
+      <button class="btn sm danger" data-act="delClient" data-args="${escJson([c.id])}">删除</button></div></details>`;
+    const ops = m
+      ? '<span class="muted" style="font-size:12px">只读</span>'
+      : `<button class="btn sm" data-act="openClientModal" data-args="${escJson([c.id])}">编辑</button>${more}`;
+    return `<tr>
+    <td class="cl-name"><b>${c.name}</b></td>
+    <td class="cl-cred">${cred}</td>
+    <td class="cl-sub">${sub}</td>
+    <td class="cl-quota">${c.quota_gb ? c.quota_gb + " GB" : "不限"}</td>
+    <td class="cl-exp">${c.expires_at ? c.expires_at.slice(0,10) : '<span class="muted">永久</span>'}</td>
+    <td class="cl-sw">${sw}</td>
+    <td class="cl-acts ta-r">${ops}</td></tr>`;
+  }).join("") || (q
+    ? `<tr class="cl-empty-tr"><td colspan="7" class="empty">没有匹配「${escHtml(q)}」的用户，换个词或清空筛选</td></tr>`
+    : (CL_INB != null
+      ? `<tr class="cl-empty-tr"><td colspan="7" class="empty">这条入站还没有绑定用户；编辑用户时勾上它即可</td></tr>`
+      : `<tr class="cl-empty-tr"><td colspan="7" class="empty">暂无用户，点击右上角「+ 新增用户」创建</td></tr>`));
 }
 let INB_ROWS = [];      // 最近一次拉到的入站
 let INB_Q = "";          // 筛选词（切开关会重拉，词要留住）
@@ -10304,6 +10346,11 @@ function renderInbounds() {
 
 /* 筛选输入：委托到 document，省得在初始化顺序上再挂一个一次性监听。 */
 document.addEventListener("input", e => {
+  if (e.target && e.target.id === "clQ") {
+    CL_Q = (e.target.value || "").trim().toLowerCase();
+    renderClients();
+    return;
+  }
   if (e.target && e.target.id === "ibQ") {
     INB_Q = (e.target.value || "").trim().toLowerCase();
     IB_PICK.clear();
@@ -10388,21 +10435,36 @@ function ibBatchSet(en) {
   })();
 }
 
-/* 「更多」是原生 <details>：默认只有再点一次摘要才关。点了外面、按了 Esc 都该收起，
-   否则一行展开后去点别行，屏幕上会同时挂两个菜单。 */
+/* 「更多」是原生 <details>：默认只有再点一次摘要才关。点了外面、按了 Esc、页面滚了都该收起，
+   否则一行展开后去点别行，屏幕上会同时挂两个菜单。两张表共用一套。 */
+const MORE_SEL = "#ibtbody details.ib-more[open], #cltbody details.cl-more[open]";
+function closeMoreMenus() { document.querySelectorAll(MORE_SEL).forEach(d => { d.open = false; }); }
 document.addEventListener("click", e => {
-  document.querySelectorAll("#ibtbody details.ib-more[open], #cltbody details.cl-more[open]").forEach(d => {
+  document.querySelectorAll(MORE_SEL).forEach(d => {
     if (!d.contains(e.target)) d.open = false;
   });
 });
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
-  const open = document.querySelector("#ibtbody details.ib-more[open], #cltbody details.cl-more[open]");
+  const open = document.querySelector(MORE_SEL);
   if (!open) return;
   open.open = false;
   const sm = open.querySelector("summary");
   if (sm) sm.focus();
 });
+/* 浮层跟着行定位，页面或表格一滚就悬在别的行上。刚展开的 350ms 不关：
+   展开本身可能触发滚动锚定，不然点开瞬间就被自己关掉。 */
+let _moreOpenedAt = 0;
+document.addEventListener("toggle", e => {
+  const d = e.target;
+  if (d && d.open && d.matches && d.matches("details.ib-more, details.cl-more")) {
+    _moreOpenedAt = performance.now();
+  }
+}, true);
+window.addEventListener("scroll", () => {
+  if (performance.now() - _moreOpenedAt < 350) return;
+  closeMoreMenus();
+}, true);
 
 /* 内核装了、入站也开着，但进程没起来——这时所有「已启用」都是假的，
    列表本身不会说。脏配置由「有改动尚未应用」负责，这里只补「已应用但没跑」。 */
