@@ -432,3 +432,10 @@ html[data-skin="m3"] .tpop{
 html[data-skin="m3"] .cmdbar{
   border-radius:var(--sh-card);padding:8px 12px;gap:8px;
 }
+
+/* 筛选计数按 M3 的 chip 档画：32dp 高、8dp 圆角（--shape-chip），不沿用 badge 的 23px。
+   它紧挨 44px 输入框、读的是「现在筛出几条」，属于控件行的一部分，不与表格里的状态徽标同级。 */
+html[data-skin="m3"] .ib-q-n.on{
+  height:32px;padding:0 12px;border-radius:var(--shape-chip);
+  display:inline-flex;align-items:center;justify-content:center;
+}

@@ -3208,6 +3208,8 @@ let CL_INB = null;
 const CL_Q_KEY = "triune_clq";
 let CL_Q = "";
 try { CL_Q = (localStorage.getItem(CL_Q_KEY) || "").trim().toLowerCase(); } catch(e) {}
+/* 与入站段同一条：动过框之后，清空不把框抽走（否则焦点连同光标一起丢）。 */
+let CL_TOUCHED = !!CL_Q;
 let CL_ALL = [];
 /* 入站表的「用户数」和用户表都要 /api/clients。并发 callers 共享同一跳，
    避免首屏多打一次请求把环卡拖慢半拍；下一个 tick 自动失效，不会拿旧数据。 */
@@ -3255,7 +3257,7 @@ function renderClients() {
   const tools = $("clTools"), qn = $("clQN");
   /* 有存活筛选词时必须露出输入框：人数掉到 6 以下还把框藏了，用户会对着
      一张被筛过的短表找原因，且没有地方清词。 */
-  if (tools) tools.hidden = CL_ALL.length < 6 && !q;
+  if (tools) tools.hidden = CL_ALL.length < 6 && !q && !CL_TOUCHED;
   if (qn) { qn.textContent = q ? `${j.length} / ${base.length}` : ""; qn.classList.toggle("on", !!q); }
   box.innerHTML = j.map(x => { const c = x.client, m = !!x.masked;
     const cred = m
@@ -3298,6 +3300,9 @@ let INB_ROWS = [];      // 最近一次拉到的入站
    省得重新敲；键里的词清空即删，不留在本地。 */
 const IB_Q_KEY = "triune_ibq";
 let INB_Q = (() => { try { return (localStorage.getItem(IB_Q_KEY) || "").trim().toLowerCase(); } catch (e) { return ""; } })();
+/* 这次进来动过筛选框没有。条数不足 6 条时，框本来不该出现；但用户一旦用过它，
+   清空后当场把框抽走等于抢焦点，保留到刷新为止。 */
+let IB_TOUCHED = !!INB_Q;
 /* 排序也用「记住上次」：运维常按端口对账，每次进来重选一遍很烦。 */
 let INB_SORT = (() => { try { return localStorage.getItem("triune_ibsort") || "id"; } catch (e) { return "id"; } })();
 /* 批量模式与勾选：只在内存里，刷新即退出（批量操作不该「回来还在等着」）。 */
@@ -3371,8 +3376,9 @@ function renderInbounds() {
   IB_VIS = rows.map(r => r.id);
   const tools = $("ibTools"), qn = $("ibQN");
   /* 有存活筛选词时必须露出输入框：条数掉到 6 以下还把框藏了，用户会对着
-     一张被筛过的短表找「入站怎么少了」，也没地方清词。 */
-  if (tools) tools.hidden = INB_ROWS.length < 6 && !q;
+     一张被筛过的短表找「入站怎么少了」，也没地方清词。动过框之后同理——清空
+     最后一个字就把控件抽走，焦点和光标一起丢，等于不让人改词。 */
+  if (tools) tools.hidden = INB_ROWS.length < 6 && !q && !IB_TOUCHED;
   if (qn) { qn.textContent = q ? `${rows.length} / ${INB_ROWS.length}` : ""; qn.classList.toggle("on", !!q); }
   const tlsLabel = t => ({ none: "", tls: "TLS", self: "自签", reality: "Reality" }[t] ?? t);
   box.innerHTML = rows.map(i => {
@@ -3414,6 +3420,7 @@ document.addEventListener("input", e => {
   if (e.target && e.target.id === "clQ") {
     const raw = (e.target.value || "").trim();
     CL_Q = raw.toLowerCase();
+    CL_TOUCHED = true;
     try { raw ? localStorage.setItem(CL_Q_KEY, raw) : localStorage.removeItem(CL_Q_KEY); } catch(e) {}
     renderClients();
     return;
@@ -3421,6 +3428,7 @@ document.addEventListener("input", e => {
   if (e.target && e.target.id === "ibQ") {
     const raw = (e.target.value || "").trim();
     INB_Q = raw.toLowerCase();
+    IB_TOUCHED = true;
     try { raw ? localStorage.setItem(IB_Q_KEY, raw) : localStorage.removeItem(IB_Q_KEY); } catch(e) {}
     IB_PICK.clear();
     renderInbounds();
