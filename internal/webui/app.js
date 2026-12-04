@@ -3243,7 +3243,10 @@ async function loadClients() {
 }
 let INB_ROWS = [];      // 最近一次拉到的入站
 let INB_Q = "";          // 筛选词（切开关会重拉，词要留住）
+/* 排序也用「记住上次」：运维常按端口对账，每次进来重选一遍很烦。 */
+let INB_SORT = (() => { try { return localStorage.getItem("triune_ibsort") || "id"; } catch (e) { return "id"; } })();
 async function loadInbounds() {
+  syncIbSort();
   try {
     const j = await req("/api/inbounds");
     await ensureCoreStatus();
@@ -3255,7 +3258,7 @@ async function loadInbounds() {
     INB_N = INB_ROWS.length;
     const stInb = $("st_inb"); if (stInb) stInb.textContent = INB_ROWS.length;
     renderInbounds();
-    loadDrift();
+    loadDrift().then(checkRunState);
   } catch(e){}
 }
 
@@ -3269,10 +3272,43 @@ function ibMatch(i, q) {
   return q.split(/\s+/).filter(Boolean).every(w => hay.includes(w));
 }
 
+/* 复制一条入站：同协议换个端口就是另一条线，手抄一遍 TLS/传输/REALITY 私钥
+   很容易漏字段。端口从原端口往上找第一个「同内核没人占」的，名字加 -copy。 */
+async function cloneInbound(id) {
+  try {
+    const all = await req("/api/inbounds");
+    const src = all.find(x => x.id === id);
+    if (!src) return toast("这条入站已经不在了，刷新看看", "err");
+    const used = new Set(all.filter(x => x.core === src.core).map(x => x.port));
+    let port = src.port + 1;
+    while (port < 65536 && used.has(port)) port++;
+    if (port >= 65536) return toast("没有空闲端口可用了，先腾一个出来", "err");
+    /* 复制「复制出来的那条」时不要变成 xxx-copy-copy：先剥掉已有后缀再加。 */
+    const base = src.name.replace(/(?:-copy\d*)+$/, "");
+    const names = new Set(all.map(x => x.name));
+    let name = base + "-copy", n = 2;
+    while (names.has(name)) name = base + "-copy" + n++;
+    const body = { name, core: src.core, protocol: src.protocol, listen: src.listen || "",
+      port, transport: src.transport, tls: src.tls, settings: src.settings || "{}",
+      node_host: src.node_host || "", tag: "", enabled: false };
+    await req("/api/inbounds", { method: "POST", body });
+    toast(`已复制为 ${name}（:${port}，未启用）`, "ok");
+    loadInbounds();
+  } catch (e) { toast(e.message, "err"); }
+}
+
+function ibSortRows(rows) {
+  const r = rows.slice();
+  if (INB_SORT === "name") r.sort((a, b) => a.name.localeCompare(b.name, "zh"));
+  else if (INB_SORT === "port") r.sort((a, b) => a.port - b.port || a.name.localeCompare(b.name, "zh"));
+  else if (INB_SORT === "users") r.sort((a, b) => b.users - a.users || a.name.localeCompare(b.name, "zh"));
+  return r;
+}
+
 function renderInbounds() {
   const box = $("ibtbody"); if (!box) return;
   const q = INB_Q;
-  const rows = INB_ROWS.filter(i => ibMatch(i, q));
+  const rows = ibSortRows(INB_ROWS.filter(i => ibMatch(i, q)));
   const tools = $("ibTools"), qn = $("ibQN");
   if (tools) tools.hidden = INB_ROWS.length < 6;
   if (qn) qn.textContent = q ? `${rows.length} / ${INB_ROWS.length}` : "";
@@ -3294,6 +3330,7 @@ function renderInbounds() {
         <button class="btn sm" data-act="openCheckModal" data-args="${escJson([i.id])}" title="检测进程/端口/TLS/防火墙">自检</button>
         ${i.enabled && !i.draft ? `<button class="btn sm" data-act="openSwitchModal" data-args="${escJson([i.id])}">切换内核</button>` : ""}
         ${i.draft ? `<button class="btn sm" data-act="promoteInbound" data-args="${escJson([i.id])}">取消草稿</button>` : ""}
+        <button class="btn sm" data-act="cloneInbound" data-args="${escJson([i.id])}" title="同协议换个端口再建一条，TLS/传输设置一并带过去">复制</button>
         <button class="btn sm" data-act="openExportModal" data-args="${escJson([i.id])}">导出</button>
         <button class="btn sm danger" data-act="delInbound" data-args="${escJson([i.id])}">删除</button></div></details></td></tr>`;
   }).join("") || (q
@@ -3308,6 +3345,59 @@ document.addEventListener("input", e => {
     renderInbounds();
   }
 });
+
+document.addEventListener("change", e => {
+  if (e.target && e.target.id === "ibSort") {
+    INB_SORT = e.target.value || "id";
+    try { localStorage.setItem("triune_ibsort", INB_SORT); } catch (err) {}
+    renderInbounds();
+  }
+});
+function syncIbSort() {
+  const sel = $("ibSort");
+  if (sel) sel.value = INB_SORT;
+}
+
+/* 「更多」是原生 <details>：默认只有再点一次摘要才关。点了外面、按了 Esc 都该收起，
+   否则一行展开后去点别行，屏幕上会同时挂两个菜单。 */
+document.addEventListener("click", e => {
+  document.querySelectorAll("#ibtbody details.ib-more[open]").forEach(d => {
+    if (!d.contains(e.target)) d.open = false;
+  });
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const open = document.querySelector("#ibtbody details.ib-more[open]");
+  if (!open) return;
+  open.open = false;
+  const sm = open.querySelector("summary");
+  if (sm) sm.focus();
+});
+
+/* 内核装了、入站也开着，但进程没起来——这时所有「已启用」都是假的，
+   列表本身不会说。脏配置由「有改动尚未应用」负责，这里只补「已应用但没跑」。 */
+async function checkRunState() {
+  const box = $("ibRun"), txt = $("ibRunText");
+  if (!box || !txt) return;
+  const driftBox = $("ibDrift");
+  if (driftBox && !driftBox.hidden) { box.hidden = true; return; }
+  if (!INB_ROWS.length) { box.hidden = true; return; }
+  await ensureCoreStatus();
+  const dead = [];
+  for (const c of (OV.cores || [])) {
+    if (!c.bin_found || c.running) continue;
+    const n = INB_ROWS.filter(i => i.core === c.core && i.enabled && !i.draft).length;
+    if (n) dead.push({ core: c.core, n });
+  }
+  if (!dead.length) { box.hidden = true; return; }
+  const names = dead.map(d => d.core).join("、");
+  const total = dead.reduce((a, d) => a + d.n, 0);
+  txt.textContent = `${names} 已安装但没有在运行：${total} 条已启用的入站现在都连不上。应用配置会重新拉起内核。`;
+  if (!isOwner()) txt.textContent = `${names} 没有在运行：${total} 条已启用的入站现在都连不上，需要管理员重新应用配置。`;
+  const btn = box.querySelector("[data-act='openApply']");
+  if (btn) btn.hidden = !isOwner();
+  box.hidden = false;
+}
 
 /* 「有改动尚未应用」：后端拿当前渲染结果的 hash 和上次成功应用的修订比，
    比出脏内核。这里只负责把话说清楚 + 给一条直达「应用配置」的路。 */
@@ -7636,7 +7726,10 @@ async function toggleInbound(id, en) {
   try { const all = await req("/api/inbounds"); const inb = all.find(x=>x.id===id);
     inb.enabled = en; await req("/api/inbounds/"+id, { method:"PUT", body:inb });
     toast(en ? "已启用，需「应用配置」后生效" : "已停用，需「应用配置」后从内核移除", "info");
-  } catch(e){ toast(e.message,"err"); }
+    /* 开关只改了输入框的勾选态，行里的「已启用/未启用」徽标、端口冲突、用户数
+       都还是旧数据；不重拉就会出现「勾上去了但徽标还写着未启用」。 */
+    loadInbounds();
+  } catch(e){ toast(e.message,"err"); loadInbounds(); }
 }
 async function promoteInbound(id) {
   try { const all = await req("/api/inbounds"); const inb = all.find(x=>x.id===id);

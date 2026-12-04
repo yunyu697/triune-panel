@@ -839,7 +839,15 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
   border-radius:var(--r-sm);background:var(--warn-soft);color:var(--text);font-size:12.5px}
 .drift[hidden]{display:none}
 .drift-dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none}
-.drift #ibDriftText{flex:1 1 auto;min-width:0}
+.drift #ibDriftText,.drift #ibRunText{flex:1 1 auto;min-width:0}
+.ib-sort-wrap{display:inline-flex;align-items:center;flex:none}
+.ib-sort{height:32px;padding:0 26px 0 9px;border:1px solid var(--line);border-radius:var(--r-sm);
+  background:var(--card);color:var(--text);font:inherit;font-size:12.5px;cursor:pointer;
+  appearance:none;-webkit-appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+  background-position:calc(100% - 14px) 14px,calc(100% - 9px) 14px;
+  background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.ib-sort:focus-visible{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
 .ib-u{display:none}
 /* 筛选条：入站多起来才出现（<6 条时不占版面）。 */
 .ib-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 10px}
@@ -3103,8 +3111,17 @@ html[data-skin="m3"] .cmdbar{
         </div>
       </div>
       <div class="card" data-vsect="inbound">
-        <h3>入站列表<span class="spacer"></span><button class="btn primary sm" data-act="openInboundModal">+ 新增入站</button></h3>
+        <h3>入站列表<span class="spacer"></span>
+          <label class="ib-sort-wrap">
+            <select class="ib-sort" id="ibSort" aria-label="入站排序">
+              <option value="id">默认顺序</option>
+              <option value="name">按名称</option>
+              <option value="port">按端口</option>
+              <option value="users">按用户数</option>
+            </select></label>
+          <button class="btn primary sm" data-act="openInboundModal">+ 新增入站</button></h3>
         <div class="drift" id="ibDrift" hidden><i class="drift-dot" aria-hidden="true"></i><span id="ibDriftText"></span><button class="btn sm" data-act="openApply">去应用</button></div>
+        <div class="drift" id="ibRun" hidden><i class="drift-dot" aria-hidden="true"></i><span id="ibRunText"></span><button class="btn sm" data-act="openApply">去应用</button></div>
         <div class="ib-tools" id="ibTools" hidden>
           <span class="ib-q-n" id="ibQN" aria-live="polite"></span>
           <input class="ib-q" id="ibQ" type="search" autocomplete="off" aria-label="筛选入站"
