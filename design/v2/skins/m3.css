@@ -153,6 +153,9 @@ html[data-skin="m3"] .btn{
 html[data-skin="m3"] .btn:hover{
   background:color-mix(in srgb,var(--text) 8%,transparent);
 }
+/* danger：同上，M3 的 .btn 把描边统一成 14% 文字色，删除按钮要回红。 */
+html[data-skin="m3"] .btn.danger{border-color:color-mix(in srgb,var(--err) 32%,transparent)}
+html[data-skin="m3"] .btn.danger:hover{background:var(--err-soft)}
 html[data-skin="m3"] .btn.primary{
   background:var(--acc-btn);
   border-color:transparent;

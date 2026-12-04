@@ -3487,6 +3487,28 @@ function ibBatchAll() {
 }
 function ibBatchExit() { IB_SEL = false; IB_PICK.clear(); renderInbounds(); }
 function ibBatchEnable() { ibBatchSet(true); }
+function ibBatchDel() {
+  if (!IB_PICK.size) { toast("先勾选要删除的入站", "warn"); return; }
+  const ids = [...IB_PICK];
+  const rows = (INB_ROWS || []).filter(x => ids.includes(x.id));
+  if (!rows.length) { toast("勾选的入站已经不在了，刷新看看", "warn"); return; }
+  const users = rows.reduce((n, r) => n + ibBoundUsers(r.id).length, 0);
+  const list = rows.slice(0, 3).map(r => r.name).join("、") + (rows.length > 3 ? ` 等 ${rows.length} 条` : "");
+  (async () => {
+    const who = users ? `这些入站上共绑着 ${users} 个用户，删除后他们会失去对应线路；用户本身不会被删。` : "这些入站上都没有绑定用户。";
+    if (!(await ask("批量删除入站", `将删除 ${rows.length} 条入站（${list}）。\n${who}\n\n运行中的配置不受影响，下次「应用配置」才会从内核移除。确定删除？`))) return;
+    let ok = 0; const bad = [];
+    for (const id of ids) {
+      try { await req("/api/inbounds/" + id, { method:"DELETE" }); ok++; }
+      catch (e) { const r = rows.find(x => x.id === id); bad.push(`${r ? r.name : "#" + id}：${e.message}`); }
+    }
+    IB_PICK.clear(); IB_SEL = false;
+    await loadInbounds(); if (users) loadClients();
+    const head = `已删除 ${ok} 条` + (users ? `，${users} 个用户解除绑定` : "");
+    if (bad.length) toast(`${head}；${bad.length} 条失败：${bad.slice(0, 2).join("；")}${bad.length > 2 ? " 等" : ""}`, "warn");
+    else toast(`${head}，改完记得「应用配置」`, "ok");
+  })();
+}
 function ibBatchDisable() { ibBatchSet(false); }
 function ibBatchSet(en) {
   if (!IB_PICK.size) { toast("先勾选要" + (en ? "启用" : "停用") + "的入站", "warn"); return; }
@@ -7894,7 +7916,13 @@ async function saveInbound() {
 async function toggleInbound(id, en) {
   try { const all = await req("/api/inbounds"); const inb = all.find(x=>x.id===id);
     inb.enabled = en; await req("/api/inbounds/"+id, { method:"PUT", body:inb });
-    toast(en ? "已启用，需「应用配置」后生效" : "已停用，需「应用配置」后从内核移除", "info");
+    /* 内核没装时「已启用」是个空承诺：生成配置会跳过它，链接永远连不上。
+       不能只报「需应用配置后生效」——按下去像是在成功，其实永远生效不了。 */
+    if (en && !coreInstalled(inb.core)) {
+      toast(`已启用，但 ${inb.core} 还没安装：这条入站现在应用不了，生成配置时会跳过它。先到「维护 → 更新与证书」安装`, "warn");
+    } else {
+      toast(en ? "已启用，需「应用配置」后生效" : "已停用，需「应用配置」后从内核移除", "info");
+    }
     /* 开关只改了输入框的勾选态，行里的「已启用/未启用」徽标、端口冲突、用户数
        都还是旧数据；不重拉就会出现「勾上去了但徽标还写着未启用」。 */
     loadInbounds();
@@ -7948,9 +7976,22 @@ async function doSwitch() {
     loadInbounds(); loadStatus();
   } catch(e){ toast(e.message, "err"); $("sw_go").disabled = false; }
 }
+/* 这条入站上挂着谁：删除前必须说清，否则「删一条记录」实际是「几个人当场少一条线路」。 */
+function ibBoundUsers(id) {
+  return (CL_ALL || []).filter(x => (x.inbound_ids || []).includes(id)).map(x => (x.client || {}).name).filter(Boolean);
+}
 async function delInbound(id) {
-  if (!(await ask("删除入站", "删除入站不会立即影响运行中的配置（下次应用后生效）。确定删除？"))) return;
-  try { await req("/api/inbounds/"+id, { method:"DELETE" }); toast("已删除"); loadInbounds(); } catch(e){ toast(e.message,"err"); }
+  const inb = (INB_ROWS || []).find(x => x.id === id);
+  const names = ibBoundUsers(id);
+  const who = names.length
+    ? `这条入站上还绑着 ${names.length} 个用户（${names.slice(0,3).join("、")}${names.length>3?` 等 ${names.length} 个`:""}）。删除后他们会失去这条线路，订阅里这一段直接消失；用户本身不会被删，可以到用户页重新绑定。`
+    : "这条入站上没有绑定用户。";
+  if (!(await ask(`删除入站${inb?`「${inb.name}」`:""}`, `${who}\n\n运行中的配置不受影响，下次「应用配置」才会从内核移除。确定删除？`))) return;
+  try {
+    await req("/api/inbounds/"+id, { method:"DELETE" });
+    toast(names.length ? `已删除；${names.length} 个用户已解除绑定` : "已删除", "ok");
+    loadInbounds(); if (names.length) loadClients();
+  } catch(e){ toast(e.message,"err"); }
 }
 // genSpider 换一个随机 spiderX。同时写回 settings：动态字段是按 settings
 // 重建的，只改输入框的话，切一下传输方式就被冲掉了。

@@ -1810,6 +1810,10 @@ html[data-skin="hig"] .btn{
 html[data-skin="hig"] .btn:hover{
   background:color-mix(in srgb,var(--text) 6%,transparent);
 }
+/* danger 描边/悬停：上面的 .btn 规则把描边统一成了 hair，这里按文字色回填，
+   否则「删除」在 HIG 下只剩红字、与普通按钮长得一样。 */
+html[data-skin="hig"] .btn.danger{border-color:color-mix(in srgb,var(--err) 32%,transparent)}
+html[data-skin="hig"] .btn.danger:hover{background:var(--err-soft)}
 html[data-skin="hig"] .btn.primary{
   background:var(--acc-btn);
   border-color:transparent;
@@ -2221,6 +2225,9 @@ html[data-skin="m3"] .btn{
 html[data-skin="m3"] .btn:hover{
   background:color-mix(in srgb,var(--text) 8%,transparent);
 }
+/* danger：同上，M3 的 .btn 把描边统一成 14% 文字色，删除按钮要回红。 */
+html[data-skin="m3"] .btn.danger{border-color:color-mix(in srgb,var(--err) 32%,transparent)}
+html[data-skin="m3"] .btn.danger:hover{background:var(--err-soft)}
 html[data-skin="m3"] .btn.primary{
   background:var(--acc-btn);
   border-color:transparent;
@@ -3249,7 +3256,7 @@ html[data-skin="m3"] .ib-q-n.on{
               <option value="users">按用户数</option>
             </select></label>
           <button class="btn sm need-admin ib-selbtn" id="ibSelBtn" data-act="toggleIbSelect"
-                  aria-pressed="false" title="批量启用或停用"><svg width="14" height="14" viewBox="0 0 24 24"
+                  aria-pressed="false" title="批量启用、停用或删除"><svg width="14" height="14" viewBox="0 0 24 24"
                   fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="txt">批量</span></button>
           <button class="btn primary sm" data-act="openInboundModal">+ 新增入站</button></h3>
         <div class="drift" id="ibDrift" hidden><i class="drift-dot" aria-hidden="true"></i><span id="ibDriftText"></span><button class="btn sm" data-act="openApply">去应用</button></div>
@@ -3264,6 +3271,7 @@ html[data-skin="m3"] .ib-q-n.on{
           <button class="btn sm" data-act="ibBatchAll">全选</button>
           <button class="btn sm" data-act="ibBatchEnable">启用</button>
           <button class="btn sm" data-act="ibBatchDisable">停用</button>
+          <button class="btn sm danger" data-act="ibBatchDel">删除</button>
           <button class="btn sm" data-act="ibBatchExit">取消</button>
         </div>
         <div class="tbl-wrap"><table>
@@ -4446,7 +4454,7 @@ html[data-skin="m3"] .ib-q-n.on{
 <div class="overlay" id="mConfirm" data-act="closeModal" data-args='["mConfirm"]' data-self="1">
   <div class="modal" style="max-width:400px">
     <h3 id="cf_title">确认</h3>
-    <p id="cf_text" style="font-size:13.5px"></p>
+    <p id="cf_text" style="font-size:13.5px;white-space:pre-line"></p>
     <div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mConfirm"]'>取消</button>
       <button class="btn primary" id="cf_ok">确定</button>

@@ -106,6 +106,10 @@ html[data-skin="hig"] .btn{
 html[data-skin="hig"] .btn:hover{
   background:color-mix(in srgb,var(--text) 6%,transparent);
 }
+/* danger 描边/悬停：上面的 .btn 规则把描边统一成了 hair，这里按文字色回填，
+   否则「删除」在 HIG 下只剩红字、与普通按钮长得一样。 */
+html[data-skin="hig"] .btn.danger{border-color:color-mix(in srgb,var(--err) 32%,transparent)}
+html[data-skin="hig"] .btn.danger:hover{background:var(--err-soft)}
 html[data-skin="hig"] .btn.primary{
   background:var(--acc-btn);
   border-color:transparent;
