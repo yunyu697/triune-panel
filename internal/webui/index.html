@@ -848,6 +848,37 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
   background-position:calc(100% - 14px) 14px,calc(100% - 9px) 14px;
   background-size:5px 5px,5px 5px;background-repeat:no-repeat}
 .ib-sort:focus-visible{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+/* 批量选择：只在「批量」模式下露出勾选列，平时不加宽表格。 */
+.ib-selbtn[aria-pressed="true"]{border-color:var(--acc);color:var(--acc);background:var(--acc-soft)}
+.ib-selcol,.ib-sel{display:none}
+body.ib-selmode .ib-selcol,body.ib-selmode .ib-sel{display:table-cell}
+.ib-selcol{width:34px}
+.ib-sel{padding-left:2px!important}
+.ib-sel input{width:16px;height:16px;accent-color:var(--acc);cursor:pointer}
+.ib-batch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;
+  padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--acc-soft)}
+.ib-batch[hidden]{display:none}
+/* 用 id 提权：皮肤 CSS 在后面加载，.btn 的高度会盖掉同权重的类选择器。 */
+#ibBatch .btn{height:32px}
+#ibSelBtn{height:32px}
+.ib-batch-n{font-size:12.5px;color:var(--text);font-variant-numeric:tabular-nums;margin-right:2px}
+.cl-chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;
+  border:1px solid var(--line);border-radius:999px;background:var(--acc-soft);color:var(--text);
+  font:inherit;font-size:12.5px;cursor:pointer}
+.cl-chip[hidden]{display:none}
+.cl-chip .x{font-size:15px;line-height:1;color:var(--muted)}
+.cl-chip:hover{border-color:var(--acc)}
+/* 用户数是个按钮：点它跳用户段并带上筛选。文字保持行内大小，热区撑到 32px
+   （负外边距吃掉增高，卡片行高不变），否则手机上 12px 的数字根本点不中。 */
+.ib-u-btn{font:inherit;color:var(--acc);background:none;border:0;padding:0;cursor:pointer;
+  font-variant-numeric:tabular-nums;border-radius:6px}
+.ib-u-btn:hover{text-decoration:underline}
+.ib-u-btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
+  min-width:32px;height:32px;margin:-8px -4px}
+/* 桌面已经有独立的「用户」列，meta 里那个按钮只在手机卡片出现（规则在下面的媒体块）。 */
+#v-inbounds .ib-meta .ib-u-btn{display:none}
+#v-inbounds .ib-meta .ib-u-btn::before{content:" · ";white-space:pre}
 .ib-u{display:none}
 /* 筛选条：入站多起来才出现（<6 条时不占版面）。 */
 .ib-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 10px}
@@ -874,8 +905,9 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
   #v-inbounds [data-vsect="inbound"] table,
   #v-inbounds [data-vsect="inbound"] tbody{display:block}
   #v-inbounds [data-vsect="inbound"] thead{display:none}
-  #v-inbounds [data-vsect="inbound"] tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;
-    grid-template-areas:"name sw" "st st" "meta meta" "acts acts";gap:8px 10px;align-items:start;
+  #v-inbounds [data-vsect="inbound"] tbody tr{display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"sel name sw" "sel st st" "sel meta meta" "sel acts acts";gap:8px 10px;align-items:start;
     padding:12px 2px;border-bottom:1px solid var(--line);white-space:normal}
   #v-inbounds [data-vsect="inbound"] tbody tr:hover{background:transparent}
   #v-inbounds [data-vsect="inbound"] tbody td{display:none;padding:0;border:0;white-space:normal}
@@ -885,8 +917,17 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
      不占位；未启用 / 草稿 / 内核未装才显示。开关本身就是「启用」的指示。 */
   #v-inbounds [data-vsect="inbound"] .ib-st.ok{display:none}
   #v-inbounds [data-vsect="inbound"] .ib-meta{display:block;grid-area:meta;white-space:normal}
+  #v-inbounds .ib-meta .ib-u-btn{display:inline-flex;align-items:center;height:32px;margin:-8px -2px}
+  /* 用户卡头挤了三样东西：标题、筛选条、新增按钮。手机上让筛选条独占一行，
+     标题和按钮留在第一行，否则「新增用户」会被挤到第二行左边、看着像错位。 */
+  #v-inbounds .card[data-vsect="user"] h3{row-gap:8px}
+  #v-inbounds .card[data-vsect="user"] h3 .cl-chip{order:3;flex:1 1 100%;justify-content:space-between}
   #v-inbounds [data-vsect="inbound"] .ib-users{display:none}
   #v-inbounds [data-vsect="inbound"] .ib-sw{display:block;grid-area:sw;justify-self:end;padding-top:2px}
+  /* 勾选框竖着跨四行，和名称顶端对齐；不进入批量模式时整格不占位。 */
+  #v-inbounds [data-vsect="inbound"] .ib-sel{display:none;grid-area:sel;align-items:flex-start;padding:2px 6px 0 0}
+  body.ib-selmode #v-inbounds [data-vsect="inbound"] .ib-sel{display:flex}
+  .ib-selbtn .txt{display:none}
   /* 空态/无匹配是一行 colspan 说明，没有任何 .ib-* 类；不单独放行就会被上面的
      td{display:none} 一起藏掉，手机只剩一张空白卡。 */
   #v-inbounds [data-vsect="inbound"] tbody tr.ib-empty-tr{display:block;padding:0;border-bottom:0}
@@ -903,7 +944,7 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
   #v-inbounds .ib-m{display:inline;margin:0 0 0 6px;white-space:normal}
   /* 「用户」列在手机卡片里是隐藏的，数字并进 meta 行，否则这一列白加。 */
   #v-inbounds .ib-u{display:inline}
-  #v-inbounds .ib-u::before{content:" · "}
+  #v-inbounds span.ib-u::before{content:" · "}
   /* 桌面上筛选框右对齐只占 300px；手机上让它吃满整宽，拇指好点。 */
   #v-inbounds .ib-tools{justify-content:stretch;position:relative}
   #v-inbounds .ib-q{flex:1 1 auto}
@@ -3119,6 +3160,9 @@ html[data-skin="m3"] .cmdbar{
               <option value="port">按端口</option>
               <option value="users">按用户数</option>
             </select></label>
+          <button class="btn sm need-admin ib-selbtn" id="ibSelBtn" data-act="toggleIbSelect"
+                  aria-pressed="false" title="批量启用或停用"><svg width="14" height="14" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="txt">批量</span></button>
           <button class="btn primary sm" data-act="openInboundModal">+ 新增入站</button></h3>
         <div class="drift" id="ibDrift" hidden><i class="drift-dot" aria-hidden="true"></i><span id="ibDriftText"></span><button class="btn sm" data-act="openApply">去应用</button></div>
         <div class="drift" id="ibRun" hidden><i class="drift-dot" aria-hidden="true"></i><span id="ibRunText"></span><button class="btn sm" data-act="openApply">去应用</button></div>
@@ -3127,13 +3171,23 @@ html[data-skin="m3"] .cmdbar{
           <input class="ib-q" id="ibQ" type="search" autocomplete="off" aria-label="筛选入站"
                  placeholder="筛选：名称 / 端口 / 协议 / 内核">
         </div>
+        <div class="ib-batch" id="ibBatch" hidden>
+          <span class="ib-batch-n" id="ibBatchN">已选 0 条</span>
+          <button class="btn sm" data-act="ibBatchAll">全选</button>
+          <button class="btn sm" data-act="ibBatchEnable">启用</button>
+          <button class="btn sm" data-act="ibBatchDisable">停用</button>
+          <button class="btn sm" data-act="ibBatchExit">取消</button>
+        </div>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>名称</th><th>状态</th><th>协议 / 端口</th><th class="num" title="绑定到这条入站的用户数">用户</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
+          <thead><tr><th class="ib-selcol" aria-label="选择" title="勾选这一行用于批量操作"></th><th>名称</th><th>状态</th><th>协议 / 端口</th><th class="num" title="绑定到这条入站的用户数">用户</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="ibtbody"></tbody>
         </table></div>
       </div>
       <div class="card" data-vsect="user">
-        <h3>用户<span class="spacer"></span><button class="btn primary sm need-admin" data-act="openClientModal">+ 新增用户</button></h3>
+        <h3>用户<span class="spacer"></span>
+          <button class="cl-chip" id="clChip" hidden data-act="clearClFilter"
+                  title="清除入站筛选"><span id="clChipTxt"></span><span class="x" aria-hidden="true">×</span></button>
+          <button class="btn primary sm need-admin" data-act="openClientModal">+ 新增用户</button></h3>
         <div class="tbl-wrap"><table>
           <thead><tr><th>名称</th><th>凭据</th><th>订阅链接</th><th>配额</th><th>到期</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="cltbody"></tbody>

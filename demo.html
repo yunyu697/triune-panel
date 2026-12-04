@@ -1010,6 +1010,37 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
   background-position:calc(100% - 14px) 14px,calc(100% - 9px) 14px;
   background-size:5px 5px,5px 5px;background-repeat:no-repeat}
 .ib-sort:focus-visible{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+/* 批量选择：只在「批量」模式下露出勾选列，平时不加宽表格。 */
+.ib-selbtn[aria-pressed="true"]{border-color:var(--acc);color:var(--acc);background:var(--acc-soft)}
+.ib-selcol,.ib-sel{display:none}
+body.ib-selmode .ib-selcol,body.ib-selmode .ib-sel{display:table-cell}
+.ib-selcol{width:34px}
+.ib-sel{padding-left:2px!important}
+.ib-sel input{width:16px;height:16px;accent-color:var(--acc);cursor:pointer}
+.ib-batch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;
+  padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--acc-soft)}
+.ib-batch[hidden]{display:none}
+/* 用 id 提权：皮肤 CSS 在后面加载，.btn 的高度会盖掉同权重的类选择器。 */
+#ibBatch .btn{height:32px}
+#ibSelBtn{height:32px}
+.ib-batch-n{font-size:12.5px;color:var(--text);font-variant-numeric:tabular-nums;margin-right:2px}
+.cl-chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;
+  border:1px solid var(--line);border-radius:999px;background:var(--acc-soft);color:var(--text);
+  font:inherit;font-size:12.5px;cursor:pointer}
+.cl-chip[hidden]{display:none}
+.cl-chip .x{font-size:15px;line-height:1;color:var(--muted)}
+.cl-chip:hover{border-color:var(--acc)}
+/* 用户数是个按钮：点它跳用户段并带上筛选。文字保持行内大小，热区撑到 32px
+   （负外边距吃掉增高，卡片行高不变），否则手机上 12px 的数字根本点不中。 */
+.ib-u-btn{font:inherit;color:var(--acc);background:none;border:0;padding:0;cursor:pointer;
+  font-variant-numeric:tabular-nums;border-radius:6px}
+.ib-u-btn:hover{text-decoration:underline}
+.ib-u-btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
+  min-width:32px;height:32px;margin:-8px -4px}
+/* 桌面已经有独立的「用户」列，meta 里那个按钮只在手机卡片出现（规则在下面的媒体块）。 */
+#v-inbounds .ib-meta .ib-u-btn{display:none}
+#v-inbounds .ib-meta .ib-u-btn::before{content:" · ";white-space:pre}
 .ib-u{display:none}
 /* 筛选条：入站多起来才出现（<6 条时不占版面）。 */
 .ib-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 10px}
@@ -1036,8 +1067,9 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
   #v-inbounds [data-vsect="inbound"] table,
   #v-inbounds [data-vsect="inbound"] tbody{display:block}
   #v-inbounds [data-vsect="inbound"] thead{display:none}
-  #v-inbounds [data-vsect="inbound"] tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;
-    grid-template-areas:"name sw" "st st" "meta meta" "acts acts";gap:8px 10px;align-items:start;
+  #v-inbounds [data-vsect="inbound"] tbody tr{display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"sel name sw" "sel st st" "sel meta meta" "sel acts acts";gap:8px 10px;align-items:start;
     padding:12px 2px;border-bottom:1px solid var(--line);white-space:normal}
   #v-inbounds [data-vsect="inbound"] tbody tr:hover{background:transparent}
   #v-inbounds [data-vsect="inbound"] tbody td{display:none;padding:0;border:0;white-space:normal}
@@ -1047,8 +1079,17 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
      不占位；未启用 / 草稿 / 内核未装才显示。开关本身就是「启用」的指示。 */
   #v-inbounds [data-vsect="inbound"] .ib-st.ok{display:none}
   #v-inbounds [data-vsect="inbound"] .ib-meta{display:block;grid-area:meta;white-space:normal}
+  #v-inbounds .ib-meta .ib-u-btn{display:inline-flex;align-items:center;height:32px;margin:-8px -2px}
+  /* 用户卡头挤了三样东西：标题、筛选条、新增按钮。手机上让筛选条独占一行，
+     标题和按钮留在第一行，否则「新增用户」会被挤到第二行左边、看着像错位。 */
+  #v-inbounds .card[data-vsect="user"] h3{row-gap:8px}
+  #v-inbounds .card[data-vsect="user"] h3 .cl-chip{order:3;flex:1 1 100%;justify-content:space-between}
   #v-inbounds [data-vsect="inbound"] .ib-users{display:none}
   #v-inbounds [data-vsect="inbound"] .ib-sw{display:block;grid-area:sw;justify-self:end;padding-top:2px}
+  /* 勾选框竖着跨四行，和名称顶端对齐；不进入批量模式时整格不占位。 */
+  #v-inbounds [data-vsect="inbound"] .ib-sel{display:none;grid-area:sel;align-items:flex-start;padding:2px 6px 0 0}
+  body.ib-selmode #v-inbounds [data-vsect="inbound"] .ib-sel{display:flex}
+  .ib-selbtn .txt{display:none}
   /* 空态/无匹配是一行 colspan 说明，没有任何 .ib-* 类；不单独放行就会被上面的
      td{display:none} 一起藏掉，手机只剩一张空白卡。 */
   #v-inbounds [data-vsect="inbound"] tbody tr.ib-empty-tr{display:block;padding:0;border-bottom:0}
@@ -1065,7 +1106,7 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
   #v-inbounds .ib-m{display:inline;margin:0 0 0 6px;white-space:normal}
   /* 「用户」列在手机卡片里是隐藏的，数字并进 meta 行，否则这一列白加。 */
   #v-inbounds .ib-u{display:inline}
-  #v-inbounds .ib-u::before{content:" · "}
+  #v-inbounds span.ib-u::before{content:" · "}
   /* 桌面上筛选框右对齐只占 300px；手机上让它吃满整宽，拇指好点。 */
   #v-inbounds .ib-tools{justify-content:stretch;position:relative}
   #v-inbounds .ib-q{flex:1 1 auto}
@@ -3281,6 +3322,9 @@ html[data-skin="m3"] .cmdbar{
               <option value="port">按端口</option>
               <option value="users">按用户数</option>
             </select></label>
+          <button class="btn sm need-admin ib-selbtn" id="ibSelBtn" data-act="toggleIbSelect"
+                  aria-pressed="false" title="批量启用或停用"><svg width="14" height="14" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="txt">批量</span></button>
           <button class="btn primary sm" data-act="openInboundModal">+ 新增入站</button></h3>
         <div class="drift" id="ibDrift" hidden><i class="drift-dot" aria-hidden="true"></i><span id="ibDriftText"></span><button class="btn sm" data-act="openApply">去应用</button></div>
         <div class="drift" id="ibRun" hidden><i class="drift-dot" aria-hidden="true"></i><span id="ibRunText"></span><button class="btn sm" data-act="openApply">去应用</button></div>
@@ -3289,13 +3333,23 @@ html[data-skin="m3"] .cmdbar{
           <input class="ib-q" id="ibQ" type="search" autocomplete="off" aria-label="筛选入站"
                  placeholder="筛选：名称 / 端口 / 协议 / 内核">
         </div>
+        <div class="ib-batch" id="ibBatch" hidden>
+          <span class="ib-batch-n" id="ibBatchN">已选 0 条</span>
+          <button class="btn sm" data-act="ibBatchAll">全选</button>
+          <button class="btn sm" data-act="ibBatchEnable">启用</button>
+          <button class="btn sm" data-act="ibBatchDisable">停用</button>
+          <button class="btn sm" data-act="ibBatchExit">取消</button>
+        </div>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>名称</th><th>状态</th><th>协议 / 端口</th><th class="num" title="绑定到这条入站的用户数">用户</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
+          <thead><tr><th class="ib-selcol" aria-label="选择" title="勾选这一行用于批量操作"></th><th>名称</th><th>状态</th><th>协议 / 端口</th><th class="num" title="绑定到这条入站的用户数">用户</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="ibtbody"></tbody>
         </table></div>
       </div>
       <div class="card" data-vsect="user">
-        <h3>用户<span class="spacer"></span><button class="btn primary sm need-admin" data-act="openClientModal">+ 新增用户</button></h3>
+        <h3>用户<span class="spacer"></span>
+          <button class="cl-chip" id="clChip" hidden data-act="clearClFilter"
+                  title="清除入站筛选"><span id="clChipTxt"></span><span class="x" aria-hidden="true">×</span></button>
+          <button class="btn primary sm need-admin" data-act="openClientModal">+ 新增用户</button></h3>
         <div class="tbl-wrap"><table>
           <thead><tr><th>名称</th><th>凭据</th><th>订阅链接</th><th>配额</th><th>到期</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="cltbody"></tbody>
@@ -10024,6 +10078,10 @@ async function ensureCoreStatus() {
   if (!(OV.cores || []).length) await loadStatus();
 }
 let CLIENT_N = 0, CL_INBS = [], CL_MASKED = false;
+/* 从入站行点用户数跳过来时带的筛选：只看绑定到这条入站的用户。
+   null = 不筛。跳转与清除都在同一页里完成，不写 localStorage——
+   下次自己打开用户列表时应该看到全部人。 */
+let CL_INB = null;
 /* 入站表的「用户数」和用户表都要 /api/clients。并发 callers 共享同一跳，
    避免首屏多打一次请求把环卡拖慢半拍；下一个 tick 自动失效，不会拿旧数据。 */
 let _clJob = null;
@@ -10035,13 +10093,23 @@ function clientsJob() {
 }
 async function loadClients() {
   try {
-    const j = await clientsJob();
-    CLIENT_N = j.length;
+    const j0 = await clientsJob();
+    CLIENT_N = j0.length;
     // 只读账号拿到的凭据与订阅令牌是空的（服务端置空 + masked 标记）。
     // 这里不能渲染成「没配凭据」——要明确说是权限问题。
-    CL_MASKED = !!(j[0] && j[0].masked);
+    CL_MASKED = !!(j0[0] && j0[0].masked);
     const inbs = await req("/api/inbounds").catch(() => []);
     CL_INBS = inbs;
+    // 筛选指向的入站被删了就别硬筛：清掉并显示全部，免得用户对着空表找原因。
+    const chip = $("clChip"), chipTxt = $("clChipTxt");
+    let filtName = "";
+    if (CL_INB != null) {
+      const ib = inbs.find(i => i.id === CL_INB);
+      if (!ib) CL_INB = null; else filtName = ib.name;
+    }
+    if (chip) chip.hidden = CL_INB == null;
+    if (chipTxt) chipTxt.textContent = filtName ? `只看「${filtName}」的用户` : "";
+    const j = CL_INB == null ? j0 : j0.filter(x => (x.inbound_ids || []).includes(CL_INB));
     $("cltbody").innerHTML = j.map(x => { const c = x.client, m = !!x.masked;
       const cred = m
         ? '<span class="muted" title="只读账号看不到凭据">—</span>'
@@ -10069,13 +10137,19 @@ async function loadClients() {
       <td>${c.expires_at ? c.expires_at.slice(0,10) : '<span class="muted">永久</span>'}</td>
       <td>${sw}</td>
       <td class="ta-r">${ops}</td></tr>`;
-    }).join("") || `<tr><td colspan="7" class="empty">暂无用户，点击右上角「+ 新增用户」创建</td></tr>`;
+    }).join("") || (CL_INB != null
+      ? `<tr><td colspan="7" class="empty">这条入站还没有绑定用户；编辑用户时勾上它即可</td></tr>`
+      : `<tr><td colspan="7" class="empty">暂无用户，点击右上角「+ 新增用户」创建</td></tr>`);
   } catch(e){}
 }
 let INB_ROWS = [];      // 最近一次拉到的入站
 let INB_Q = "";          // 筛选词（切开关会重拉，词要留住）
 /* 排序也用「记住上次」：运维常按端口对账，每次进来重选一遍很烦。 */
 let INB_SORT = (() => { try { return localStorage.getItem("triune_ibsort") || "id"; } catch (e) { return "id"; } })();
+/* 批量模式与勾选：只在内存里，刷新即退出（批量操作不该「回来还在等着」）。 */
+let IB_SEL = false;
+const IB_PICK = new Set();
+let IB_VIS = [];         // 当前筛选+排序下看得见的 id（全选只作用于看得见的）
 async function loadInbounds() {
   syncIbSort();
   try {
@@ -10140,6 +10214,7 @@ function renderInbounds() {
   const box = $("ibtbody"); if (!box) return;
   const q = INB_Q;
   const rows = ibSortRows(INB_ROWS.filter(i => ibMatch(i, q)));
+  IB_VIS = rows.map(r => r.id);
   const tools = $("ibTools"), qn = $("ibQN");
   if (tools) tools.hidden = INB_ROWS.length < 6;
   if (qn) qn.textContent = q ? `${rows.length} / ${INB_ROWS.length}` : "";
@@ -10151,10 +10226,14 @@ function renderInbounds() {
                    : '<span class="badge b-warn" title="未启用：端口没有监听，导出的链接连不上">未启用</span>')
         + (coreInstalled(i.core) ? "" : ` <span class="badge b-err" title="${i.core} 还没有安装，这条入站现在无法应用">内核未装</span>`);
     return `<tr>
+      <td class="ib-sel"><input type="checkbox" data-act="ibPick" data-args="${escJson([i.id])}" data-el="checked"
+        ${IB_PICK.has(i.id) ? "checked" : ""} aria-label="选择 ${escHtml(i.name)}"></td>
       <td class="ib-name"><b>${escHtml(i.name)}</b>${i.node_host ? `<span class="muted ib-addr" title="客户端连接地址（导出的链接用这个）">→ ${escHtml(i.node_host)}</span>` : ""}</td>
       <td class="ib-st${healthy ? " ok" : ""}">${st}</td>
-      <td class="ib-meta"><span class="badge b-acc">${escHtml(i.core)}</span><span class="ib-m">${[i.protocol, ":" + i.port, i.transport !== "tcp" ? i.transport : "", tlsLabel(i.tls)].filter(Boolean).map(escHtml).join(" · ")}</span><span class="ib-u" title="绑定到这条入站的用户数">${i.users} 用户</span></td>
-      <td class="num ib-users" title="绑定到这条入站的用户数">${i.users}</td>
+      <td class="ib-meta"><span class="badge b-acc">${escHtml(i.core)}</span><span class="ib-m">${[i.protocol, ":" + i.port, i.transport !== "tcp" ? i.transport : "", tlsLabel(i.tls)].filter(Boolean).map(escHtml).join(" · ")}</span><button class="ib-u ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
+        title="看绑定到这条入站的用户">${i.users} 用户</button></td>
+      <td class="num ib-users"><button class="ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
+        title="看绑定到这条入站的用户">${i.users}</button></td>
       <td class="ib-sw"><label class="sw"><input type="checkbox" ${i.enabled?"checked":""} data-act="toggleInbound" data-args="${escJson([i.id])}" data-el="checked"><i></i></label></td>
       <td class="ta-r ib-acts"><button class="btn sm" data-act="openInboundModal" data-args="${escJson([i.id])}">编辑</button>
         <details class="ib-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="ib-more-list">
@@ -10165,14 +10244,20 @@ function renderInbounds() {
         <button class="btn sm" data-act="openExportModal" data-args="${escJson([i.id])}">导出</button>
         <button class="btn sm danger" data-act="delInbound" data-args="${escJson([i.id])}">删除</button></div></details></td></tr>`;
   }).join("") || (q
-    ? `<tr class="ib-empty-tr"><td colspan="6" class="empty">没有匹配「${escHtml(q)}」的入站，换个词或清空筛选</td></tr>`
-    : `<tr class="ib-empty-tr"><td colspan="6" class="empty">暂无入站，点击右上角「+ 新增入站」创建</td></tr>`);
+    ? `<tr class="ib-empty-tr"><td colspan="7" class="empty">没有匹配「${escHtml(q)}」的入站，换个词或清空筛选</td></tr>`
+    : `<tr class="ib-empty-tr"><td colspan="7" class="empty">暂无入站，点击右上角「+ 新增入站」创建</td></tr>`);
+  const bar = $("ibBatch"), bn = $("ibBatchN"), sbtn = $("ibSelBtn");
+  document.body.classList.toggle("ib-selmode", IB_SEL);
+  if (bar) bar.hidden = !IB_SEL;
+  if (bn) bn.textContent = `已选 ${IB_PICK.size} 条`;
+  if (sbtn) sbtn.setAttribute("aria-pressed", IB_SEL ? "true" : "false");
 }
 
 /* 筛选输入：委托到 document，省得在初始化顺序上再挂一个一次性监听。 */
 document.addEventListener("input", e => {
   if (e.target && e.target.id === "ibQ") {
     INB_Q = (e.target.value || "").trim().toLowerCase();
+    IB_PICK.clear();
     renderInbounds();
   }
 });
@@ -10181,12 +10266,77 @@ document.addEventListener("change", e => {
   if (e.target && e.target.id === "ibSort") {
     INB_SORT = e.target.value || "id";
     try { localStorage.setItem("triune_ibsort", INB_SORT); } catch (err) {}
+    IB_PICK.clear();
     renderInbounds();
   }
 });
 function syncIbSort() {
   const sel = $("ibSort");
   if (sel) sel.value = INB_SORT;
+}
+
+/* 入站行里的用户数：跳到同页「用户」段，并预置只看这条入站的用户。
+   setVSect 必须在同一个任务里切完，切完再拉客户端（loadVSect 会拉一次，
+   这里再拉一次是因为筛选值刚变，要按新值重渲染）。 */
+function gotoInboundUsers(id) {
+  const ib = INB_ROWS.find(x => x.id === id);
+  CL_INB = id;
+  setVSect("inbounds", "user", true);
+  loadClients();
+  const card = document.querySelector('#v-inbounds .card[data-vsect="user"]');
+  if (card && card.scrollIntoView) card.scrollIntoView({ block: "start", behavior: "smooth" });
+  if (ib && !(ib.users > 0)) toast(`「${ib.name}」还没有绑定用户`, "info");
+}
+function clearClFilter() {
+  CL_INB = null;
+  loadClients();
+}
+
+/* ---- 批量启停 ----
+   勾选态只放内存：刷新后回到普通列表，避免几天后再点进来发现还挂着选择。
+   后端没有批量接口，逐条 PUT；端口冲突等失败只影响那一条，其余照常生效，
+   最后用一条 toast 交代「几条成功、哪条先失败」。 */
+function toggleIbSelect() {
+  IB_SEL = !IB_SEL;
+  IB_PICK.clear();
+  renderInbounds();
+}
+function ibPick(id, on) {
+  if (!IB_SEL) return;
+  if (on) IB_PICK.add(id); else IB_PICK.delete(id);
+  const bn = $("ibBatchN");
+  if (bn) bn.textContent = `已选 ${IB_PICK.size} 条`;
+}
+function ibBatchAll() {
+  const allOn = IB_VIS.length > 0 && IB_VIS.every(id => IB_PICK.has(id));
+  IB_VIS.forEach(id => allOn ? IB_PICK.delete(id) : IB_PICK.add(id));
+  renderInbounds();
+}
+function ibBatchExit() { IB_SEL = false; IB_PICK.clear(); renderInbounds(); }
+function ibBatchEnable() { ibBatchSet(true); }
+function ibBatchDisable() { ibBatchSet(false); }
+function ibBatchSet(en) {
+  if (!IB_PICK.size) { toast("先勾选要" + (en ? "启用" : "停用") + "的入站", "warn"); return; }
+  const ids = [...IB_PICK];
+  (async () => {
+    let all = [];
+    try { all = await req("/api/inbounds"); } catch (e) { toast(e.message, "err"); return; }
+    let ok = 0, same = 0;
+    const bad = [];
+    for (const id of ids) {
+      const inb = all.find(x => x.id === id);
+      if (!inb) { bad.push(`#${id} 已不存在`); continue; }
+      if (!!inb.enabled === en) { same++; continue; }
+      inb.enabled = en;
+      try { await req("/api/inbounds/" + id, { method: "PUT", body: inb }); ok++; }
+      catch (e) { bad.push(`${inb.name}：${e.message}`); }
+    }
+    IB_PICK.clear();
+    await loadInbounds();
+    const head = `已${en ? "启用" : "停用"} ${ok} 条` + (same ? `，${same} 条本来${en ? "就是启用" : "就是停用"}` : "");
+    if (bad.length) toast(`${head}；${bad.length} 条失败：${bad.slice(0, 2).join("；")}${bad.length > 2 ? " 等" : ""}。改完记得「应用配置」`, "warn");
+    else toast(`${head}，改完记得「应用配置」`, "ok");
+  })();
 }
 
 /* 「更多」是原生 <details>：默认只有再点一次摘要才关。点了外面、按了 Esc 都该收起，

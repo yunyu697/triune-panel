@@ -3193,6 +3193,10 @@ async function ensureCoreStatus() {
   if (!(OV.cores || []).length) await loadStatus();
 }
 let CLIENT_N = 0, CL_INBS = [], CL_MASKED = false;
+/* 从入站行点用户数跳过来时带的筛选：只看绑定到这条入站的用户。
+   null = 不筛。跳转与清除都在同一页里完成，不写 localStorage——
+   下次自己打开用户列表时应该看到全部人。 */
+let CL_INB = null;
 /* 入站表的「用户数」和用户表都要 /api/clients。并发 callers 共享同一跳，
    避免首屏多打一次请求把环卡拖慢半拍；下一个 tick 自动失效，不会拿旧数据。 */
 let _clJob = null;
@@ -3204,13 +3208,23 @@ function clientsJob() {
 }
 async function loadClients() {
   try {
-    const j = await clientsJob();
-    CLIENT_N = j.length;
+    const j0 = await clientsJob();
+    CLIENT_N = j0.length;
     // 只读账号拿到的凭据与订阅令牌是空的（服务端置空 + masked 标记）。
     // 这里不能渲染成「没配凭据」——要明确说是权限问题。
-    CL_MASKED = !!(j[0] && j[0].masked);
+    CL_MASKED = !!(j0[0] && j0[0].masked);
     const inbs = await req("/api/inbounds").catch(() => []);
     CL_INBS = inbs;
+    // 筛选指向的入站被删了就别硬筛：清掉并显示全部，免得用户对着空表找原因。
+    const chip = $("clChip"), chipTxt = $("clChipTxt");
+    let filtName = "";
+    if (CL_INB != null) {
+      const ib = inbs.find(i => i.id === CL_INB);
+      if (!ib) CL_INB = null; else filtName = ib.name;
+    }
+    if (chip) chip.hidden = CL_INB == null;
+    if (chipTxt) chipTxt.textContent = filtName ? `只看「${filtName}」的用户` : "";
+    const j = CL_INB == null ? j0 : j0.filter(x => (x.inbound_ids || []).includes(CL_INB));
     $("cltbody").innerHTML = j.map(x => { const c = x.client, m = !!x.masked;
       const cred = m
         ? '<span class="muted" title="只读账号看不到凭据">—</span>'
@@ -3238,13 +3252,19 @@ async function loadClients() {
       <td>${c.expires_at ? c.expires_at.slice(0,10) : '<span class="muted">永久</span>'}</td>
       <td>${sw}</td>
       <td class="ta-r">${ops}</td></tr>`;
-    }).join("") || `<tr><td colspan="7" class="empty">暂无用户，点击右上角「+ 新增用户」创建</td></tr>`;
+    }).join("") || (CL_INB != null
+      ? `<tr><td colspan="7" class="empty">这条入站还没有绑定用户；编辑用户时勾上它即可</td></tr>`
+      : `<tr><td colspan="7" class="empty">暂无用户，点击右上角「+ 新增用户」创建</td></tr>`);
   } catch(e){}
 }
 let INB_ROWS = [];      // 最近一次拉到的入站
 let INB_Q = "";          // 筛选词（切开关会重拉，词要留住）
 /* 排序也用「记住上次」：运维常按端口对账，每次进来重选一遍很烦。 */
 let INB_SORT = (() => { try { return localStorage.getItem("triune_ibsort") || "id"; } catch (e) { return "id"; } })();
+/* 批量模式与勾选：只在内存里，刷新即退出（批量操作不该「回来还在等着」）。 */
+let IB_SEL = false;
+const IB_PICK = new Set();
+let IB_VIS = [];         // 当前筛选+排序下看得见的 id（全选只作用于看得见的）
 async function loadInbounds() {
   syncIbSort();
   try {
@@ -3309,6 +3329,7 @@ function renderInbounds() {
   const box = $("ibtbody"); if (!box) return;
   const q = INB_Q;
   const rows = ibSortRows(INB_ROWS.filter(i => ibMatch(i, q)));
+  IB_VIS = rows.map(r => r.id);
   const tools = $("ibTools"), qn = $("ibQN");
   if (tools) tools.hidden = INB_ROWS.length < 6;
   if (qn) qn.textContent = q ? `${rows.length} / ${INB_ROWS.length}` : "";
@@ -3320,10 +3341,14 @@ function renderInbounds() {
                    : '<span class="badge b-warn" title="未启用：端口没有监听，导出的链接连不上">未启用</span>')
         + (coreInstalled(i.core) ? "" : ` <span class="badge b-err" title="${i.core} 还没有安装，这条入站现在无法应用">内核未装</span>`);
     return `<tr>
+      <td class="ib-sel"><input type="checkbox" data-act="ibPick" data-args="${escJson([i.id])}" data-el="checked"
+        ${IB_PICK.has(i.id) ? "checked" : ""} aria-label="选择 ${escHtml(i.name)}"></td>
       <td class="ib-name"><b>${escHtml(i.name)}</b>${i.node_host ? `<span class="muted ib-addr" title="客户端连接地址（导出的链接用这个）">→ ${escHtml(i.node_host)}</span>` : ""}</td>
       <td class="ib-st${healthy ? " ok" : ""}">${st}</td>
-      <td class="ib-meta"><span class="badge b-acc">${escHtml(i.core)}</span><span class="ib-m">${[i.protocol, ":" + i.port, i.transport !== "tcp" ? i.transport : "", tlsLabel(i.tls)].filter(Boolean).map(escHtml).join(" · ")}</span><span class="ib-u" title="绑定到这条入站的用户数">${i.users} 用户</span></td>
-      <td class="num ib-users" title="绑定到这条入站的用户数">${i.users}</td>
+      <td class="ib-meta"><span class="badge b-acc">${escHtml(i.core)}</span><span class="ib-m">${[i.protocol, ":" + i.port, i.transport !== "tcp" ? i.transport : "", tlsLabel(i.tls)].filter(Boolean).map(escHtml).join(" · ")}</span><button class="ib-u ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
+        title="看绑定到这条入站的用户">${i.users} 用户</button></td>
+      <td class="num ib-users"><button class="ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
+        title="看绑定到这条入站的用户">${i.users}</button></td>
       <td class="ib-sw"><label class="sw"><input type="checkbox" ${i.enabled?"checked":""} data-act="toggleInbound" data-args="${escJson([i.id])}" data-el="checked"><i></i></label></td>
       <td class="ta-r ib-acts"><button class="btn sm" data-act="openInboundModal" data-args="${escJson([i.id])}">编辑</button>
         <details class="ib-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="ib-more-list">
@@ -3334,14 +3359,20 @@ function renderInbounds() {
         <button class="btn sm" data-act="openExportModal" data-args="${escJson([i.id])}">导出</button>
         <button class="btn sm danger" data-act="delInbound" data-args="${escJson([i.id])}">删除</button></div></details></td></tr>`;
   }).join("") || (q
-    ? `<tr class="ib-empty-tr"><td colspan="6" class="empty">没有匹配「${escHtml(q)}」的入站，换个词或清空筛选</td></tr>`
-    : `<tr class="ib-empty-tr"><td colspan="6" class="empty">暂无入站，点击右上角「+ 新增入站」创建</td></tr>`);
+    ? `<tr class="ib-empty-tr"><td colspan="7" class="empty">没有匹配「${escHtml(q)}」的入站，换个词或清空筛选</td></tr>`
+    : `<tr class="ib-empty-tr"><td colspan="7" class="empty">暂无入站，点击右上角「+ 新增入站」创建</td></tr>`);
+  const bar = $("ibBatch"), bn = $("ibBatchN"), sbtn = $("ibSelBtn");
+  document.body.classList.toggle("ib-selmode", IB_SEL);
+  if (bar) bar.hidden = !IB_SEL;
+  if (bn) bn.textContent = `已选 ${IB_PICK.size} 条`;
+  if (sbtn) sbtn.setAttribute("aria-pressed", IB_SEL ? "true" : "false");
 }
 
 /* 筛选输入：委托到 document，省得在初始化顺序上再挂一个一次性监听。 */
 document.addEventListener("input", e => {
   if (e.target && e.target.id === "ibQ") {
     INB_Q = (e.target.value || "").trim().toLowerCase();
+    IB_PICK.clear();
     renderInbounds();
   }
 });
@@ -3350,12 +3381,77 @@ document.addEventListener("change", e => {
   if (e.target && e.target.id === "ibSort") {
     INB_SORT = e.target.value || "id";
     try { localStorage.setItem("triune_ibsort", INB_SORT); } catch (err) {}
+    IB_PICK.clear();
     renderInbounds();
   }
 });
 function syncIbSort() {
   const sel = $("ibSort");
   if (sel) sel.value = INB_SORT;
+}
+
+/* 入站行里的用户数：跳到同页「用户」段，并预置只看这条入站的用户。
+   setVSect 必须在同一个任务里切完，切完再拉客户端（loadVSect 会拉一次，
+   这里再拉一次是因为筛选值刚变，要按新值重渲染）。 */
+function gotoInboundUsers(id) {
+  const ib = INB_ROWS.find(x => x.id === id);
+  CL_INB = id;
+  setVSect("inbounds", "user", true);
+  loadClients();
+  const card = document.querySelector('#v-inbounds .card[data-vsect="user"]');
+  if (card && card.scrollIntoView) card.scrollIntoView({ block: "start", behavior: "smooth" });
+  if (ib && !(ib.users > 0)) toast(`「${ib.name}」还没有绑定用户`, "info");
+}
+function clearClFilter() {
+  CL_INB = null;
+  loadClients();
+}
+
+/* ---- 批量启停 ----
+   勾选态只放内存：刷新后回到普通列表，避免几天后再点进来发现还挂着选择。
+   后端没有批量接口，逐条 PUT；端口冲突等失败只影响那一条，其余照常生效，
+   最后用一条 toast 交代「几条成功、哪条先失败」。 */
+function toggleIbSelect() {
+  IB_SEL = !IB_SEL;
+  IB_PICK.clear();
+  renderInbounds();
+}
+function ibPick(id, on) {
+  if (!IB_SEL) return;
+  if (on) IB_PICK.add(id); else IB_PICK.delete(id);
+  const bn = $("ibBatchN");
+  if (bn) bn.textContent = `已选 ${IB_PICK.size} 条`;
+}
+function ibBatchAll() {
+  const allOn = IB_VIS.length > 0 && IB_VIS.every(id => IB_PICK.has(id));
+  IB_VIS.forEach(id => allOn ? IB_PICK.delete(id) : IB_PICK.add(id));
+  renderInbounds();
+}
+function ibBatchExit() { IB_SEL = false; IB_PICK.clear(); renderInbounds(); }
+function ibBatchEnable() { ibBatchSet(true); }
+function ibBatchDisable() { ibBatchSet(false); }
+function ibBatchSet(en) {
+  if (!IB_PICK.size) { toast("先勾选要" + (en ? "启用" : "停用") + "的入站", "warn"); return; }
+  const ids = [...IB_PICK];
+  (async () => {
+    let all = [];
+    try { all = await req("/api/inbounds"); } catch (e) { toast(e.message, "err"); return; }
+    let ok = 0, same = 0;
+    const bad = [];
+    for (const id of ids) {
+      const inb = all.find(x => x.id === id);
+      if (!inb) { bad.push(`#${id} 已不存在`); continue; }
+      if (!!inb.enabled === en) { same++; continue; }
+      inb.enabled = en;
+      try { await req("/api/inbounds/" + id, { method: "PUT", body: inb }); ok++; }
+      catch (e) { bad.push(`${inb.name}：${e.message}`); }
+    }
+    IB_PICK.clear();
+    await loadInbounds();
+    const head = `已${en ? "启用" : "停用"} ${ok} 条` + (same ? `，${same} 条本来${en ? "就是启用" : "就是停用"}` : "");
+    if (bad.length) toast(`${head}；${bad.length} 条失败：${bad.slice(0, 2).join("；")}${bad.length > 2 ? " 等" : ""}。改完记得「应用配置」`, "warn");
+    else toast(`${head}，改完记得「应用配置」`, "ok");
+  })();
 }
 
 /* 「更多」是原生 <details>：默认只有再点一次摘要才关。点了外面、按了 Esc 都该收起，
