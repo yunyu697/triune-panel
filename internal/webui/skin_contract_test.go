@@ -114,3 +114,45 @@ func TestSkinHeaderAndPersistence(t *testing.T) {
 		t.Error("boot.js 不该写 triune_skin，写回只放在 app.js")
 	}
 }
+
+// TestSkinNumericSeparation DPP-1.0 v1.2.1 §7.1 原则二：
+// 尺寸、内距、字号、圆角只能写在各自的皮肤块里；共用层只放结构与颜色。
+// 二〇二五这一轮新增的四个控件（状态徽标 / 筛选计数 / 筛选 chip / toast 动作）
+// 最初把数值写在共用层、只给 M3 补了一份，等于「共用层替 base 和 HIG 做了决定」。
+// 这里把口径钉死，以后加组件必须三套同时进，否则这条测试直接红。
+func TestSkinNumericSeparation(t *testing.T) {
+	comps := []string{".badge", ".nav-item .badge", ".ib-q-n.on", ".cl-chip", ".toast-act"}
+	for _, sk := range []string{"base", "hig", "m3"} {
+		css, err := os.ReadFile("../../design/v2/skins/" + sk + ".css")
+		if err != nil {
+			t.Fatalf("读不到 %s 皮肤源文件：%v", sk, err)
+		}
+		for _, c := range comps {
+			want := `html[data-skin="` + sk + `"] ` + c + `{`
+			if !strings.Contains(string(css), want) {
+				t.Errorf("%s.css 缺少 %s 的数值块（应写成 %s）", sk, c, want)
+			}
+		}
+	}
+
+	html, err := os.ReadFile("index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	shared := string(html[:strings.Index(string(html), "/* SKINS:BEGIN")])
+	numeric := []string{"height:", "padding:", "border-radius:", "font-size:"}
+	for _, c := range comps {
+		i := strings.Index(shared, "\n"+c+"{")
+		if i < 0 {
+			t.Errorf("共用层找不到 %s 的结构规则", c)
+			continue
+		}
+		j := strings.Index(shared[i:], "}")
+		rule := shared[i : i+j+1]
+		for _, prop := range numeric {
+			if strings.Contains(rule, prop) {
+				t.Errorf("共用层的 %s 仍写着 %s：皮肤专属数值必须移进各自皮肤块\n%s", c, prop, rule)
+			}
+		}
+	}
+}

@@ -53,6 +53,27 @@
 | `internal/webui/skin_contract_test.go` | 钉住上面四处接线与「皮肤块不得出现颜色字面量」 |
 | `demo.html` | 由 `deploy/build-demo.py` 重新生成，与 index.html 同步 |
 
-验收：`go test ./...` 全绿；`node design/v2/scripts/verify.mjs` 505 条断言 0 失败；`demo.html` 实测 `data-skin` 生效、卡片圆角 14 / 18 / 20、卡片 `backdrop-filter:none`、侧栏模糊 24 / 30 / none。
+验收：`go test ./...` 全绿；`node design/v2/scripts/verify.mjs` 505 条断言（其中 M3 导航 14 条为已知失败，见下节）；`demo.html` 实测 `data-skin` 生效、卡片圆角 14 / 18 / 20、卡片 `backdrop-filter:none`、侧栏模糊 24 / 30 / none。
 
 不变量：DOM、菜单九项、七套配色、亮暗、密度、圆角全部未动。
+
+## 2026-12-05：按 DPP-1.0 v1.3.0 §7.2 对齐 HIG 控件
+
+标准版本：DPP-1.0 v1.3.0（2026-12-05）。kit 登记写在 `design/v2/tokens/skins.json` 的 `kit` 段。
+
+| 皮肤 | kit | 取值 | 状态 |
+|---|---|---|---|
+| `hig` | AppKit 27.2.1（`tools/hig-metrics/hig-appkit-27.json`） | push_button 24、text_field 24、segmented_large 28、sourceList_medium 32、系统字号 13/11/9 | 已按 kit 改控件高度与字号 |
+| `m3` | 未取得 Material 3 Design Kit | 组件尺寸无法追溯 | `pending-baseline`，不宣称对齐 |
+| `base` | 无（自定义） | 原版数值 | `custom`，不声称任何规范 |
+
+刻意保留、尚未批准的差异（不写进合同，也不宣称已对齐）：
+
+1. **HIG 表格行高仍是 55**，AppKit `tableRow_singleLine` 24、双行 30。按 §7.1 可点击行不低于 32，
+   再叠加两行内容（名称 + 协议），没有直接压到 30；下一步需要单独定「行高 32/40/55」哪一档，并补 §8 批准。
+2. **HIG 徽标 / toast / 筛选 chip 在 kit 里没有对应组件**，暂按 `kit 未覆盖` 处理，等补 §8 条目。
+3. **M3 导航把「备份管理 / 偏好与安全」搬进 `.rail-util`**。M3 Navigation rail 限 3–7 个顶级目的地，
+   但 §7.1 原则一要求各皮肤 DOM 层级一致；两者冲突。`verify.mjs` 的「导航 9 项」因此在 M3 下
+   14 条失败（7 配色 × 亮暗），HEAD 上已复现，非本轮引入。需用户裁决：保 M3 规范还是保跨皮肤同构。
+
+本轮未改：颜色、菜单九项、7 套配色、亮暗、密度、圆角。

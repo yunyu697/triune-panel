@@ -370,7 +370,7 @@ html[data-boot-vsec="gen:saved"] .vsec-seg button[data-vsec-go="saved"]{
 .nav-item.on svg{opacity:1}
 .nav-item.on::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:18px;
   border-radius:0 3px 3px 0;background:linear-gradient(180deg,var(--acc),var(--acc2))}
-.nav-item .badge{margin-left:auto;flex:none;font-size:10px;padding:1px 6px}
+.nav-item .badge{margin-left:auto;flex:none}
 .side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;position:relative}
 /* 当前登录账号与角色（多管理员之后必须一眼看出「我是谁、我能干什么」）。 */
 .whoami{display:flex;align-items:center;gap:8px;padding:0 10px 8px;font-size:12.5px;min-width:0}
@@ -678,7 +678,8 @@ textarea{min-height:96px;font-family:var(--mono);font-size:12.5px;resize:vertica
    手机上两列各 ~150px，里面的 .seg（三个按钮）撑破列宽、把整个页面顶出横向滚动条。 */
 .frm.frm-2{grid-template-columns:1fr 1fr}
 @media (max-width:760px){.frm.frm-2{grid-template-columns:1fr}}
-.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500}
+/* 徽标的尺寸/圆角/字号按皮肤各写一份（DPP-1.0 §7.1），这里只留结构。 */
+.badge{display:inline-flex;align-items:center}
 .b-ok{background:var(--ok-soft);color:var(--ok)} .b-err{background:var(--err-soft);color:var(--err)}
 .b-warn{background:var(--warn-soft);color:var(--warn)} .b-idle{background:var(--hover);color:var(--muted)}
 .b-acc{background:var(--acc-soft);color:var(--acc-text)}
@@ -862,9 +863,9 @@ body.ib-selmode .ib-selcol,body.ib-selmode .ib-sel{display:table-cell}
 #ibBatch .btn{height:32px}
 #ibSelBtn{height:32px}
 .ib-batch-n{font-size:12.5px;color:var(--text);font-variant-numeric:tabular-nums;margin-right:2px}
-.cl-chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;
-  border:1px solid var(--line);border-radius:999px;background:var(--acc-soft);color:var(--text);
-  font:inherit;font-size:12.5px;cursor:pointer}
+.cl-chip{display:inline-flex;align-items:center;
+  border:1px solid var(--line);background:var(--acc-soft);color:var(--text);
+  font:inherit;cursor:pointer}
 .cl-chip[hidden]{display:none}
 .cl-chip .x{font-size:15px;line-height:1;color:var(--muted)}
 .cl-chip:hover{border-color:var(--acc)}
@@ -892,7 +893,7 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
 .ib-q-n:empty{visibility:hidden}
 /* 正在筛的时候计数要能一眼看到：光靠输入框里的字，重载后容易以为「入站少了」。
    变成浅底 pill + 强调色文字；不筛就退回普通的右对齐灰字，不占版面。 */
-.ib-q-n.on{min-width:0;padding:2px 8px;border-radius:999px;background:var(--acc-soft);
+.ib-q-n.on{min-width:0;background:var(--acc-soft);
   color:var(--acc-text);font-weight:600;text-align:left}
 .ib-more{display:inline-block;position:relative;vertical-align:top}
 .ib-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
@@ -1241,8 +1242,8 @@ td.num{font-variant-numeric:tabular-nums}
 /* 手机上给文案一个 200 的基准宽度：按钮才能留在文字右侧，而不是被挤到下一行。
    桌面不能用这个基准——toast 是 shrink-to-fit，200 会把整条撑宽后自己先换行。 */
 @media (max-width:640px){.toast.has-act .toast-msg{flex:1 1 200px}}
-.toast-act{flex:none;margin-left:auto;height:32px;padding:0 12px;border:1px solid var(--line);
-  border-radius:var(--r-sm);background:transparent;color:var(--acc-text);font:inherit;font-size:13px;
+.toast-act{flex:none;margin-left:auto;border:1px solid var(--line);
+  background:transparent;color:var(--acc-text);font:inherit;
   font-weight:600;cursor:pointer;pointer-events:auto}
 .toast-act:hover{background:var(--hover)}
 .toast-act:disabled{opacity:.5;cursor:default}
@@ -1713,6 +1714,15 @@ html[data-skin="base"] .cmdbar{
   border-radius:var(--sh-card);padding:9px calc(var(--sh-pad-card) - 4px);
 }
 
+/* ---------------- 徽标 / 筛选计数 / 筛选 chip / toast 动作 ----------------
+   DPP-1.0 v1.3.0 §7.1 原则二：尺寸、内距、字号、圆角属于皮肤外观，三套各写一份，
+   共用层只留 display / 对齐 / 颜色。本组数值等于原版既有渲染值，本轮不改外观。 */
+html[data-skin="base"] .badge{gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500}
+html[data-skin="base"] .nav-item .badge{font-size:10px;padding:1px 6px}
+html[data-skin="base"] .ib-q-n.on{padding:2px 8px;border-radius:999px}
+html[data-skin="base"] .cl-chip{gap:6px;height:32px;padding:0 10px;border-radius:999px;font-size:12.5px}
+html[data-skin="base"] .toast-act{height:32px;padding:0 12px;border-radius:var(--r-sm);font-size:13px}
+
 /* ===== Apple HIG · 来自 design/v2/skins/hig.css ===== */
 /* ==========================================================================
    Triune Panel · 皮肤层：Apple HIG
@@ -1732,7 +1742,7 @@ html[data-skin="base"] .cmdbar{
 
 /* SHAPE:BEGIN */
   html[data-skin="hig"]{
-  --shape-nav:7px;--shape-btn:7px;--shape-input:7px;--shape-chip:5px;--shape-card:12px;--shape-dialog:16px;--shape-panel:14px;--sh-nav-h:32px;--sh-btn-h:28px;--sh-input-h:30px;--sh-pad-card:16px;--sh-gap-card:14px;--st-side-w:220px;--st-bar-h:52px;--st-bar-r:0px;--st-nav-r:7px;--st-ind-r:0px;
+  --shape-nav:7px;--shape-btn:7px;--shape-input:7px;--shape-chip:5px;--shape-card:12px;--shape-dialog:16px;--shape-panel:14px;--sh-nav-h:32px;--sh-btn-h:24px;--sh-input-h:24px;--sh-pad-card:16px;--sh-gap-card:14px;--st-side-w:220px;--st-bar-h:52px;--st-bar-r:0px;--st-nav-r:7px;--st-ind-r:0px;
 }
 /* SHAPE:END */
 
@@ -1764,7 +1774,7 @@ html[data-skin="hig"] .nav-sec{
 /* 导航项：28–32 高、圆角 7、选中是强调色淡底，不要左侧竖条 */
 html[data-skin="hig"] .nav-item{
   min-height:32px;padding:6px 10px;
-  font-size:13.5px;letter-spacing:-.01em;
+  font-size:13px;letter-spacing:-.01em;
 }
 html[data-skin="hig"] .nav-item:hover{
   background:color-mix(in srgb,var(--text) 6%,transparent);
@@ -1975,10 +1985,10 @@ html[data-skin="hig"] .login-card label{
   margin:0 0 6px 2px;
 }
 html[data-skin="hig"] .login-card .input{
-  height:38px;
+  height:24px;
   background:color-mix(in srgb,var(--text) 4%,var(--card));
   border-color:var(--hig-hair);
-  font-size:13.5px;
+  font-size:13px;
 }
 html[data-skin="hig"] .login-card .input:focus{
   background:var(--card);
@@ -1986,11 +1996,11 @@ html[data-skin="hig"] .login-card .input:focus{
   box-shadow:0 0 0 3.5px color-mix(in srgb,var(--acc) 26%,transparent);
 }
 
-/* 主按钮：扁平、全宽、36 高 */
+/* 主按钮：扁平、全宽，24 高（AppKit push_button） */
 html[data-skin="hig"] .login-card .btn.primary{
   width:100%;justify-content:center;
-  height:38px;padding:0;
-  font-size:13.5px;font-weight:590;letter-spacing:.02em;
+  height:24px;padding:0;
+  font-size:13px;font-weight:590;letter-spacing:.02em;
 }
 
 html[data-skin="hig"] #l2fa_row{
@@ -2017,6 +2027,10 @@ html[data-skin="hig"] #forgot_hint code{
   html[data-skin="hig"] .login-card{padding:30px 22px 22px}
   html[data-skin="hig"] .login-logo .mark{width:40px;height:40px;border-radius:10px}
 }
+
+/* 分段控件取 AppKit segmented_large=28：凹槽 3 + 按钮 22。 */
+html[data-skin="hig"] .seg button{height:22px;padding:0 12px}
+html[data-skin="hig"] .mode-seg button{height:22px;padding:0}
 
 /* ---------------- 提示条（登录错误等）：统一成 HIG 的浮层 ----------------
    提示条是全局覆盖层，登录失败与主界面操作反馈共用，皮肤一起改才不会两副样子。 */
@@ -2058,6 +2072,8 @@ html[data-skin="hig"] .btn{
 html[data-skin="hig"] .input{
   height:var(--sh-input-h);padding:0 9px;border-radius:var(--sh-input);
 }
+/* 入站搜索框与筛选计数同排，取 AppKit text_field=24，与 .input 同高。 */
+html[data-skin="hig"] .ib-q{height:var(--sh-input-h)}
 html[data-skin="hig"] textarea{
   border-radius:var(--sh-input);
 }
@@ -2080,6 +2096,15 @@ html[data-skin="hig"] .tpop{
 html[data-skin="hig"] .cmdbar{
   border-radius:var(--sh-card);padding:8px 14px;gap:8px;
 }
+
+/* ---------------- 徽标 / 筛选计数 / 筛选 chip / toast 动作 ----------------
+   DPP-1.0 v1.3.0 §7.1 原则二：HIG 自己的一套数值（当前渲染值，未改外观）。
+   之前这四件全部继承共用层，等于「共用层写了 HIG 的皮肤数值」。 */
+html[data-skin="hig"] .badge{gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500}
+html[data-skin="hig"] .nav-item .badge{font-size:10px;padding:1px 6px}
+html[data-skin="hig"] .ib-q-n.on{padding:2px 8px;border-radius:999px}
+html[data-skin="hig"] .cl-chip{gap:6px;height:32px;padding:0 10px;border-radius:999px;font-size:12.5px}
+html[data-skin="hig"] .toast-act{height:32px;padding:0 12px;border-radius:var(--r-sm);font-size:13px}
 
 /* ===== Material 3 · 来自 design/v2/skins/m3.css ===== */
 /* ==========================================================================
@@ -2174,14 +2199,14 @@ html[data-skin="m3"] .nav-item.on{
 }
 html[data-skin="m3"] .nav-item.on::before{display:none}
 html[data-skin="m3"] .nav-item .badge{
-  border-radius:999px;font-weight:600;
+  border-radius:999px;font-weight:600;font-size:10px;
   /* 侧栏计数是「几个待办」，塞在 56px 导航项里必须紧凑：不吃下面 chip 档的高度。 */
   height:auto;padding:1px 6px;
 }
 /* 内容区徽标统一到 M3 的 chip 档：32dp 高、8dp 圆角（--shape-chip）、左右 12dp 内距。
    原先与 base / HIG 共用 23px 的 badge 底，落在 44px 输入框与 40px 按钮旁边矮一档。 */
 html[data-skin="m3"] .badge{
-  height:32px;padding:0 12px;border-radius:var(--shape-chip);font-weight:500;
+  height:32px;padding:0 12px;border-radius:var(--shape-chip);font-size:12px;font-weight:500;
 }
 
 /* ---------------- 命令条：surface-container-low，无边框无阴影 ---------------- */
@@ -2477,7 +2502,9 @@ html[data-skin="m3"] .toast.ok{background:color-mix(in srgb,var(--ok) 10%,var(--
 html[data-skin="m3"] .toast.warn{background:color-mix(in srgb,var(--warn) 12%,var(--card))}
 html[data-skin="m3"] .toast b{font-size:13px}
 /* toast 里的动作按钮跟 M3 的按钮同形：全圆角、左右各 16。 */
-html[data-skin="m3"] .toast-act{border-radius:999px;padding:0 16px}
+html[data-skin="m3"] .toast-act{height:32px;border-radius:999px;padding:0 16px;font-size:13px}
+/* 用户段的筛选 chip 也归 M3 自己：高度/内距/字号与 base 数值相同，但必须写在这里。 */
+html[data-skin="m3"] .cl-chip{gap:6px;height:32px;padding:0 10px;border-radius:999px;font-size:12.5px}
 
 /* —— 图标与图表造型（DPP-1.0 §7.1）：M3 用填充字形，图表线更粗、短刻线 —— */
 html[data-skin="m3"]{

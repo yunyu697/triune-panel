@@ -43,3 +43,12 @@ html[data-skin="base"] .tpop{
 html[data-skin="base"] .cmdbar{
   border-radius:var(--sh-card);padding:9px calc(var(--sh-pad-card) - 4px);
 }
+
+/* ---------------- 徽标 / 筛选计数 / 筛选 chip / toast 动作 ----------------
+   DPP-1.0 v1.3.0 §7.1 原则二：尺寸、内距、字号、圆角属于皮肤外观，三套各写一份，
+   共用层只留 display / 对齐 / 颜色。本组数值等于原版既有渲染值，本轮不改外观。 */
+html[data-skin="base"] .badge{gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500}
+html[data-skin="base"] .nav-item .badge{font-size:10px;padding:1px 6px}
+html[data-skin="base"] .ib-q-n.on{padding:2px 8px;border-radius:999px}
+html[data-skin="base"] .cl-chip{gap:6px;height:32px;padding:0 10px;border-radius:999px;font-size:12.5px}
+html[data-skin="base"] .toast-act{height:32px;padding:0 12px;border-radius:var(--r-sm);font-size:13px}

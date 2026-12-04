@@ -90,14 +90,14 @@ html[data-skin="m3"] .nav-item.on{
 }
 html[data-skin="m3"] .nav-item.on::before{display:none}
 html[data-skin="m3"] .nav-item .badge{
-  border-radius:999px;font-weight:600;
+  border-radius:999px;font-weight:600;font-size:10px;
   /* 侧栏计数是「几个待办」，塞在 56px 导航项里必须紧凑：不吃下面 chip 档的高度。 */
   height:auto;padding:1px 6px;
 }
 /* 内容区徽标统一到 M3 的 chip 档：32dp 高、8dp 圆角（--shape-chip）、左右 12dp 内距。
    原先与 base / HIG 共用 23px 的 badge 底，落在 44px 输入框与 40px 按钮旁边矮一档。 */
 html[data-skin="m3"] .badge{
-  height:32px;padding:0 12px;border-radius:var(--shape-chip);font-weight:500;
+  height:32px;padding:0 12px;border-radius:var(--shape-chip);font-size:12px;font-weight:500;
 }
 
 /* ---------------- 命令条：surface-container-low，无边框无阴影 ---------------- */
@@ -393,7 +393,9 @@ html[data-skin="m3"] .toast.ok{background:color-mix(in srgb,var(--ok) 10%,var(--
 html[data-skin="m3"] .toast.warn{background:color-mix(in srgb,var(--warn) 12%,var(--card))}
 html[data-skin="m3"] .toast b{font-size:13px}
 /* toast 里的动作按钮跟 M3 的按钮同形：全圆角、左右各 16。 */
-html[data-skin="m3"] .toast-act{border-radius:999px;padding:0 16px}
+html[data-skin="m3"] .toast-act{height:32px;border-radius:999px;padding:0 16px;font-size:13px}
+/* 用户段的筛选 chip 也归 M3 自己：高度/内距/字号与 base 数值相同，但必须写在这里。 */
+html[data-skin="m3"] .cl-chip{gap:6px;height:32px;padding:0 10px;border-radius:999px;font-size:12.5px}
 
 /* —— 图标与图表造型（DPP-1.0 §7.1）：M3 用填充字形，图表线更粗、短刻线 —— */
 html[data-skin="m3"]{

@@ -16,7 +16,7 @@
 
 /* SHAPE:BEGIN */
   html[data-skin="hig"]{
-  --shape-nav:7px;--shape-btn:7px;--shape-input:7px;--shape-chip:5px;--shape-card:12px;--shape-dialog:16px;--shape-panel:14px;--sh-nav-h:32px;--sh-btn-h:28px;--sh-input-h:30px;--sh-pad-card:16px;--sh-gap-card:14px;--st-side-w:220px;--st-bar-h:52px;--st-bar-r:0px;--st-nav-r:7px;--st-ind-r:0px;
+  --shape-nav:7px;--shape-btn:7px;--shape-input:7px;--shape-chip:5px;--shape-card:12px;--shape-dialog:16px;--shape-panel:14px;--sh-nav-h:32px;--sh-btn-h:24px;--sh-input-h:24px;--sh-pad-card:16px;--sh-gap-card:14px;--st-side-w:220px;--st-bar-h:52px;--st-bar-r:0px;--st-nav-r:7px;--st-ind-r:0px;
 }
 /* SHAPE:END */
 
@@ -48,7 +48,7 @@ html[data-skin="hig"] .nav-sec{
 /* 导航项：28–32 高、圆角 7、选中是强调色淡底，不要左侧竖条 */
 html[data-skin="hig"] .nav-item{
   min-height:32px;padding:6px 10px;
-  font-size:13.5px;letter-spacing:-.01em;
+  font-size:13px;letter-spacing:-.01em;
 }
 html[data-skin="hig"] .nav-item:hover{
   background:color-mix(in srgb,var(--text) 6%,transparent);
@@ -259,10 +259,10 @@ html[data-skin="hig"] .login-card label{
   margin:0 0 6px 2px;
 }
 html[data-skin="hig"] .login-card .input{
-  height:38px;
+  height:24px;
   background:color-mix(in srgb,var(--text) 4%,var(--card));
   border-color:var(--hig-hair);
-  font-size:13.5px;
+  font-size:13px;
 }
 html[data-skin="hig"] .login-card .input:focus{
   background:var(--card);
@@ -270,11 +270,11 @@ html[data-skin="hig"] .login-card .input:focus{
   box-shadow:0 0 0 3.5px color-mix(in srgb,var(--acc) 26%,transparent);
 }
 
-/* 主按钮：扁平、全宽、36 高 */
+/* 主按钮：扁平、全宽，24 高（AppKit push_button） */
 html[data-skin="hig"] .login-card .btn.primary{
   width:100%;justify-content:center;
-  height:38px;padding:0;
-  font-size:13.5px;font-weight:590;letter-spacing:.02em;
+  height:24px;padding:0;
+  font-size:13px;font-weight:590;letter-spacing:.02em;
 }
 
 html[data-skin="hig"] #l2fa_row{
@@ -301,6 +301,10 @@ html[data-skin="hig"] #forgot_hint code{
   html[data-skin="hig"] .login-card{padding:30px 22px 22px}
   html[data-skin="hig"] .login-logo .mark{width:40px;height:40px;border-radius:10px}
 }
+
+/* 分段控件取 AppKit segmented_large=28：凹槽 3 + 按钮 22。 */
+html[data-skin="hig"] .seg button{height:22px;padding:0 12px}
+html[data-skin="hig"] .mode-seg button{height:22px;padding:0}
 
 /* ---------------- 提示条（登录错误等）：统一成 HIG 的浮层 ----------------
    提示条是全局覆盖层，登录失败与主界面操作反馈共用，皮肤一起改才不会两副样子。 */
@@ -342,6 +346,8 @@ html[data-skin="hig"] .btn{
 html[data-skin="hig"] .input{
   height:var(--sh-input-h);padding:0 9px;border-radius:var(--sh-input);
 }
+/* 入站搜索框与筛选计数同排，取 AppKit text_field=24，与 .input 同高。 */
+html[data-skin="hig"] .ib-q{height:var(--sh-input-h)}
 html[data-skin="hig"] textarea{
   border-radius:var(--sh-input);
 }
@@ -364,3 +370,12 @@ html[data-skin="hig"] .tpop{
 html[data-skin="hig"] .cmdbar{
   border-radius:var(--sh-card);padding:8px 14px;gap:8px;
 }
+
+/* ---------------- 徽标 / 筛选计数 / 筛选 chip / toast 动作 ----------------
+   DPP-1.0 v1.3.0 §7.1 原则二：HIG 自己的一套数值（当前渲染值，未改外观）。
+   之前这四件全部继承共用层，等于「共用层写了 HIG 的皮肤数值」。 */
+html[data-skin="hig"] .badge{gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500}
+html[data-skin="hig"] .nav-item .badge{font-size:10px;padding:1px 6px}
+html[data-skin="hig"] .ib-q-n.on{padding:2px 8px;border-radius:999px}
+html[data-skin="hig"] .cl-chip{gap:6px;height:32px;padding:0 10px;border-radius:999px;font-size:12.5px}
+html[data-skin="hig"] .toast-act{height:32px;padding:0 12px;border-radius:var(--r-sm);font-size:13px}

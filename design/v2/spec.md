@@ -13,13 +13,16 @@
 - `scripts/verify.mjs` —— 同视口实测验收：3 皮 × 7 配色 × 2 模式 = 42 组合
 - `shots/` —— 验收截图（桌面 1440×900、移动 390×844，均由脚本实测产生）
 
+规范引用：本稿按 **DPP-1.0 v1.3.0** 执行（§7.1 数值分离、§7.2 官方 kit 取值）。条款正文只在
+`design-system\DESIGN-PARITY-STANDARD.md`，本文件不复制；皮肤取值登记见 `tokens/skins.json` 的 `kit` 段。
+
 ## 一、依据与不变量
 
 | 皮肤 | 规范 | 口径 | 出处 |
 |---|---|---|---|
 | 原版 | 现状 | 不动 | `internal/webui/index.html` |
-| `hig` | Apple Human Interface Guidelines | macOS 26 / iOS 26 现行 | Materials、Sidebars、Toolbars、Buttons、Lists and Tables |
-| `m3` | Material Design 3 | M3 Expressive（2025） | Color roles、Shape、Elevation、Navigation、Buttons、Cards、Dialogs |
+| `hig` | Apple HIG（AppKit 27.2.1 运行时） | 控件 24 / 分段 28 / 轨道 32 / 字号 13·11·9 | `tools/hig-metrics/hig-appkit-27.json` |
+| `m3` | Material 3 | 形状与颜色角色已实现；组件尺寸 **pending-baseline**（官方 kit 未取得） | Color roles、Shape、Elevation、Navigation |
 
 不变量（验收脚本逐条盯着）：
 
@@ -336,9 +339,10 @@ v2.4.7 只换了外壳容器，内部零件还是原版那一套：侧栏是一�
 - **可读性量器的样本下限变成了新解剖的敌人**：M3 把顶栏文字动作收成图标后，可见文本少了 4~6 条，`≥30 节点`的门槛开始误报。改法是同时既不放过空白页也不按原版解剖量皮肤——门槛收到 20，另加「内容区 ≥40 元素且 ≥200 字」挡住真空白。
 - **截图 dsf 双写会出空白**：命令行 `--force-device-scale-factor=2` 与 `Emulation.setDeviceMetricsOverride{deviceScaleFactor:2}` 同时传，截出整片白；canvas 图表在 dsf=2 下会错位成大图。截图统一 dsf=1（1440×960），切皮肤后 `dispatchEvent(new Event('resize'))` 再等约 0.9s。
 
-## 十一、组件级对账：每个零件都指回官方那一页（v2.4.9）
+## 十一、组件级对账：只登记能追溯到 kit 的值（v2.4.9 / 2026-12-05 按 DPP-1.0 v1.3.0 §7.2 修订）
 
-v2.4.8 换了解剖，但零件的具体数值多半凭印象。这一版把 HIG 与 M3 的每个控件都对到官方文档原文，用 CDP 读真实渲染值，不符的改掉。对账口径三档，代码与文档里一律标明属于哪一档：**官方明写**（页面/规范里有该值）、**平台惯例**（官方未给数字，取平台同类控件的通行做法）、**刻意偏差**（已知与规范不同，写了理由）。
+v2.4.8 换了解剖，但零件的具体数值多半凭印象。这一版把 HIG 与 M3 的每个控件都对到官方文档原文，用 CDP 读真实渲染值，不符的改掉。v1.3.0 之后只认两档：**kit 实测**（能从官方 kit / 运行时读到组件状态值）与**刻意偏差**（§8 记录）。
+原先「按官方文档文字推算」的条目不再算对齐依据，统一降级为 `pending-baseline`，等取得 kit 取值再回填。
 
 ### 11.1 官方明写且已对上
 
@@ -351,7 +355,7 @@ v2.4.8 换了解剖，但零件的具体数值多半凭印象。这一版把 HIG
 | M3 图标按钮 | 图标 24 落在 40×40 容器，最小触控 48 | 容器 `40×40` + `margin 4` 撑出 48 触控槽 | M3 · Icon buttons |
 | M3 导航轨目的地数 | 3–7 个顶级目的地 | `#nav` 7 项 + `.rail-util` 2 项（备份、偏好） | M3 · Navigation rail |
 
-### 11.2 平台惯例（官方未给数字）
+### 11.2 未取得 kit 取值（pending-baseline，不作对齐依据）
 
 - HIG 侧栏行高 32 / 圆角 7 / 字号 13、分区标题 11px / 600、工具栏 52、标题 13 / 600、图标动作 28 与配色 28×28：Sidebars 页只给「行高随 small/medium/large 变化」，数字取 macOS Finder / Mail 的通行档。
 - M3 轨道项 72×56、指示器 56×32 / 16 圆、app bar 64、标题 22 / 400：Navigation rail 只说「指示器为胶囊、项内容居中」，尺寸取 M3 动效与度量文档的默认档。

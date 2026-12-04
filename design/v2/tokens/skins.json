@@ -2,23 +2,58 @@
   "$comment": "皮肤层的骨架旋钮。颜色不在这里——颜色一律来自 tokens/schemes.json（原版 7 套方案 × 亮暗）。这里的值是 skins/*.css 的数值摘要，用于评审对照；改 CSS 必须同步改这里，verify.mjs 会比对实际生效值。",
   "version": 1,
   "axes": {
-    "color": { "source": "tokens/schemes.json", "values": "7 套方案 × 2 模式" },
-    "density": { "attribute": "data-density", "values": ["compact", "comfortable"], "tokens": ["--dens-pad", "--dens-gap", "--dens-font"] },
-    "radius": { "attribute": "data-radius", "values": ["sharp", "normal", "soft"], "tokens": ["--r-xl", "--r-lg", "--r", "--r-sm"] },
-    "skin": { "attribute": "data-skin", "values": ["base", "hig", "m3"] }
+    "color": {
+      "source": "tokens/schemes.json",
+      "values": "7 套方案 × 2 模式"
+    },
+    "density": {
+      "attribute": "data-density",
+      "values": [
+        "compact",
+        "comfortable"
+      ],
+      "tokens": [
+        "--dens-pad",
+        "--dens-gap",
+        "--dens-font"
+      ]
+    },
+    "radius": {
+      "attribute": "data-radius",
+      "values": [
+        "sharp",
+        "normal",
+        "soft"
+      ],
+      "tokens": [
+        "--r-xl",
+        "--r-lg",
+        "--r",
+        "--r-sm"
+      ]
+    },
+    "skin": {
+      "attribute": "data-skin",
+      "values": [
+        "base",
+        "hig",
+        "m3"
+      ]
+    }
   },
-
   "skins": {
     "base": {
       "name": "原版",
       "css": null,
-      "note": "运行界面现状。上面三根轴怎么设就怎么显示，无覆盖。"
+      "note": "运行界面现状。上面三根轴怎么设就怎么显示，无覆盖。",
+      "kit": null,
+      "kitState": "custom"
     },
     "hig": {
       "name": "Apple HIG",
       "css": "design/v2/skins/hig.css",
       "scope": "html[data-skin=\"hig\"]",
-      "basis": "Apple HIG: Materials / Sidebars / Toolbars / Buttons / Lists and Tables",
+      "basis": "Apple HIG（控件几何取自 AppKit 27.2.1 运行时，DPP-1.0 v1.3.0 §7.2）",
       "shape": {
         "card": "calc(var(--r-lg) + 4px)",
         "sidebar": "calc(var(--r-xl) + 2px)",
@@ -34,20 +69,32 @@
         "card": "哑光，无 backdrop-filter"
       },
       "type": {
-        "nav": "13.5px / -0.01em",
+        "nav": "13px / -0.01em",
         "cardTitle": "13px / 600 / -0.005em",
         "sectionHeader": "11px / 600 / 0.06em"
       },
       "elevation": {
         "card": "0 1px 1px color-mix(text 4%) + 0 8px 24px -20px color-mix(text 30%)",
         "hairline": "color-mix(line 70%, transparent)"
+      },
+      "kit": {
+        "name": "Apple AppKit（design-system/tools/hig-metrics）",
+        "version": "macOS 27.2.1 / Build 26B131",
+        "source": "D:\\Users\\Tyler Zhang\\Documents\\Trae-CN\\design-system\\tools\\hig-metrics\\hig-appkit-27.json",
+        "components": {
+          "button": "push_button 24",
+          "input": "text_field 24",
+          "segmented": "segmented 24 / segmented_large 28",
+          "navRow": "sourceList_medium 32",
+          "font": "systemRegular 13 / systemSmall 11 / systemMini 9"
+        }
       }
     },
     "m3": {
       "name": "Material 3",
       "css": "design/v2/skins/m3.css",
       "scope": "html[data-skin=\"m3\"]",
-      "basis": "Material Design 3 (Expressive): Color roles / Shape / Elevation / Navigation / Buttons / Cards / Dialogs",
+      "basis": "Material 3（Shape/Color 已按 M3 语义实现；组件尺寸未取得官方 kit 取值，按 pending-baseline 记）",
       "shape": {
         "card": "calc(var(--r-lg) + 6px)",
         "sidebar": "calc(var(--r-xl) + 4px)",
@@ -72,10 +119,12 @@
         "card": "none",
         "modal": "var(--shadow-lg)",
         "rule": "层级靠色调，不靠阴影"
-      }
+      },
+      "kit": null,
+      "kitState": "pending-baseline",
+      "kitMissing": "Material 3 Design Kit（Figma）未取得，组件高度/字号无法追溯到 kit 节点"
     }
   },
-
   "forbidden": [
     "皮肤层出现任何颜色字面量（十六进制 / rgb / hsl）",
     "皮肤层替换 --font（缺字会把卡片头符号字形渲染成替换字形）",
