@@ -111,11 +111,11 @@ kit 缓存（§7.3）：`kits.py verify` 在 2026-12-05 为 **4/4 就绪**（`hi
 处理方式（用户已确认走此路）：把当前三皮肤的可交互稿 `design/v2/panel.html` 冻结成 `design/source/v2/{base,hig,m3}.html`，标 **`self-baseline`**，由实测生成 `design-contract.json`；`parity.config.json` 记 `baseline: "self"`。它只证明「实现没跑偏」，**不证明还原了外部设计稿**；拿到真正的全应用定稿后应整体替换并重跑 P1–P4。
 
 本轮合同范围（写死在合同里，不夸大）：
-- 视口：桌面 **1440×900** 一档；移动 390×844 未建基准。
+- 视口：桌面 **1440×900** 与移动 **390×844** 两档，各自独立实测。
 - 状态：`overview` 一档；入站 / 设置未纳入几何比对。
-- 元素：壳层 7 项（`.shell/.side/.logo/#nav/#nav .nav-item.on/.cmdbar/.content`），`.content` 只比 x/y/w，高度随数据量跳过。
-- 门禁：`node .e2e/design-audit.mjs` → 21/21 通过（3 皮肤 × 7 元素），报告在 `design/render-audit/audit.md`。
-- 后续要补的：移动 390×844 第二档、入站 / 设置两个状态，以及内容层（表格行、卡片、表单）的映射。
+- 元素：桌面上壳层 7 项（`.shell/.side/.logo/#nav/#nav .nav-item.on/.cmdbar/.content`）；移动 5 项（`.shell/.cmdbar/.side` 底栏/`.mnav-item.on/.content`）。桌面 `.content`、移动 `.shell` 与 `.content` 只比 x/y/w，高度随数据量跳过。
+- 门禁：`node .e2e/design-audit.mjs` → **36/36** 通过（桌面 21 + 移动 15），报告在 `design/render-audit/audit.md`。
+- 后续要补的：入站 / 设置两个状态，以及内容层（表格行、卡片、表单）的映射。
 
 样张哈希（SHA256，便于确认后续是否更新）：
 `hig.html a90ca132…7a92`、`material3.html a9ff6174…ef1`、`fluent.html 5851fc0e…06bf`、`antd.html 828c1df3…3022`。

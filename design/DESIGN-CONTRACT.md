@@ -1,11 +1,11 @@
 # 设计合同（自动生成）
 
 - 基准：`design/source/v2/*.html`（**self-baseline**：由当前实现冻结，不是外部设计稿，原因见 `DEVIATIONS.md`）
-- 视口：1440×900，状态：`overview`，deviceScaleFactor=1
-- 生成：`node design/v2/scripts/build-contract.mjs`（2026-12-04T19:46:31.368Z）
-- 覆盖：壳层（导航区、顶栏、内容容器）。内容块随数据量变化，不纳入本轮几何比对。
+- 视口：desktop 1440×900 / mobile 390×844；状态：`overview`，deviceScaleFactor=1
+- 生成：`node design/v2/scripts/build-contract.mjs`（2026-12-04T19:51:14.260Z）
+- 覆盖：壳层（导航区/底栏、顶栏、内容容器）。内容块随数据量变化，不纳入本轮几何比对。
 
-## 壳层实测
+## desktop（1440×900）
 
 | 皮肤 | 元素 | x | y | w | h | 底色 | 圆角 |
 |---|---|---|---|---|---|---|---|
@@ -31,6 +31,26 @@
 | m3 | `cmdbar` | 80 | 0 | 1360 | 64 | `rgb(255, 255, 255)` | 0px |
 | m3 | `content` | 80 | 106 | 1360 | 2024.2 | `rgba(0, 0, 0, 0)` | 0px |
 
+## mobile（390×844）
+
+| 皮肤 | 元素 | x | y | w | h | 底色 | 圆角 |
+|---|---|---|---|---|---|---|---|
+| base | `shell` | 0 | 0 | 390 | 3704.6 | `rgba(0, 0, 0, 0)` | 0px |
+| base | `cmdbar` | 16 | 12 | 358 | 58 | `rgb(244, 246, 250)` | 14px |
+| base | `bottomBar` | 0 | 793 | 390 | 51 | `rgb(255, 255, 255)` | 20px |
+| base | `mnavItem` | 8 | 802 | 61.2 | 34 | `rgba(0, 0, 0, 0)` | 10px |
+| base | `content` | 0 | 70 | 390 | 3634.6 | `rgba(0, 0, 0, 0)` | 0px |
+| hig | `shell` | 0 | 0 | 390 | 3612.2 | `rgba(0, 0, 0, 0)` | 0px |
+| hig | `cmdbar` | 16 | 12 | 358 | 56 | `color(srgb 0.956863 0.964706 0.980392 / 0.88)` | 12px |
+| hig | `bottomBar` | 0 | 783 | 390 | 61 | `color(srgb 1 1 1 / 0.82)` | 14px |
+| hig | `mnavItem` | 8 | 792 | 61.6 | 44 | `rgba(0, 0, 0, 0)` | 7px |
+| hig | `content` | 0 | 68 | 390 | 3544.2 | `rgba(0, 0, 0, 0)` | 0px |
+| m3 | `shell` | 0 | 0 | 390 | 3638.7 | `rgba(0, 0, 0, 0)` | 0px |
+| m3 | `cmdbar` | 16 | 12 | 358 | 58 | `color(srgb 0.984627 0.990196 0.999294)` | 12px |
+| m3 | `bottomBar` | 0 | 771 | 390 | 73 | `color(srgb 0.969255 0.980392 0.998588)` | 16px |
+| m3 | `mnavItem` | 9 | 780 | 58.4 | 56 | `rgb(224, 233, 250)` | 999px |
+| m3 | `content` | 0 | 70 | 390 | 3568.7 | `rgba(0, 0, 0, 0)` | 0px |
+
 ## 尺寸令牌
 
 | 皮肤 | 侧栏 | 顶栏 | 导航项 | 按钮 | 输入 | 导航圆角 | 卡片圆角 |
@@ -49,6 +69,7 @@
 
 ## 验收口径
 
-- 几何：相对 `.shell` 的局部坐标，容差 2px；`.content` 高度随内容变化，列入 `skipHeight`。
+- 几何：相对 `.shell` 的局部坐标，容差 2px。
+- 桌面 `.content`、移动 `.shell` / `.content` 的高度随内容变化，列入 `skipHeight`，只比 x/y/w。
 - 颜色：按白底合成后比较；圆角允许 0.5px 取整误差。
 - 门禁：`node .e2e/design-audit.mjs`，输出 `design/render-audit/audit.{json,md}`，未达标非零退出。

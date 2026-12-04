@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-/* P6：设计合同门禁。
+/* P6：设计合同门禁（桌面 + 移动两档）。
  *
  * 读 design/design-contract.json（由设计基准实测生成），启动本机二进制，
- * 在同样的 1440×900 下量应用壳层，逐元素比对几何 / 底色 / 圆角。
+ * 在同一视口下量应用壳层，逐元素比对几何 / 底色 / 圆角。
  *
  * 用法：node .e2e/design-audit.mjs
  *   E2E_TP_BIN=...   复用已编译二进制
@@ -26,22 +26,25 @@ const OUT = path.join(ROOT, "design", "render-audit");
 const TOL = 2;
 const PASS = "E2e-Passw0rd-2026";
 
+const SELECTORS = {
+  desktop: {
+    shell: ".shell", side: ".side", logo: ".logo", nav: "#nav",
+    navItem: "#nav .nav-item.on", cmdbar: ".cmdbar", content: ".content",
+  },
+  mobile: {
+    shell: ".shell", cmdbar: ".cmdbar", bottomBar: ".side",
+    mnavItem: ".mnav-item.on", content: ".content",
+  },
+};
+const SKIP_H = { desktop: new Set(["content"]), mobile: new Set(["shell", "content"]) };
+
 if (!fs.existsSync(CONTRACT)) {
   console.error("✗ 缺少 design/design-contract.json，先跑 node design/v2/scripts/build-contract.mjs");
   process.exit(2);
 }
 const contract = JSON.parse(fs.readFileSync(CONTRACT, "utf8"));
-const SELECTORS = {
-  shell: ".shell",
-  side: ".side",
-  logo: ".logo",
-  nav: "#nav",
-  navItem: "#nav .nav-item.on",
-  cmdbar: ".cmdbar",
-  content: ".content",
-};
+const VIEWPORTS = contract.viewports || [{ key: "desktop", size: contract.viewport }];
 const SKINS = Object.keys(contract.render);
-const SKIP_H = new Set(["content"]);
 
 const freePort = () => new Promise((res, rej) => {
   const s = net.createServer();
@@ -65,7 +68,6 @@ function parseColor(c) {
   const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
   if (p.length < 3) return null;
   const a = p.length > 3 ? p[3] : 1;
-  // 白底合成
   return p.slice(0, 3).map((v) => Math.round(v * a + 255 * (1 - a)));
 }
 
@@ -104,81 +106,88 @@ async function token(base) {
   const base = await setup();
   const t = await token(base);
   const browser = await launch({ headless: true });
-  const ctx = await browser.newContext({ viewport: { width: contract.viewport[0], height: contract.viewport[1] }, deviceScaleFactor: 1 });
-  await ctx.addInitScript((tk) => { try { localStorage.setItem("triune_token", tk); } catch (_) {} }, t);
-  const page = await ctx.newPage();
-
   const rows = [];
   const raw = { app: {}, design: contract.render, contract: path.relative(ROOT, CONTRACT) };
   let bad = 0;
 
-  for (const skin of SKINS) {
-    await page.goto(base + "/", { waitUntil: "domcontentloaded" });
-    await page.evaluate((s) => localStorage.setItem("triune_skin", s), skin);
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await page.waitForSelector("#app:not(.hide)", { timeout: 20000 });
-    await page.waitForTimeout(500);
+  for (const vp of VIEWPORTS) {
+    const ctx = await browser.newContext({ viewport: { width: vp.size[0], height: vp.size[1] }, deviceScaleFactor: 1 });
+    await ctx.addInitScript((tk) => { try { localStorage.setItem("triune_token", tk); } catch (_) {} }, t);
+    const page = await ctx.newPage();
+    const sels = SELECTORS[vp.key];
 
-    const measured = await evalStable(page, (sels) => {
-      const rootEl = document.querySelector(".shell");
-      const root = rootEl.getBoundingClientRect();
-      const out = {};
-      for (const [key, sel] of Object.entries(sels)) {
-        const el = document.querySelector(sel);
-        if (!el) { out[key] = null; continue; }
-        const r = el.getBoundingClientRect();
-        const cs = getComputedStyle(el);
-        out[key] = {
-          x: +(r.x - root.x).toFixed(1),
-          y: +(r.y - root.y).toFixed(1),
-          w: +r.width.toFixed(1),
-          h: +r.height.toFixed(1),
-          bg: cs.backgroundColor,
-          radius: cs.borderTopLeftRadius,
-        };
-      }
-      return out;
-    }, SELECTORS);
-    raw.app[skin] = measured;
+    for (const skin of SKINS) {
+      await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+      await page.evaluate((s) => localStorage.setItem("triune_skin", s), skin);
+      await page.setViewportSize({ width: vp.size[0], height: vp.size[1] });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.waitForSelector("#app:not(.hide)", { timeout: 20000 });
+      await page.waitForTimeout(500);
 
-    for (const key of Object.keys(SELECTORS)) {
-      const a = measured[key], d = contract.render[skin][key];
-      const notes = [];
-      if (!a || !d) { notes.push("元素缺失"); }
-      else {
-        for (const k of ["x", "y", "w"]) {
-          if (Math.abs(a[k] - d[k]) > TOL) notes.push(`${k} ${a[k]}≠${d[k]}`);
+      const measured = await evalStable(page, (s) => {
+        const rootEl = document.querySelector(".shell");
+        const root = rootEl.getBoundingClientRect();
+        const out = {};
+        for (const [key, sel] of Object.entries(s)) {
+          const el = document.querySelector(sel);
+          if (!el || getComputedStyle(el).display === "none") { out[key] = null; continue; }
+          const r = el.getBoundingClientRect();
+          const cs = getComputedStyle(el);
+          out[key] = {
+            x: +(r.x - root.x).toFixed(1),
+            y: +(r.y - root.y).toFixed(1),
+            w: +r.width.toFixed(1),
+            h: +r.height.toFixed(1),
+            bg: cs.backgroundColor,
+            radius: cs.borderTopLeftRadius,
+          };
         }
-        if (!SKIP_H.has(key) && Math.abs(a.h - d.h) > TOL) notes.push(`h ${a.h}≠${d.h}`);
-        const ca = parseColor(a.bg), cd = parseColor(d.bg);
-        if (ca && cd && ca.some((v, i) => Math.abs(v - cd[i]) > 2)) notes.push(`bg ${a.bg}≠${d.bg}`);
-        const ra = parseFloat(a.radius) || 0, rd = parseFloat(d.radius) || 0;
-        if (Math.abs(ra - rd) > 0.5) notes.push(`r ${a.radius}≠${d.radius}`);
+        return out;
+      }, sels);
+      raw.app[skin] = raw.app[skin] || {};
+      raw.app[skin][vp.key] = measured;
+
+      for (const key of Object.keys(sels)) {
+        const a = measured[key], d = contract.render[skin][vp.key][key];
+        const notes = [];
+        if (!a || !d) { notes.push("元素缺失"); }
+        else {
+          for (const k of ["x", "y", "w"]) {
+            if (Math.abs(a[k] - d[k]) > TOL) notes.push(`${k} ${a[k]}≠${d[k]}`);
+          }
+          if (!SKIP_H[vp.key].has(key) && Math.abs(a.h - d.h) > TOL) notes.push(`h ${a.h}≠${d.h}`);
+          const ca = parseColor(a.bg), cd = parseColor(d.bg);
+          if (ca && cd && ca.some((v, i) => Math.abs(v - cd[i]) > 2)) notes.push(`bg ${a.bg}≠${d.bg}`);
+          const ra = parseFloat(a.radius) || 0, rd = parseFloat(d.radius) || 0;
+          if (Math.abs(ra - rd) > 0.5) notes.push(`r ${a.radius}≠${d.radius}`);
+        }
+        const ok = notes.length === 0;
+        if (!ok) bad++;
+        rows.push({ viewport: vp.key, skin, key, app: a, design: d, diff: notes.join("；"), ok });
+        console.log(`${ok ? "ok  " : "FAIL"} ${vp.key} ${skin} ${key}${ok ? "" : " :: " + notes.join("；")}`);
       }
-      const ok = notes.length === 0;
-      if (!ok) bad++;
-      rows.push({ skin, key, app: a, design: d, diff: notes.join("；"), ok });
-      console.log(`${ok ? "ok  " : "FAIL"} ${skin} ${key}${ok ? "" : " :: " + notes.join("；")}`);
     }
+    await ctx.close();
   }
 
   await browser.close();
   fs.mkdirSync(OUT, { recursive: true });
-  const result = { pass: bad === 0, bad, checkedAt: new Date().toISOString(), viewport: contract.viewport, state: contract.state, rows, raw };
+  const result = { pass: bad === 0, bad, checkedAt: new Date().toISOString(), state: contract.state, viewports: VIEWPORTS.map((v) => ({ key: v.key, size: v.size })), rows, raw };
   fs.writeFileSync(path.join(OUT, "audit.json"), JSON.stringify(result, null, 2) + "\n");
 
   const md = [];
   md.push("# 设计对照审计", "", `- 结果：**${bad === 0 ? "通过" : "未通过"}**（${rows.length - bad}/${rows.length}）`);
-  md.push(`- 基准：design-contract.json（${contract.baseline === "self" ? "self-baseline" : contract.baseline}），${contract.viewport[0]}×${contract.viewport[1]}，状态 ${contract.state}`);
+  md.push(`- 基准：design-contract.json（${contract.baseline === "self" ? "self-baseline" : contract.baseline}），状态 ${contract.state}`);
+  md.push(`- 视口：${VIEWPORTS.map((v) => `${v.key} ${v.size[0]}×${v.size[1]}`).join(" / ")}`);
   md.push(`- 时间：${result.checkedAt}`, "");
-  md.push("| 皮肤 | 元素 | 应用 x/y/w/h | 设计 x/y/w/h | 差值 | 结论 |");
-  md.push("|---|---|---|---|---|---|");
+  md.push("| 视口 | 皮肤 | 元素 | 应用 x/y/w/h | 设计 x/y/w/h | 差值 | 结论 |");
+  md.push("|---|---|---|---|---|---|---|");
   for (const r of rows) {
     const f = (v) => v ? `${v.x}/${v.y}/${v.w}/${v.h}` : "—";
-    md.push(`| ${r.skin} | \`${r.key}\` | ${f(r.app)} | ${f(r.design)} | ${r.diff || "—"} | ${r.ok ? "通过" : "未达标"} |`);
+    md.push(`| ${r.viewport} | ${r.skin} | \`${r.key}\` | ${f(r.app)} | ${f(r.design)} | ${r.diff || "—"} | ${r.ok ? "通过" : "未达标"} |`);
   }
-  md.push("", "## 未达标项", "", bad ? rows.filter((r) => !r.ok).map((r) => `- ${r.skin} \`${r.key}\`：${r.diff}`).join("\n") : "无。", "");
-  md.push("## 允许例外", "", "- `.content` 高度随数据量变化，按合同 `skipHeight` 只比 x/y/w。", "");
+  md.push("", "## 未达标项", "", bad ? rows.filter((r) => !r.ok).map((r) => `- ${r.viewport} ${r.skin} \`${r.key}\`：${r.diff}`).join("\n") : "无。", "");
+  md.push("## 允许例外", "", "- 桌面 `.content`、移动 `.shell` 与 `.content` 高度随数据量变化，按合同只比 x/y/w。", "");
   fs.writeFileSync(path.join(OUT, "audit.md"), md.join("\n"));
 
   server.kill("SIGTERM");

@@ -5,7 +5,10 @@
   "state": "active",
   "design": {
     "dir": "design/source/v2",
-    "viewport": [1440, 900],
+    "viewport": [
+      1440,
+      900
+    ],
     "root": ".shell",
     "files": {
       "base": "base.html",
@@ -15,30 +18,81 @@
     "baseline": "self",
     "frozenAt": "2026-12-05",
     "manifest": "design/source/v2/manifest.json",
-    "note": "self-baseline：当前实现冻结成的回归基准，不是外部定稿设计稿；原因与待替换计划见 design/DEVIATIONS.md"
+    "note": "self-baseline：当前实现冻结成的回归基准，不是外部定稿设计稿；原因与待替换计划见 design/DEVIATIONS.md",
+    "viewports": [
+      {
+        "key": "desktop",
+        "size": [
+          1440,
+          900
+        ]
+      },
+      {
+        "key": "mobile",
+        "size": [
+          390,
+          844
+        ]
+      }
+    ],
+    "skipHeight": {
+      "desktop": [
+        "content"
+      ],
+      "mobile": [
+        "shell",
+        "content"
+      ]
+    }
   },
   "app": {
     "build": "python3 deploy/build-skins.py && python3 deploy/build-demo.py && node design/v2/scripts/build-preview.mjs",
     "dist": "internal/webui",
-    "viewport": [1440, 900],
+    "viewport": [
+      1440,
+      900
+    ],
     "root": ".shell",
     "url": "/"
   },
   "selectors": {
-    "shell": { "design": ".shell", "app": ".shell" },
-    "side": { "design": ".side", "app": ".side" },
-    "logo": { "design": ".logo", "app": ".logo" },
-    "nav": { "design": "#nav", "app": "#nav" },
-    "navItem": { "design": "#nav .nav-item.on", "app": "#nav .nav-item.on" },
-    "cmdbar": { "design": ".cmdbar", "app": ".cmdbar" },
-    "content": { "design": ".content", "app": ".content" }
+    "shell": {
+      "design": ".shell",
+      "app": ".shell"
+    },
+    "side": {
+      "design": ".side",
+      "app": ".side"
+    },
+    "logo": {
+      "design": ".logo",
+      "app": ".logo"
+    },
+    "nav": {
+      "design": "#nav",
+      "app": "#nav"
+    },
+    "navItem": {
+      "design": "#nav .nav-item.on",
+      "app": "#nav .nav-item.on"
+    },
+    "cmdbar": {
+      "design": ".cmdbar",
+      "app": ".cmdbar"
+    },
+    "content": {
+      "design": ".content",
+      "app": ".content"
+    }
   },
   "gate": {
     "command": "node .e2e/design-audit.mjs",
     "script": ".e2e/design-audit.mjs",
     "geometryTolerancePx": 2,
     "rowWidthTolerancePx": 0,
-    "skipHeight": ["content"],
+    "skipHeight": [
+      "content"
+    ],
     "colorComposite": "white"
   },
   "artifacts": {
