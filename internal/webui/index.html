@@ -840,6 +840,17 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
 .drift[hidden]{display:none}
 .drift-dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none}
 .drift #ibDriftText{flex:1 1 auto;min-width:0}
+.ib-u{display:none}
+/* 筛选条：入站多起来才出现（<6 条时不占版面）。 */
+.ib-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 10px}
+.ib-tools[hidden]{display:none}
+.ib-q{flex:0 1 300px;min-width:0;height:32px;padding:0 10px;border:1px solid var(--line);
+  border-radius:var(--r-sm);background:var(--card);color:var(--text);font:inherit;font-size:13px}
+.ib-q:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+/* 计数固定在输入框左侧并预留宽度：打第一个字时输入框不会因为「2 / 7」出现而横向跳一下。 */
+.ib-q-n{flex:none;min-width:44px;text-align:right;font-size:12px;color:var(--muted);
+  font-variant-numeric:tabular-nums}
+.ib-q-n:empty{visibility:hidden}
 .ib-more{display:inline-block;position:relative;vertical-align:top}
 .ib-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .ib-more>summary::-webkit-details-marker{display:none}
@@ -860,12 +871,20 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
     padding:12px 2px;border-bottom:1px solid var(--line);white-space:normal}
   #v-inbounds [data-vsect="inbound"] tbody tr:hover{background:transparent}
   #v-inbounds [data-vsect="inbound"] tbody td{display:none;padding:0;border:0;white-space:normal}
-  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(1){display:block;grid-area:name}
-  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(2){display:block;grid-area:st}
-  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(3){display:block;grid-area:meta;white-space:normal}
-  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(5){display:block;grid-area:sw;justify-self:end;padding-top:2px}
-  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(6){display:flex;grid-area:acts;flex-wrap:wrap;gap:6px}
-  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(6)>.btn{flex:1 1 calc(50% - 3px)}
+  #v-inbounds [data-vsect="inbound"] .ib-name{display:block;grid-area:name}
+  #v-inbounds [data-vsect="inbound"] .ib-st{display:block;grid-area:st}
+  /* 手机上空一行的代价太大：状态正常（已启用 + 内核在位）时这一行没有信息量，
+     不占位；未启用 / 草稿 / 内核未装才显示。开关本身就是「启用」的指示。 */
+  #v-inbounds [data-vsect="inbound"] .ib-st.ok{display:none}
+  #v-inbounds [data-vsect="inbound"] .ib-meta{display:block;grid-area:meta;white-space:normal}
+  #v-inbounds [data-vsect="inbound"] .ib-users{display:none}
+  #v-inbounds [data-vsect="inbound"] .ib-sw{display:block;grid-area:sw;justify-self:end;padding-top:2px}
+  /* 空态/无匹配是一行 colspan 说明，没有任何 .ib-* 类；不单独放行就会被上面的
+     td{display:none} 一起藏掉，手机只剩一张空白卡。 */
+  #v-inbounds [data-vsect="inbound"] tbody tr.ib-empty-tr{display:block;padding:0;border-bottom:0}
+  #v-inbounds [data-vsect="inbound"] tbody td.empty{display:block;padding:16px 0 18px;text-align:center}
+  #v-inbounds [data-vsect="inbound"] .ib-acts{display:flex;grid-area:acts;flex-wrap:wrap;gap:6px}
+  #v-inbounds [data-vsect="inbound"] .ib-acts>.btn{flex:1 1 calc(50% - 3px)}
   #v-inbounds [data-vsect="inbound"] .ib-more{flex:1 1 calc(50% - 3px)}
   #v-inbounds [data-vsect="inbound"] .ib-more>summary{width:100%;justify-content:center}
   #v-inbounds [data-vsect="inbound"] .ib-more[open]{flex:1 1 100%}
@@ -874,6 +893,15 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
   #v-inbounds [data-vsect="inbound"] .ib-more-list .btn{width:100%}
   #v-inbounds .ib-addr{display:block;margin-top:2px}
   #v-inbounds .ib-m{display:inline;margin:0 0 0 6px;white-space:normal}
+  /* 「用户」列在手机卡片里是隐藏的，数字并进 meta 行，否则这一列白加。 */
+  #v-inbounds .ib-u{display:inline}
+  #v-inbounds .ib-u::before{content:" · "}
+  /* 桌面上筛选框右对齐只占 300px；手机上让它吃满整宽，拇指好点。 */
+  #v-inbounds .ib-tools{justify-content:stretch;position:relative}
+  #v-inbounds .ib-q{flex:1 1 auto}
+  /* 手机上不占位显示计数，但保留给读屏：一眼看片更干净，列表里本来就数得清。 */
+  #v-inbounds .ib-q-n{position:absolute;min-width:0;width:1px;height:1px;overflow:hidden;
+    clip-path:inset(50%);pointer-events:none}
   #v-inbounds [data-vsect="inbound"] tbody tr:last-child td{border-bottom:none}
   #v-inbounds .tbl-hint{display:none!important}
 }
@@ -3077,6 +3105,11 @@ html[data-skin="m3"] .cmdbar{
       <div class="card" data-vsect="inbound">
         <h3>入站列表<span class="spacer"></span><button class="btn primary sm" data-act="openInboundModal">+ 新增入站</button></h3>
         <div class="drift" id="ibDrift" hidden><i class="drift-dot" aria-hidden="true"></i><span id="ibDriftText"></span><button class="btn sm" data-act="openApply">去应用</button></div>
+        <div class="ib-tools" id="ibTools" hidden>
+          <span class="ib-q-n" id="ibQN" aria-live="polite"></span>
+          <input class="ib-q" id="ibQ" type="search" autocomplete="off" aria-label="筛选入站"
+                 placeholder="筛选：名称 / 端口 / 协议 / 内核">
+        </div>
         <div class="tbl-wrap"><table>
           <thead><tr><th>名称</th><th>状态</th><th>协议 / 端口</th><th class="num" title="绑定到这条入站的用户数">用户</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="ibtbody"></tbody>

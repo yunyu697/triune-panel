@@ -1002,6 +1002,17 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
 .drift[hidden]{display:none}
 .drift-dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none}
 .drift #ibDriftText{flex:1 1 auto;min-width:0}
+.ib-u{display:none}
+/* 筛选条：入站多起来才出现（<6 条时不占版面）。 */
+.ib-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 10px}
+.ib-tools[hidden]{display:none}
+.ib-q{flex:0 1 300px;min-width:0;height:32px;padding:0 10px;border:1px solid var(--line);
+  border-radius:var(--r-sm);background:var(--card);color:var(--text);font:inherit;font-size:13px}
+.ib-q:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+/* 计数固定在输入框左侧并预留宽度：打第一个字时输入框不会因为「2 / 7」出现而横向跳一下。 */
+.ib-q-n{flex:none;min-width:44px;text-align:right;font-size:12px;color:var(--muted);
+  font-variant-numeric:tabular-nums}
+.ib-q-n:empty{visibility:hidden}
 .ib-more{display:inline-block;position:relative;vertical-align:top}
 .ib-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .ib-more>summary::-webkit-details-marker{display:none}
@@ -1022,12 +1033,20 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
     padding:12px 2px;border-bottom:1px solid var(--line);white-space:normal}
   #v-inbounds [data-vsect="inbound"] tbody tr:hover{background:transparent}
   #v-inbounds [data-vsect="inbound"] tbody td{display:none;padding:0;border:0;white-space:normal}
-  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(1){display:block;grid-area:name}
-  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(2){display:block;grid-area:st}
-  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(3){display:block;grid-area:meta;white-space:normal}
-  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(5){display:block;grid-area:sw;justify-self:end;padding-top:2px}
-  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(6){display:flex;grid-area:acts;flex-wrap:wrap;gap:6px}
-  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(6)>.btn{flex:1 1 calc(50% - 3px)}
+  #v-inbounds [data-vsect="inbound"] .ib-name{display:block;grid-area:name}
+  #v-inbounds [data-vsect="inbound"] .ib-st{display:block;grid-area:st}
+  /* 手机上空一行的代价太大：状态正常（已启用 + 内核在位）时这一行没有信息量，
+     不占位；未启用 / 草稿 / 内核未装才显示。开关本身就是「启用」的指示。 */
+  #v-inbounds [data-vsect="inbound"] .ib-st.ok{display:none}
+  #v-inbounds [data-vsect="inbound"] .ib-meta{display:block;grid-area:meta;white-space:normal}
+  #v-inbounds [data-vsect="inbound"] .ib-users{display:none}
+  #v-inbounds [data-vsect="inbound"] .ib-sw{display:block;grid-area:sw;justify-self:end;padding-top:2px}
+  /* 空态/无匹配是一行 colspan 说明，没有任何 .ib-* 类；不单独放行就会被上面的
+     td{display:none} 一起藏掉，手机只剩一张空白卡。 */
+  #v-inbounds [data-vsect="inbound"] tbody tr.ib-empty-tr{display:block;padding:0;border-bottom:0}
+  #v-inbounds [data-vsect="inbound"] tbody td.empty{display:block;padding:16px 0 18px;text-align:center}
+  #v-inbounds [data-vsect="inbound"] .ib-acts{display:flex;grid-area:acts;flex-wrap:wrap;gap:6px}
+  #v-inbounds [data-vsect="inbound"] .ib-acts>.btn{flex:1 1 calc(50% - 3px)}
   #v-inbounds [data-vsect="inbound"] .ib-more{flex:1 1 calc(50% - 3px)}
   #v-inbounds [data-vsect="inbound"] .ib-more>summary{width:100%;justify-content:center}
   #v-inbounds [data-vsect="inbound"] .ib-more[open]{flex:1 1 100%}
@@ -1036,6 +1055,15 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
   #v-inbounds [data-vsect="inbound"] .ib-more-list .btn{width:100%}
   #v-inbounds .ib-addr{display:block;margin-top:2px}
   #v-inbounds .ib-m{display:inline;margin:0 0 0 6px;white-space:normal}
+  /* 「用户」列在手机卡片里是隐藏的，数字并进 meta 行，否则这一列白加。 */
+  #v-inbounds .ib-u{display:inline}
+  #v-inbounds .ib-u::before{content:" · "}
+  /* 桌面上筛选框右对齐只占 300px；手机上让它吃满整宽，拇指好点。 */
+  #v-inbounds .ib-tools{justify-content:stretch;position:relative}
+  #v-inbounds .ib-q{flex:1 1 auto}
+  /* 手机上不占位显示计数，但保留给读屏：一眼看片更干净，列表里本来就数得清。 */
+  #v-inbounds .ib-q-n{position:absolute;min-width:0;width:1px;height:1px;overflow:hidden;
+    clip-path:inset(50%);pointer-events:none}
   #v-inbounds [data-vsect="inbound"] tbody tr:last-child td{border-bottom:none}
   #v-inbounds .tbl-hint{display:none!important}
 }
@@ -3239,6 +3267,11 @@ html[data-skin="m3"] .cmdbar{
       <div class="card" data-vsect="inbound">
         <h3>入站列表<span class="spacer"></span><button class="btn primary sm" data-act="openInboundModal">+ 新增入站</button></h3>
         <div class="drift" id="ibDrift" hidden><i class="drift-dot" aria-hidden="true"></i><span id="ibDriftText"></span><button class="btn sm" data-act="openApply">去应用</button></div>
+        <div class="ib-tools" id="ibTools" hidden>
+          <span class="ib-q-n" id="ibQN" aria-live="polite"></span>
+          <input class="ib-q" id="ibQ" type="search" autocomplete="off" aria-label="筛选入站"
+                 placeholder="筛选：名称 / 端口 / 协议 / 内核">
+        </div>
         <div class="tbl-wrap"><table>
           <thead><tr><th>名称</th><th>状态</th><th>协议 / 端口</th><th class="num" title="绑定到这条入站的用户数">用户</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="ibtbody"></tbody>
@@ -10022,24 +10055,54 @@ async function loadClients() {
     }).join("") || `<tr><td colspan="7" class="empty">暂无用户，点击右上角「+ 新增用户」创建</td></tr>`;
   } catch(e){}
 }
+let INB_ROWS = [];      // 最近一次拉到的入站
+let INB_Q = "";          // 筛选词（切开关会重拉，词要留住）
 async function loadInbounds() {
   try {
     const j = await req("/api/inbounds");
     await ensureCoreStatus();
     /* 「这条入站有几个用户」原来表里看不到，得进用户页一个个数。clients 里已经带
-       inbound_ids，直接在本地数，不新增后端接口；loadClients 先跑过就用缓存。 */
+       inbound_ids，直接在本地数，不新增后端接口；loadClients 先跑过就共用同一跳。 */
     let cls = [];
     try { cls = await clientsJob(); } catch(e) { cls = []; }
-    const uCount = id => (cls || []).filter(c => (c.inbound_ids || []).includes(id)).length;
-    const tlsLabel = t => ({ none: "", tls: "TLS", self: "自签", reality: "Reality" }[t] ?? t);
-    INB_N = j.length;
-    const stInb = $("st_inb"); if (stInb) stInb.textContent = j.length;
-    $("ibtbody").innerHTML = j.map(i => { const un = uCount(i.id); return `<tr>
-      <td class="ib-name"><b>${i.name}</b>${i.node_host ? `<span class="muted ib-addr" title="客户端连接地址（导出的链接用这个）">→ ${escHtml(i.node_host)}</span>` : ""}</td>
-      <td class="ib-st">${i.draft ? '<span class="badge b-warn">草稿</span>' : (i.enabled ? '<span class="badge b-ok">已启用</span>' : '<span class="badge b-warn" title="未启用：端口没有监听，导出的链接连不上">未启用</span>')}${coreInstalled(i.core) ? "" : ` <span class="badge b-err" title="${i.core} 还没有安装，这条入站现在无法应用">内核未装</span>`}</td>
-      <td class="ib-meta"><span class="badge b-acc">${i.core}</span><span class="ib-m">${[i.protocol, ":" + i.port, i.transport !== "tcp" ? i.transport : "", tlsLabel(i.tls)].filter(Boolean).map(escHtml).join(" · ")}</span></td>
-      <td class="num ib-users" title="绑定到这条入站的用户数">${un}</td>
-      <td><label class="sw"><input type="checkbox" ${i.enabled?"checked":""} data-act="toggleInbound" data-args="${escJson([i.id])}" data-el="checked"><i></i></label></td>
+    INB_ROWS = j.map(i => ({ ...i, users: (cls || []).filter(c => (c.inbound_ids || []).includes(i.id)).length }));
+    INB_N = INB_ROWS.length;
+    const stInb = $("st_inb"); if (stInb) stInb.textContent = INB_ROWS.length;
+    renderInbounds();
+    loadDrift();
+  } catch(e){}
+}
+
+/* 筛选只在前端做：入站一般在几十条量级，没必要为它加接口。
+   搜匹配名称 / 端口 / 协议 / 内核 / 传输 / TLS / 连接地址——用户脑子里
+   记的可能是其中任何一个。 */
+function ibMatch(i, q) {
+  if (!q) return true;
+  const hay = [i.name, i.port, i.protocol, i.core, i.transport, i.tls, i.node_host,
+               i.tls === "self" ? "自签" : ""].join(" ").toLowerCase();
+  return q.split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+}
+
+function renderInbounds() {
+  const box = $("ibtbody"); if (!box) return;
+  const q = INB_Q;
+  const rows = INB_ROWS.filter(i => ibMatch(i, q));
+  const tools = $("ibTools"), qn = $("ibQN");
+  if (tools) tools.hidden = INB_ROWS.length < 6;
+  if (qn) qn.textContent = q ? `${rows.length} / ${INB_ROWS.length}` : "";
+  const tlsLabel = t => ({ none: "", tls: "TLS", self: "自签", reality: "Reality" }[t] ?? t);
+  box.innerHTML = rows.map(i => {
+    const healthy = i.enabled && !i.draft && coreInstalled(i.core);
+    const st = i.draft ? '<span class="badge b-warn">草稿</span>'
+      : (i.enabled ? '<span class="badge b-ok">已启用</span>'
+                   : '<span class="badge b-warn" title="未启用：端口没有监听，导出的链接连不上">未启用</span>')
+        + (coreInstalled(i.core) ? "" : ` <span class="badge b-err" title="${i.core} 还没有安装，这条入站现在无法应用">内核未装</span>`);
+    return `<tr>
+      <td class="ib-name"><b>${escHtml(i.name)}</b>${i.node_host ? `<span class="muted ib-addr" title="客户端连接地址（导出的链接用这个）">→ ${escHtml(i.node_host)}</span>` : ""}</td>
+      <td class="ib-st${healthy ? " ok" : ""}">${st}</td>
+      <td class="ib-meta"><span class="badge b-acc">${escHtml(i.core)}</span><span class="ib-m">${[i.protocol, ":" + i.port, i.transport !== "tcp" ? i.transport : "", tlsLabel(i.tls)].filter(Boolean).map(escHtml).join(" · ")}</span><span class="ib-u" title="绑定到这条入站的用户数">${i.users} 用户</span></td>
+      <td class="num ib-users" title="绑定到这条入站的用户数">${i.users}</td>
+      <td class="ib-sw"><label class="sw"><input type="checkbox" ${i.enabled?"checked":""} data-act="toggleInbound" data-args="${escJson([i.id])}" data-el="checked"><i></i></label></td>
       <td class="ta-r ib-acts"><button class="btn sm" data-act="openInboundModal" data-args="${escJson([i.id])}">编辑</button>
         <details class="ib-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="ib-more-list">
         <button class="btn sm" data-act="openCheckModal" data-args="${escJson([i.id])}" title="检测进程/端口/TLS/防火墙">自检</button>
@@ -10047,10 +10110,18 @@ async function loadInbounds() {
         ${i.draft ? `<button class="btn sm" data-act="promoteInbound" data-args="${escJson([i.id])}">取消草稿</button>` : ""}
         <button class="btn sm" data-act="openExportModal" data-args="${escJson([i.id])}">导出</button>
         <button class="btn sm danger" data-act="delInbound" data-args="${escJson([i.id])}">删除</button></div></details></td></tr>`;
-    }).join("") || `<tr><td colspan="6" class="empty">暂无入站，点击右上角「+ 新增入站」创建</td></tr>`;
-    loadDrift();
-  } catch(e){}
+  }).join("") || (q
+    ? `<tr class="ib-empty-tr"><td colspan="6" class="empty">没有匹配「${escHtml(q)}」的入站，换个词或清空筛选</td></tr>`
+    : `<tr class="ib-empty-tr"><td colspan="6" class="empty">暂无入站，点击右上角「+ 新增入站」创建</td></tr>`);
 }
+
+/* 筛选输入：委托到 document，省得在初始化顺序上再挂一个一次性监听。 */
+document.addEventListener("input", e => {
+  if (e.target && e.target.id === "ibQ") {
+    INB_Q = (e.target.value || "").trim().toLowerCase();
+    renderInbounds();
+  }
+});
 
 /* 「有改动尚未应用」：后端拿当前渲染结果的 hash 和上次成功应用的修订比，
    比出脏内核。这里只负责把话说清楚 + 给一条直达「应用配置」的路。 */

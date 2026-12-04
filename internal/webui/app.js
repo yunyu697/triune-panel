@@ -3241,24 +3241,54 @@ async function loadClients() {
     }).join("") || `<tr><td colspan="7" class="empty">暂无用户，点击右上角「+ 新增用户」创建</td></tr>`;
   } catch(e){}
 }
+let INB_ROWS = [];      // 最近一次拉到的入站
+let INB_Q = "";          // 筛选词（切开关会重拉，词要留住）
 async function loadInbounds() {
   try {
     const j = await req("/api/inbounds");
     await ensureCoreStatus();
     /* 「这条入站有几个用户」原来表里看不到，得进用户页一个个数。clients 里已经带
-       inbound_ids，直接在本地数，不新增后端接口；loadClients 先跑过就用缓存。 */
+       inbound_ids，直接在本地数，不新增后端接口；loadClients 先跑过就共用同一跳。 */
     let cls = [];
     try { cls = await clientsJob(); } catch(e) { cls = []; }
-    const uCount = id => (cls || []).filter(c => (c.inbound_ids || []).includes(id)).length;
-    const tlsLabel = t => ({ none: "", tls: "TLS", self: "自签", reality: "Reality" }[t] ?? t);
-    INB_N = j.length;
-    const stInb = $("st_inb"); if (stInb) stInb.textContent = j.length;
-    $("ibtbody").innerHTML = j.map(i => { const un = uCount(i.id); return `<tr>
-      <td class="ib-name"><b>${i.name}</b>${i.node_host ? `<span class="muted ib-addr" title="客户端连接地址（导出的链接用这个）">→ ${escHtml(i.node_host)}</span>` : ""}</td>
-      <td class="ib-st">${i.draft ? '<span class="badge b-warn">草稿</span>' : (i.enabled ? '<span class="badge b-ok">已启用</span>' : '<span class="badge b-warn" title="未启用：端口没有监听，导出的链接连不上">未启用</span>')}${coreInstalled(i.core) ? "" : ` <span class="badge b-err" title="${i.core} 还没有安装，这条入站现在无法应用">内核未装</span>`}</td>
-      <td class="ib-meta"><span class="badge b-acc">${i.core}</span><span class="ib-m">${[i.protocol, ":" + i.port, i.transport !== "tcp" ? i.transport : "", tlsLabel(i.tls)].filter(Boolean).map(escHtml).join(" · ")}</span></td>
-      <td class="num ib-users" title="绑定到这条入站的用户数">${un}</td>
-      <td><label class="sw"><input type="checkbox" ${i.enabled?"checked":""} data-act="toggleInbound" data-args="${escJson([i.id])}" data-el="checked"><i></i></label></td>
+    INB_ROWS = j.map(i => ({ ...i, users: (cls || []).filter(c => (c.inbound_ids || []).includes(i.id)).length }));
+    INB_N = INB_ROWS.length;
+    const stInb = $("st_inb"); if (stInb) stInb.textContent = INB_ROWS.length;
+    renderInbounds();
+    loadDrift();
+  } catch(e){}
+}
+
+/* 筛选只在前端做：入站一般在几十条量级，没必要为它加接口。
+   搜匹配名称 / 端口 / 协议 / 内核 / 传输 / TLS / 连接地址——用户脑子里
+   记的可能是其中任何一个。 */
+function ibMatch(i, q) {
+  if (!q) return true;
+  const hay = [i.name, i.port, i.protocol, i.core, i.transport, i.tls, i.node_host,
+               i.tls === "self" ? "自签" : ""].join(" ").toLowerCase();
+  return q.split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+}
+
+function renderInbounds() {
+  const box = $("ibtbody"); if (!box) return;
+  const q = INB_Q;
+  const rows = INB_ROWS.filter(i => ibMatch(i, q));
+  const tools = $("ibTools"), qn = $("ibQN");
+  if (tools) tools.hidden = INB_ROWS.length < 6;
+  if (qn) qn.textContent = q ? `${rows.length} / ${INB_ROWS.length}` : "";
+  const tlsLabel = t => ({ none: "", tls: "TLS", self: "自签", reality: "Reality" }[t] ?? t);
+  box.innerHTML = rows.map(i => {
+    const healthy = i.enabled && !i.draft && coreInstalled(i.core);
+    const st = i.draft ? '<span class="badge b-warn">草稿</span>'
+      : (i.enabled ? '<span class="badge b-ok">已启用</span>'
+                   : '<span class="badge b-warn" title="未启用：端口没有监听，导出的链接连不上">未启用</span>')
+        + (coreInstalled(i.core) ? "" : ` <span class="badge b-err" title="${i.core} 还没有安装，这条入站现在无法应用">内核未装</span>`);
+    return `<tr>
+      <td class="ib-name"><b>${escHtml(i.name)}</b>${i.node_host ? `<span class="muted ib-addr" title="客户端连接地址（导出的链接用这个）">→ ${escHtml(i.node_host)}</span>` : ""}</td>
+      <td class="ib-st${healthy ? " ok" : ""}">${st}</td>
+      <td class="ib-meta"><span class="badge b-acc">${escHtml(i.core)}</span><span class="ib-m">${[i.protocol, ":" + i.port, i.transport !== "tcp" ? i.transport : "", tlsLabel(i.tls)].filter(Boolean).map(escHtml).join(" · ")}</span><span class="ib-u" title="绑定到这条入站的用户数">${i.users} 用户</span></td>
+      <td class="num ib-users" title="绑定到这条入站的用户数">${i.users}</td>
+      <td class="ib-sw"><label class="sw"><input type="checkbox" ${i.enabled?"checked":""} data-act="toggleInbound" data-args="${escJson([i.id])}" data-el="checked"><i></i></label></td>
       <td class="ta-r ib-acts"><button class="btn sm" data-act="openInboundModal" data-args="${escJson([i.id])}">编辑</button>
         <details class="ib-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="ib-more-list">
         <button class="btn sm" data-act="openCheckModal" data-args="${escJson([i.id])}" title="检测进程/端口/TLS/防火墙">自检</button>
@@ -3266,10 +3296,18 @@ async function loadInbounds() {
         ${i.draft ? `<button class="btn sm" data-act="promoteInbound" data-args="${escJson([i.id])}">取消草稿</button>` : ""}
         <button class="btn sm" data-act="openExportModal" data-args="${escJson([i.id])}">导出</button>
         <button class="btn sm danger" data-act="delInbound" data-args="${escJson([i.id])}">删除</button></div></details></td></tr>`;
-    }).join("") || `<tr><td colspan="6" class="empty">暂无入站，点击右上角「+ 新增入站」创建</td></tr>`;
-    loadDrift();
-  } catch(e){}
+  }).join("") || (q
+    ? `<tr class="ib-empty-tr"><td colspan="6" class="empty">没有匹配「${escHtml(q)}」的入站，换个词或清空筛选</td></tr>`
+    : `<tr class="ib-empty-tr"><td colspan="6" class="empty">暂无入站，点击右上角「+ 新增入站」创建</td></tr>`);
 }
+
+/* 筛选输入：委托到 document，省得在初始化顺序上再挂一个一次性监听。 */
+document.addEventListener("input", e => {
+  if (e.target && e.target.id === "ibQ") {
+    INB_Q = (e.target.value || "").trim().toLowerCase();
+    renderInbounds();
+  }
+});
 
 /* 「有改动尚未应用」：后端拿当前渲染结果的 hash 和上次成功应用的修订比，
    比出脏内核。这里只负责把话说清楚 + 给一条直达「应用配置」的路。 */

@@ -616,8 +616,18 @@ const MEASURE_OVERLAY = function (id) {
       localStorage.setItem("triune_skin", "hig");
     }, token);
     await page.reload({ waitUntil: "domcontentloaded" });
+    /* 前面刚用 /bin/sh 当过内核路径，服务端那一刻可能在拉起/探活，reload 偶尔会落到
+       一个没有 #app 的空白文档上，于是「环卡 0 张」其实量的是空页面。重新导航一次，
+       拿不到 #app 就说明真的不是界面，留给下面的 ck 红。 */
+    if (!(await page.evaluate(() => !!document.querySelector("#app")))) {
+      await page.goto(BASE + "/", { waitUntil: "domcontentloaded" });
+    }
     await page.addStyleTag({ content: NO_ANIM });
-    await page.waitForTimeout(500);
+    /* 概览要等 /api/status 回来才画环卡；等它出现（最多 5s），真没画出来照样红。 */
+    await page.waitForFunction(
+      () => document.querySelectorAll("#ov_rings .ring-card").length > 0,
+      null, { timeout: 5000 }
+    ).catch(() => {});
     const rings = await page.evaluate(() => {
       const cards = [...document.querySelectorAll("#ov_rings .ring-card")];
       return cards.map(c => ({
