@@ -102,12 +102,20 @@ kit 缓存（§7.3）：`kits.py verify` 在 2026-12-05 为 **4/4 就绪**（`hi
 1. **M3 导航轨容器宽 80**：kit 没有名为 Navigation rail 的组件（只有 `320×940` 的展示 frame 与 `72×709` 的示例实例），80 属布局常量，按 §8 记偏离，不改。
 2. **纵向 rail item**：kit 的 `Building Blocks/Navigation rail/Vertical nav item` 母版为 **104×64**（Expressive 带标签变体），应用仍用 **56** 高的基线项。改成 104×64 属于重排导航，先记录不实施。
 
-## 2026-12-05：设计合同暂不具备建立条件（P1 未过）
+## 2026-12-05：合同改用 self-baseline 建立（原样张 P1 结论保留）
 
 - `design/source/*.html` 是五皮肤时代（2026-11-29）的**风格样张**：一页只陈列一组组件，根容器 `.chrome` 实测 235×44，而应用根 `.shell` 是 1440×900——它不是一个完整应用窗口，不能当 §4 P1 的「定稿设计 HTML」。
 - 试测（1440×900，HIG）：设计 `.btn.primary` 28 高 / 圆角 8，应用 24 高 / 圆角 7；设计 `.row` 56.7 高，应用入站行 40；结构也不同（设计 `.nav` 是容器，应用是 `#nav .nav-item`）。
-- 按 §11「合同数字全部来自实测、禁止手填」，这些差值不能写进合同；反过来把应用值当设计值同样违规。因此 Triune 维持 `pending-adopt`。
-- 重新冻结设计稿时需要两档：桌面 1440×900、移动 390×844；三皮肤各一份，覆盖概览 / 入站 / 设置三个状态。
+- 按 §11「合同数字全部来自实测、禁止手填」，这些差值不能写进合同；反过来把应用值当设计值同样违规，所以**没有**拿应用值回填这些样张。
+
+处理方式（用户已确认走此路）：把当前三皮肤的可交互稿 `design/v2/panel.html` 冻结成 `design/source/v2/{base,hig,m3}.html`，标 **`self-baseline`**，由实测生成 `design-contract.json`；`parity.config.json` 记 `baseline: "self"`。它只证明「实现没跑偏」，**不证明还原了外部设计稿**；拿到真正的全应用定稿后应整体替换并重跑 P1–P4。
+
+本轮合同范围（写死在合同里，不夸大）：
+- 视口：桌面 **1440×900** 一档；移动 390×844 未建基准。
+- 状态：`overview` 一档；入站 / 设置未纳入几何比对。
+- 元素：壳层 7 项（`.shell/.side/.logo/#nav/#nav .nav-item.on/.cmdbar/.content`），`.content` 只比 x/y/w，高度随数据量跳过。
+- 门禁：`node .e2e/design-audit.mjs` → 21/21 通过（3 皮肤 × 7 元素），报告在 `design/render-audit/audit.md`。
+- 后续要补的：移动 390×844 第二档、入站 / 设置两个状态，以及内容层（表格行、卡片、表单）的映射。
 
 样张哈希（SHA256，便于确认后续是否更新）：
 `hig.html a90ca132…7a92`、`material3.html a9ff6174…ef1`、`fluent.html 5851fc0e…06bf`、`antd.html 828c1df3…3022`。

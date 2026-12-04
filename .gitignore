@@ -22,6 +22,7 @@ screenshots/mobile-*.png
 .e2e/*
 !.e2e/backups-hostopt.js
 !.e2e/browser.js
+!.e2e/design-audit.mjs
 !.e2e/bypass-server.js
 !.e2e/lan-dns.js
 !.e2e/panel-update.js
