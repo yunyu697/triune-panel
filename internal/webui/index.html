@@ -890,6 +890,10 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
 .ib-q-n{flex:none;min-width:44px;text-align:right;font-size:12px;color:var(--muted);
   font-variant-numeric:tabular-nums}
 .ib-q-n:empty{visibility:hidden}
+/* 正在筛的时候计数要能一眼看到：光靠输入框里的字，重载后容易以为「入站少了」。
+   变成浅底 pill + 强调色文字；不筛就退回普通的右对齐灰字，不占版面。 */
+.ib-q-n.on{min-width:0;padding:2px 8px;border-radius:999px;background:var(--acc-soft);
+  color:var(--acc-text);font-weight:600;text-align:left}
 .ib-more{display:inline-block;position:relative;vertical-align:top}
 .ib-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .ib-more>summary::-webkit-details-marker{display:none}
@@ -925,6 +929,8 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
    视觉说法；指针一并让开，点空白格落到行上，正好触发「点外面收起」。
    只作用于桌面：手机是卡片内联展开，没有被压住的格子。 */
 @media (min-width:761px){
+  #ibtbody tr:has(.ib-more[open]),
+  #cltbody tr:has(.cl-more[open]){background:var(--hover)}
   #ibtbody tr:has(.ib-more[open]) td:not(.ib-acts),
   #cltbody tr:has(.cl-more[open]) td:not(.cl-acts){opacity:.45;pointer-events:none}
 }

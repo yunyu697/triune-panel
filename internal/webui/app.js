@@ -2578,6 +2578,8 @@ async function loadAll() {
   // 不参与后续渲染，免得把正在输入的光标顶掉。
   const clq = $("clQ");
   if (clq && !clq.value && CL_Q) clq.value = CL_Q;
+  const ibq = $("ibQ");
+  if (ibq && !ibq.value && INB_Q) ibq.value = INB_Q;
   const jobs = [loadStatus(), loadInbounds(), loadClients(), loadTraffic(), loadRevisions(),
                 loadVersion(), loadCerts(), loadComponents(), loadLive(), loadExternal(),
                 loadOverview(), loadSessions(), loadLoginHistory(), loadMe()];
@@ -3254,7 +3256,7 @@ function renderClients() {
   /* 有存活筛选词时必须露出输入框：人数掉到 6 以下还把框藏了，用户会对着
      一张被筛过的短表找原因，且没有地方清词。 */
   if (tools) tools.hidden = CL_ALL.length < 6 && !q;
-  if (qn) qn.textContent = q ? `${j.length} / ${base.length}` : "";
+  if (qn) { qn.textContent = q ? `${j.length} / ${base.length}` : ""; qn.classList.toggle("on", !!q); }
   box.innerHTML = j.map(x => { const c = x.client, m = !!x.masked;
     const cred = m
       ? '<span class="muted" title="只读账号看不到凭据">—</span>'
@@ -3292,7 +3294,10 @@ function renderClients() {
       : `<tr class="cl-empty-tr"><td colspan="7" class="empty">暂无用户，点击右上角「+ 新增用户」创建</td></tr>`));
 }
 let INB_ROWS = [];      // 最近一次拉到的入站
-let INB_Q = "";          // 筛选词（切开关会重拉，词要留住）
+/* 筛选词跨刷新保留（与用户段同一条口径）：第二次进来还是同一批入站，
+   省得重新敲；键里的词清空即删，不留在本地。 */
+const IB_Q_KEY = "triune_ibq";
+let INB_Q = (() => { try { return (localStorage.getItem(IB_Q_KEY) || "").trim().toLowerCase(); } catch (e) { return ""; } })();
 /* 排序也用「记住上次」：运维常按端口对账，每次进来重选一遍很烦。 */
 let INB_SORT = (() => { try { return localStorage.getItem("triune_ibsort") || "id"; } catch (e) { return "id"; } })();
 /* 批量模式与勾选：只在内存里，刷新即退出（批量操作不该「回来还在等着」）。 */
@@ -3365,8 +3370,10 @@ function renderInbounds() {
   const rows = ibSortRows(INB_ROWS.filter(i => ibMatch(i, q)));
   IB_VIS = rows.map(r => r.id);
   const tools = $("ibTools"), qn = $("ibQN");
-  if (tools) tools.hidden = INB_ROWS.length < 6;
-  if (qn) qn.textContent = q ? `${rows.length} / ${INB_ROWS.length}` : "";
+  /* 有存活筛选词时必须露出输入框：条数掉到 6 以下还把框藏了，用户会对着
+     一张被筛过的短表找「入站怎么少了」，也没地方清词。 */
+  if (tools) tools.hidden = INB_ROWS.length < 6 && !q;
+  if (qn) { qn.textContent = q ? `${rows.length} / ${INB_ROWS.length}` : ""; qn.classList.toggle("on", !!q); }
   const tlsLabel = t => ({ none: "", tls: "TLS", self: "自签", reality: "Reality" }[t] ?? t);
   box.innerHTML = rows.map(i => {
     const healthy = i.enabled && !i.draft && coreInstalled(i.core);
@@ -3412,7 +3419,9 @@ document.addEventListener("input", e => {
     return;
   }
   if (e.target && e.target.id === "ibQ") {
-    INB_Q = (e.target.value || "").trim().toLowerCase();
+    const raw = (e.target.value || "").trim();
+    INB_Q = raw.toLowerCase();
+    try { raw ? localStorage.setItem(IB_Q_KEY, raw) : localStorage.removeItem(IB_Q_KEY); } catch(e) {}
     IB_PICK.clear();
     renderInbounds();
   }
