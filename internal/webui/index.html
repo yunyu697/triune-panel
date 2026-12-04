@@ -898,6 +898,23 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
 .ib-more[open] .mc{display:inline}
 .ib-more-list{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:6px;min-width:112px}
 .ib-more-list .btn{justify-content:center}
+/* 用户行的「更多」和入站同一套内联 details：.tbl-wrap 有 overflow-x，浮层会被裁。 */
+.cl-more{display:inline-block;position:relative;vertical-align:top;margin-left:6px}
+/* 桌面「更多」走浮层：内联展开会把 4 行表格顶成 169px 空白行。
+   浮层右对齐挂在操作格下沿，宽度落在表格框内，不会被 .tbl-wrap 的 overflow 裁掉；
+   最后一行改为向上弹，避免超出表格框底。 */
+#cltbody .cl-acts{position:relative}
+#cltbody .cl-more-list{position:absolute;right:0;top:100%;z-index:30;
+  margin-top:6px;padding:6px;min-width:132px;background:var(--card);
+  border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg)}
+#cltbody tr:last-child .cl-more-list{top:auto;bottom:100%;margin:6px 0 0 0;margin-bottom:6px}
+.cl-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.cl-more>summary::-webkit-details-marker{display:none}
+.cl-more .mc{display:none}
+.cl-more[open] .mo{display:none}
+.cl-more[open] .mc{display:inline}
+.cl-more-list{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:6px;min-width:112px}
+.cl-more-list .btn{justify-content:center}
 @media (max-width:760px){
   /* 只作用于「入站」这张卡：同一页的「用户」是 7 列另一套语义（启用在第 6 列），
      套同一组 nth-child 会把凭据/订阅/配额全藏了。 */
@@ -952,6 +969,35 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
   #v-inbounds .ib-q-n{position:absolute;min-width:0;width:1px;height:1px;overflow:hidden;
     clip-path:inset(50%);pointer-events:none}
   #v-inbounds [data-vsect="inbound"] tbody tr:last-child td{border-bottom:none}
+  /* 用户表同款：≤760px 不再让 1040px 的 7 列表格横滑，改成一列卡片。
+     名称 + 开关一行，凭据/订阅各一行，配额与到期并排，动作两列。 */
+  #v-inbounds [data-vsect="user"] thead{display:none}
+  #v-inbounds [data-vsect="user"] tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"name sw" "cred cred" "sub sub" "quota exp" "acts acts";
+    gap:8px 10px;align-items:start;padding:12px 2px;border-bottom:1px solid var(--line);white-space:normal}
+  /* 皮肤层 `.card table td` 的 table-cell 会盖掉裸 td 规则，这里必须压到 !important：
+     否则 td 仍是 table-cell，每格自带的 border-bottom 会在卡片里画出一排横线。 */
+  #v-inbounds [data-vsect="user"] tbody td{display:none!important;border-bottom:0!important;padding:0!important}
+  #v-inbounds [data-vsect="user"] .cl-name{display:block!important;grid-area:name}
+  #v-inbounds [data-vsect="user"] .cl-cred{display:block!important;grid-area:cred;font-size:12.5px;color:var(--muted)}
+  #v-inbounds [data-vsect="user"] .cl-cred::before{content:"凭据 ";color:var(--muted)}
+  #v-inbounds [data-vsect="user"] .cl-sub{display:block!important;grid-area:sub}
+  #v-inbounds [data-vsect="user"] .cl-quota{display:block!important;grid-area:quota;font-size:12.5px}
+  #v-inbounds [data-vsect="user"] .cl-quota::before{content:"配额 ";color:var(--muted)}
+  #v-inbounds [data-vsect="user"] .cl-exp{display:block!important;grid-area:exp;font-size:12.5px;text-align:right}
+  #v-inbounds [data-vsect="user"] .cl-exp::before{content:"到期 ";color:var(--muted)}
+  #v-inbounds [data-vsect="user"] .cl-sw{display:block!important;grid-area:sw;justify-self:end;padding-top:2px}
+  #v-inbounds [data-vsect="user"] .cl-acts{display:flex!important;grid-area:acts;gap:6px}
+  #v-inbounds [data-vsect="user"] .cl-acts>.btn{flex:1 1 calc(50% - 3px)}
+  #v-inbounds [data-vsect="user"] .cl-more{flex:1 1 calc(50% - 3px);margin-left:0}
+  #v-inbounds [data-vsect="user"] .cl-more>summary{width:100%;justify-content:center}
+  #v-inbounds [data-vsect="user"] .cl-more[open]{flex:1 1 100%}
+  #v-inbounds [data-vsect="user"] .cl-more-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    position:static;gap:6px;margin:6px 0 0;min-width:0;padding:0;background:none;border:0;box-shadow:none}
+  #v-inbounds [data-vsect="user"] .cl-more-list .btn{width:100%}
+  #v-inbounds [data-vsect="user"] tbody tr.cl-empty-tr{display:block;padding:0;border-bottom:0}
+  #v-inbounds [data-vsect="user"] tbody tr.cl-empty-tr td.empty{display:block!important;
+    padding:16px 0 18px!important;text-align:center;border-bottom:0!important}
   #v-inbounds .tbl-hint{display:none!important}
 }
 @media (max-width:960px){.tbl-hint{display:block;text-align:center;font-size:11.5px;

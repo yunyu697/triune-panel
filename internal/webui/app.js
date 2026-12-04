@@ -3229,32 +3229,35 @@ async function loadClients() {
       const cred = m
         ? '<span class="muted" title="只读账号看不到凭据">—</span>'
         : `<span class="mono" title="${c.credential}">${c.credential.slice(0,14)}…</span>`;
+      /* 订阅列只留「链接 + 复制」这一个高频动作；二维码/重置/删除收进「更多」，
+         桌面上操作列也从三颗按钮变回「编辑 + 更多」，手机才有位置做卡片。 */
       const sub = m
         ? '<span class="muted" title="只读账号看不到订阅令牌">—</span>'
         : `<span class="sub-token"><a href="${DEMO?"#":"/sub/"+c.sub_token}" target="_blank" class="mono">/sub/${c.sub_token.slice(0,10)}…</a>
         <button class="btn sm" title="复制订阅链接" data-act="copySub" data-args="${escJson([c.sub_token])}">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-        复制</button>
-        <button class="btn sm" title="生成订阅/节点二维码，手机扫码即用" data-act="userQRSub" data-args="${escJson([c.sub_token,c.name])}">二维码</button>
-        <button class="btn sm" title="重置后旧订阅链接立即失效" data-act="resetSubToken" data-args="${escJson([c.id])}">重置订阅</button></span>`;
+        复制</button></span>`;
       const sw = m
         ? (c.enabled ? '<span class="badge b-ok">启用</span>' : '<span class="badge b-idle">停用</span>')
         : `<label class="sw"><input type="checkbox" ${c.enabled?"checked":""} data-act="toggleClient" data-args="${escJson([c.id])}" data-el="checked"><i></i></label>`;
+      const more = m ? "" : `<details class="cl-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="cl-more-list">
+        <button class="btn sm" title="生成订阅/节点二维码，手机扫码即用" data-act="userQRSub" data-args="${escJson([c.sub_token,c.name])}">二维码</button>
+        <button class="btn sm" title="重置后旧订阅链接立即失效" data-act="resetSubToken" data-args="${escJson([c.id])}">重置订阅</button>
+        <button class="btn sm danger" data-act="delClient" data-args="${escJson([c.id])}">删除</button></div></details>`;
       const ops = m
         ? '<span class="muted" style="font-size:12px">只读</span>'
-        : `<button class="btn sm" data-act="openClientModal" data-args="${escJson([c.id])}">编辑</button>
-        <button class="btn sm danger" data-act="delClient" data-args="${escJson([c.id])}">删除</button>`;
+        : `<button class="btn sm" data-act="openClientModal" data-args="${escJson([c.id])}">编辑</button>${more}`;
       return `<tr>
-      <td><b>${c.name}</b></td>
-      <td>${cred}</td>
-      <td>${sub}</td>
-      <td>${c.quota_gb ? c.quota_gb + " GB" : "不限"}</td>
-      <td>${c.expires_at ? c.expires_at.slice(0,10) : '<span class="muted">永久</span>'}</td>
-      <td>${sw}</td>
-      <td class="ta-r">${ops}</td></tr>`;
+      <td class="cl-name"><b>${c.name}</b></td>
+      <td class="cl-cred">${cred}</td>
+      <td class="cl-sub">${sub}</td>
+      <td class="cl-quota">${c.quota_gb ? c.quota_gb + " GB" : "不限"}</td>
+      <td class="cl-exp">${c.expires_at ? c.expires_at.slice(0,10) : '<span class="muted">永久</span>'}</td>
+      <td class="cl-sw">${sw}</td>
+      <td class="cl-acts ta-r">${ops}</td></tr>`;
     }).join("") || (CL_INB != null
-      ? `<tr><td colspan="7" class="empty">这条入站还没有绑定用户；编辑用户时勾上它即可</td></tr>`
-      : `<tr><td colspan="7" class="empty">暂无用户，点击右上角「+ 新增用户」创建</td></tr>`);
+      ? `<tr class="cl-empty-tr"><td colspan="7" class="empty">这条入站还没有绑定用户；编辑用户时勾上它即可</td></tr>`
+      : `<tr class="cl-empty-tr"><td colspan="7" class="empty">暂无用户，点击右上角「+ 新增用户」创建</td></tr>`);
   } catch(e){}
 }
 let INB_ROWS = [];      // 最近一次拉到的入站
@@ -3457,13 +3460,13 @@ function ibBatchSet(en) {
 /* 「更多」是原生 <details>：默认只有再点一次摘要才关。点了外面、按了 Esc 都该收起，
    否则一行展开后去点别行，屏幕上会同时挂两个菜单。 */
 document.addEventListener("click", e => {
-  document.querySelectorAll("#ibtbody details.ib-more[open]").forEach(d => {
+  document.querySelectorAll("#ibtbody details.ib-more[open], #cltbody details.cl-more[open]").forEach(d => {
     if (!d.contains(e.target)) d.open = false;
   });
 });
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
-  const open = document.querySelector("#ibtbody details.ib-more[open]");
+  const open = document.querySelector("#ibtbody details.ib-more[open], #cltbody details.cl-more[open]");
   if (!open) return;
   open.open = false;
   const sm = open.querySelector("summary");
