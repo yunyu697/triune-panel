@@ -920,6 +920,14 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
 #cltbody .cl-more-list{position:absolute;right:100%;top:0;z-index:30;margin:0 6px 0 0;padding:4px;
   display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;width:max-content;
   background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg)}
+/* 浮层展开时本行其余格变淡并让出指针：横排浮层会压住同一行的用户数与开关，
+   亮着会让人以为还能点（其实点下去命中的是浮层）。变淡是「这一行现在只在操作列上响应」的
+   视觉说法；指针一并让开，点空白格落到行上，正好触发「点外面收起」。
+   只作用于桌面：手机是卡片内联展开，没有被压住的格子。 */
+@media (min-width:761px){
+  #ibtbody tr:has(.ib-more[open]) td:not(.ib-acts),
+  #cltbody tr:has(.cl-more[open]) td:not(.cl-acts){opacity:.45;pointer-events:none}
+}
 
 .cl-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .cl-more>summary::-webkit-details-marker{display:none}

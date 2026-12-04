@@ -2574,6 +2574,10 @@ async function loadAll() {
   // 只有「角色已知」才敢按角色先发：本机没有缓存（直接塞 token、或换了浏览器）时
   // 先发就等于按管理员去拉，只读账号会吃 403。这种情况等 /api/me 回来再补，宁可慢半拍。
   const roleKnown = !!roleWas || DEMO;
+  // 筛选词存在本地，登录页回来时输入框是空的，这里补一次；只在首次进入、框还空着时写，
+  // 不参与后续渲染，免得把正在输入的光标顶掉。
+  const clq = $("clQ");
+  if (clq && !clq.value && CL_Q) clq.value = CL_Q;
   const jobs = [loadStatus(), loadInbounds(), loadClients(), loadTraffic(), loadRevisions(),
                 loadVersion(), loadCerts(), loadComponents(), loadLive(), loadExternal(),
                 loadOverview(), loadSessions(), loadLoginHistory(), loadMe()];
@@ -3197,8 +3201,11 @@ let CLIENT_N = 0, CL_INBS = [], CL_MASKED = false;
    null = 不筛。跳转与清除都在同一页里完成，不写 localStorage——
    下次自己打开用户列表时应该看到全部人。 */
 let CL_INB = null;
-/* 用户段的本地筛选：和入站一样只在内存里，不跨刷新。 */
+/* 用户段的本地筛选：跨刷新保留（运维按某个人对账，刷新一次就重打一遍太蠢）。
+   匹配用小写副本，输入框回填用原词；清空即删键，不留空串。 */
+const CL_Q_KEY = "triune_clq";
 let CL_Q = "";
+try { CL_Q = (localStorage.getItem(CL_Q_KEY) || "").trim().toLowerCase(); } catch(e) {}
 let CL_ALL = [];
 /* 入站表的「用户数」和用户表都要 /api/clients。并发 callers 共享同一跳，
    避免首屏多打一次请求把环卡拖慢半拍；下一个 tick 自动失效，不会拿旧数据。 */
@@ -3244,7 +3251,9 @@ function renderClients() {
   const base = CL_INB == null ? CL_ALL : CL_ALL.filter(x => (x.inbound_ids || []).includes(CL_INB));
   const j = q ? base.filter(x => clMatch(x, q)) : base;
   const tools = $("clTools"), qn = $("clQN");
-  if (tools) tools.hidden = CL_ALL.length < 6;
+  /* 有存活筛选词时必须露出输入框：人数掉到 6 以下还把框藏了，用户会对着
+     一张被筛过的短表找原因，且没有地方清词。 */
+  if (tools) tools.hidden = CL_ALL.length < 6 && !q;
   if (qn) qn.textContent = q ? `${j.length} / ${base.length}` : "";
   box.innerHTML = j.map(x => { const c = x.client, m = !!x.masked;
     const cred = m
@@ -3396,7 +3405,9 @@ function renderInbounds() {
 /* 筛选输入：委托到 document，省得在初始化顺序上再挂一个一次性监听。 */
 document.addEventListener("input", e => {
   if (e.target && e.target.id === "clQ") {
-    CL_Q = (e.target.value || "").trim().toLowerCase();
+    const raw = (e.target.value || "").trim();
+    CL_Q = raw.toLowerCase();
+    try { raw ? localStorage.setItem(CL_Q_KEY, raw) : localStorage.removeItem(CL_Q_KEY); } catch(e) {}
     renderClients();
     return;
   }
