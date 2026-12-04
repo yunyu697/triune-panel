@@ -606,6 +606,21 @@ func (s *Store) UpdateRevisionStatus(id int64, status, detail string) error {
 	return err
 }
 
+// LastAppliedRevision 返回某内核最近一次成功应用的修订（status=applied）。
+// 入站页靠它比对「当前渲染结果」与「真正跑起来的配置」是否同一份。
+func (s *Store) LastAppliedRevision(core string) (*model.ConfigRevision, error) {
+	row := s.db.QueryRow(`SELECT id,core,hash,status,note,created_at FROM config_revisions
+		WHERE core=? AND status=? ORDER BY id DESC LIMIT 1`, core, model.RevApplied)
+	var r model.ConfigRevision
+	if err := row.Scan(&r.ID, &r.Core, &r.Hash, &r.Status, &r.Note, &r.CreatedAt); err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &r, nil
+}
+
 func (s *Store) ListRevisions(core string, limit int) ([]*model.ConfigRevision, error) {
 	if limit <= 0 {
 		limit = 50

@@ -483,8 +483,9 @@ func TestMobileInputFontPreventsIOSZoom(t *testing.T) {
 
 // 小屏弹窗（320×568 的「新增入站」）内容比视口长，底部「保存」原本要滚完
 // 整屏表单才看得见。操作条必须吸附在滚动容器底部。
+// bottom 取负值 = 让出 .modal 的底部内边距，吸附条才不会在最后一行下面浮一条缝。
 func TestMobileModalFootSticky(t *testing.T) {
-	if !strings.Contains(string(indexHTML), ".modal .foot{position:sticky;bottom:0") {
+	if !strings.Contains(string(indexHTML), ".modal .foot{position:sticky;bottom:-18px") {
 		t.Error("窄屏弹窗操作条缺 sticky：小屏上「保存」按钮落在视口外")
 	}
 }

@@ -215,6 +215,9 @@ func (a *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/import", a.write(a.handleImport))
 	mux.HandleFunc("POST /api/apply", a.write(a.handleApply))
 	mux.HandleFunc("POST /api/apply/dry-run", a.write(a.handleDryRun))
+	// 入站页的「有改动尚未应用」提示：拿当前渲染结果和上次成功应用的修订比 hash。
+	// 只读也要看得到，所以放 auth 档。
+	mux.HandleFunc("GET /api/drift", a.auth(a.handleDrift))
 	mux.HandleFunc("POST /api/rollback", a.write(a.handleRollback))
 	mux.HandleFunc("POST /api/switch-core", a.write(a.handleSwitchCore))
 	// 设置里含 stats_secret / metrics_token / SMTP 账号，不给只读角色看

@@ -642,7 +642,7 @@ const MEASURE_OVERLAY = function (id) {
       ck(`环卡 ${c.core}：状态文案与字段一致（${JSON.stringify(c)}）`, okText, `文案「${got}」不含「${want}」`);
     }
     const singbox = byCore["singbox"];
-    ck("环卡 singbox 已设路径时不得说「未配置路径」", !(singbox && singbox.bin_set) || !(rings.find(r => r.core === "singbox") || {}).st.includes("未设置"), "文案与路径设置互否");
+    ck("环卡 singbox 已设路径时不得说「未配置路径」", !(singbox && singbox.bin_set) || !(((rings.find(r => r.core === "singbox") || {}).st) || "").includes("未设置"), "文案与路径设置互否");
     const comps = await api("/api/components", { headers: hdr });
     const compSing = (comps.json.cores || []).find(c => c.component === "singbox") || {};
     ck("环卡与「更新与证书」页对同一内核的路径认知一致",

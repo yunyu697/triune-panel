@@ -3193,9 +3193,18 @@ async function ensureCoreStatus() {
   if (!(OV.cores || []).length) await loadStatus();
 }
 let CLIENT_N = 0, CL_INBS = [], CL_MASKED = false;
+/* 入站表的「用户数」和用户表都要 /api/clients。并发 callers 共享同一跳，
+   避免首屏多打一次请求把环卡拖慢半拍；下一个 tick 自动失效，不会拿旧数据。 */
+let _clJob = null;
+function clientsJob() {
+  if (_clJob) return _clJob;
+  _clJob = req("/api/clients").catch(() => [])
+    .finally(() => { setTimeout(() => { _clJob = null; }, 0); });
+  return _clJob;
+}
 async function loadClients() {
   try {
-    const j = await req("/api/clients");
+    const j = await clientsJob();
     CLIENT_N = j.length;
     // 只读账号拿到的凭据与订阅令牌是空的（服务端置空 + masked 标记）。
     // 这里不能渲染成「没配凭据」——要明确说是权限问题。
@@ -3236,21 +3245,53 @@ async function loadInbounds() {
   try {
     const j = await req("/api/inbounds");
     await ensureCoreStatus();
+    /* 「这条入站有几个用户」原来表里看不到，得进用户页一个个数。clients 里已经带
+       inbound_ids，直接在本地数，不新增后端接口；loadClients 先跑过就用缓存。 */
+    let cls = [];
+    try { cls = await clientsJob(); } catch(e) { cls = []; }
+    const uCount = id => (cls || []).filter(c => (c.inbound_ids || []).includes(id)).length;
+    const tlsLabel = t => ({ none: "", tls: "TLS", self: "自签", reality: "Reality" }[t] ?? t);
     INB_N = j.length;
     const stInb = $("st_inb"); if (stInb) stInb.textContent = j.length;
-    $("ibtbody").innerHTML = j.map(i => { return `<tr>
-      <td><b>${i.name}</b>${i.draft ? ' <span class="badge b-warn">草稿</span>' : ""}${i.enabled ? "" : ' <span class="badge b-warn" title="未启用：端口没有监听，导出的链接连不上">未启用</span>'}${coreInstalled(i.core) ? "" : ` <span class="badge b-err" title="${i.core} 还没有安装，这条入站现在无法应用">内核未安装</span>`}${i.node_host ? `<span class="muted ib-addr" title="客户端连接地址（导出的链接用这个）">→ ${escHtml(i.node_host)}</span>` : ""}</td>
-      <td><span class="badge b-acc">${i.core}</span></td><td>${i.protocol}</td>
-      <td class="num">${i.port}</td><td>${i.transport}</td><td>${i.tls}</td>
+    $("ibtbody").innerHTML = j.map(i => { const un = uCount(i.id); return `<tr>
+      <td class="ib-name"><b>${i.name}</b>${i.node_host ? `<span class="muted ib-addr" title="客户端连接地址（导出的链接用这个）">→ ${escHtml(i.node_host)}</span>` : ""}</td>
+      <td class="ib-st">${i.draft ? '<span class="badge b-warn">草稿</span>' : (i.enabled ? '<span class="badge b-ok">已启用</span>' : '<span class="badge b-warn" title="未启用：端口没有监听，导出的链接连不上">未启用</span>')}${coreInstalled(i.core) ? "" : ` <span class="badge b-err" title="${i.core} 还没有安装，这条入站现在无法应用">内核未装</span>`}</td>
+      <td class="ib-meta"><span class="badge b-acc">${i.core}</span><span class="ib-m">${[i.protocol, ":" + i.port, i.transport !== "tcp" ? i.transport : "", tlsLabel(i.tls)].filter(Boolean).map(escHtml).join(" · ")}</span></td>
+      <td class="num ib-users" title="绑定到这条入站的用户数">${un}</td>
       <td><label class="sw"><input type="checkbox" ${i.enabled?"checked":""} data-act="toggleInbound" data-args="${escJson([i.id])}" data-el="checked"><i></i></label></td>
-      <td class="ta-r"><button class="btn sm" data-act="openInboundModal" data-args="${escJson([i.id])}">编辑</button>
+      <td class="ta-r ib-acts"><button class="btn sm" data-act="openInboundModal" data-args="${escJson([i.id])}">编辑</button>
+        <details class="ib-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="ib-more-list">
         <button class="btn sm" data-act="openCheckModal" data-args="${escJson([i.id])}" title="检测进程/端口/TLS/防火墙">自检</button>
         ${i.enabled && !i.draft ? `<button class="btn sm" data-act="openSwitchModal" data-args="${escJson([i.id])}">切换内核</button>` : ""}
         ${i.draft ? `<button class="btn sm" data-act="promoteInbound" data-args="${escJson([i.id])}">取消草稿</button>` : ""}
         <button class="btn sm" data-act="openExportModal" data-args="${escJson([i.id])}">导出</button>
-        <button class="btn sm danger" data-act="delInbound" data-args="${escJson([i.id])}">删除</button></td></tr>`;
-    }).join("") || `<tr><td colspan="8" class="empty">暂无入站，点击右上角「+ 新增入站」创建</td></tr>`;
+        <button class="btn sm danger" data-act="delInbound" data-args="${escJson([i.id])}">删除</button></div></details></td></tr>`;
+    }).join("") || `<tr><td colspan="6" class="empty">暂无入站，点击右上角「+ 新增入站」创建</td></tr>`;
+    loadDrift();
   } catch(e){}
+}
+
+/* 「有改动尚未应用」：后端拿当前渲染结果的 hash 和上次成功应用的修订比，
+   比出脏内核。这里只负责把话说清楚 + 给一条直达「应用配置」的路。 */
+async function loadDrift() {
+  const box = $("ibDrift"), txt = $("ibDriftText");
+  if (!box || !txt) return;
+  let d;
+  try { d = await req("/api/drift"); } catch (e) { box.hidden = true; return; }
+  const dirty = (d.cores || []).filter(c => c.dirty);
+  if (!dirty.length) { box.hidden = true; return; }
+  const names = dirty.map(c => c.core).join("、");
+  const never = dirty.every(c => c.reason === "never_applied");
+  if (!isOwner()) {
+    txt.textContent = `${names} 有改动尚未应用，需要管理员在「应用配置」里应用后才生效。`;
+  } else {
+    txt.textContent = never
+      ? `${names} 还没有应用过：开关和新建的入站都要在「应用配置」里应用后，端口才真正监听。`
+      : `${names} 有改动尚未应用：内核里跑的仍是上一份配置，端口和用户数都不会变。`;
+  }
+  const btn = box.querySelector("[data-act='openApply']");
+  if (btn) btn.hidden = !isOwner();
+  box.hidden = false;
 }
 
 /* ---- 入站导出 ---- */
@@ -8637,7 +8678,7 @@ async function applyCfg() {
     // 应用完就关掉：这是「做完」的动作，弹窗留着反而挡住结果。当前页面不受影响。
     closeModal("mApply");
     $("rev_core").value = core;
-    loadRevisions(); loadStatus();
+    loadRevisions(); loadStatus(); loadDrift();
   } catch (e) {
     toast(e.message, "err");
     // 后端会在错误里写明是否已回滚。只有真的没动过 / 已回滚，才能说

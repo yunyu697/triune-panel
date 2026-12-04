@@ -812,6 +812,12 @@ body[data-role="admin"] .need-owner{display:none!important}
 .btn.danger{color:var(--err);border-color:color-mix(in srgb,var(--err) 32%,transparent)}
 .btn.danger:hover{background:var(--err-soft)}
 .btn.sm{padding:4px 10px;font-size:12.5px;border-radius:6px}
+/* 表格行内的 .btn.sm 是这条记录唯一的操作入口，量出来 base 30 / HIG 28 / M3 40，
+   两套低于 32 的命中区下限。只对表格生效：吸顶工具条里的 26px 密集按钮不动。 */
+/* 命中区下限 32px 只补在入站/用户两张业务表上。别写成全局 table .btn.sm：
+   「更新与证书」的操作列是刻意的 26px 密集行，抬上去会和同一行的下拉差 4px
+   （layout-check 的「操作列按钮同高」就是这么挂的）。 */
+#v-inbounds table .btn.sm{min-height:32px}
 .btn.ghost{background:transparent}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:5px}
@@ -972,6 +978,67 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
    app.js 只在真能滑时把提示插进来，且必须是 .tbl-wrap 的兄弟节点——
    放进滚动容器里会被内容一起带走，滑两下就看不见了。 */
 .tbl-hint{display:none}
+/* 入站列表在手机上原来是一张 1040px 宽的表格塞进 390px 视口（可见 30%），
+   操作列自己就 319px ≈ 整屏，每行都得横滑才能开开关。窄屏改成卡片行：
+   名称 + 一行 meta（协议 · 端口 · 传输 · TLS）、右上角开关、下面一排操作。
+   桌面仍是表格，DOM 不分叉——只靠这一组覆盖把 <tr>/<td> 换成块级。 */
+/* 协议/端口/传输/TLS 合成一格「协议 / 端口」：桌面挤在一行里读，手机同一段
+   文本换行成一行 meta。内核徽标仍在这一格最前，一眼看出走哪个核。 */
+.ib-m{display:inline-block;margin-left:8px;font-size:12.5px;color:var(--muted);
+  font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.ib-meta{white-space:nowrap}
+/* 内核徽标定宽，四行的协议文本才对得齐（singbox/xray/mihomo 宽度差 20px）。 */
+.ib-meta .badge{min-width:62px;text-align:center}
+.ib-name{white-space:nowrap}
+/* 操作：编辑常驻，其余（自检/切换内核/取消草稿/导出/删除）折进「更多」。
+   用 details 内联展开而不是浮层——表格外层 .tbl-wrap 有 overflow-x，浮层会被裁。
+   桌面竖排、右对齐；手机整行两列。 */
+.ib-acts{white-space:nowrap}
+/* 「有改动尚未应用」条：改完入站但没点应用时，列表跟内核是两份东西。
+   文案 + 一个直达「应用配置」的按钮，别让人自己去侧栏找。 */
+.drift{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 12px;
+  padding:9px 12px;border:1px solid var(--line);border-left:3px solid var(--warn);
+  border-radius:var(--r-sm);background:var(--warn-soft);color:var(--text);font-size:12.5px}
+.drift[hidden]{display:none}
+.drift-dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none}
+.drift #ibDriftText{flex:1 1 auto;min-width:0}
+.ib-more{display:inline-block;position:relative;vertical-align:top}
+.ib-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.ib-more>summary::-webkit-details-marker{display:none}
+.ib-more .mc{display:none}
+.ib-more[open] .mo{display:none}
+.ib-more[open] .mc{display:inline}
+.ib-more-list{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:6px;min-width:112px}
+.ib-more-list .btn{justify-content:center}
+@media (max-width:760px){
+  /* 只作用于「入站」这张卡：同一页的「用户」是 7 列另一套语义（启用在第 6 列），
+     套同一组 nth-child 会把凭据/订阅/配额全藏了。 */
+  #v-inbounds [data-vsect="inbound"] .tbl-wrap{overflow:visible;margin:0}
+  #v-inbounds [data-vsect="inbound"] table,
+  #v-inbounds [data-vsect="inbound"] tbody{display:block}
+  #v-inbounds [data-vsect="inbound"] thead{display:none}
+  #v-inbounds [data-vsect="inbound"] tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"name sw" "st st" "meta meta" "acts acts";gap:8px 10px;align-items:start;
+    padding:12px 2px;border-bottom:1px solid var(--line);white-space:normal}
+  #v-inbounds [data-vsect="inbound"] tbody tr:hover{background:transparent}
+  #v-inbounds [data-vsect="inbound"] tbody td{display:none;padding:0;border:0;white-space:normal}
+  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(1){display:block;grid-area:name}
+  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(2){display:block;grid-area:st}
+  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(3){display:block;grid-area:meta;white-space:normal}
+  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(5){display:block;grid-area:sw;justify-self:end;padding-top:2px}
+  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(6){display:flex;grid-area:acts;flex-wrap:wrap;gap:6px}
+  #v-inbounds [data-vsect="inbound"] tbody td:nth-child(6)>.btn{flex:1 1 calc(50% - 3px)}
+  #v-inbounds [data-vsect="inbound"] .ib-more{flex:1 1 calc(50% - 3px)}
+  #v-inbounds [data-vsect="inbound"] .ib-more>summary{width:100%;justify-content:center}
+  #v-inbounds [data-vsect="inbound"] .ib-more[open]{flex:1 1 100%}
+  #v-inbounds [data-vsect="inbound"] .ib-more-list{display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+  #v-inbounds [data-vsect="inbound"] .ib-more-list .btn{width:100%}
+  #v-inbounds .ib-addr{display:block;margin-top:2px}
+  #v-inbounds .ib-m{display:inline;margin:0 0 0 6px;white-space:normal}
+  #v-inbounds [data-vsect="inbound"] tbody tr:last-child td{border-bottom:none}
+  #v-inbounds .tbl-hint{display:none!important}
+}
 @media (max-width:960px){.tbl-hint{display:block;text-align:center;font-size:11.5px;
   color:var(--muted);padding:0 0 7px;letter-spacing:.02em}}
 .tbl-wrap{overflow-x:auto;margin:0 -4px;border-radius:var(--r-lg)}
@@ -1022,7 +1089,7 @@ td.num{font-variant-numeric:tabular-nums}
 .upd-tbl td:nth-child(3){white-space:normal;overflow-wrap:anywhere;line-height:1.5;font-size:12.5px}
 .upd-tbl td:nth-child(4){white-space:normal}
 /* 「可更新」列：徽标左对齐，各行起点一致；没有新版本时只留一个淡灰短横 */
-.upd-none{font-size:12px;opacity:.75}
+.upd-none{font-size:12px} /* 曾经 opacity:.75，把 12px 压到 3.9:1；正文要 4.5，"最新"这种不该靠变淡表达 */
 .upd-new{white-space:nowrap}
 /* 操作列：统一 26px 高、同一基线、间距 6px。
    下拉原来比按钮高 2px（29 vs 27），一列看下来按钮不在一条基线上。 */
@@ -1126,7 +1193,13 @@ td.num{font-variant-numeric:tabular-nums}
   transform:translateY(16px) scale(.97);transition:transform var(--t)}
 .overlay.show .modal{transform:none}
 .modal h3{font-size:16px;margin-bottom:16px;letter-spacing:.2px}
-.modal .foot{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
+/* 底部操作条在**所有**视口都吸附：桌面弹窗内容常年超出 86vh（入站弹窗实测
+   内容 1210–1483px / 可视 824px），不吸附时「保存」落在视口外，用户得盲滚到底。
+   手机一直是 sticky，这里提到通用层，手机块只覆盖内距与描边。
+   bottom 取负的容器内距，让操作条贴在滚动容器底边而不是内距之上。 */
+.modal .foot{display:flex;justify-content:flex-end;gap:9px;margin-top:20px;
+  position:sticky;bottom:-24px;z-index:1;background:var(--card);
+  padding:12px 0 4px;border-top:1px solid var(--line);box-shadow:0 24px 0 var(--card)}
 .modal pre{background:var(--hover);border:1px solid var(--line);border-radius:var(--r-sm);padding:13px;font-family:var(--mono);
   font-size:12px;overflow:auto;max-height:46vh;white-space:pre-wrap;word-break:break-all}
 
@@ -1157,7 +1230,7 @@ td.num{font-variant-numeric:tabular-nums}
 @media (max-width:640px){
   .overlay{padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
   .modal{max-height:100%;padding:18px 16px;border-radius:18px}
-  .modal .foot{position:sticky;bottom:0;z-index:1;background:var(--card);
+  .modal .foot{position:sticky;bottom:-18px;z-index:1;background:var(--card);
     padding:12px 0 0;margin-top:16px;border-top:1px solid var(--line);
     box-shadow:0 18px 0 var(--card)}
   .modal pre{max-height:40dvh}
@@ -3165,8 +3238,9 @@ html[data-skin="m3"] .cmdbar{
       </div>
       <div class="card" data-vsect="inbound">
         <h3>入站列表<span class="spacer"></span><button class="btn primary sm" data-act="openInboundModal">+ 新增入站</button></h3>
+        <div class="drift" id="ibDrift" hidden><i class="drift-dot" aria-hidden="true"></i><span id="ibDriftText"></span><button class="btn sm" data-act="openApply">去应用</button></div>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>名称</th><th>内核</th><th>协议</th><th>端口</th><th>传输</th><th>TLS</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
+          <thead><tr><th>名称</th><th>状态</th><th>协议 / 端口</th><th class="num" title="绑定到这条入站的用户数">用户</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="ibtbody"></tbody>
         </table></div>
       </div>
@@ -4023,8 +4097,11 @@ html[data-skin="m3"] .cmdbar{
       </div>
       <div><label>名称 <span class="muted" style="font-weight:400">（自动，可改）</span></label><input id="ib_name" class="input"></div>
       <div><label>内核</label>
-        <select id="ib_core" class="input" data-act="ibOnCore"></select>
-        <span class="hint hide" id="ib_core_warn" style="color:var(--warn,#c05621)"></span></div>
+        <select id="ib_core" class="input" data-act="ibOnCore"></select></div>
+      <!-- 内核告警单独占一行整幅：塞在内核那一格里会把该格撑高，而 .frm 是
+           align-items:end（v2.5.3 为修「同行输入框错位」加的），底对齐会把
+           「内核」label 顶上去 44px，与左边的「名称」不在一条线上。 -->
+      <div class="full hide" id="ib_core_warn" style="color:var(--warn,#c05621);font-size:12.5px;line-height:1.55"></div>
       <div><label>协议 <span class="muted" style="font-weight:400">（仅显示当前内核支持的）</span></label>
         <select id="ib_protocol" class="input" data-act="ibOnProto"></select></div>
       <div><label>端口 <span class="muted" style="font-weight:400">（自动推荐）</span></label><input id="ib_port" class="input" type="number"></div>
@@ -9897,9 +9974,18 @@ async function ensureCoreStatus() {
   if (!(OV.cores || []).length) await loadStatus();
 }
 let CLIENT_N = 0, CL_INBS = [], CL_MASKED = false;
+/* 入站表的「用户数」和用户表都要 /api/clients。并发 callers 共享同一跳，
+   避免首屏多打一次请求把环卡拖慢半拍；下一个 tick 自动失效，不会拿旧数据。 */
+let _clJob = null;
+function clientsJob() {
+  if (_clJob) return _clJob;
+  _clJob = req("/api/clients").catch(() => [])
+    .finally(() => { setTimeout(() => { _clJob = null; }, 0); });
+  return _clJob;
+}
 async function loadClients() {
   try {
-    const j = await req("/api/clients");
+    const j = await clientsJob();
     CLIENT_N = j.length;
     // 只读账号拿到的凭据与订阅令牌是空的（服务端置空 + masked 标记）。
     // 这里不能渲染成「没配凭据」——要明确说是权限问题。
@@ -9940,21 +10026,53 @@ async function loadInbounds() {
   try {
     const j = await req("/api/inbounds");
     await ensureCoreStatus();
+    /* 「这条入站有几个用户」原来表里看不到，得进用户页一个个数。clients 里已经带
+       inbound_ids，直接在本地数，不新增后端接口；loadClients 先跑过就用缓存。 */
+    let cls = [];
+    try { cls = await clientsJob(); } catch(e) { cls = []; }
+    const uCount = id => (cls || []).filter(c => (c.inbound_ids || []).includes(id)).length;
+    const tlsLabel = t => ({ none: "", tls: "TLS", self: "自签", reality: "Reality" }[t] ?? t);
     INB_N = j.length;
     const stInb = $("st_inb"); if (stInb) stInb.textContent = j.length;
-    $("ibtbody").innerHTML = j.map(i => { return `<tr>
-      <td><b>${i.name}</b>${i.draft ? ' <span class="badge b-warn">草稿</span>' : ""}${i.enabled ? "" : ' <span class="badge b-warn" title="未启用：端口没有监听，导出的链接连不上">未启用</span>'}${coreInstalled(i.core) ? "" : ` <span class="badge b-err" title="${i.core} 还没有安装，这条入站现在无法应用">内核未安装</span>`}${i.node_host ? `<span class="muted ib-addr" title="客户端连接地址（导出的链接用这个）">→ ${escHtml(i.node_host)}</span>` : ""}</td>
-      <td><span class="badge b-acc">${i.core}</span></td><td>${i.protocol}</td>
-      <td class="num">${i.port}</td><td>${i.transport}</td><td>${i.tls}</td>
+    $("ibtbody").innerHTML = j.map(i => { const un = uCount(i.id); return `<tr>
+      <td class="ib-name"><b>${i.name}</b>${i.node_host ? `<span class="muted ib-addr" title="客户端连接地址（导出的链接用这个）">→ ${escHtml(i.node_host)}</span>` : ""}</td>
+      <td class="ib-st">${i.draft ? '<span class="badge b-warn">草稿</span>' : (i.enabled ? '<span class="badge b-ok">已启用</span>' : '<span class="badge b-warn" title="未启用：端口没有监听，导出的链接连不上">未启用</span>')}${coreInstalled(i.core) ? "" : ` <span class="badge b-err" title="${i.core} 还没有安装，这条入站现在无法应用">内核未装</span>`}</td>
+      <td class="ib-meta"><span class="badge b-acc">${i.core}</span><span class="ib-m">${[i.protocol, ":" + i.port, i.transport !== "tcp" ? i.transport : "", tlsLabel(i.tls)].filter(Boolean).map(escHtml).join(" · ")}</span></td>
+      <td class="num ib-users" title="绑定到这条入站的用户数">${un}</td>
       <td><label class="sw"><input type="checkbox" ${i.enabled?"checked":""} data-act="toggleInbound" data-args="${escJson([i.id])}" data-el="checked"><i></i></label></td>
-      <td class="ta-r"><button class="btn sm" data-act="openInboundModal" data-args="${escJson([i.id])}">编辑</button>
+      <td class="ta-r ib-acts"><button class="btn sm" data-act="openInboundModal" data-args="${escJson([i.id])}">编辑</button>
+        <details class="ib-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="ib-more-list">
         <button class="btn sm" data-act="openCheckModal" data-args="${escJson([i.id])}" title="检测进程/端口/TLS/防火墙">自检</button>
         ${i.enabled && !i.draft ? `<button class="btn sm" data-act="openSwitchModal" data-args="${escJson([i.id])}">切换内核</button>` : ""}
         ${i.draft ? `<button class="btn sm" data-act="promoteInbound" data-args="${escJson([i.id])}">取消草稿</button>` : ""}
         <button class="btn sm" data-act="openExportModal" data-args="${escJson([i.id])}">导出</button>
-        <button class="btn sm danger" data-act="delInbound" data-args="${escJson([i.id])}">删除</button></td></tr>`;
-    }).join("") || `<tr><td colspan="8" class="empty">暂无入站，点击右上角「+ 新增入站」创建</td></tr>`;
+        <button class="btn sm danger" data-act="delInbound" data-args="${escJson([i.id])}">删除</button></div></details></td></tr>`;
+    }).join("") || `<tr><td colspan="6" class="empty">暂无入站，点击右上角「+ 新增入站」创建</td></tr>`;
+    loadDrift();
   } catch(e){}
+}
+
+/* 「有改动尚未应用」：后端拿当前渲染结果的 hash 和上次成功应用的修订比，
+   比出脏内核。这里只负责把话说清楚 + 给一条直达「应用配置」的路。 */
+async function loadDrift() {
+  const box = $("ibDrift"), txt = $("ibDriftText");
+  if (!box || !txt) return;
+  let d;
+  try { d = await req("/api/drift"); } catch (e) { box.hidden = true; return; }
+  const dirty = (d.cores || []).filter(c => c.dirty);
+  if (!dirty.length) { box.hidden = true; return; }
+  const names = dirty.map(c => c.core).join("、");
+  const never = dirty.every(c => c.reason === "never_applied");
+  if (!isOwner()) {
+    txt.textContent = `${names} 有改动尚未应用，需要管理员在「应用配置」里应用后才生效。`;
+  } else {
+    txt.textContent = never
+      ? `${names} 还没有应用过：开关和新建的入站都要在「应用配置」里应用后，端口才真正监听。`
+      : `${names} 有改动尚未应用：内核里跑的仍是上一份配置，端口和用户数都不会变。`;
+  }
+  const btn = box.querySelector("[data-act='openApply']");
+  if (btn) btn.hidden = !isOwner();
+  box.hidden = false;
 }
 
 /* ---- 入站导出 ---- */
@@ -15341,7 +15459,7 @@ async function applyCfg() {
     // 应用完就关掉：这是「做完」的动作，弹窗留着反而挡住结果。当前页面不受影响。
     closeModal("mApply");
     $("rev_core").value = core;
-    loadRevisions(); loadStatus();
+    loadRevisions(); loadStatus(); loadDrift();
   } catch (e) {
     toast(e.message, "err");
     // 后端会在错误里写明是否已回滚。只有真的没动过 / 已回滚，才能说
