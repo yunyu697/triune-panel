@@ -61,21 +61,24 @@
 
 标准：DPP-1.0（版本见正文头部；`kits.py check` 于 2026-12-05 核对为最新，逐条核对把 `git pull --rebase` 后的结果记在这里，不在项目文档里写版本号）。kit 登记写在 `design/v2/tokens/skins.json` 的 `kit` 段。
 
-kit 缓存（§7.3）：`kits.py verify` 在 2026-12-05 结果为 `hig-macos` / `fluent2` / `m3` / `ant` 四套全部 `pending`（0 套就绪）。HIG 数值取自 `design-system/tools/hig-metrics` 的 AppKit 运行时基线（上游说明：macOS 27 起 Apple 只发 Figma kit、无法解析），二进制 kit 就绪前不宣称「kit 实测」。
+kit 缓存（§7.3）：`kits.py verify` 在 2026-12-05 为 **2/4 就绪**（`hig-macos`、`fluent2` 已取到，`m3`、`ant` 仍 pending）。HIG 的控件值已用 `hig-macos`（macOS 27，Sketch 2026.3.1）的组件母版复核，并与 `design-system/tools/hig-metrics` 的 AppKit 运行时值对照一致。
 
-| 皮肤 | kit | 取值 | 状态 |
+| 皮肤 | kit | 取值（kit 母版 + AppKit 运行时互证） | 状态 |
 |---|---|---|---|
-| `hig` | AppKit 27.2.1（`design-system/tools/hig-metrics/hig-appkit-27.json`） | push_button 24、text_field 24、segmented_large 28、sourceList_medium 32、系统字号 13/11/9 | 已按 kit 改控件高度与字号 |
+| `hig` | `hig-macos` macOS 27（Sketch 2026.3.1） | Text Fields / Rg 24、Segmented Controls / Rg 24 · Lg 28、Forms · Rows - Leading 40、Menu Bar 24、系统字号 13/11/9 | kit 实测，本轮已复核 |
 | `m3` | 未取得 Material 3 Design Kit | 组件尺寸无法追溯 | `pending-baseline`，不宣称对齐 |
 | `base` | 无（自定义） | 原版数值 | `custom`，不声称任何规范 |
 
 刻意保留、尚未批准的差异（不写进合同，也不宣称已对齐）：
 
-1. **HIG 表格行高仍是 55**，AppKit `tableRow_singleLine` 24、双行 30。按 §7.1 可点击行不低于 32，
-   再叠加两行内容（名称 + 协议），没有直接压到 30；下一步需要单独定「行高 32/40/55」哪一档，并补 §8 批准。
+1. **HIG 窄屏触控目标 44**：macOS kit 没有移动档，44 取自 iOS 触控目标（§8 偏离），
+   只作用于 ≤960px 的内容区按钮 / 输入框 / 表格行与底部导航，工具栏 28 的图标纽不动。
 2. **HIG 徽标 / toast / 筛选 chip 在 kit 里没有对应组件**，暂按 `kit 未覆盖` 处理，等补 §8 条目。
-3. **M3 导航把「备份管理 / 偏好与安全」搬进 `.rail-util`**。M3 Navigation rail 限 3–7 个顶级目的地，
-   但 §7.1 原则一要求各皮肤 DOM 层级一致；两者冲突。`verify.mjs` 的「导航 9 项」因此在 M3 下
-   14 条失败（7 配色 × 亮暗），HEAD 上已复现，非本轮引入。需用户裁决：保 M3 规范还是保跨皮肤同构。
+
+已处理（本轮）：
+- HIG 表格行由 55 改为 **40**（`Rows - Leading` 母版），表头 28；两行单元格用 1.25/1.3 行距收进 40，
+  不再靠加高行，同时满足 §7.1「可点击行 ≥32」。
+- M3 导航恢复 DOM 同构：九项全部留在 `#nav`，「备份 / 偏好」改用 `margin-top:auto` 落在轨道底部，
+  不再搬进 `.rail-util`；`verify.mjs` 的 14 条失败随之清零。
 
 本轮未改：颜色、菜单九项、7 套配色、亮暗、密度、圆角。

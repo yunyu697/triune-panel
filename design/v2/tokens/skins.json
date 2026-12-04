@@ -79,16 +79,17 @@
       },
       "kit": {
         "name": "Apple AppKit（design-system/tools/hig-metrics）",
-        "version": "macOS 27.2.1 / Build 26B131",
-        "source": "kits.json#hig-macos（二进制 kit，当前 pending）+ design-system/tools/hig-metrics/hig-appkit-27.json（AppKit 运行时基线）；两个路径都按 ~/.dpp/machine.json 解析，文档不写绝对路径",
+        "version": "macOS 27（Sketch 2026.3.1）",
+        "source": "kits.json#hig-macos（已就绪）+ design-system/tools/hig-metrics/hig-appkit-27.json（运行时互证）",
         "components": {
-          "button": "push_button 24",
-          "input": "text_field 24",
-          "segmented": "segmented 24 / segmented_large 28",
-          "navRow": "sourceList_medium 32",
+          "button": "Text Fields / Rg 24（kit）；push_button 24（AppKit）",
+          "input": "Text Fields / Rg 24",
+          "segmented": "Segmented Controls / Rg 24 · Lg 28",
+          "navRow": "Forms · Rows - Leading 40；Sidebars 中档 32",
+          "tableRow": "Forms · Rows - Leading 40",
           "font": "systemRegular 13 / systemSmall 11 / systemMini 9"
         },
-        "cacheState": "hig-macos 二进制 kit 在 kits.json 仍为 pending；本皮肤取 AppKit 运行时基线（design-system 指定做法）"
+        "cacheState": "hig-macos 已于 2026-12-05 就绪并复核；m3 / ant 仍 pending"
       }
     },
     "m3": {

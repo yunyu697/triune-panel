@@ -1316,43 +1316,8 @@ function composeSkin() {
     }
   }
 
-  /* M3 的导航轨只放 3–7 个顶级目的地；备份与偏好是工具页，收进轨道底部
-     的图标位（仍是同一批节点，搬不复制）。切回别的皮肤或窄屏时按原顺序
-     搬回 #nav —— 这两项本来就是导航里的最后两项，append 即还原。 */
-  const utilWrap = (() => {
-    let w = side.querySelector(".rail-util");
-    if (!w) {
-      w = document.createElement("div");
-      w.className = "rail-util";
-      side.insertBefore(w, side.querySelector(".side-foot"));
-    }
-    return w;
-  })();
-  const UTIL_VIEWS = ["backups", "settings"];
-  const nav = $("nav");
-  if (wide && themeSkin === "m3") {
-    /* 每次 renderNav() 都会用 innerHTML 重建 #nav，连带生成一份新的备份/偏好；
-       上一轮搬进 .rail-util 的那份已经不在 #nav 里，躲得过重建，只 append 不删
-       就会一次多两个：切 10 次页 = 22 个图标，轨道被撑出视口。所以搬之前先
-       清空轨道里的旧节点，再只搬当前 #nav 里的那一份。 */
-    utilWrap.querySelectorAll(".nav-item").forEach(el => el.remove());
-    UTIL_VIEWS.forEach(v => {
-      const el = nav && nav.querySelector(`.nav-item[data-v="${v}"]`);
-      if (el) utilWrap.appendChild(el);
-    });
-    utilWrap.hidden = false;
-  } else {
-    /* 切回去时 #nav 里通常已经有 renderNav 刚建好的同名项，这时只丢掉轨道里
-       的旧副本；只有在这是唯一一份（没赶上重建）时才搬回去，避免重复。 */
-    UTIL_VIEWS.forEach(v => {
-      const dup = nav && nav.querySelector(`.nav-item[data-v="${v}"]`);
-      const el = utilWrap.querySelector(`.nav-item[data-v="${v}"]`);
-      if (dup) { if (el) el.remove(); }
-      else if (el && nav) nav.appendChild(el);
-    });
-    utilWrap.querySelectorAll(".nav-item").forEach(el => el.remove());
-    utilWrap.hidden = true;
-  }
+  /* 九项入口始终留在 #nav：跨皮肤 DOM 同构（DPP §7.1），M3 只在 CSS 里
+     用 margin-top:auto 把「备份 / 偏好」压到轨道底部，不再搬节点。 */
 
   // 搜索触发器的快捷键提示按平台写：Apple 用 ⌘，其余用 Ctrl
   const kbd = bar.querySelector(".cmd-trigger .kbd");

@@ -50,7 +50,6 @@
   /* ======================= Apple HIG ======================= */
   /* 源列表不是浮在窗口里的一张卡：侧栏贴左、满高、右边一条发丝线，
      顶栏横贯整个窗口。这是 macOS 窗口的构造，不是「卡片外框换圆角」。 */
-  .rail-util{display:none}
   html[data-skin="hig"]{--side-w:var(--st-side-w)}
   html[data-skin="hig"] .side{
     margin:0;border:0;border-radius:0;box-shadow:none;
@@ -224,14 +223,11 @@
   /* FAB 悬浮在内容之上：主区留出底部安全区，最后一行能滚到它上面 */
   html[data-skin="m3"] .main{padding-bottom:104px}
   /* 轨里放不下账号三行：账号区收成图标，底部只留设置与退出两枚 48 圆钮 */
-  /* 轨道底部：备份 / 偏好两枚工具页图标（轨道只留 3–7 个顶级目的地） */
-  html[data-skin="m3"] .rail-util{display:flex;flex-direction:column;align-items:center;gap:2px;padding-bottom:4px}
-  html[data-skin="m3"] .rail-util .nav-item{
-    width:48px;min-width:48px;min-height:48px;padding:0;margin:0;justify-content:center;border-radius:50%;
+  /* 轨道底部：备份 / 偏好仍在 #nav（DOM 同构），靠 auto margin 落到底，
+     用一条上边线把工具页与顶级目的地分开；节点不搬家，切皮肤不重建。 */
+  html[data-skin="m3"] #nav .nav-item[data-v="backups"]{
+    margin-top:auto;padding-top:9px;border-top:1px solid var(--m3-line);border-radius:0;
   }
-  html[data-skin="m3"] .rail-util .nav-item span{display:none}
-  html[data-skin="m3"] .rail-util .nav-item::after{display:none}
-  html[data-skin="m3"] .rail-util .nav-item.on{background:var(--acc-soft)}
   html[data-skin="m3"] .side-foot{margin-top:0;width:100%;border-top:0;padding:0}
   html[data-skin="m3"] .whoami{display:none}
   html[data-skin="m3"] .side-tools{align-items:center;gap:0}

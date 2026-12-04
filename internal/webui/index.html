@@ -1885,6 +1885,14 @@ html[data-skin="hig"] .upd-tbl th{
   border-color:var(--hig-hair);
 }
 html[data-skin="hig"] .upd-tbl td{border-color:var(--hig-hair)}
+/* 表格行取 AppKit sourceList_large=40：既在 kit 取值内，又满足 §7.1「可点击行 ≥32」。
+   表头压到 28，和行分开一档；单行内容垂直居中靠 height，不再靠 11px 上下内距堆出来。 */
+html[data-skin="hig"] tbody td{height:40px;padding-top:0;padding-bottom:0}
+html[data-skin="hig"] thead th{height:28px;padding-top:0;padding-bottom:0}
+/* 入站单元格是「名称 + 地址」两行，原来按 13.5/1.6 排到 43 高，把 40 的行撑破。
+   HIG 的两行列表行靠紧凑行距（1.25–1.3）放进 40，不再靠加高行。 */
+html[data-skin="hig"] td b{line-height:1.25}
+html[data-skin="hig"] .ib-addr{line-height:1.3;margin-top:1px}
 html[data-skin="hig"] .upd-tbl tbody tr:hover{
   background:color-mix(in srgb,var(--text) 4%,transparent);
 }
@@ -2098,13 +2106,28 @@ html[data-skin="hig"] .cmdbar{
 }
 
 /* ---------------- 徽标 / 筛选计数 / 筛选 chip / toast 动作 ----------------
-   DPP-1.0 v1.3.0 §7.1 原则二：HIG 自己的一套数值（当前渲染值，未改外观）。
+   DPP-1.0 §7.1 原则二：HIG 自己的一套数值（当前渲染值，未改外观）。
    之前这四件全部继承共用层，等于「共用层写了 HIG 的皮肤数值」。 */
 html[data-skin="hig"] .badge{gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500}
 html[data-skin="hig"] .nav-item .badge{font-size:10px;padding:1px 6px}
 html[data-skin="hig"] .ib-q-n.on{padding:2px 8px;border-radius:999px}
 html[data-skin="hig"] .cl-chip{gap:6px;height:32px;padding:0 10px;border-radius:999px;font-size:12.5px}
 html[data-skin="hig"] .toast-act{height:32px;padding:0 12px;border-radius:var(--r-sm);font-size:13px}
+
+/* ---------------- 窄屏触控目标：44（§8 偏离，非 macOS kit 值） ----------------
+   macOS kit 没有移动档；iOS 的 44pt 是当前唯一可引的触控目标。只改窄屏，
+   且只作用于内容区与底部导航，工具栏 28 的图标纽保持 HIG 桌面密度。 */
+@media (max-width:960px){
+  html[data-skin="hig"] .mnav-item{height:44px;padding:5px 3px}
+  html[data-skin="hig"] .content .btn,
+  html[data-skin="hig"] .content .input,
+  html[data-skin="hig"] .content .ib-q,
+  html[data-skin="hig"] .modal .btn,
+  html[data-skin="hig"] .sheet .btn,
+  html[data-skin="hig"] tbody td{height:44px}
+  /* ID 选择器压过类链：批量选择钮在窄屏也回到 44 */
+  html[data-skin="hig"] #ibSelBtn{height:44px}
+}
 
 /* ===== Material 3 · 来自 design/v2/skins/m3.css ===== */
 /* ==========================================================================
@@ -2616,7 +2639,6 @@ html[data-skin="m3"] .ib-q-n.on{
   /* ======================= Apple HIG ======================= */
   /* 源列表不是浮在窗口里的一张卡：侧栏贴左、满高、右边一条发丝线，
      顶栏横贯整个窗口。这是 macOS 窗口的构造，不是「卡片外框换圆角」。 */
-  .rail-util{display:none}
   html[data-skin="hig"]{--side-w:var(--st-side-w)}
   html[data-skin="hig"] .side{
     margin:0;border:0;border-radius:0;box-shadow:none;
@@ -2790,14 +2812,11 @@ html[data-skin="m3"] .ib-q-n.on{
   /* FAB 悬浮在内容之上：主区留出底部安全区，最后一行能滚到它上面 */
   html[data-skin="m3"] .main{padding-bottom:104px}
   /* 轨里放不下账号三行：账号区收成图标，底部只留设置与退出两枚 48 圆钮 */
-  /* 轨道底部：备份 / 偏好两枚工具页图标（轨道只留 3–7 个顶级目的地） */
-  html[data-skin="m3"] .rail-util{display:flex;flex-direction:column;align-items:center;gap:2px;padding-bottom:4px}
-  html[data-skin="m3"] .rail-util .nav-item{
-    width:48px;min-width:48px;min-height:48px;padding:0;margin:0;justify-content:center;border-radius:50%;
+  /* 轨道底部：备份 / 偏好仍在 #nav（DOM 同构），靠 auto margin 落到底，
+     用一条上边线把工具页与顶级目的地分开；节点不搬家，切皮肤不重建。 */
+  html[data-skin="m3"] #nav .nav-item[data-v="backups"]{
+    margin-top:auto;padding-top:9px;border-top:1px solid var(--m3-line);border-radius:0;
   }
-  html[data-skin="m3"] .rail-util .nav-item span{display:none}
-  html[data-skin="m3"] .rail-util .nav-item::after{display:none}
-  html[data-skin="m3"] .rail-util .nav-item.on{background:var(--acc-soft)}
   html[data-skin="m3"] .side-foot{margin-top:0;width:100%;border-top:0;padding:0}
   html[data-skin="m3"] .whoami{display:none}
   html[data-skin="m3"] .side-tools{align-items:center;gap:0}

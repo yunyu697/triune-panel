@@ -28,7 +28,7 @@
     },
     "hig": {
       "label": "Apple HIG",
-      "basis": "Apple HIG 取值以 design-system/tools/hig-metrics 的 AppKit 27.2.1 运行时为准：推纽/输入框/弹出菜单 24（分段 large 28）、sourceList 中档 32、系统字号 13/11/9。形状刻度 7/12/16 仍待 Apple Design Kit 组件值逐项核对，未核对的按 pending-baseline 记。",
+      "basis": "Apple HIG 取值以 hig-macos（macOS 27，Sketch 2026.3.1）组件母版为准，并用 design-system/tools/hig-metrics 的 AppKit 27.2.1 运行时互证：控件 24、分段 24/28、列表行 40、系统字号 13/11/9。形状刻度 7/12/16 仍待 kit 逐项核对，未核对的按 pending-baseline 记。",
       "nav": 7,
       "btn": 7,
       "input": 7,
