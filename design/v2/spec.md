@@ -13,15 +13,16 @@
 - `scripts/verify.mjs` —— 同视口实测验收：3 皮 × 7 配色 × 2 模式 = 42 组合
 - `shots/` —— 验收截图（桌面 1440×900、移动 390×844，均由脚本实测产生）
 
-规范引用：本稿按 **DPP-1.0 v1.3.0** 执行（§7.1 数值分离、§7.2 官方 kit 取值）。条款正文只在
-`design-system\DESIGN-PARITY-STANDARD.md`，本文件不复制；皮肤取值登记见 `tokens/skins.json` 的 `kit` 段。
+规范引用：本稿按 **DPP-1.0** 执行（§7.1 数值分离、§7.2 官方 kit 取值、§7.3 kit 共用缓存）；标准版本以正文头部为准，开工先跑 `kits.py check`，本文件不写版本号（§15.6）。条款正文只在
+`design-system` 仓库的 `DESIGN-PARITY-STANDARD.md`（位置按 `~/.dpp/machine.json` 解析），本文件不复制；
+皮肤取值登记见 `tokens/skins.json` 的 `kit` 段，kit 缓存状态用 `kits.py verify` 查。
 
 ## 一、依据与不变量
 
 | 皮肤 | 规范 | 口径 | 出处 |
 |---|---|---|---|
 | 原版 | 现状 | 不动 | `internal/webui/index.html` |
-| `hig` | Apple HIG（AppKit 27.2.1 运行时） | 控件 24 / 分段 28 / 轨道 32 / 字号 13·11·9 | `tools/hig-metrics/hig-appkit-27.json` |
+| `hig` | Apple HIG（AppKit 27.2.1 运行时） | 控件 24 / 分段 28 / 轨道 32 / 字号 13·11·9 | `design-system/tools/hig-metrics/hig-appkit-27.json` |
 | `m3` | Material 3 | 形状与颜色角色已实现；组件尺寸 **pending-baseline**（官方 kit 未取得） | Color roles、Shape、Elevation、Navigation |
 
 不变量（验收脚本逐条盯着）：
@@ -339,9 +340,9 @@ v2.4.7 只换了外壳容器，内部零件还是原版那一套：侧栏是一�
 - **可读性量器的样本下限变成了新解剖的敌人**：M3 把顶栏文字动作收成图标后，可见文本少了 4~6 条，`≥30 节点`的门槛开始误报。改法是同时既不放过空白页也不按原版解剖量皮肤——门槛收到 20，另加「内容区 ≥40 元素且 ≥200 字」挡住真空白。
 - **截图 dsf 双写会出空白**：命令行 `--force-device-scale-factor=2` 与 `Emulation.setDeviceMetricsOverride{deviceScaleFactor:2}` 同时传，截出整片白；canvas 图表在 dsf=2 下会错位成大图。截图统一 dsf=1（1440×960），切皮肤后 `dispatchEvent(new Event('resize'))` 再等约 0.9s。
 
-## 十一、组件级对账：只登记能追溯到 kit 的值（v2.4.9 / 2026-12-05 按 DPP-1.0 v1.3.0 §7.2 修订）
+## 十一、组件级对账：只登记能追溯到 kit 的值（v2.4.9 / 2026-12-05 按 DPP-1.0 §7.2 修订）
 
-v2.4.8 换了解剖，但零件的具体数值多半凭印象。这一版把 HIG 与 M3 的每个控件都对到官方文档原文，用 CDP 读真实渲染值，不符的改掉。v1.3.0 之后只认两档：**kit 实测**（能从官方 kit / 运行时读到组件状态值）与**刻意偏差**（§8 记录）。
+v2.4.8 换了解剖，但零件的具体数值多半凭印象。这一版把 HIG 与 M3 的每个控件都对到官方文档原文，用 CDP 读真实渲染值，不符的改掉。§7.2 起只认两档：**kit 实测**（能从官方 kit / 运行时读到组件状态值）与**刻意偏差**（§8 记录）。
 原先「按官方文档文字推算」的条目不再算对齐依据，统一降级为 `pending-baseline`，等取得 kit 取值再回填。
 
 ### 11.1 官方明写且已对上

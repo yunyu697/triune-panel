@@ -57,13 +57,15 @@
 
 不变量：DOM、菜单九项、七套配色、亮暗、密度、圆角全部未动。
 
-## 2026-12-05：按 DPP-1.0 v1.3.0 §7.2 对齐 HIG 控件
+## 2026-12-05：按 DPP-1.0 §7.2 对齐 HIG 控件
 
-标准版本：DPP-1.0 v1.3.0（2026-12-05）。kit 登记写在 `design/v2/tokens/skins.json` 的 `kit` 段。
+标准：DPP-1.0（版本见正文头部；`kits.py check` 于 2026-12-05 核对为最新，逐条核对把 `git pull --rebase` 后的结果记在这里，不在项目文档里写版本号）。kit 登记写在 `design/v2/tokens/skins.json` 的 `kit` 段。
+
+kit 缓存（§7.3）：`kits.py verify` 在 2026-12-05 结果为 `hig-macos` / `fluent2` / `m3` / `ant` 四套全部 `pending`（0 套就绪）。HIG 数值取自 `design-system/tools/hig-metrics` 的 AppKit 运行时基线（上游说明：macOS 27 起 Apple 只发 Figma kit、无法解析），二进制 kit 就绪前不宣称「kit 实测」。
 
 | 皮肤 | kit | 取值 | 状态 |
 |---|---|---|---|
-| `hig` | AppKit 27.2.1（`tools/hig-metrics/hig-appkit-27.json`） | push_button 24、text_field 24、segmented_large 28、sourceList_medium 32、系统字号 13/11/9 | 已按 kit 改控件高度与字号 |
+| `hig` | AppKit 27.2.1（`design-system/tools/hig-metrics/hig-appkit-27.json`） | push_button 24、text_field 24、segmented_large 28、sourceList_medium 32、系统字号 13/11/9 | 已按 kit 改控件高度与字号 |
 | `m3` | 未取得 Material 3 Design Kit | 组件尺寸无法追溯 | `pending-baseline`，不宣称对齐 |
 | `base` | 无（自定义） | 原版数值 | `custom`，不声称任何规范 |
 
