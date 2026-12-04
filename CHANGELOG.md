@@ -17,6 +17,7 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 - **M3 导航恢复跨皮肤 DOM 同构**。九项入口全部留在 `#nav`，「备份 / 偏好」不再搬进 `.rail-util`，改用 `margin-top:auto` + 上边线落在轨道底部；切皮肤不再重建节点。`verify.mjs` 的 M3「导航 9 项」14 条失败清零，505 条断言全过。
 - **设计合同仍不建立，原因入档**。`design/source/*.html` 是组件陈列样张（根容器 235×44），不是全应用定稿；按 §11 不能拿应用值回填合同，Triune 继续 `pending-adopt`，待重新冻结三皮肤、双断点设计稿。实测与哈希写进 `DEVIATIONS.md`。
 - **HIG 数值改为 kit 实测**。`hig-macos` 就绪后按母版复核：Text Fields / Rg 24、Segmented Controls / Rg 24 · Lg 28、Rows - Leading 40、Menu Bar 24，与 AppKit 运行时值一致；`skins.json` 的 `kit` 段与 `DEVIATIONS.md` 同步改成 kit 实测口径。
+- **kit 缓存补齐 4/4**。Material 3 Design Kit（Figma community，55 MB，sha256 `f846ebb4a7fb…`）2026-12-05 入库登记；`kits.py verify` 显示 4 套就绪。M3 仍未按节点复核，`skins.json` 保持 `pending-baseline`，不宣称对齐。
 
 ## v2.5.4
 

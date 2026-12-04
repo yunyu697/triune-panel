@@ -61,12 +61,12 @@
 
 标准：DPP-1.0（版本见正文头部；`kits.py check` 于 2026-12-05 核对为最新，逐条核对把 `git pull --rebase` 后的结果记在这里，不在项目文档里写版本号）。kit 登记写在 `design/v2/tokens/skins.json` 的 `kit` 段。
 
-kit 缓存（§7.3）：`kits.py verify` 在 2026-12-05 为 **2/4 就绪**（`hig-macos`、`fluent2` 已取到，`m3`、`ant` 仍 pending）。HIG 的控件值已用 `hig-macos`（macOS 27，Sketch 2026.3.1）的组件母版复核，并与 `design-system/tools/hig-metrics` 的 AppKit 运行时值对照一致。
+kit 缓存（§7.3）：`kits.py verify` 在 2026-12-05 为 **4/4 就绪**（`hig-macos`、`fluent2`、`m3`、`ant`）。HIG 的控件值已用 `hig-macos`（macOS 27，Sketch 2026.3.1）的组件母版复核，并与 `design-system/tools/hig-metrics` 的 AppKit 运行时值对照一致。`m3` 的 Material 3 Design Kit（Figma community，55 MB）同日入库，但尚未逐节点复核，M3 控件值仍按 `pending-baseline` 处理。
 
 | 皮肤 | kit | 取值（kit 母版 + AppKit 运行时互证） | 状态 |
 |---|---|---|---|
 | `hig` | `hig-macos` macOS 27（Sketch 2026.3.1） | Text Fields / Rg 24、Segmented Controls / Rg 24 · Lg 28、Forms · Rows - Leading 40、Menu Bar 24、系统字号 13/11/9 | kit 实测，本轮已复核 |
-| `m3` | 未取得 Material 3 Design Kit | 组件尺寸无法追溯 | `pending-baseline`，不宣称对齐 |
+| `m3` | `m3` Material 3 Design Kit（Figma community，2026-12-05 入库，55 MB） | 尚未逐节点复核（`.fig` 需在 Figma 打开读组件尺寸） | `pending-baseline`，不宣称对齐 |
 | `base` | 无（自定义） | 原版数值 | `custom`，不声称任何规范 |
 
 刻意保留、尚未批准的差异（不写进合同，也不宣称已对齐）：
