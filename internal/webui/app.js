@@ -898,13 +898,27 @@ async function loadTodos() {
 function todoGo(view) { goto(view); }
 
 /* ================= Toast / Modal / Confirm ================= */
-function toast(msg, type = "ok") {
+/* action：可选的行内动作（{label, run}），用来把「下一步」放在报结果的地方。
+   有动作的 toast 多停 6 秒；点一下先收掉自己再执行，避免动作弹窗被压在 toast 下面。 */
+function toast(msg, type = "ok", action = null) {
   const icons = {ok:"✓", err:"✕", warn:"!", info:"i"};
   const el = document.createElement("div");
-  el.className = "toast " + type;
-  el.innerHTML = `<b style="color:var(--${type==="info"?"acc-text":type})">${icons[type]||"i"}</b><span>${msg}</span>`;
+  el.className = "toast " + type + (action ? " has-act" : "");
+  // 有动作时把图标和文案包成一组：窄屏上换行只发生在「这组」与按钮之间，
+  // 否则图标会被单独留在一行。
+  const icon = `<b style="color:var(--${type==="info"?"acc-text":type})">${icons[type]||"i"}</b>`;
+  el.innerHTML = action
+    ? `<span class="toast-msg">${icon}<span>${msg}</span></span>`
+    : `${icon}<span>${msg}</span>`;
+  const kill = () => { el.classList.add("out"); setTimeout(() => el.remove(), 320); };
+  if (action) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "toast-act"; b.textContent = action.label;
+    b.addEventListener("click", ev => { ev.stopPropagation(); b.disabled = true; kill(); action.run(); });
+    el.appendChild(b);
+  }
   $("toasts").appendChild(el);
-  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 320); }, 3000);
+  setTimeout(kill, action ? 9000 : 3000);
 }
 let FOCUS_BACK = null;   // 打开浮层前的焦点，关掉后还回去
 /* 表单的「看得见的标签」要变成「程序能读的标签」。
@@ -3496,7 +3510,8 @@ function ibBatchDel() {
   const list = rows.slice(0, 3).map(r => r.name).join("、") + (rows.length > 3 ? ` 等 ${rows.length} 条` : "");
   (async () => {
     const who = users ? `这些入站上共绑着 ${users} 个用户，删除后他们会失去对应线路；用户本身不会被删。` : "这些入站上都没有绑定用户。";
-    if (!(await ask("批量删除入站", `将删除 ${rows.length} 条入站（${list}）。\n${who}\n\n运行中的配置不受影响，下次「应用配置」才会从内核移除。确定删除？`))) return;
+    const alt = "只想临时下线的话，可以先关掉开关，不用删。";
+    if (!(await ask("批量删除入站", `将删除 ${rows.length} 条入站（${list}）。\n${who}\n\n${alt}\n\n运行中的配置不受影响，下次「应用配置」才会从内核移除。确定删除？`))) return;
     let ok = 0; const bad = [];
     for (const id of ids) {
       try { await req("/api/inbounds/" + id, { method:"DELETE" }); ok++; }
@@ -3505,8 +3520,9 @@ function ibBatchDel() {
     IB_PICK.clear(); IB_SEL = false;
     await loadInbounds(); if (users) loadClients();
     const head = `已删除 ${ok} 条` + (users ? `，${users} 个用户解除绑定` : "");
-    if (bad.length) toast(`${head}；${bad.length} 条失败：${bad.slice(0, 2).join("；")}${bad.length > 2 ? " 等" : ""}`, "warn");
-    else toast(`${head}，改完记得「应用配置」`, "ok");
+    if (bad.length) toast(`${head}；${bad.length} 条失败：${bad.slice(0, 2).join("；")}${bad.length > 2 ? " 等" : ""}`, "warn",
+      { label:"去应用", run: openApply });
+    else toast(`${head}，改完记得「应用配置」`, "ok", { label:"去应用", run: openApply });
   })();
 }
 function ibBatchDisable() { ibBatchSet(false); }
@@ -7986,10 +8002,12 @@ async function delInbound(id) {
   const who = names.length
     ? `这条入站上还绑着 ${names.length} 个用户（${names.slice(0,3).join("、")}${names.length>3?` 等 ${names.length} 个`:""}）。删除后他们会失去这条线路，订阅里这一段直接消失；用户本身不会被删，可以到用户页重新绑定。`
     : "这条入站上没有绑定用户。";
-  if (!(await ask(`删除入站${inb?`「${inb.name}」`:""}`, `${who}\n\n运行中的配置不受影响，下次「应用配置」才会从内核移除。确定删除？`))) return;
+  const alt = "只想临时下线的话，可以先关掉开关，不用删。";
+  if (!(await ask(`删除入站${inb?`「${inb.name}」`:""}`, `${who}\n\n${alt}\n\n运行中的配置不受影响，下次「应用配置」才会从内核移除。确定删除？`))) return;
   try {
     await req("/api/inbounds/"+id, { method:"DELETE" });
-    toast(names.length ? `已删除；${names.length} 个用户已解除绑定` : "已删除", "ok");
+    toast(names.length ? `已删除；${names.length} 个用户已解除绑定` : "已删除", "ok",
+      { label:"去应用", run: openApply });
     loadInbounds(); if (names.length) loadClients();
   } catch(e){ toast(e.message,"err"); }
 }

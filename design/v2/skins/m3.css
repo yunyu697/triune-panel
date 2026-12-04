@@ -392,6 +392,8 @@ html[data-skin="m3"] .toast.err{background:color-mix(in srgb,var(--err) 10%,var(
 html[data-skin="m3"] .toast.ok{background:color-mix(in srgb,var(--ok) 10%,var(--card))}
 html[data-skin="m3"] .toast.warn{background:color-mix(in srgb,var(--warn) 12%,var(--card))}
 html[data-skin="m3"] .toast b{font-size:13px}
+/* toast 里的动作按钮跟 M3 的按钮同形：全圆角、左右各 16。 */
+html[data-skin="m3"] .toast-act{border-radius:999px;padding:0 16px}
 
 /* —— 图标与图表造型（DPP-1.0 §7.1）：M3 用填充字形，图表线更粗、短刻线 —— */
 html[data-skin="m3"]{
