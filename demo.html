@@ -2313,7 +2313,7 @@ html[data-skin="hig"] .toast-act{height:32px;padding:0 12px;border-radius:var(--
 
 /* SHAPE:BEGIN */
   html[data-skin="m3"]{
-  --shape-nav:999px;--shape-btn:999px;--shape-input:4px;--shape-chip:8px;--shape-card:12px;--shape-dialog:28px;--shape-panel:16px;--sh-nav-h:56px;--sh-btn-h:40px;--sh-input-h:44px;--sh-pad-card:16px;--sh-gap-card:16px;--st-side-w:80px;--st-bar-h:64px;--st-bar-r:0px;--st-nav-r:0px;--st-ind-r:16px;
+  --shape-nav:999px;--shape-btn:999px;--shape-input:4px;--shape-chip:8px;--shape-card:12px;--shape-dialog:28px;--shape-panel:16px;--sh-nav-h:56px;--sh-btn-h:40px;--sh-input-h:56px;--sh-pad-card:16px;--sh-gap-card:16px;--st-side-w:80px;--st-bar-h:64px;--st-bar-r:0px;--st-nav-r:0px;--st-ind-r:16px;
 }
 /* SHAPE:END */
 
@@ -2594,7 +2594,7 @@ html[data-skin="m3"] .login-card label{
   margin:0 0 6px 4px;
 }
 html[data-skin="m3"] .login-card .input{
-  height:46px;
+  height:var(--sh-input-h);
   border:none;
   background:color-mix(in srgb,var(--text) 8%,color-mix(in srgb,var(--acc) 7%,var(--card)));
   font-size:14px;
@@ -2619,7 +2619,7 @@ html[data-skin="m3"] #l2fa_row{
   background:color-mix(in srgb,var(--acc) 6%,transparent);
   padding:14px;margin-top:16px !important;
 }
-html[data-skin="m3"] #l2fa_row .input{background:var(--card);border:none;height:44px}
+html[data-skin="m3"] #l2fa_row .input{background:var(--card);border:none;height:var(--sh-input-h)}
 html[data-skin="m3"] #l2fa_hint{font-size:12px}
 
 /* 忘记密码：tonal 提示块 */

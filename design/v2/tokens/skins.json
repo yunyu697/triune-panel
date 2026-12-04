@@ -96,7 +96,7 @@
       "name": "Material 3",
       "css": "design/v2/skins/m3.css",
       "scope": "html[data-skin=\"m3\"]",
-      "basis": "Material 3（Shape/Color 已按 M3 语义实现；组件尺寸未取得官方 kit 取值，按 pending-baseline 记）",
+      "basis": "Material 3（组件尺寸取自 Material 3 Design Kit 母版：按钮 40、输入 56、导航项 56、顶栏 64、chip 32）",
       "shape": {
         "card": "calc(var(--r-lg) + 6px)",
         "sidebar": "calc(var(--r-xl) + 4px)",
@@ -122,9 +122,21 @@
         "modal": "var(--shadow-lg)",
         "rule": "层级靠色调，不靠阴影"
       },
-      "kit": null,
-      "kitState": "pending-baseline",
-      "kitMissing": "Material 3 Design Kit（Figma）未取得，组件高度/字号无法追溯到 kit 节点"
+      "kit": {
+        "name": "Material 3 Design Kit（Figma）",
+        "version": "2026-12-05 入库（Figma community，CC BY 4.0）",
+        "source": "kits.json#m3（kits.py verify 4/4）",
+        "components": {
+          "button": "Button 实例 40（68×40）",
+          "input": "Filled text field 210×56（Enabled/Disabled/Hovered/Focused 同高）",
+          "navRow": "Navigation bar item 56×56；纵向 rail item 见 DEVIATIONS",
+          "topAppBar": "Small top app bar 412×64",
+          "tableRow": "List item 单行 360×56",
+          "chip": "Chip 105×32"
+        },
+        "cacheState": "m3 于 2026-12-05 入库并解析节点；4/4 就绪"
+      },
+      "kitState": "kit-measured"
     }
   },
   "forbidden": [

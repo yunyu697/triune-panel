@@ -53,7 +53,7 @@
     },
     "m3": {
       "label": "Material 3",
-      "basis": "形状刻度 extra-small 4（输入）/ small 8（chip）/ medium 12（卡片）/ extra-large 28（弹窗）/ full（按钮）；导航轨 80 宽、项 56 高且自身不带圆角，选中指示器是 56×32 的 16 圆胶囊；顶栏 64，留白 16",
+      "basis": "Material 3 取值以 Material 3 Design Kit（Figma community，2026-12-05）组件母版为准：Button 实例 40、Filled text field 210×56、Navigation bar item 56×56、Top app bar 412×64、单行 list item 56、chip 32；形状刻度 extra-small 4（输入）/ small 8（chip）/ medium 12（卡片）/ extra-large 28（弹窗）/ full（按钮）；导航轨容器宽 80 属布局常量，kit 无同名组件，另记偏离。",
       "nav": 999,
       "btn": 999,
       "input": 4,
@@ -63,7 +63,7 @@
       "panel": 16,
       "navH": 56,
       "btnH": 40,
-      "inputH": 44,
+      "inputH": 56,
       "padCard": 16,
       "gapCard": 16,
       "structure": {

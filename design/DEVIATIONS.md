@@ -61,12 +61,12 @@
 
 标准：DPP-1.0（版本见正文头部；`kits.py check` 于 2026-12-05 核对为最新，逐条核对把 `git pull --rebase` 后的结果记在这里，不在项目文档里写版本号）。kit 登记写在 `design/v2/tokens/skins.json` 的 `kit` 段。
 
-kit 缓存（§7.3）：`kits.py verify` 在 2026-12-05 为 **4/4 就绪**（`hig-macos`、`fluent2`、`m3`、`ant`）。HIG 的控件值已用 `hig-macos`（macOS 27，Sketch 2026.3.1）的组件母版复核，并与 `design-system/tools/hig-metrics` 的 AppKit 运行时值对照一致。`m3` 的 Material 3 Design Kit（Figma community，55 MB）同日入库，但尚未逐节点复核，M3 控件值仍按 `pending-baseline` 处理。
+kit 缓存（§7.3）：`kits.py verify` 在 2026-12-05 为 **4/4 就绪**（`hig-macos`、`fluent2`、`m3`、`ant`）。HIG 的控件值已用 `hig-macos`（macOS 27，Sketch 2026.3.1）的组件母版复核，并与 `design-system/tools/hig-metrics` 的 AppKit 运行时值对照一致。`m3` 的 Material 3 Design Kit（Figma community，55 MB）同日入库，并按 `.fig` 内的组件节点复核（非目测、非文档推算）。
 
 | 皮肤 | kit | 取值（kit 母版 + AppKit 运行时互证） | 状态 |
 |---|---|---|---|
 | `hig` | `hig-macos` macOS 27（Sketch 2026.3.1） | Text Fields / Rg 24、Segmented Controls / Rg 24 · Lg 28、Forms · Rows - Leading 40、Menu Bar 24、系统字号 13/11/9 | kit 实测，本轮已复核 |
-| `m3` | `m3` Material 3 Design Kit（Figma community，2026-12-05 入库，55 MB） | 尚未逐节点复核（`.fig` 需在 Figma 打开读组件尺寸） | `pending-baseline`，不宣称对齐 |
+| `m3` | `m3` Material 3 Design Kit（Figma community，2026-12-05 入库，55 MB） | Button 实例 40（68×40）、Filled text field 210×56、Navigation bar item 56×56、Small top app bar 412×64、单行 List item 360×56、Chip 105×32 | kit 实测；输入已由 44 改为 56 |
 | `base` | 无（自定义） | 原版数值 | `custom`，不声称任何规范 |
 
 刻意保留、尚未批准的差异（不写进合同，也不宣称已对齐）：
@@ -82,6 +82,25 @@ kit 缓存（§7.3）：`kits.py verify` 在 2026-12-05 为 **4/4 就绪**（`hi
   不再搬进 `.rail-util`；`verify.mjs` 的 14 条失败随之清零。
 
 本轮未改：颜色、菜单九项、7 套配色、亮暗、密度、圆角。
+
+## 2026-12-05：M3 控件按 kit 母版复核
+
+复核方式：把 `.fig` 按 kiwi 容器解开（`canvas.fig` 内的二进制 schema + message），直接读组件节点尺寸，不靠 Figma 画布目测，也不拿规范文档的文字描述推算（§7.2）。
+
+| 组件 | kit 节点（guid） | 母版尺寸 | 应用落点 |
+|---|---|---|---|
+| Filled text field | `Style=Filled, State=Enabled…`（`52798:24430`） | 210×**56** | `.input` / `select` / 登录与 2FA 输入框，均为 56 |
+| Button | `Button` 实例（`51902:6908`） | 68×**40** | `.btn` 40 |
+| Navigation bar item | `Selected=True, State=Pressed…Show label text=True`（`57547:1795`） | **56×56** | `.nav-item` 56 |
+| Small top app bar | `Configuration=Small, Elevation=Flat`（`58114:20585`） | 412×**64** | 顶栏 64 |
+| List item（单行） | `Condition=1 line…` | 360×**56** | 列表行 56 |
+| Chip | `Configuration=Label & avatar…`（`53923:27964`） | 105×**32** | `.cl-chip` 32 |
+
+已处理（本轮）：M3 输入高度 **44 → 56**（含登录卡片 46、2FA 44 两处硬编码，统一改走 `--sh-input-h`）；`shape.json` 的 m3 `inputH` 与 `basis` 同步，`skins.json` 的 `kit` 段补齐。
+
+仍记偏离、待批准：
+1. **M3 导航轨容器宽 80**：kit 没有名为 Navigation rail 的组件（只有 `320×940` 的展示 frame 与 `72×709` 的示例实例），80 属布局常量，按 §8 记偏离，不改。
+2. **纵向 rail item**：kit 的 `Building Blocks/Navigation rail/Vertical nav item` 母版为 **104×64**（Expressive 带标签变体），应用仍用 **56** 高的基线项。改成 104×64 属于重排导航，先记录不实施。
 
 ## 2026-12-05：设计合同暂不具备建立条件（P1 未过）
 
