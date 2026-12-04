@@ -1,0 +1,58 @@
+{
+  "skin": "hig",
+  "standard": "DPP-1.0 / 1.6.5",
+  "kit": {
+    "id": "hig-macos",
+    "name": "Apple Design Resources — macOS UI Kit",
+    "version": "macOS 27 (Sketch 2026.3.1)",
+    "source": "https://developer.apple.com/design/resources/",
+    "file": "hig/apple-design-resources-macos.sketch",
+    "bytes": 115181873,
+    "sha256": "f5aa2f4f319eae66b5eab0bbc0faacb10ce16656457cff528f9810d57ff1354d",
+    "decodedAt": "design/spec/hig.json（Sketch document.json / pages/*.json，symbolMaster + MSImmutableStyleCorners）"
+  },
+  "type": {
+    "body": { "size": 13, "weight": 500, "font": "SFPro-Medium", "evidence": "13/Medium 出现 1448 次，为 kit 最高频正文" },
+    "bodyStrong": { "size": 13, "weight": 600, "font": "SFPro-Semibold", "evidence": "13/600 出现 270 次，用于标题与表头" },
+    "secondary": { "size": 11, "weight": 500, "font": "SFPro-Medium", "evidence": "11/Medium 出现 525 次" },
+    "caption": { "size": 10, "weight": 500, "font": "SFPro-Medium", "evidence": "10/Medium 出现 376 次" },
+    "mini": { "size": 9, "weight": 500, "font": "SFPro-Medium", "evidence": "9/Medium 出现 62 次" }
+  },
+  "controls": {
+    "pushButtonRg": {
+      "height": 24, "radius": 6, "paddingX": 11,
+      "symbol": "Buttons/Light/Content Area/Toggle/3 Rg/Inactive, Off, 1 Idle",
+      "frame": "94×24",
+      "corner": "MSImmutableStyleCorners.radii=[6]"
+    },
+    "pushButtonSm": { "height": 20, "symbol": "Buttons/Light/Content Area/Toggle/2 Sm/…", "frame": "73×20" },
+    "pushButtonLg": { "height": 28, "symbol": "Buttons/Light/Content Area/Toggle/4 Lg/…", "frame": "94×28" },
+    "textFieldRg": { "height": 24, "radius": 6, "symbol": "Text Fields/Light/3 Rg/*", "note": "Text Fields 族尺寸 16/20/24/28/36，Rg=24" },
+    "segmentedRg": { "height": 24, "radius": 6, "innerHeight": 22, "symbol": "Segmented Controls/Light/*/3 Rg/*", "note": "凹槽 24，内段 22" },
+    "sidebarRow": {
+      "height": 32, "radius": 8, "paddingX": 8, "gap": 8,
+      "symbol": "Sidebars/Light/Large/Items/Level 0 - Selected",
+      "frame": "240×40（Large 行）",
+      "corner": "MSImmutableStyleCorners.radii=[8]（选中底）",
+      "note": "HIG Sidebars 行档 Small 24 / Medium 32 / Large 40；应用取 Medium=32"
+    },
+    "tableHeader": { "height": 28, "note": "列表头 28，与 40 行分档" },
+    "tableRow": { "height": 40, "note": "Sidebars Large 行同档；两行内容用 1.25–1.3 行距收进 40" },
+    "alertButton": { "height": 28, "radius": "full", "symbol": "Alerts/*/Buttons/Preferred", "frame": "228×28", "corner": "MSImmutableStyleCorners.radii=[3.402823466385289e+38]（全圆）" },
+    "toolbarButton": { "height": 28, "radius": 6, "note": "NSToolbar icon-only 28×28" },
+    "menuBar": { "height": 24, "note": "kit Menu Bar 母版" }
+  },
+  "surfaces": {
+    "card": { "radius": 12, "status": "deviation", "reason": "macOS kit 无通用 content card 组件；沿用 12 并在 DEVIATIONS 记录" },
+    "dialog": { "radius": 16, "status": "deviation", "reason": "kit 无独立 modal 母版；sheet/alert 圆角不适用于居中弹窗" },
+    "popover": { "radius": 10, "status": "deviation", "reason": "Popover 母版背景圆角为 0（贴边遮罩），不适用于应用内浮层" },
+    "panel": { "radius": 14, "status": "deviation", "reason": "同 dialog，无 kit 母版" }
+  },
+  "spacing": { "grid": 4, "cardPad": 16, "cardGap": 14, "note": "8pt 网格派生；14 为 4 的倍数" },
+  "states": {
+    "hover": "text 色 6% 叠底",
+    "pressed": "text 色 10% 叠底",
+    "selected": "acc 色 14–16% 叠底 + 文字 acc-text",
+    "focusRing": "acc 3.5px 28% 外环 + 1px acc 边"
+  }
+}

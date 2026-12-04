@@ -1,183 +1,283 @@
 /* ==========================================================================
    Triune Panel · 皮肤层：Apple HIG
    --------------------------------------------------------------------------
-   只改骨架：形状、材质、字重、密度偏移。色值一律取自原版
-   [data-mode][data-scheme] 那 14 个组合给出的 --acc/--bg/--card/--line…
-   本文件不允许出现任何十六进制颜色，全部走 color-mix 或既有令牌。
+   本文件按 hig-macos（macOS 27 / Sketch 2026.3.1）的 symbolMaster 重建，
+   不再在旧规则上叠覆盖。所有数值先落 design/spec/hig.json，再由这里引用。
 
-   形状只认语义令牌：--sh-btn / --sh-input / --sh-chip / --sh-card / --sh-dialog /
-   --sh-panel / --sh-nav，数值来自 tokens/shape.json。禁止 calc(var(--r…) + N)
-   这种在基准上打补丁的写法——那会让三套皮肤只剩几像素差别。
-   用户级「圆角」只做乘数（--shape-f），密度只动留白（--dens-f）。
+   套内刻度（kit 取证）：
+   · 控件 Rg 24、按钮圆角 6（Buttons/Toggle/3 Rg，94×24，radii=[6]）
+   · 文本字段 Rg 24、分段 24（内段 22）
+   · 侧栏行 Medium 32（Sidebars/Light/Large 行档 24/32/40，选中底 radii=[8]）
+   · 表头 28、表格行 40；系统字号 13/11/10/9，字重 500/600
+   · 告警按钮 28 全圆；工具栏图标钮 28
 
-   材质：毛玻璃只上导航与控制层（.side / .cmdbar / .tpop），内容卡保持哑光。
+   材质：毛玻璃只上导航与控制层；内容卡哑光。
+   颜色不写死，全部取自 [data-mode][data-scheme] 的 --acc/--bg/--card/--line。
    ========================================================================== */
-
 
 /* SHAPE:BEGIN */
   html[data-skin="hig"]{
-  --shape-nav:7px;--shape-btn:7px;--shape-input:7px;--shape-chip:5px;--shape-card:12px;--shape-dialog:16px;--shape-panel:14px;--sh-nav-h:32px;--sh-btn-h:24px;--sh-input-h:24px;--sh-pad-card:16px;--sh-gap-card:14px;--st-side-w:220px;--st-bar-h:52px;--st-bar-r:0px;--st-nav-r:7px;--st-ind-r:0px;
+  --shape-nav:8px;--shape-btn:6px;--shape-input:6px;--shape-chip:6px;--shape-card:12px;--shape-dialog:16px;--shape-panel:14px;--sh-nav-h:32px;--sh-btn-h:24px;--sh-input-h:24px;--sh-pad-card:16px;--sh-gap-card:14px;--st-side-w:220px;--st-bar-h:52px;--st-bar-r:0px;--st-nav-r:8px;--st-ind-r:0px;
 }
 /* SHAPE:END */
 
 html[data-skin="hig"]{
-  /* 不动 --font：换字体栈会让卡片头那几个图标字形变成替换字形（M3 那次实测
-     就是 Roboto 缺字 → 图标乱码）。HIG 的字重/字距差异在下面逐处给。 */
+  --hig-fs-body:13px;
+  --hig-fs-sec:11px;
+  --hig-fs-cap:10px;
+  --hig-fs-mini:9px;
+
+  --sh-edge:color-mix(in srgb,var(--text) 14%,transparent);
   --hig-hair:color-mix(in srgb,var(--line) 70%,transparent);
+  --hig-hair-strong:color-mix(in srgb,var(--text) 18%,var(--hig-hair));
+
+  --hig-radius-control:6px;
+  --hig-radius-row:8px;
+  --hig-radius-card:12px;
+  --hig-radius-dialog:16px;
+  --hig-radius-panel:14px;
+
+  --hig-toolbar-h:28px;
+  --hig-search-w:190px;
 }
 
-/* ---------------- 侧栏：vibrancy 材质层 ---------------- */
-html[data-skin="hig"] .side{
-  background:color-mix(in srgb,var(--side) 90%,transparent);
-  -webkit-backdrop-filter:blur(30px) saturate(180%);
-  backdrop-filter:blur(30px) saturate(180%);
-  border-color:var(--hig-hair);
-  box-shadow:0 0 0 .5px color-mix(in srgb,var(--text) 8%,transparent),
-             0 18px 40px -28px color-mix(in srgb,var(--text) 45%,transparent);
+/* ==========================================================================
+   一、骨架（macOS 窗口：源列表 + 统一工具栏 + inset 分组列表）
+   桌面专属；<=960px 回到底部导航。
+   ========================================================================== */
+@media (min-width:961px){
+  html[data-skin="hig"]{--side-w:var(--st-side-w)}
+
+  /* 源列表：贴左满高，右侧一条发丝线，不做浮卡 */
+  html[data-skin="hig"] .side{
+    margin:0;border:0;border-right:1px solid var(--hig-hair);border-radius:0;
+    box-shadow:none;height:100%;padding:8px;
+    background:color-mix(in srgb,var(--side) 90%,transparent);
+    -webkit-backdrop-filter:blur(30px) saturate(180%);
+    backdrop-filter:blur(30px) saturate(180%);
+  }
+  html[data-skin="hig"] .logo{padding:2px 8px 10px;gap:8px}
+  html[data-skin="hig"] .logo .mark{width:20px;height:20px;border-radius:6px}
+  html[data-skin="hig"] .logo b{font-size:var(--hig-fs-body);font-weight:600;letter-spacing:-.005em}
+  html[data-skin="hig"] .logo .logo-v{display:none}
+
+  /* 统一工具栏：横贯窗口，标题 + 11px 状态行，右侧搜索与图标动作 */
+  html[data-skin="hig"] .cmdbar{
+    position:sticky;top:0;z-index:20;flex:0 0 auto;
+    width:100%;max-width:none;margin:0;height:var(--st-bar-h);
+    padding:0 16px;gap:6px;flex-wrap:nowrap;
+    border:0;border-bottom:1px solid var(--hig-hair);border-radius:0;
+    background:color-mix(in srgb,var(--card) 94%,transparent);
+    -webkit-backdrop-filter:blur(24px) saturate(170%);
+    backdrop-filter:blur(24px) saturate(170%);
+    box-shadow:none;
+  }
+  html[data-skin="hig"] .cmd-page{flex-direction:column;align-items:flex-start;gap:0;min-width:0}
+  html[data-skin="hig"] .cmd-page h2{font-size:var(--hig-fs-body);font-weight:600;letter-spacing:-.01em;line-height:1.25}
+  html[data-skin="hig"] .cmd-page #pageSub{display:none}
+  html[data-skin="hig"] .cmd-page .cmd-status{margin:0;gap:0;font-size:var(--hig-fs-sec);line-height:1.25;color:var(--muted)}
+  html[data-skin="hig"] .cmd-page .top-pill{
+    padding:0;border:0;border-radius:0;background:none;
+    font-size:var(--hig-fs-sec);color:var(--muted);gap:5px;
+  }
+  html[data-skin="hig"] .cmd-page .top-pill .pulse{width:5px;height:5px}
+  html[data-skin="hig"] .cmd-page .top-pill+.top-pill::before{content:"·";margin:0 6px}
+  html[data-skin="hig"] .cmd-page #verinfo{font-size:var(--hig-fs-sec)}
+  html[data-skin="hig"] .cmd-page #verinfo:not(:empty)::before{content:"·";margin:0 6px}
+
+  /* NSSearchField：白底、1px 边、24 高，不是 iOS 的灰胶囊 */
+  html[data-skin="hig"] .cmd-trigger{
+    margin-left:auto;height:24px;min-width:var(--hig-search-w);padding:0 7px;gap:6px;
+    border:1px solid var(--hig-hair);border-radius:var(--hig-radius-control);
+    background:var(--card);font-size:12px;color:var(--muted);
+  }
+  html[data-skin="hig"] .cmd-quick{gap:2px}
+  html[data-skin="hig"] .cmd-quick .btn{
+    width:var(--hig-toolbar-h);height:var(--hig-toolbar-h);min-width:0;padding:0;
+    justify-content:center;border:0;border-radius:var(--hig-radius-control);
+    background:transparent;color:var(--muted);
+  }
+  html[data-skin="hig"] .cmd-quick .btn span{display:none}
+  html[data-skin="hig"] .cmd-quick .btn:hover{background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}
+
+  html[data-skin="hig"] .content{max-width:none;padding:16px 20px 24px}
+
+  /* 侧栏底部：账号一行、角色降为 11px 次要文字 */
+  html[data-skin="hig"] .side-foot{border-top:1px solid var(--hig-hair);padding-top:6px}
+  html[data-skin="hig"] .whoami{padding:2px 8px 6px;gap:6px;font-size:12px}
+  html[data-skin="hig"] .whoami-role{padding:0;border:0;background:none;font-size:var(--hig-fs-sec);font-weight:400;color:var(--muted)}
+  html[data-skin="hig"] .theme-btn,
+  html[data-skin="hig"] .side-tools .btn{
+    height:var(--hig-toolbar-h);padding:0 8px;border-radius:var(--hig-radius-control);
+    font-size:12px;justify-content:flex-start;gap:7px;
+  }
+
+  /* inset 分组列表：连续块 + 行间发丝线，去独立卡片边界 */
+  html[data-skin="hig"] #workbench{display:block}
+  html[data-skin="hig"] #workbench>.wb-card{
+    background:var(--card);border:1px solid var(--sh-edge);border-radius:0;
+    box-shadow:none;padding:0;margin:0;transform:none;
+  }
+  html[data-skin="hig"] .wb-card+.wb-card{margin-top:-1px}
+  html[data-skin="hig"] #workbench>.wb-card:first-child{border-radius:var(--hig-radius-card) var(--hig-radius-card) 0 0}
+  html[data-skin="hig"] #workbench>.wb-card:last-child{border-radius:0 0 var(--hig-radius-card) var(--hig-radius-card)}
+  html[data-skin="hig"] #workbench>.wb-card:hover,
+  html[data-skin="hig"] #workbench>.wb-card:active{box-shadow:none;transform:none;border-color:var(--sh-edge)}
+  html[data-skin="hig"] .wb-head{height:44px;margin:0;padding:0 14px;border-bottom:1px solid var(--hig-hair)}
+  html[data-skin="hig"] .wb-head h3{font-size:var(--hig-fs-body);font-weight:600}
+  html[data-skin="hig"] .wb-head h3 .hint{font-size:var(--hig-fs-sec)}
+  html[data-skin="hig"] .wb-card.collapsed .wb-head{border-bottom:0}
+  html[data-skin="hig"] .wb-body{padding:12px 14px}
+
+  /* 卡内三段数字：一条分组带 + 竖直发丝线，不再卡里套卡 */
+  html[data-skin="hig"] .mini-stats{
+    gap:0;background:var(--card);border:1px solid var(--hig-hair);
+    border-radius:var(--hig-radius-card);overflow:hidden;
+  }
+  html[data-skin="hig"] .mini-stats>div{background:transparent;border:0;border-radius:0;padding:11px 14px}
+  html[data-skin="hig"] .mini-stats>div+div{border-left:1px solid var(--hig-hair)}
+
+  /* 主操作：工具栏最右的默认按钮（28 高、6 圆角、描边） */
+  html[data-skin="hig"] .cmdbar .side-apply{
+    order:2;margin:0;width:auto;height:28px;padding:0 12px;
+    border:1px solid color-mix(in srgb,var(--acc) 45%,var(--hig-hair));
+    border-radius:var(--hig-radius-control);background:transparent;
+    color:var(--acc-text);font-size:12px;font-weight:500;box-shadow:none;
+  }
+  html[data-skin="hig"] .cmdbar .side-apply:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+  html[data-skin="hig"] .cmdbar .side-apply .sa-l{display:inline}
+  html[data-skin="hig"] .cmdbar .side-apply .sa-s{display:none}
+  html[data-skin="hig"] .cmdbar .side-apply svg{width:13px;height:13px}
 }
 
-/* 分组标题：11px 大写间距，HIG 的 sidebar section header */
+/* ==========================================================================
+   二、导航与控制
+   ========================================================================== */
 html[data-skin="hig"] .nav-sec{
-  font-size:11px;font-weight:600;letter-spacing:.06em;
-  text-transform:none;
-  /* 88% 透明度把分组标题压到 3.8:1（小字号更吃亏）。它是要读的字，用全强度 muted。 */
-  color:var(--muted);
-  padding:12px 10px 6px;
+  padding:12px 8px 4px;font-size:var(--hig-fs-sec);font-weight:600;
+  letter-spacing:0;text-transform:none;color:var(--muted);
 }
-
-/* 导航项：28–32 高、圆角 7、选中是强调色淡底，不要左侧竖条 */
 html[data-skin="hig"] .nav-item{
-  min-height:32px;padding:6px 10px;
-  font-size:13px;letter-spacing:-.01em;
+  height:var(--sh-nav-h);min-height:var(--sh-nav-h);
+  padding:0 8px;gap:8px;border-radius:var(--sh-nav);
+  font-size:var(--hig-fs-body);letter-spacing:-.01em;color:var(--text);
 }
-html[data-skin="hig"] .nav-item:hover{
-  background:color-mix(in srgb,var(--text) 6%,transparent);
-}
+html[data-skin="hig"] .nav-item svg{color:var(--acc)}
+html[data-skin="hig"] .nav-item:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
 html[data-skin="hig"] .nav-item.on{
-  background:color-mix(in srgb,var(--acc) 14%,transparent);
-  color:var(--acc-text);
-  font-weight:590;
-  box-shadow:none;
+  background:color-mix(in srgb,var(--acc) 16%,transparent);
+  color:var(--acc-text);font-weight:500;box-shadow:none;
 }
 html[data-skin="hig"] .nav-item.on::before{display:none}
-
-/* ---------------- 顶栏 / 命令条：也是控制层 ---------------- */
-html[data-skin="hig"] .cmdbar{
-  background:color-mix(in srgb,var(--bg) 88%,transparent);
-  -webkit-backdrop-filter:blur(24px) saturate(170%);
-  backdrop-filter:blur(24px) saturate(170%);
-  border-color:var(--hig-hair);
-  box-shadow:0 0 0 .5px color-mix(in srgb,var(--text) 7%,transparent),
-             0 10px 28px -24px color-mix(in srgb,var(--text) 40%,transparent);
-}
-html[data-skin="hig"] .cmd-trigger{
-  background:color-mix(in srgb,var(--text) 5%,transparent);
-  border-color:transparent;
+html[data-skin="hig"] .mnav-item{
+  height:var(--sh-nav-h);border-radius:var(--sh-nav);
 }
 
-/* ---------------- 内容卡：哑光、发丝边、极浅阴影 ---------------- */
-html[data-skin="hig"] .card{
-  background:var(--card);
-  border-color:var(--hig-hair);
-  box-shadow:0 1px 1px color-mix(in srgb,var(--text) 4%,transparent),
-             0 8px 24px -20px color-mix(in srgb,var(--text) 30%,transparent);
-  padding:calc(var(--dens-pad) - 2px) calc(var(--dens-pad) + 2px);
-  margin-bottom:calc(var(--dens-gap) - 2px);
-}
-html[data-skin="hig"] .card::before{display:none}
-html[data-skin="hig"] .card h3{
-  font-size:13px;font-weight:600;letter-spacing:-.005em;
-  color:color-mix(in srgb,var(--muted) 92%,var(--text));
-  margin-bottom:calc(var(--dens-gap) * .7);
-}
-
-/* 侧栏底部「应用配置」：原版是 acc→acc2 渐变 + 光晕，HIG 用扁平强调色 */
-html[data-skin="hig"] .side-apply{
-  background:var(--acc-btn);
-  box-shadow:0 1px 2px color-mix(in srgb,var(--text) 14%,transparent);
-  font-weight:590;
-}
-
-/* ---------------- 按钮：扁平填充，不渐变 ---------------- */
+/* ==========================================================================
+   三、控件
+   ========================================================================== */
 html[data-skin="hig"] .btn{
-  font-weight:500;letter-spacing:-.005em;
-  border-color:var(--hig-hair);
+  height:var(--sh-btn-h);padding:0 11px;gap:6px;
+  border:1px solid var(--hig-hair);border-radius:var(--sh-btn);
+  font-size:var(--hig-fs-body);font-weight:500;letter-spacing:-.005em;
+  box-shadow:0 1px 1px color-mix(in srgb,var(--text) 5%,transparent);
 }
-html[data-skin="hig"] .btn:hover{
-  background:color-mix(in srgb,var(--text) 6%,transparent);
-}
-/* danger 描边/悬停：上面的 .btn 规则把描边统一成了 hair，这里按文字色回填，
-   否则「删除」在 HIG 下只剩红字、与普通按钮长得一样。 */
+html[data-skin="hig"] .btn:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+html[data-skin="hig"] .btn:active{background:color-mix(in srgb,var(--text) 10%,transparent)}
 html[data-skin="hig"] .btn.danger{border-color:color-mix(in srgb,var(--err) 32%,transparent)}
 html[data-skin="hig"] .btn.danger:hover{background:var(--err-soft)}
 html[data-skin="hig"] .btn.primary{
-  background:var(--acc-btn);
-  border-color:transparent;
-  color:var(--on-acc);
+  background:var(--acc-btn);border-color:transparent;color:var(--on-acc);
   box-shadow:0 1px 2px color-mix(in srgb,var(--text) 16%,transparent);
 }
-/* 悬停不许用 brightness()：滤镜会把已经压到 4.6 的实心面再提亮，文字掉回 4 出头。
-   往文字色混，暗色更深、亮色更沉，方向始终是「对比更高」。 */
 html[data-skin="hig"] .btn.primary:hover{background:color-mix(in srgb,var(--acc-btn) 88%,var(--text))}
+html[data-skin="hig"] .btn.sm{height:20px;padding:0 8px;font-size:var(--hig-fs-sec)}
 
-/* ---------------- 分段控件：凹槽 + 白色滑块 ---------------- */
-html[data-skin="hig"] .seg,
-html[data-skin="hig"] .mode-seg{
-  background:color-mix(in srgb,var(--text) 6%,transparent);
-  border-color:transparent;
-}
-html[data-skin="hig"] .seg button.on,
-html[data-skin="hig"] .mode-seg button.on{
-  background:var(--card);
-  color:var(--text);
-  box-shadow:0 1px 2px color-mix(in srgb,var(--text) 14%,transparent);
-}
-
-/* ---------------- 表单 ---------------- */
+/* 文本字段：Rg 24，浅填充 + 可见发丝边 */
 html[data-skin="hig"] .input,
-html[data-skin="hig"] select,
-html[data-skin="hig"] textarea{
-  /* 发丝线在亮色卡面上只有 1.06，跟 4% 填色一起仍是两条看不见的线；
-     混入文字色把描边抬到能辨认的程度，暗色下同向。 */
-  border-color:color-mix(in srgb,var(--text) 18%,var(--hig-hair));
-  /* 原来用 92% card + 8% bg：白卡与白底只差 1.01，等于没有填充，只剩一条发丝描边。
-     改成按文字色混 4%，卡面越亮填色越明确，暗色下同向。 */
+html[data-skin="hig"] select{
+  height:var(--sh-input-h);padding:0 9px;
+  border:1px solid var(--hig-hair-strong);border-radius:var(--sh-input);
   background:color-mix(in srgb,var(--text) 4%,var(--card));
+  font-size:var(--hig-fs-body);
+}
+html[data-skin="hig"] textarea{
+  border:1px solid var(--hig-hair-strong);border-radius:var(--sh-input);
+  background:color-mix(in srgb,var(--text) 4%,var(--card));
+  font-size:var(--hig-fs-body);padding:6px 9px;
 }
 html[data-skin="hig"] .input:focus,
 html[data-skin="hig"] select:focus,
 html[data-skin="hig"] textarea:focus{
-  border-color:var(--acc);
+  border-color:var(--acc);outline:none;
   box-shadow:0 0 0 3.5px color-mix(in srgb,var(--acc) 28%,transparent);
 }
+html[data-skin="hig"] .ib-q{height:var(--sh-input-h)}
 
-/* ---------------- 表格：去竖线、行悬停用淡填充 ---------------- */
-html[data-skin="hig"] .upd-tbl th{
-  font-size:11px;font-weight:600;letter-spacing:.04em;
-  /* 表头是 11px 的说明字，90% 透明度把它压到 4.3；表头要能扫读。 */
-  color:var(--muted);
-  border-color:var(--hig-hair);
+/* 分段控件：凹槽 24，内段 22，白色滑块 */
+html[data-skin="hig"] .seg,
+html[data-skin="hig"] .mode-seg{
+  height:24px;padding:1px;
+  border:0;border-radius:var(--hig-radius-control);
+  background:color-mix(in srgb,var(--text) 6%,transparent);
 }
-html[data-skin="hig"] .upd-tbl td{border-color:var(--hig-hair)}
-/* 表格行取 AppKit sourceList_large=40：既在 kit 取值内，又满足 §7.1「可点击行 ≥32」。
-   表头压到 28，和行分开一档；单行内容垂直居中靠 height，不再靠 11px 上下内距堆出来。 */
+html[data-skin="hig"] .seg button,
+html[data-skin="hig"] .mode-seg button{
+  height:22px;padding:0 12px;border-radius:5px;
+  font-size:var(--hig-fs-body);font-weight:500;
+}
+html[data-skin="hig"] .seg button.on,
+html[data-skin="hig"] .mode-seg button.on{
+  background:var(--card);color:var(--text);
+  box-shadow:0 1px 2px color-mix(in srgb,var(--text) 14%,transparent);
+}
+
+/* ==========================================================================
+   四、内容面
+   ========================================================================== */
+html[data-skin="hig"] .card{
+  background:var(--card);border:1px solid var(--hig-hair);
+  border-radius:var(--hig-radius-card);
+  padding:16px 18px;margin-bottom:14px;
+  box-shadow:0 1px 1px color-mix(in srgb,var(--text) 4%,transparent),
+             0 8px 24px -20px color-mix(in srgb,var(--text) 30%,transparent);
+}
+html[data-skin="hig"] .card::before{display:none}
+html[data-skin="hig"] .card h3{
+  font-size:var(--hig-fs-body);font-weight:600;letter-spacing:-.005em;
+  color:color-mix(in srgb,var(--muted) 92%,var(--text));
+  margin-bottom:10px;
+}
+html[data-skin="hig"] .kpi{padding:16px;border-radius:var(--hig-radius-card)}
+html[data-skin="hig"] .side-apply{
+  background:var(--acc-btn);border-radius:var(--hig-radius-control);
+  box-shadow:0 1px 2px color-mix(in srgb,var(--text) 14%,transparent);
+  font-weight:500;
+}
+
+/* ==========================================================================
+   五、表格
+   ========================================================================== */
+html[data-skin="hig"] .upd-tbl th{
+  height:28px;padding-top:0;padding-bottom:0;
+  font-size:11px;font-weight:600;letter-spacing:.04em;
+  color:var(--muted);border-color:var(--hig-hair);
+}
 html[data-skin="hig"] tbody td{height:40px;padding-top:0;padding-bottom:0}
-html[data-skin="hig"] thead th{height:28px;padding-top:0;padding-bottom:0}
-/* 入站单元格是「名称 + 地址」两行，原来按 13.5/1.6 排到 43 高，把 40 的行撑破。
-   HIG 的两行列表行靠紧凑行距（1.25–1.3）放进 40，不再靠加高行。 */
+html[data-skin="hig"] .upd-tbl td{border-color:var(--hig-hair)}
 html[data-skin="hig"] td b{line-height:1.25}
 html[data-skin="hig"] .ib-addr{line-height:1.3;margin-top:1px}
-html[data-skin="hig"] .upd-tbl tbody tr:hover{
-  background:color-mix(in srgb,var(--text) 4%,transparent);
-}
+html[data-skin="hig"] .upd-tbl tbody tr:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
 
-/* ---------------- 弹窗：sheet 圆角 + 顶部把手 ---------------- */
+/* ==========================================================================
+   六、浮层
+   ========================================================================== */
 html[data-skin="hig"] .modal{
-  border-color:transparent;
-  box-shadow:0 30px 70px -30px color-mix(in srgb,var(--text) 55%,transparent);
+  border:1px solid var(--hig-hair);border-radius:var(--hig-radius-dialog);
+  padding:20px;box-shadow:0 30px 70px -30px color-mix(in srgb,var(--text) 55%,transparent);
 }
 html[data-skin="hig"] .sheet{
-  border-color:transparent;
+  border:0;border-radius:var(--hig-radius-panel) var(--hig-radius-panel) 0 0;
   box-shadow:0 -12px 48px -24px color-mix(in srgb,var(--text) 55%,transparent);
 }
 html[data-skin="hig"] .sheet::before{
@@ -185,213 +285,116 @@ html[data-skin="hig"] .sheet::before{
   width:36px;height:5px;border-radius:99px;
   background:color-mix(in srgb,var(--text) 22%,transparent);
 }
-
-/* ---------------- 主题弹窗（皮肤选择也在里面） ---------------- */
 html[data-skin="hig"] .tpop{
+  border:1px solid color-mix(in srgb,var(--text) 20%,var(--hig-hair));
+  border-radius:var(--sh-chip);padding:12px;
   background:color-mix(in srgb,var(--card) 96%,transparent);
   -webkit-backdrop-filter:blur(28px) saturate(180%);
   backdrop-filter:blur(28px) saturate(180%);
-  /* 浮层压在亮色页面上，和白底几乎同色，只剩阴影一条线索；
-     发丝描边混一点文字色，才有一条看得见的边（同时保持 HIG 的轻）。 */
-  border-color:color-mix(in srgb,var(--text) 20%,var(--hig-hair));
-}
-html[data-skin="hig"] .scheme,
-html[data-skin="hig"] .skin-opt{
 }
 
-/* ---------------- 窄屏底部条 ---------------- */
-@media (max-width:960px){
-  html[data-skin="hig"] .side{
-    background:color-mix(in srgb,var(--side) 82%,transparent);
-  }
-  html[data-skin="hig"] .mnav-item{padding:5px 3px}
+/* 徽标 / 筛选 / toast */
+html[data-skin="hig"] .badge{gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500}
+html[data-skin="hig"] .nav-item .badge{font-size:var(--hig-fs-cap);padding:1px 6px}
+html[data-skin="hig"] .ib-q-n.on{padding:2px 8px;border-radius:999px}
+html[data-skin="hig"] .cl-chip{gap:6px;height:32px;padding:0 10px;border-radius:999px;font-size:12.5px}
+html[data-skin="hig"] .toast{
+  border:1px solid var(--hig-hair);border-left-width:1px;border-radius:10px;
+  padding:10px 13px;font-size:12.5px;
+  box-shadow:0 1px 1px color-mix(in srgb,var(--text) 5%,transparent),
+             0 14px 34px -22px color-mix(in srgb,var(--text) 40%,transparent);
 }
+html[data-skin="hig"] .toast.err{background:color-mix(in srgb,var(--err) 7%,var(--card))}
+html[data-skin="hig"] .toast.ok{background:color-mix(in srgb,var(--ok) 7%,var(--card))}
+html[data-skin="hig"] .toast.warn{background:color-mix(in srgb,var(--warn) 9%,var(--card))}
+html[data-skin="hig"] .toast-act{height:28px;padding:0 10px;border-radius:var(--hig-radius-control);font-size:12px}
+html[data-skin="hig"] .cl-chip{font-size:12.5px}
 
 /* ==========================================================================
-   登录页（重画，不沿用旧版构图）
-   --------------------------------------------------------------------------
-   HIG 的形态是「登录窗口」：一屏一张哑光卡片居中，右侧那块大品牌面板撤掉，
-   品牌信息收进卡片头部；能力说明不铺开，只在卡片下方留一行。
-   毛玻璃只出现在窗口外的那层柔光（.login-wrap 属控制层背景），卡片本身哑光。
+   七、登录：macOS 登录窗（单卡居中，右侧品牌面板撤掉）
    ========================================================================== */
-
 html[data-skin="hig"] .login-wrap{
   background-size:auto;background-repeat:no-repeat;
-  display:grid;
-  place-items:center;
-  padding:32px;
+  display:grid;place-items:center;padding:32px;
   background-color:var(--bg);
   background-image:
     radial-gradient(60% 42% at 50% -8%, color-mix(in srgb,var(--acc) 10%,transparent), transparent 70%),
     radial-gradient(40% 30% at 12% 108%, color-mix(in srgb,var(--acc) 6%,transparent), transparent 72%);
 }
-
-html[data-skin="hig"] .login-left{
-  flex:none;width:100%;padding:0;
-  display:flex;align-items:center;justify-content:center;
-}
-
-/* 右侧品牌面板整块撤掉（不是缩小）：HIG 的登录窗只做登录 */
+html[data-skin="hig"] .login-left{flex:none;width:100%;padding:0;display:flex;align-items:center;justify-content:center}
 html[data-skin="hig"] .login-aside{display:none}
-
 html[data-skin="hig"] .login-card{
+  width:396px;max-width:100%;padding:38px 32px 28px;
+  background:var(--card);border:1px solid var(--hig-hair);
+  border-radius:var(--hig-radius-dialog);
   -webkit-backdrop-filter:none;backdrop-filter:none;
-  width:396px;max-width:100%;
-  padding:38px 32px 28px;
-  background:var(--card);
-  border:1px solid var(--hig-hair);
-  box-shadow:
-    0 1px 1px color-mix(in srgb,var(--text) 5%,transparent),
-    0 24px 60px -34px color-mix(in srgb,var(--text) 42%,transparent);
+  box-shadow:0 1px 1px color-mix(in srgb,var(--text) 5%,transparent),
+             0 24px 60px -34px color-mix(in srgb,var(--text) 42%,transparent);
 }
-
-/* 头部：标识居中、扁平强调色，去掉 acc→acc2 渐变 */
 html[data-skin="hig"] .login-logo{justify-content:center;gap:9px;margin-bottom:8px}
 html[data-skin="hig"] .login-logo .mark{
   width:44px;height:44px;border-radius:11px;
   background:var(--acc-btn);box-shadow:none;
 }
-html[data-skin="hig"] .login-logo b{
-  font-size:15.5px;font-weight:590;letter-spacing:-.01em;
-}
+html[data-skin="hig"] .login-logo b{font-size:15px;font-weight:600;letter-spacing:-.01em}
 html[data-skin="hig"] .login-sub{
-  text-align:center;font-size:12.5px;line-height:1.6;
-  color:color-mix(in srgb,var(--muted) 92%,transparent);
-  margin-bottom:26px;
+  text-align:center;font-size:12px;line-height:1.6;
+  color:color-mix(in srgb,var(--muted) 92%,transparent);margin-bottom:26px;
 }
-
-/* 字段：浅填充 + 发丝边，聚焦一圈软光晕 */
 html[data-skin="hig"] .login-card label{
-  display:block;font-size:11.5px;font-weight:600;letter-spacing:.02em;
-  color:color-mix(in srgb,var(--muted) 90%,transparent);
-  margin:0 0 6px 2px;
+  display:block;font-size:var(--hig-fs-sec);font-weight:600;letter-spacing:.02em;
+  color:var(--muted);margin:0 0 6px 2px;
 }
-html[data-skin="hig"] .login-card .input{
-  height:24px;
-  background:color-mix(in srgb,var(--text) 4%,var(--card));
-  border-color:var(--hig-hair);
-  font-size:13px;
-}
-html[data-skin="hig"] .login-card .input:focus{
-  background:var(--card);
-  border-color:var(--acc);
-  box-shadow:0 0 0 3.5px color-mix(in srgb,var(--acc) 26%,transparent);
-}
-
-/* 主按钮：扁平、全宽，24 高（AppKit push_button） */
+html[data-skin="hig"] .login-card .input{height:24px;font-size:var(--hig-fs-body)}
 html[data-skin="hig"] .login-card .btn.primary{
-  width:100%;justify-content:center;
-  height:24px;padding:0;
-  font-size:13px;font-weight:590;letter-spacing:.02em;
+  width:100%;justify-content:center;height:24px;padding:0;
+  font-size:var(--hig-fs-body);font-weight:600;letter-spacing:.02em;
 }
-
 html[data-skin="hig"] #l2fa_row{
   background:color-mix(in srgb,var(--text) 4%,transparent);
-  padding:12px;margin-top:14px !important;
+  padding:12px;margin-top:14px !important;border-radius:8px;
 }
 html[data-skin="hig"] #l2fa_row .input{background:var(--card)}
-html[data-skin="hig"] #l2fa_hint{font-size:11.5px}
-
-/* 忘记密码：降到脚注层级，单行节奏 */
+html[data-skin="hig"] #l2fa_hint{font-size:var(--hig-fs-sec)}
 html[data-skin="hig"] #forgot_hint{
-  margin-top:16px !important;font-size:11.5px;line-height:1.75;
-  color:color-mix(in srgb,var(--muted) 80%,transparent);
-  border-top:1px solid var(--hig-hair);
-  padding-top:14px;
+  margin-top:16px !important;font-size:var(--hig-fs-sec);line-height:1.75;
+  color:color-mix(in srgb,var(--muted) 88%,transparent);
+  border-top:1px solid var(--hig-hair);padding-top:14px;
 }
 html[data-skin="hig"] #forgot_hint code{
   background:color-mix(in srgb,var(--text) 5%,transparent);
   border-radius:5px;padding:1px 6px;
 }
 
-@media (max-width:760px){
-  html[data-skin="hig"] .login-wrap{padding:16px}
-  html[data-skin="hig"] .login-card{padding:30px 22px 22px}
-  html[data-skin="hig"] .login-logo .mark{width:40px;height:40px;border-radius:10px}
-}
-
-/* 分段控件取 AppKit segmented_large=28：凹槽 3 + 按钮 22。 */
-html[data-skin="hig"] .seg button{height:22px;padding:0 12px}
-html[data-skin="hig"] .mode-seg button{height:22px;padding:0}
-
-/* ---------------- 提示条（登录错误等）：统一成 HIG 的浮层 ----------------
-   提示条是全局覆盖层，登录失败与主界面操作反馈共用，皮肤一起改才不会两副样子。 */
-html[data-skin="hig"] .toast{
-  border:1px solid var(--hig-hair);
-  border-left-width:1px;
-  box-shadow:0 1px 1px color-mix(in srgb,var(--text) 5%,transparent),
-             0 14px 34px -22px color-mix(in srgb,var(--text) 40%,transparent);
-  font-size:12.5px;
-  padding:10px 13px;
-}
-html[data-skin="hig"] .toast.err{background:color-mix(in srgb,var(--err) 7%,var(--card))}
-html[data-skin="hig"] .toast.ok{background:color-mix(in srgb,var(--ok) 7%,var(--card))}
-html[data-skin="hig"] .toast.warn{background:color-mix(in srgb,var(--warn) 9%,var(--card))}
-
-/* —— 图标与图表造型（DPP-1.0 §7.1）：HIG 用描边式，图表去网格 —— */
-html[data-skin="hig"]{
-  --ico-sw:1.6; --ico-cap:round; --ico-join:round; --ico-fill:0; --ico-btn:15; --ico-head:20;
-  --chart-lw:1.8; --chart-spark-lw:1.5; --chart-cap:round; --chart-grid:none; --chart-grid-op:.25;
-  --chart-area:.26; --chart-point:0; --chart-point-r:3; --chart-donut-w:.34; --chart-donut-cap:round; --chart-glow:0;
-}
-
 /* ==========================================================================
-   形状与节奏（Apple HIG）
-   --------------------------------------------------------------------------
-   按 HIG 的控件尺寸与 8pt 网格重写：按钮 28 高、导航行 32、卡片圆角 12、
-   弹窗 16、浮层用 chip 档。这里给全所有几何，不再从原版继承再打补丁。
-   数值来自 tokens/shape.json（hig 行）。
+   八、窄屏：iOS 44pt 触控目标（macOS kit 无移动档，§8 偏离）
    ========================================================================== */
-html[data-skin="hig"] .nav-item{
-  height:var(--sh-nav-h);padding:0 8px;gap:7px;border-radius:var(--sh-nav);
-}
-html[data-skin="hig"] .mnav-item{
-  height:var(--sh-nav-h);border-radius:var(--sh-nav);
-}
-html[data-skin="hig"] .btn{
-  height:var(--sh-btn-h);padding:0 11px;border-radius:var(--sh-btn);
-}
-html[data-skin="hig"] .input{
-  height:var(--sh-input-h);padding:0 9px;border-radius:var(--sh-input);
-}
-/* 入站搜索框与筛选计数同排，取 AppKit text_field=24，与 .input 同高。 */
-html[data-skin="hig"] .ib-q{height:var(--sh-input-h)}
-html[data-skin="hig"] textarea{
-  border-radius:var(--sh-input);
-}
-html[data-skin="hig"] .card{
-  padding:calc(var(--sh-pad-card) * var(--dens-f)) calc(var(--sh-pad-card) * var(--dens-f) + 2px);
-  border-radius:var(--sh-card);margin-bottom:var(--sh-gap-card);
-}
-html[data-skin="hig"] .kpi{
-  padding:calc(var(--sh-pad-card) * var(--dens-f));border-radius:var(--sh-card);
-}
-html[data-skin="hig"] .modal{
-  border-radius:var(--sh-dialog);padding:calc(var(--sh-pad-card) + 4px);
-}
-html[data-skin="hig"] .sheet{
-  border-radius:var(--sh-panel) var(--sh-panel) 0 0;
-}
-html[data-skin="hig"] .tpop{
-  border-radius:var(--sh-chip);padding:calc(var(--sh-pad-card) - 4px);
-}
-html[data-skin="hig"] .cmdbar{
-  border-radius:var(--sh-card);padding:8px 14px;gap:8px;
-}
-
-/* ---------------- 徽标 / 筛选计数 / 筛选 chip / toast 动作 ----------------
-   DPP-1.0 §7.1 原则二：HIG 自己的一套数值（当前渲染值，未改外观）。
-   之前这四件全部继承共用层，等于「共用层写了 HIG 的皮肤数值」。 */
-html[data-skin="hig"] .badge{gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500}
-html[data-skin="hig"] .nav-item .badge{font-size:10px;padding:1px 6px}
-html[data-skin="hig"] .ib-q-n.on{padding:2px 8px;border-radius:999px}
-html[data-skin="hig"] .cl-chip{gap:6px;height:32px;padding:0 10px;border-radius:999px;font-size:12.5px}
-html[data-skin="hig"] .toast-act{height:32px;padding:0 12px;border-radius:var(--r-sm);font-size:13px}
-
-/* ---------------- 窄屏触控目标：44（§8 偏离，非 macOS kit 值） ----------------
-   macOS kit 没有移动档；iOS 的 44pt 是当前唯一可引的触控目标。只改窄屏，
-   且只作用于内容区与底部导航，工具栏 28 的图标纽保持 HIG 桌面密度。 */
 @media (max-width:960px){
+  /* iOS 导航条：标题 + 图标动作一行，状态压成 24 高的第二行 */
+  html[data-skin="hig"] .cmdbar{
+    height:auto;min-height:0;padding:4px 6px;gap:2px;flex-wrap:wrap;
+    background:color-mix(in srgb,var(--card) 94%,transparent);
+  }
+  html[data-skin="hig"] .cmd-page{flex:1 1 auto;min-width:0}
+  html[data-skin="hig"] .cmd-page h2{max-width:none}
+  html[data-skin="hig"] .cmd-page h2{font-size:17px;font-weight:600;line-height:1.2}
+  html[data-skin="hig"] .cmd-trigger{
+    order:2;margin:0 0 0 auto;width:44px;height:44px;min-width:44px;padding:0;
+    justify-content:center;border:0;background:transparent;
+  }
+  html[data-skin="hig"] .cmd-trigger>span:not(.ci){display:none}
+  html[data-skin="hig"] .cmd-quick{order:2;gap:0}
+  html[data-skin="hig"] .cmd-quick .btn{
+    width:44px;height:44px;min-width:0;padding:0;margin:0;
+    justify-content:center;border:0;background:transparent;box-shadow:none;
+  }
+  html[data-skin="hig"] .cmd-quick .btn span{display:none}
+  html[data-skin="hig"] .cmd-status{
+    order:3;flex:1 0 100%;height:24px;padding:0 4px;gap:10px;
+    font-size:11px;overflow:hidden;white-space:nowrap;
+  }
+  html[data-skin="hig"] .cmd-status #verinfo{display:none}
+  html[data-skin="hig"] .side{background:color-mix(in srgb,var(--side) 82%,transparent)}
   html[data-skin="hig"] .mnav-item{height:44px;padding:5px 3px}
   html[data-skin="hig"] .content .btn,
   html[data-skin="hig"] .content .input,
@@ -399,6 +402,19 @@ html[data-skin="hig"] .toast-act{height:32px;padding:0 12px;border-radius:var(--
   html[data-skin="hig"] .modal .btn,
   html[data-skin="hig"] .sheet .btn,
   html[data-skin="hig"] tbody td{height:44px}
-  /* ID 选择器压过类链：批量选择钮在窄屏也回到 44 */
   html[data-skin="hig"] #ibSelBtn{height:44px}
+}
+@media (max-width:760px){
+  html[data-skin="hig"] .login-wrap{padding:16px}
+  html[data-skin="hig"] .login-card{padding:30px 22px 22px}
+  html[data-skin="hig"] .login-logo .mark{width:40px;height:40px;border-radius:10px}
+}
+
+/* ==========================================================================
+   九、图标与图表（DPP §7.1：HIG 描边式，图表去网格）
+   ========================================================================== */
+html[data-skin="hig"]{
+  --ico-sw:1.6; --ico-cap:round; --ico-join:round; --ico-fill:0; --ico-btn:15; --ico-head:20;
+  --chart-lw:1.8; --chart-spark-lw:1.5; --chart-cap:round; --chart-grid:none; --chart-grid-op:.25;
+  --chart-area:.26; --chart-point:0; --chart-point-r:3; --chart-donut-w:.34; --chart-donut-cap:round; --chart-glow:0;
 }

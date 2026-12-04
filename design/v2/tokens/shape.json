@@ -28,11 +28,11 @@
     },
     "hig": {
       "label": "Apple HIG",
-      "basis": "Apple HIG 取值以 hig-macos（macOS 27，Sketch 2026.3.1）组件母版为准，并用 design-system/tools/hig-metrics 的 AppKit 27.2.1 运行时互证：控件 24、分段 24/28、列表行 40、系统字号 13/11/9。形状刻度 7/12/16 仍待 kit 逐项核对，未核对的按 pending-baseline 记。",
-      "nav": 7,
-      "btn": 7,
-      "input": 7,
-      "chip": 5,
+      "basis": "Apple HIG：以 hig-macos（macOS 27，Sketch 2026.3.1）symbolMaster 为准。控件 Rg 24、按钮圆角 6、分段 24、侧栏行 Medium 32（选中底 8）、表头 28、表格行 40、系统字号 13/11/10/9。卡片/弹窗/浮层无 kit 同名组件，按 §8 记偏离。详见 design/spec/hig.json。",
+      "nav": 8,
+      "btn": 6,
+      "input": 6,
+      "chip": 6,
       "card": 12,
       "dialog": 16,
       "panel": 14,
@@ -47,7 +47,7 @@
         "barR": 0,
         "container": "grouped",
         "apply": "toolbar",
-        "navR": 7,
+        "navR": 8,
         "indR": 0
       }
     },

@@ -8,6 +8,19 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 
 ---
 
+## v2.5.6
+
+### HIG / M3 按 kit 数值独立重建：去掉覆盖链，数值先进 spec 再进 CSS
+
+- **两套皮肤重写，不再修补**。`hig.css` 从 404 行覆盖链重写为「tokens → 骨架 → 控件 → 内容 → 表格 → 浮层 → 登录 → 窄屏」的单一规则集；`m3.css` 同样重写。旧文件里同一选择器出现 2–3 次、后段再覆盖前段的写法已清除。
+- **数值先落 spec**。新增 `design/spec/hig.json`、`design/spec/m3.json`，逐项记录 kit 组件名 / frame / guid / 圆角来源（HIG 的 `MSImmutableStyleCorners.radii`、M3 的 `cornerRadius`），CSS 只引用 `--hig-*` / `--m3-*` 与 shape 令牌。
+- **HIG 控件按母版改值**。按钮圆角 7 → **6**（`Buttons/…/3 Rg` 94×24，`radii=[6]`）；侧栏选中底 7 → **8**（`Sidebars/…/Selected` 240×40，`radii=[8]`）；输入圆角 7 → 6；分段高度 32 → **24**（内段 22）；表头 11px / 28 高、表格行 40、工具栏图标钮 28 保持并写进套内令牌。
+- **M3 控件按母版对齐**。按钮 40 全圆（r100）、输入 56 / r4、导航项 56 + 56×32 r16 指示器、顶栏 64、列表行 56、chip 32 / r8、图标钮 48、FAB 56 / r16；正文字号统一到 14/20，标题 16/24，app bar 22/28。
+- **§7.1 归位**。`structure.css` 只留通用结构（`.cmdbar{flex:0 0 auto}`）；原版 / HIG / M3 的骨架规则（侧栏、工具栏、容器、FAB）分别回到 `base.css` / `hig.css` / `m3.css`，共用层不再写任何皮肤的尺寸、圆角、字号、颜色。
+- **窄屏 app bar 收成一行**。HIG 390 宽：标题 17 + 44 图标动作一行，状态 24 第二行；M3：标题 20 + 48 图标动作一行，状态 32 第二行；去掉 `max-width:88px` 的标题截断。实测 390 入站页标题完整、无横向溢出。
+- **合同重新冻结**。`design/source/v2/{base,hig,m3}.html` 重新冻结，`design-contract.json` 由实测重生成；`design-audit` 桌面 21 + 移动 15 = **36/36**。
+- 门禁：`go test ./...`、`verify.mjs` 505/505、`ui-shape` 172/172、`layout-check` 56/56、`ui-legibility` 1493/1493、`design-audit` 36/36、`build-skins --check` 一致。
+
 ## v2.5.5
 
 ### 按最新 DPP 收口：HIG 表格行落到 40、窄屏触控 44、M3 导航恢复 DOM 同构、kit 实测复核

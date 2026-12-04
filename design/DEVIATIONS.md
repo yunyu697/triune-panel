@@ -119,3 +119,21 @@ kit 缓存（§7.3）：`kits.py verify` 在 2026-12-05 为 **4/4 就绪**（`hi
 
 样张哈希（SHA256，便于确认后续是否更新）：
 `hig.html a90ca132…7a92`、`material3.html a9ff6174…ef1`、`fluent.html 5851fc0e…06bf`、`antd.html 828c1df3…3022`。
+
+## 2026-12-05 重建：HIG / M3 按 kit 数值独立重写
+
+`design/v2/skins/hig.css`、`m3.css` 不再保留旧覆盖链，按 kit 母版重写；数值统一先落
+`design/spec/hig.json`、`design/spec/m3.json`（含组件名、frame、guid、圆角来源），皮肤层只引用。
+`structure.css` 改为纯结构层，三套皮肤的骨架规则分别回到各自皮肤文件（§7.1）。
+
+| 皮肤 | kit 实测值（重建后） | 出处 |
+|---|---|---|
+| HIG | 控件 Rg 24、按钮圆角 6、分段 24（内段 22）、侧栏行 32（选中底 8）、表头 28、表格行 40、工具栏图标钮 28、系统字号 13/11/10/9 | `Buttons/…/3 Rg` 94×24 + `MSImmutableStyleCorners.radii=[6]`；`Sidebars/Light/Large/…Selected` 240×40 + `radii=[8]`；字号频次统计见 `design/spec/hig.json` |
+| M3 | 按钮 40 全圆、输入 56（r4）、导航项 56 + 指示器 56×32 r16、顶栏 64、列表行 56、chip 32 r8、图标钮 48、FAB 56 r16 | `design/spec/m3.json`：Button `51902:6908` 68×40 r100；Filled text field `52798:24430` 210×56；Navigation bar item `57547:1795` 56×56；Top app bar `58114:20585` 412×64；Chip `53923:27964` 105×32；FAB 56×56 r16 |
+
+仍是 §8 偏离、未写成 kit 对齐的项：
+
+1. **HIG 窄屏触控 44**：macOS kit 无移动档，44 取自 iOS 触控目标；只作用于 ≤960px 的内容区按钮 / 输入框 / 表格行 / 底部导航。
+2. **HIG 卡片 12 / 弹窗 16 / 浮层 6**：kit 无同名 content card / modal / in-app popover 母版，沿用应用值并在此登记，不宣称 kit 实测。
+3. **M3 导航轨宽 80**：kit 无同名容器组件（只有 320×940 展示 frame 与 72×709 示例实例），80 为应用布局常量。
+4. **M3 分段按钮内段 32 / 容器 40**：kit 的 segmented 母版以 40 高按钮为基础；应用把 40 容器 + 32 内段作为控件行高度，保留可点区。

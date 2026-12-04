@@ -1,21 +1,20 @@
 /* ==========================================================================
    Triune Panel · 皮肤层：Material 3
    --------------------------------------------------------------------------
-   同样只改骨架。层级靠「中性面色调阶梯 + 一条发丝描边」，不靠阴影：
-   accent 只做指示（选中底、图标、强调边框），不再大面积铺面。
+   本文件按 Material 3 Design Kit（Figma community，2026-12-05）重建。
+   数值先落 design/spec/m3.json，再由这里引用；不再在旧规则上叠覆盖。
 
-   早先版本把 accent 以 10% 混进卡面，亮色下卡/侧栏/页面底被压成同一片
-   浅蓝（卡面与页面底只差 4%、输入框与卡面只差 0.3%），整屏失去块边界。
-   铺面改用 --side/--card 作基色、accent 只留 2%（亮）/8%（暗）的极轻偏色，
-   并给每个面补一条 outlineVariant 描边，保证同时有「色调 + 描边」两条线索。
+   套内刻度（kit 取证）：
+   · Filled button 40 全圆（Button 实例 68×40，cornerRadius=100）
+   · Filled text field 56、圆角 4（guid 52798:24430，210×56）
+   · Navigation rail item 56×56，指示器 56×32 r16（guid 57547:1795）
+   · Small top app bar 64（guid 58114:20585）
+   · List item 56、Chip 32 r8（guid 53923:27964）、Icon button 48、FAB 56 r16
+   · 字号：body/label 14/20，title 16/24，app bar 22/28
 
-   形状走 M3 自己的刻度：extra-small 4（输入）、small 8（chip）、medium 12（卡片）、
-   extra-large 28（弹窗），按钮与导航指示器 full（999）。这是形状层，不跟着原版的
-   --r-* 走，也不再用 calc(var(--r…) + N) 打补丁。
-
-   本文件不允许出现十六进制颜色。
+   层级靠「中性面色调阶梯 + 一条发丝描边」，不靠阴影；accent 只做指示。
+   本文件不写十六进制颜色。
    ========================================================================== */
-
 
 /* SHAPE:BEGIN */
   html[data-skin="m3"]{
@@ -24,34 +23,49 @@
 /* SHAPE:END */
 
 html[data-skin="m3"]{
-  /* 不换字体栈：本机没有 Roboto 时，卡片头那几个符号字形会掉进兜底字体，
-     实测直接乱码。M3 的差异用字重、字距、色调与形状表达。 */
+  --m3-fs-body:14px;
+  --m3-lh-body:20px;
+  --m3-fs-label:14px;
+  --m3-fs-title:16px;
+  --m3-lh-title:24px;
+  --m3-fs-appbar:22px;
+  --m3-fs-caption:12px;
 
-  /* 描边两条档位：普通面用 outline，控件用 outline-strong（M3 的
-     outline / outlineVariant 角色）。只由令牌混出，不写颜色字面量。 */
-  --m3-line: color-mix(in srgb, var(--text) 12%, transparent);
-  --m3-line-strong: color-mix(in srgb, var(--text) 20%, transparent);
+  --sh-edge:color-mix(in srgb,var(--text) 14%,transparent);
+  --m3-line:color-mix(in srgb,var(--text) 12%,transparent);
+  --m3-line-strong:color-mix(in srgb,var(--text) 20%,transparent);
+
+  --m3-radius-xs:4px;
+  --m3-radius-sm:8px;
+  --m3-radius-md:12px;
+  --m3-radius-xl:28px;
+  --m3-radius-full:999px;
+
+  --m3-elev1:0 1px 2px color-mix(in srgb,var(--text) 8%,transparent),
+             0 1px 3px color-mix(in srgb,var(--text) 6%,transparent);
+  --m3-elev2:0 1px 2px color-mix(in srgb,var(--text) 10%,transparent),
+             0 2px 6px color-mix(in srgb,var(--text) 8%,transparent);
+  --m3-elev3:0 4px 8px color-mix(in srgb,var(--text) 10%,transparent),
+             0 8px 24px color-mix(in srgb,var(--text) 12%,transparent);
 }
 
-/* 表面阶梯：亮色下以白为基，accent 只带 2% 的偏色；暗色下保持 M3 的
-   色调抬升，但把阶梯拉开到能一眼分辨。 */
+/* 表面阶梯：亮色以白为基，accent 只带 2% 偏色；暗色按 M3 tonal 抬升 */
 html[data-mode="light"][data-skin="m3"]{
-  --m3-surf: color-mix(in srgb, var(--acc) 2%, var(--side));
-  --m3-surf-2: color-mix(in srgb, var(--text) 4%, var(--side));
-  --m3-field: color-mix(in srgb, var(--text) 9%, var(--side));
-  --m3-th: color-mix(in srgb, var(--text) 8%, var(--side));
-  --m3-nav: var(--side);
+  --m3-surf:color-mix(in srgb,var(--acc) 2%,var(--side));
+  --m3-surf-2:color-mix(in srgb,var(--text) 4%,var(--side));
+  --m3-field:color-mix(in srgb,var(--text) 9%,var(--side));
+  --m3-th:color-mix(in srgb,var(--text) 8%,var(--side));
+  --m3-nav:var(--side);
 }
 html[data-mode="dark"][data-skin="m3"]{
-  --m3-surf: color-mix(in srgb, var(--acc) 8%, var(--card));
-  --m3-surf-2: color-mix(in srgb, var(--acc) 15%, var(--card));
-  --m3-field: color-mix(in srgb, var(--text) 10%, var(--card));
-  --m3-th: color-mix(in srgb, var(--text) 6%, var(--card));
-  --m3-nav: color-mix(in srgb, var(--acc) 3%, var(--side));
+  --m3-surf:color-mix(in srgb,var(--acc) 8%,var(--card));
+  --m3-surf-2:color-mix(in srgb,var(--acc) 15%,var(--card));
+  --m3-field:color-mix(in srgb,var(--text) 10%,var(--card));
+  --m3-th:color-mix(in srgb,var(--text) 6%,var(--card));
+  --m3-nav:color-mix(in srgb,var(--acc) 3%,var(--side));
 }
 
-/* 原版的「悬浮玻璃层」媒体查询会给侧栏/命令条/弹窗统一加 24px 模糊。
-   M3 用色调分层而不是材质，这里显式撤掉，否则 M3 侧栏仍是毛玻璃。 */
+/* M3 用色调分层，不用毛玻璃 */
 html[data-skin="m3"] .side,
 html[data-skin="m3"] .cmdbar,
 html[data-skin="m3"] .cmd-panel,
@@ -60,291 +74,309 @@ html[data-skin="m3"] .login-aside{
   -webkit-backdrop-filter:none;backdrop-filter:none;
 }
 
-/* ---------------- 侧栏：surface-container，靠描边与内容区分开 ---------------- */
-html[data-skin="m3"] .side{
-  background:var(--m3-nav);
-  border-color:var(--m3-line);
-  box-shadow:none;
+/* ==========================================================================
+   一、骨架（导航轨 + top app bar + tonal 面 + FAB）
+   ========================================================================== */
+@media (min-width:961px){
+  html[data-skin="m3"]{--side-w:var(--st-side-w)}
+
+  /* 导航轨：贴左满高、80 宽，图标 24 + 12px 标签，指示器只包图标 */
+  html[data-skin="m3"] .side{
+    margin:0;border:0;border-radius:0;box-shadow:none;height:100%;
+    padding:8px 0 10px;align-items:center;gap:0;
+    background:var(--m3-nav);
+  }
+  html[data-skin="m3"] .logo{width:100%;padding:6px 0 10px;justify-content:center;gap:0}
+  html[data-skin="m3"] .logo .mark{width:26px;height:26px;border-radius:8px}
+  html[data-skin="m3"] .logo b,
+  html[data-skin="m3"] .logo .logo-v{display:none}
+  html[data-skin="m3"] .nav-sec{display:none}
+  html[data-skin="m3"] #nav{width:100%;display:flex;flex-direction:column;align-items:center}
+  html[data-skin="m3"] #nav .nav-item{
+    flex-direction:column;justify-content:flex-start;gap:4px;position:relative;
+    width:72px;min-height:56px;height:auto;padding:6px 0 4px;margin:0 0 4px;
+    border-radius:0;background:transparent;
+    font-size:var(--m3-fs-caption);line-height:1.1;font-weight:500;
+    text-align:center;color:var(--muted);
+  }
+  html[data-skin="m3"] #nav .nav-item svg{width:24px;height:24px;position:relative;z-index:1}
+  html[data-skin="m3"] #nav .nav-item.on{background:transparent;color:var(--text);font-weight:500}
+  html[data-skin="m3"] #nav .nav-item.on::before{display:none}
+  html[data-skin="m3"] #nav .nav-item.on::after{
+    content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);
+    width:56px;height:32px;border-radius:var(--st-ind-r);background:var(--acc-soft);z-index:0;
+  }
+  html[data-skin="m3"] #nav .nav-item .badge{display:none}
+  /* 轨道底部：备份 / 偏好仍在 #nav，靠 auto margin 落底 */
+  html[data-skin="m3"] #nav .nav-item[data-v="backups"]{
+    margin-top:auto;padding-top:9px;border-top:1px solid var(--m3-line);border-radius:0;
+  }
+
+  /* top app bar：64 高，标题 22/400，右侧 48 圆图标动作 */
+  html[data-skin="m3"] .cmdbar{
+    flex:0 0 auto;width:100%;max-width:none;margin:0;height:var(--st-bar-h);
+    padding:0 8px 0 16px;flex-wrap:nowrap;gap:2px;
+    border:0;border-radius:0;background:var(--m3-nav);box-shadow:none;
+  }
+  html[data-skin="m3"] .cmd-page h2{font-size:var(--m3-fs-appbar);font-weight:400;letter-spacing:0;line-height:1.2}
+  html[data-skin="m3"] .cmd-page #pageSub{display:none}
+  html[data-skin="m3"] .cmd-trigger{
+    margin:4px 4px 4px auto;width:48px;height:48px;min-width:0;padding:0;justify-content:center;
+    border:0;border-radius:50%;background:transparent;color:var(--muted);
+  }
+  html[data-skin="m3"] .cmd-trigger>span:not(.ci){display:none}
+  html[data-skin="m3"] .cmd-quick{gap:0}
+  html[data-skin="m3"] .cmd-quick .btn{
+    width:48px;height:48px;min-width:0;margin:0;padding:0;justify-content:center;
+    border:0;border-radius:50%;background:transparent;color:var(--muted);box-shadow:none;
+  }
+  html[data-skin="m3"] .cmd-quick .btn span{display:none}
+  html[data-skin="m3"] .cmd-quick .btn svg{width:24px;height:24px}
+  html[data-skin="m3"] .cmd-quick .btn:hover{background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text)}
+
+  /* 状态从 app bar 出来：内容顶部一排 assist chip */
+  html[data-skin="m3"] .main>.cmd-status{margin:0;padding:8px 16px 2px;display:flex;align-items:center;gap:8px}
+  html[data-skin="m3"] .main>.cmd-status .top-pill{
+    height:32px;padding:0 12px;border-radius:var(--m3-radius-sm);
+    background:var(--card);border:1px solid var(--sh-edge);
+    font-size:var(--m3-fs-label);gap:8px;
+  }
+  html[data-skin="m3"] .main>.cmd-status .top-pill .pulse{width:8px;height:8px}
+  html[data-skin="m3"] .main>.cmd-status #verinfo{margin-left:auto;font-size:var(--m3-fs-caption)}
+
+  html[data-skin="m3"] .content{max-width:none;padding:8px 16px 96px}
+  html[data-skin="m3"] .main{padding-bottom:104px}
+
+  /* tonal 面：无阴影，靠色阶与描边分层 */
+  html[data-skin="m3"] #workbench{display:block}
+  html[data-skin="m3"] #workbench>.wb-card{
+    background:var(--card);border:1px solid var(--sh-edge);border-radius:var(--m3-radius-md);
+    box-shadow:none;padding:16px;margin:0 0 12px;transform:none;
+  }
+  html[data-skin="m3"] #workbench>.wb-card:hover,
+  html[data-skin="m3"] #workbench>.wb-card:active{box-shadow:none;transform:none;border-color:var(--sh-edge)}
+  html[data-skin="m3"] .wb-head{margin-bottom:10px}
+  html[data-skin="m3"] .wb-head h3{font-size:var(--m3-fs-title);line-height:var(--m3-lh-title);font-weight:500}
+  html[data-skin="m3"] .mini-stats>div{background:var(--m3-th);border:0;border-radius:var(--m3-radius-md)}
+
+  /* FAB：右下，56 高，r16 */
+  html[data-skin="m3"] .side-apply{
+    position:fixed;right:24px;bottom:24px;z-index:32;
+    width:auto;height:56px;padding:0 20px;border-radius:16px;
+    background:var(--acc-btn);color:var(--on-acc);
+    font-size:var(--m3-fs-label);font-weight:500;gap:9px;
+    box-shadow:0 6px 14px -6px color-mix(in srgb,var(--acc-btn) 55%,transparent),
+               0 12px 26px -14px color-mix(in srgb,var(--text) 55%,transparent);
+  }
+  html[data-skin="m3"] .side-apply .sa-l{display:inline}
+  html[data-skin="m3"] .side-apply .sa-s{display:none}
+  html[data-skin="m3"] .side-apply:hover{background:color-mix(in srgb,var(--acc-btn) 90%,var(--text))}
+
+  /* 轨道底部账号区：收成 48 圆钮 */
+  html[data-skin="m3"] .side-foot{margin-top:0;width:100%;border-top:0;padding:0}
+  html[data-skin="m3"] .whoami{display:none}
+  html[data-skin="m3"] .side-tools{align-items:center;gap:0}
+  html[data-skin="m3"] .theme-btn,
+  html[data-skin="m3"] .side-tools .btn{
+    width:48px;height:48px;padding:0;justify-content:center;border-radius:50%;
+    border:0;background:transparent;color:var(--muted);box-shadow:none;
+  }
+  html[data-skin="m3"] .theme-btn span,
+  html[data-skin="m3"] .side-tools .btn span{display:none}
+  html[data-skin="m3"] .theme-btn:hover,
+  html[data-skin="m3"] .side-tools .btn:hover{background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text)}
 }
 
-html[data-skin="m3"] .nav-sec{
-  font-size:11.5px;font-weight:500;letter-spacing:.01em;
-  color:color-mix(in srgb,var(--muted) 92%,transparent);
-  padding:14px 14px 6px;
-}
-
-/* 导航项：pill 指示器（secondaryContainer 底），无左侧竖条 */
-html[data-skin="m3"] .nav-item{
-  min-height:40px;padding:10px 14px;
-  border-radius:999px;
-  font-size:14px;font-weight:500;
-  margin-bottom:3px;
-}
-html[data-skin="m3"] .nav-item:hover{
-  background:color-mix(in srgb,var(--text) 8%,transparent);
-}
-html[data-skin="m3"] .nav-item.on{
-  background:var(--acc-soft);
-  color:var(--acc-text);
-  font-weight:600;
-}
-html[data-skin="m3"] .nav-item.on::before{display:none}
-html[data-skin="m3"] .nav-item .badge{
-  border-radius:999px;font-weight:600;font-size:10px;
-  /* 侧栏计数是「几个待办」，塞在 56px 导航项里必须紧凑：不吃下面 chip 档的高度。 */
-  height:auto;padding:1px 6px;
-}
-/* 内容区徽标统一到 M3 的 chip 档：32dp 高、8dp 圆角（--shape-chip）、左右 12dp 内距。
-   原先与 base / HIG 共用 23px 的 badge 底，落在 44px 输入框与 40px 按钮旁边矮一档。 */
-html[data-skin="m3"] .badge{
-  height:32px;padding:0 12px;border-radius:var(--shape-chip);font-size:12px;font-weight:500;
-}
-
-/* ---------------- 命令条：surface-container-low，无边框无阴影 ---------------- */
-html[data-skin="m3"] .cmdbar{
-  background:var(--m3-surf);
-  border-color:var(--m3-line);
-  border-radius:var(--r-xl);
-  box-shadow:none;
-}
-html[data-skin="m3"] .cmd-trigger{
-  border-radius:999px;
-  background:color-mix(in srgb,var(--text) 6%,transparent);
-  border-color:transparent;
-  padding-left:14px;padding-right:14px;
-}
-
-/* ---------------- 卡片：中性面色调 + 发丝描边，去阴影 ---------------- */
-html[data-skin="m3"] .card{
-  background:var(--m3-surf);
-  border-color:var(--m3-line);
-  box-shadow:none;
-  padding:calc(var(--dens-pad) + 2px) calc(var(--dens-pad) + 4px);
-  margin-bottom:calc(var(--dens-gap) + 2px);
-}
-html[data-skin="m3"] .card::before{display:none}
-html[data-skin="m3"] .card h3{
-  font-size:15.5px;font-weight:500;letter-spacing:0;
-  color:var(--text);
-}
-
-/* 卡片里的二级块再抬一档，形成 M3 的 surface 阶梯（色调 + 描边两条线索） */
-html[data-skin="m3"] .card .card{
-  background:var(--m3-surf-2);
-  border-color:var(--m3-line);
-}
-
-/* 「应用配置」：M3 filled button，全圆角、纯色、无光晕 */
-html[data-skin="m3"] .side-apply{
-  background:var(--acc-btn);
-  box-shadow:none;
-  border-radius:999px;
-  font-weight:500;
-  letter-spacing:.01em;
-}
-
-/* ---------------- 按钮：filled / tonal / text 三档 ---------------- */
+/* ==========================================================================
+   二、控件
+   ========================================================================== */
 html[data-skin="m3"] .btn{
-  border-radius:999px;
-  border-color:color-mix(in srgb,var(--text) 14%,transparent);
-  font-weight:500;letter-spacing:.01em;
-  padding-left:16px;padding-right:16px;
+  height:var(--sh-btn-h);padding:0 24px;gap:8px;
+  border:1px solid var(--m3-line-strong);border-radius:var(--sh-btn);
+  font-size:var(--m3-fs-label);line-height:var(--m3-lh-body);font-weight:500;
+  letter-spacing:.01em;box-shadow:none;
 }
-html[data-skin="m3"] .btn:hover{
-  background:color-mix(in srgb,var(--text) 8%,transparent);
-}
-/* danger：同上，M3 的 .btn 把描边统一成 14% 文字色，删除按钮要回红。 */
+html[data-skin="m3"] .btn:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}
+html[data-skin="m3"] .btn:active{background:color-mix(in srgb,var(--text) 12%,transparent)}
 html[data-skin="m3"] .btn.danger{border-color:color-mix(in srgb,var(--err) 32%,transparent)}
 html[data-skin="m3"] .btn.danger:hover{background:var(--err-soft)}
 html[data-skin="m3"] .btn.primary{
-  background:var(--acc-btn);
-  border-color:transparent;
-  color:var(--on-acc);
-  box-shadow:none;
+  background:var(--acc-btn);border-color:transparent;color:var(--on-acc);box-shadow:none;
 }
-/* filled 面的底色用 --acc-btn（已按 on-acc 压到达标），不用 --acc：
-   --acc 还要给描边、图表、浅底当色源，压不得；两者混用就会出现
-   「按钮白字 2.68」这种只有换配色才发作的低对比。 */
 html[data-skin="m3"] .btn.primary:hover{filter:none;background:color-mix(in srgb,var(--acc-btn) 88%,var(--text))}
-html[data-skin="m3"] .btn.sm{border-radius:999px;padding-left:12px;padding-right:12px}
+html[data-skin="m3"] .btn.sm{height:32px;padding:0 16px;font-size:var(--m3-fs-label)}
 
-/* ---------------- 分段：M3 的 segmented button ---------------- */
-html[data-skin="m3"] .seg,
-html[data-skin="m3"] .mode-seg{
-  background:transparent;
-  border-color:color-mix(in srgb,var(--text) 14%,transparent);
-  border-radius:999px;
-  padding:3px;
-}
-html[data-skin="m3"] .seg button,
-html[data-skin="m3"] .mode-seg button{border-radius:999px}
-html[data-skin="m3"] .seg button.on,
-html[data-skin="m3"] .mode-seg button.on{
-  background:var(--acc-soft);
-  color:var(--acc-text);
-  /* 选中态除了底色，再给一圈 1px 指示环：只靠底色时，选中与常态的
-     亮度差在浅色卡面上几乎为零，扫读时看不出当前在哪一段。 */
-  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--acc) 55%, transparent);
-}
-
-/* ---------------- 表单：filled 变体 ---------------- */
+/* Filled text field：56 高、4 圆角，底色比卡面高一档 + 强描边 */
 html[data-skin="m3"] .input,
-html[data-skin="m3"] select,
+html[data-skin="m3"] select{
+  height:var(--sh-input-h);padding:0 16px;
+  border:1px solid var(--m3-line-strong);border-radius:var(--sh-input);
+  background:var(--m3-field);font-size:var(--m3-fs-body);
+}
 html[data-skin="m3"] textarea{
-  /* filled 变体：底色比所在卡面高一档，再加一条描边。之前用「中性灰底
-     压在 accent 铺的卡面上」且无描边，实测输入框与卡面只差 0.3% 亮度，
-     框在视觉上直接消失，只剩文字悬在卡上。 */
-  border-color:var(--m3-line-strong);
-  background:var(--m3-field);
+  border:1px solid var(--m3-line-strong);border-radius:var(--sh-input);
+  background:var(--m3-field);font-size:var(--m3-fs-body);padding:12px 16px;
 }
 html[data-skin="m3"] .input:focus,
 html[data-skin="m3"] select:focus,
 html[data-skin="m3"] textarea:focus{
-  border-color:var(--acc);
-  box-shadow:0 0 0 1px var(--acc);
+  border-color:var(--acc);outline:none;box-shadow:0 0 0 1px var(--acc);
 }
 
-/* ---------------- 表格：表头 tonal，行分隔发丝 ---------------- */
+/* Segmented button：40 高，容器全圆，选中 tonal + 1px 指示环 */
+html[data-skin="m3"] .seg,
+html[data-skin="m3"] .mode-seg{
+  height:40px;padding:3px;
+  border:1px solid color-mix(in srgb,var(--text) 14%,transparent);
+  border-radius:var(--m3-radius-full);background:transparent;
+}
+html[data-skin="m3"] .seg button,
+html[data-skin="m3"] .mode-seg button{height:32px;padding:0 16px;border-radius:var(--m3-radius-full);font-size:var(--m3-fs-label)}
+html[data-skin="m3"] .seg button.on,
+html[data-skin="m3"] .mode-seg button.on{
+  background:var(--acc-soft);color:var(--acc-text);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent);
+}
+
+/* ==========================================================================
+   三、内容面
+   ========================================================================== */
+html[data-skin="m3"] .card{
+  background:var(--m3-surf);border:1px solid var(--m3-line);
+  border-radius:var(--m3-radius-md);box-shadow:none;
+  padding:16px;margin-bottom:16px;
+}
+html[data-skin="m3"] .card::before{display:none}
+html[data-skin="m3"] .card h3{
+  font-size:var(--m3-fs-title);line-height:var(--m3-lh-title);font-weight:500;
+  letter-spacing:0;color:var(--text);
+}
+html[data-skin="m3"] .card .card{background:var(--m3-surf-2);border-color:var(--m3-line)}
+html[data-skin="m3"] .kpi{padding:16px;border-radius:var(--m3-radius-md)}
+html[data-skin="m3"] #workbench :is(.kpi,.ring-card,.quick,.todo-row,.rings>div,.kpis>div,.mini-stats>div,.rank-row){
+  border-radius:var(--m3-radius-md);
+}
+html[data-skin="m3"] .kpi:hover,
+html[data-skin="m3"] .quick:hover{box-shadow:none}
+
+/* ==========================================================================
+   四、表格
+   ========================================================================== */
 html[data-skin="m3"] table th{
-  background:var(--m3-th);
-  font-weight:500;
+  height:48px;padding-top:0;padding-bottom:0;
+  background:var(--m3-th);font-size:var(--m3-fs-label);font-weight:500;
   border-color:var(--m3-line-strong);
 }
+html[data-skin="m3"] tbody td{height:56px;padding-top:0;padding-bottom:0;font-size:var(--m3-fs-body)}
 html[data-skin="m3"] .upd-tbl td{border-color:color-mix(in srgb,var(--line) 92%,transparent)}
 html[data-skin="m3"] .upd-tbl tbody tr:hover{background:color-mix(in srgb,var(--text) 5%,transparent)}
 
-/* ---------------- 弹窗：28dp 圆角，阴影保留 ---------------- */
+/* ==========================================================================
+   五、浮层
+   ========================================================================== */
 html[data-skin="m3"] .modal{
-  border-color:transparent;
-  box-shadow:var(--shadow-lg);
+  border:0;border-radius:var(--sh-dialog);padding:24px;box-shadow:var(--m3-elev3);
 }
 html[data-skin="m3"] .sheet{
-  border-color:transparent;
+  border:0;border-radius:var(--sh-panel) var(--sh-panel) 0 0;box-shadow:var(--m3-elev3);
 }
 html[data-skin="m3"] .sheet::before{
   content:"";position:absolute;left:50%;top:10px;transform:translateX(-50%);
   width:32px;height:4px;border-radius:99px;
   background:color-mix(in srgb,var(--text) 24%,transparent);
 }
-
-/* ---------------- 主题弹窗 ---------------- */
 html[data-skin="m3"] .tpop{
   background:color-mix(in srgb,var(--acc) 4%,var(--card));
-  border-color:transparent;
-  box-shadow:var(--shadow-lg);
-}
-html[data-skin="m3"] .scheme,
-html[data-skin="m3"] .skin-opt{
+  border:1px solid var(--m3-line);border-radius:var(--m3-radius-md);
+  padding:12px;box-shadow:var(--m3-elev3);
 }
 
-/* ---------------- 窄屏：导航指示器 + 无阴影 ---------------- */
-@media (max-width:960px){
-  html[data-skin="m3"] .side{
-    background:color-mix(in srgb,var(--acc) 4%,var(--side));
-    box-shadow:none;
-  }
-  html[data-skin="m3"] .nav-item{min-height:0;padding:7px 12px;margin:0}
-  html[data-skin="m3"] .mnav-item{
-    border-radius:999px;padding:5px 2px;margin:0 1px;
-  }
-  html[data-skin="m3"] .mnav-item.on{background:var(--acc-soft)}
+/* 徽标 / chip / toast */
+html[data-skin="m3"] .badge{
+  height:32px;padding:0 12px;border-radius:var(--m3-radius-sm);
+  font-size:var(--m3-fs-caption);font-weight:500;
 }
+html[data-skin="m3"] .nav-item .badge{height:auto;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:600}
+html[data-skin="m3"] .cl-chip{gap:6px;height:32px;padding:0 12px;border-radius:var(--m3-radius-sm);font-size:var(--m3-fs-caption)}
+html[data-skin="m3"] .ib-q-n.on{
+  height:32px;padding:0 12px;border-radius:var(--m3-radius-sm);
+  display:inline-flex;align-items:center;justify-content:center;
+}
+html[data-skin="m3"] .toast{
+  border:0;border-left-width:0;border-radius:var(--m3-radius-md);
+  padding:11px 14px;font-size:12.5px;box-shadow:var(--m3-elev2);
+}
+html[data-skin="m3"] .toast.err{background:color-mix(in srgb,var(--err) 10%,var(--card))}
+html[data-skin="m3"] .toast.ok{background:color-mix(in srgb,var(--ok) 10%,var(--card))}
+html[data-skin="m3"] .toast.warn{background:color-mix(in srgb,var(--warn) 12%,var(--card))}
+html[data-skin="m3"] .toast b{font-size:13px}
+html[data-skin="m3"] .toast-act{height:32px;border-radius:var(--m3-radius-full);padding:0 16px;font-size:13px}
 
 /* ==========================================================================
-   登录页（重画，不沿用旧版构图）
-   --------------------------------------------------------------------------
-   M3 的形态是「舞台 + 大卡」：全幅 tonal 背景（两团强调色柔光），中央一张
-   28dp 大卡，右侧品牌面板拆成卡片下方三枚能力小块（tonal container）。
-   卡片用 surface-container 色调与 elevation-2，字段走 filled 变体。
+   六、登录：舞台 + 大卡 + 三枚能力块
    ========================================================================== */
-
 html[data-skin="m3"] .login-wrap{
   background-size:auto;background-repeat:no-repeat;
-  display:flex;flex-direction:column;
-  align-items:center;justify-content:center;
-  gap:14px;padding:32px;
-  background-color:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;padding:32px;background-color:var(--bg);
   background-image:
     radial-gradient(52% 40% at 22% 4%, color-mix(in srgb,var(--acc) 14%,transparent), transparent 72%),
     radial-gradient(46% 36% at 88% 96%, color-mix(in srgb,var(--acc) 10%,transparent), transparent 72%);
 }
-
 html[data-skin="m3"] .login-left{flex:none;width:100%;padding:0;display:flex;justify-content:center;align-items:center}
-
 html[data-skin="m3"] .login-card{
-  -webkit-backdrop-filter:none;backdrop-filter:none;
-  width:460px;max-width:100%;
-  padding:32px;
+  width:460px;max-width:100%;padding:32px;
   background:color-mix(in srgb,var(--acc) 7%,var(--card));
-  border:none;
-  box-shadow:var(--shadow-lg);
+  border:0;border-radius:var(--m3-radius-xl);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:var(--m3-elev3);
 }
-
-/* 头部：左对齐，标识是 filled 强调色方块 */
 html[data-skin="m3"] .login-logo{justify-content:flex-start;gap:12px;margin-bottom:10px}
 html[data-skin="m3"] .login-logo .mark{
-  width:46px;height:46px;border-radius:14px;
-  background:var(--acc-btn);box-shadow:none;
+  width:46px;height:46px;border-radius:14px;background:var(--acc-btn);box-shadow:none;
 }
 html[data-skin="m3"] .login-logo b{font-size:17px;font-weight:600;letter-spacing:0}
 html[data-skin="m3"] .login-sub{
-  text-align:left;font-size:13px;line-height:1.6;
-  color:color-mix(in srgb,var(--muted) 94%,transparent);
-  margin-bottom:26px;
+  text-align:left;font-size:var(--m3-fs-body);line-height:1.6;
+  color:color-mix(in srgb,var(--muted) 94%,transparent);margin-bottom:26px;
 }
-
-/* 字段：filled 变体（无边框、文字色 8% 混底），聚焦只加 1px 强调色底边 */
 html[data-skin="m3"] .login-card label{
-  display:block;font-size:11.5px;font-weight:500;letter-spacing:.01em;
-  color:color-mix(in srgb,var(--muted) 92%,transparent);
-  margin:0 0 6px 4px;
+  display:block;font-size:var(--m3-fs-caption);font-weight:500;letter-spacing:.01em;
+  color:color-mix(in srgb,var(--muted) 92%,transparent);margin:0 0 6px 4px;
 }
 html[data-skin="m3"] .login-card .input{
-  height:var(--sh-input-h);
-  border:none;
+  height:56px;padding-left:16px;border:0;
   background:color-mix(in srgb,var(--text) 8%,color-mix(in srgb,var(--acc) 7%,var(--card)));
-  font-size:14px;
-  padding-left:14px;
+  font-size:var(--m3-fs-body);
 }
 html[data-skin="m3"] .login-card .input:focus{
+  border:0;box-shadow:inset 0 -2px 0 var(--acc);
   background:color-mix(in srgb,var(--text) 10%,color-mix(in srgb,var(--acc) 7%,var(--card)));
-  border:none;
-  box-shadow:inset 0 -2px 0 var(--acc);
 }
-
-/* 主按钮：filled pill，48 高 */
 html[data-skin="m3"] .login-card .btn.primary{
-  width:100%;justify-content:center;
-  height:48px;padding:0;
-  border:none;border-radius:999px;
+  width:100%;justify-content:center;height:48px;padding:0;
+  border:0;border-radius:var(--m3-radius-full);
   background:var(--acc-btn);box-shadow:none;
-  font-size:14.5px;font-weight:600;letter-spacing:.02em;
+  font-size:var(--m3-fs-label);font-weight:600;letter-spacing:.02em;
 }
-
 html[data-skin="m3"] #l2fa_row{
   background:color-mix(in srgb,var(--acc) 6%,transparent);
-  padding:14px;margin-top:16px !important;
+  padding:14px;margin-top:16px !important;border-radius:var(--m3-radius-md);
 }
-html[data-skin="m3"] #l2fa_row .input{background:var(--card);border:none;height:var(--sh-input-h)}
-html[data-skin="m3"] #l2fa_hint{font-size:12px}
-
-/* 忘记密码：tonal 提示块 */
+html[data-skin="m3"] #l2fa_row .input{background:var(--card);border:0;height:56px}
+html[data-skin="m3"] #l2fa_hint{font-size:var(--m3-fs-caption)}
 html[data-skin="m3"] #forgot_hint{
-  margin-top:18px !important;font-size:12px;line-height:1.8;
+  margin-top:18px !important;font-size:var(--m3-fs-caption);line-height:1.8;
   color:color-mix(in srgb,var(--muted) 92%,transparent);
   background:color-mix(in srgb,var(--acc) 6%,transparent);
-  padding:12px 14px;
+  padding:12px 14px;border-radius:var(--m3-radius-md);
 }
 html[data-skin="m3"] #forgot_hint code{
-  background:color-mix(in srgb,var(--text) 8%,transparent);
-  border-radius:6px;padding:1px 7px;
+  background:color-mix(in srgb,var(--text) 8%,transparent);border-radius:6px;padding:1px 7px;
 }
-
-/* 品牌面板 → 卡片下方三枚能力小块 */
 html[data-skin="m3"] .login-aside{
-  flex:none;width:460px;max-width:100%;
-  padding:0;background:none;border:none;box-shadow:none;
-  display:block;overflow:visible;
+  flex:none;width:460px;max-width:100%;padding:0;background:none;border:none;
+  box-shadow:none;display:block;overflow:visible;
 }
 html[data-skin="m3"] .login-aside::before{display:none}
 html[data-skin="m3"] .la-brand,
@@ -352,25 +384,51 @@ html[data-skin="m3"] .la-title,
 html[data-skin="m3"] .la-desc,
 html[data-skin="m3"] .la-orbit,
 html[data-skin="m3"] .la-foot{display:none}
-
-html[data-skin="m3"] .la-features{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:8px;margin:0;
-}
+html[data-skin="m3"] .la-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
 html[data-skin="m3"] .la-feature{
-  flex-direction:column;align-items:flex-start;gap:8px;
-  padding:14px 12px;
-  background:color-mix(in srgb,var(--acc) 9%,var(--card));
-  border:none;
+  flex-direction:column;align-items:flex-start;gap:8px;padding:14px 12px;
+  background:color-mix(in srgb,var(--acc) 9%,var(--card));border:none;
+  border-radius:var(--m3-radius-md);
 }
 html[data-skin="m3"] .la-feature .la-ico{
   width:28px;height:28px;border-radius:9px;
-  background:color-mix(in srgb,var(--acc) 18%,transparent);
-  color:var(--acc-text);
+  background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc-text);
 }
 html[data-skin="m3"] .la-feature b{font-size:12.5px;font-weight:600}
 html[data-skin="m3"] .la-feature .la-note{font-size:11px;line-height:1.5;color:color-mix(in srgb,var(--muted) 90%,transparent)}
 
+/* ==========================================================================
+   七、窄屏：底部导航 + 单列卡
+   ========================================================================== */
+@media (max-width:960px){
+  /* M3 移动 top app bar：标题 + 48 图标动作一行，状态 chip 压到第二行 */
+  html[data-skin="m3"] .cmdbar{
+    height:auto;min-height:0;padding:4px 8px;gap:0;flex-wrap:wrap;
+    background:var(--m3-nav);
+  }
+  html[data-skin="m3"] .cmd-page{flex:1 1 auto;min-width:0}
+  html[data-skin="m3"] .cmd-page h2{max-width:none}
+  html[data-skin="m3"] .cmd-page h2{font-size:20px;font-weight:400;line-height:1.2}
+  html[data-skin="m3"] .cmd-trigger{
+    order:2;margin:0 0 0 auto;width:48px;height:48px;min-width:48px;padding:0;
+    justify-content:center;border:0;background:transparent;
+  }
+  html[data-skin="m3"] .cmd-trigger>span:not(.ci){display:none}
+  html[data-skin="m3"] .cmd-quick{order:2;gap:0}
+  html[data-skin="m3"] .cmd-quick .btn{
+    width:48px;height:48px;min-width:0;margin:0;padding:0;
+    justify-content:center;border:0;background:transparent;box-shadow:none;
+  }
+  html[data-skin="m3"] .cmd-quick .btn span{display:none}
+  html[data-skin="m3"] .cmd-status{
+    order:3;flex:1 0 100%;height:32px;padding:0 4px;gap:8px;
+    overflow:hidden;white-space:nowrap;
+  }
+  html[data-skin="m3"] .cmd-status #verinfo{display:none}
+  html[data-skin="m3"] .side{background:color-mix(in srgb,var(--acc) 4%,var(--side));box-shadow:none}
+  html[data-skin="m3"] .mnav-item{border-radius:999px;padding:5px 2px;margin:0 1px}
+  html[data-skin="m3"] .mnav-item.on{background:var(--acc-soft)}
+}
 @media (max-width:760px){
   html[data-skin="m3"] .login-wrap{padding:20px 16px;justify-content:flex-start;padding-top:40px}
   html[data-skin="m3"] .login-card{padding:24px 20px}
@@ -380,76 +438,11 @@ html[data-skin="m3"] .la-feature .la-note{font-size:11px;line-height:1.5;color:c
   html[data-skin="m3"] .la-feature .la-note{display:none}
 }
 
-/* ---------------- 提示条（登录错误等）：M3 的 tonal 容器 ----------------
-   去掉原版左侧 3px 色条，改成整块着色容器 + 圆角，符合 filled container 的读法。 */
-html[data-skin="m3"] .toast{
-  border:none;border-left-width:0;
-  box-shadow:0 2px 6px color-mix(in srgb,var(--text) 12%,transparent);
-  font-size:12.5px;
-  padding:11px 14px;
-}
-html[data-skin="m3"] .toast.err{background:color-mix(in srgb,var(--err) 10%,var(--card))}
-html[data-skin="m3"] .toast.ok{background:color-mix(in srgb,var(--ok) 10%,var(--card))}
-html[data-skin="m3"] .toast.warn{background:color-mix(in srgb,var(--warn) 12%,var(--card))}
-html[data-skin="m3"] .toast b{font-size:13px}
-/* toast 里的动作按钮跟 M3 的按钮同形：全圆角、左右各 16。 */
-html[data-skin="m3"] .toast-act{height:32px;border-radius:999px;padding:0 16px;font-size:13px}
-/* 用户段的筛选 chip 也归 M3 自己：高度/内距/字号与 base 数值相同，但必须写在这里。 */
-html[data-skin="m3"] .cl-chip{gap:6px;height:32px;padding:0 10px;border-radius:999px;font-size:12.5px}
-
-/* —— 图标与图表造型（DPP-1.0 §7.1）：M3 用填充字形，图表线更粗、短刻线 —— */
+/* ==========================================================================
+   八、图标与图表（DPP §7.1：M3 填充字形，图表线更粗、短刻线）
+   ========================================================================== */
 html[data-skin="m3"]{
   --ico-sw:0; --ico-cap:round; --ico-join:round; --ico-fill:1; --ico-btn:18; --ico-head:24;
   --chart-lw:2.4; --chart-spark-lw:2; --chart-cap:round; --chart-grid:ticks; --chart-grid-op:.5;
   --chart-area:.16; --chart-point:1; --chart-point-r:2.5; --chart-donut-w:.42; --chart-donut-cap:round; --chart-glow:0;
-}
-
-/* ==========================================================================
-   形状与节奏（Material 3）
-   --------------------------------------------------------------------------
-   M3 用自己的形状刻度与控件高度重写：按钮 40 全圆、输入 4（extra-small）、
-   卡片 12（medium）、弹窗 28（extra-large）、导航行 44 全圆。
-   不是把原版的数值调大几像素——控件高度、圆角档位、留白节奏整套换过。
-   数值来自 tokens/shape.json（m3 行）。
-   ========================================================================== */
-html[data-skin="m3"] .nav-item{
-  height:var(--sh-nav-h);padding:0 16px;gap:10px;border-radius:var(--sh-nav);
-}
-html[data-skin="m3"] .mnav-item{
-  height:var(--sh-nav-h);border-radius:var(--sh-nav);
-}
-html[data-skin="m3"] .btn{
-  height:var(--sh-btn-h);padding:0 24px;border-radius:var(--sh-btn);font-weight:500;
-}
-html[data-skin="m3"] .input{
-  height:var(--sh-input-h);padding:0 12px;border-radius:var(--sh-input);
-}
-html[data-skin="m3"] textarea{
-  border-radius:var(--sh-input);
-}
-html[data-skin="m3"] .card{
-  padding:calc(var(--sh-pad-card) * var(--dens-f));
-  border-radius:var(--sh-card);margin-bottom:var(--sh-gap-card);
-}
-html[data-skin="m3"] .kpi{
-  padding:calc(var(--sh-pad-card) * var(--dens-f));border-radius:var(--sh-card);
-}
-html[data-skin="m3"] .modal{
-  border-radius:var(--sh-dialog);padding:calc(var(--sh-pad-card) + 8px);
-}
-html[data-skin="m3"] .sheet{
-  border-radius:var(--sh-panel) var(--sh-panel) 0 0;
-}
-html[data-skin="m3"] .tpop{
-  border-radius:var(--sh-card);padding:calc(var(--sh-pad-card) - 4px);
-}
-html[data-skin="m3"] .cmdbar{
-  border-radius:var(--sh-card);padding:8px 12px;gap:8px;
-}
-
-/* 筛选计数按 M3 的 chip 档画：32dp 高、8dp 圆角（--shape-chip），不沿用 badge 的 23px。
-   它紧挨 44px 输入框、读的是「现在筛出几条」，属于控件行的一部分，不与表格里的状态徽标同级。 */
-html[data-skin="m3"] .ib-q-n.on{
-  height:32px;padding:0 12px;border-radius:var(--shape-chip);
-  display:inline-flex;align-items:center;justify-content:center;
 }

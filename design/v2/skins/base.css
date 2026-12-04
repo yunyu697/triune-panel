@@ -52,3 +52,30 @@ html[data-skin="base"] .nav-item .badge{font-size:10px;padding:1px 6px}
 html[data-skin="base"] .ib-q-n.on{padding:2px 8px;border-radius:999px}
 html[data-skin="base"] .cl-chip{gap:6px;height:32px;padding:0 10px;border-radius:999px;font-size:12.5px}
 html[data-skin="base"] .toast-act{height:32px;padding:0 12px;border-radius:var(--r-sm);font-size:13px}
+
+/* ==========================================================================
+   骨架（原版 · 文件面板）
+   --------------------------------------------------------------------------
+   240px 文字侧栏 + 浮动命令条 + 独立卡片 + 侧栏底部常驻主按钮。
+   数值同属原版语言，放在本皮肤层；structure.css 只留通用结构规则。
+   ========================================================================== */
+@media (min-width:961px){
+  html[data-skin="base"]{--side-w:var(--st-side-w);--sh-edge:color-mix(in srgb,var(--text) 14%,transparent)}
+  html[data-skin="base"] .cmdbar{
+    max-width:none;width:auto;margin:14px 18px 0;padding:8px 12px;
+    height:var(--st-bar-h);border-radius:var(--st-bar-r);
+    box-shadow:var(--float-shadow),inset 0 1px 0 var(--glass-hi);
+  }
+  html[data-skin="base"] .content{max-width:none;padding:14px 18px 28px}
+  html[data-skin="base"] #workbench{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-auto-rows:8px;row-gap:14px;column-gap:14px;
+  }
+  html[data-skin="base"] .wb-card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--sh-card);
+    box-shadow:var(--elev-1);padding:16px 18px;
+  }
+  html[data-skin="base"] .wb-card:hover{box-shadow:var(--elev-2);border-color:var(--acc-soft)}
+  html[data-skin="base"] .wb-head{margin-bottom:12px}
+  html[data-skin="base"] .side-apply{margin-top:12px;height:34px;border-radius:10px}
+}

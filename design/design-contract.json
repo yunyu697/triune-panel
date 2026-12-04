@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "triune-panel",
   "baseline": "self",
-  "generatedAt": "2026-12-04T19:51:14.260Z",
+  "generatedAt": "2026-12-04T20:20:00.899Z",
   "state": "overview",
   "viewport": [
     1440,
@@ -69,15 +69,15 @@
         "btnH": 24,
         "inputH": 24,
         "radius": {
-          "nav": 7,
-          "btn": 7,
-          "input": 7,
+          "nav": 8,
+          "btn": 6,
+          "input": 6,
           "card": 12
         }
       },
       "meta": {
         "label": "Apple HIG",
-        "basis": "Apple HIG 取值以 hig-macos（macOS 27，Sketch 2026.3.1）组件母版为准，并用 design-system/tools/hig-metrics 的 AppKit 27.2.1 运行时互证：控件 24、分段 24/28、列表行 40、系统字号 13/11/9。形状刻度 7/12/16 仍待 kit 逐项核对，未核对的按 pending-baseline 记。",
+        "basis": "Apple HIG：以 hig-macos（macOS 27，Sketch 2026.3.1）symbolMaster 为准。控件 Rg 24、按钮圆角 6、分段 24、侧栏行 Medium 32（选中底 8）、表头 28、表格行 40、系统字号 13/11/10/9。卡片/弹窗/浮层无 kit 同名组件，按 §8 记偏离。详见 design/spec/hig.json。",
         "kitState": "custom"
       }
     },
@@ -247,39 +247,39 @@
           "x": 8,
           "y": 8,
           "w": 203,
-          "h": 32,
+          "h": 32.8,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         },
         "nav": {
           "x": 8,
-          "y": 40,
+          "y": 40.8,
           "w": 203,
-          "h": 759.8,
+          "h": 759,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         },
         "navItem": {
           "x": 8,
-          "y": 73.6,
+          "y": 74.4,
           "w": 203,
           "h": 32,
           "bg": "color(srgb 0.231373 0.509804 0.964706 / 0.16)",
-          "radius": "7px"
+          "radius": "8px"
         },
         "cmdbar": {
           "x": 220,
           "y": 0,
           "w": 1220,
           "h": 52,
-          "bg": "rgb(255, 255, 255)",
+          "bg": "color(srgb 1 1 1 / 0.94)",
           "radius": "0px"
         },
         "content": {
           "x": 220,
           "y": 52,
           "w": 1220,
-          "h": 1864.2,
+          "h": 1854.8,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         }
@@ -289,7 +289,7 @@
           "x": 0,
           "y": 0,
           "w": 390,
-          "h": 3612.2,
+          "h": 3587.2,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         },
@@ -297,8 +297,8 @@
           "x": 16,
           "y": 12,
           "w": 358,
-          "h": 56,
-          "bg": "color(srgb 0.956863 0.964706 0.980392 / 0.88)",
+          "h": 54,
+          "bg": "color(srgb 1 1 1 / 0.94)",
           "radius": "12px"
         },
         "bottomBar": {
@@ -315,13 +315,13 @@
           "w": 61.6,
           "h": 44,
           "bg": "rgba(0, 0, 0, 0)",
-          "radius": "7px"
+          "radius": "8px"
         },
         "content": {
           "x": 0,
-          "y": 68,
+          "y": 66,
           "w": 390,
-          "h": 3544.2,
+          "h": 3521.2,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         }
@@ -381,7 +381,7 @@
           "x": 80,
           "y": 106,
           "w": 1360,
-          "h": 2024.2,
+          "h": 2010.4,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         }
@@ -391,7 +391,7 @@
           "x": 0,
           "y": 0,
           "w": 390,
-          "h": 3638.7,
+          "h": 3597.7,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         },
@@ -400,22 +400,22 @@
           "y": 12,
           "w": 358,
           "h": 58,
-          "bg": "color(srgb 0.984627 0.990196 0.999294)",
+          "bg": "rgb(255, 255, 255)",
           "radius": "12px"
         },
         "bottomBar": {
           "x": 0,
-          "y": 771,
+          "y": 782.8,
           "w": 390,
-          "h": 73,
+          "h": 61.2,
           "bg": "color(srgb 0.969255 0.980392 0.998588)",
           "radius": "16px"
         },
         "mnavItem": {
           "x": 9,
-          "y": 780,
+          "y": 791.8,
           "w": 58.4,
-          "h": 56,
+          "h": 44.2,
           "bg": "rgb(224, 233, 250)",
           "radius": "999px"
         },
@@ -423,7 +423,7 @@
           "x": 0,
           "y": 70,
           "w": 390,
-          "h": 3568.7,
+          "h": 3527.7,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         }
