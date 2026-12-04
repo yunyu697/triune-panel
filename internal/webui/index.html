@@ -1237,7 +1237,10 @@ td.num{font-variant-numeric:tabular-nums}
 /* 行内动作：toast 容器是 pointer-events:none（整条不该挡住下面的表），
    只有这颗按钮收回指针事件；32px 热区与其它行内按钮同档。 */
 .toast.has-act{max-width:520px;flex-wrap:wrap}
-.toast.has-act .toast-msg{flex:1 1 200px;display:flex;align-items:center;gap:9px;min-width:0}
+.toast.has-act .toast-msg{flex:1 1 auto;display:flex;align-items:center;gap:9px;min-width:0}
+/* 手机上给文案一个 200 的基准宽度：按钮才能留在文字右侧，而不是被挤到下一行。
+   桌面不能用这个基准——toast 是 shrink-to-fit，200 会把整条撑宽后自己先换行。 */
+@media (max-width:640px){.toast.has-act .toast-msg{flex:1 1 200px}}
 .toast-act{flex:none;margin-left:auto;height:32px;padding:0 12px;border:1px solid var(--line);
   border-radius:var(--r-sm);background:transparent;color:var(--acc-text);font:inherit;font-size:13px;
   font-weight:600;cursor:pointer;pointer-events:auto}
