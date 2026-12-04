@@ -15,6 +15,7 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 - **HIG 表格行 55 → 40**。`hig-macos`（macOS 27，Sketch 2026.3.1）的 `Forms · Rows - Leading` 母版高 40，正好同时满足 §7.1「可点击行 ≥32」；表头压到 28。入站「名称 + 地址」两行原来按 13.5/1.6 撑到 43，现用 1.25/1.3 行距收进 40，不再靠加高行。实测入站三行 40/40/40，表头 28。
 - **HIG 窄屏触控目标 44**。macOS kit 没有移动档，按 §8 偏离引 iOS 44：只作用于 ≤960px 的内容区按钮 / 输入框 / 表格行与底部导航，工具栏 28 的图标纽不动。实测 390 宽入站页：批量选择、主按钮、编辑 / 更多全部 44，底部导航 44。
 - **M3 导航恢复跨皮肤 DOM 同构**。九项入口全部留在 `#nav`，「备份 / 偏好」不再搬进 `.rail-util`，改用 `margin-top:auto` + 上边线落在轨道底部；切皮肤不再重建节点。`verify.mjs` 的 M3「导航 9 项」14 条失败清零，505 条断言全过。
+- **设计合同仍不建立，原因入档**。`design/source/*.html` 是组件陈列样张（根容器 235×44），不是全应用定稿；按 §11 不能拿应用值回填合同，Triune 继续 `pending-adopt`，待重新冻结三皮肤、双断点设计稿。实测与哈希写进 `DEVIATIONS.md`。
 - **HIG 数值改为 kit 实测**。`hig-macos` 就绪后按母版复核：Text Fields / Rg 24、Segmented Controls / Rg 24 · Lg 28、Rows - Leading 40、Menu Bar 24，与 AppKit 运行时值一致；`skins.json` 的 `kit` 段与 `DEVIATIONS.md` 同步改成 kit 实测口径。
 
 ## v2.5.4
