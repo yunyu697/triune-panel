@@ -2,7 +2,7 @@
 
 - 基准：`design/source/v2/*.html`（**self-baseline**：由当前实现冻结，不是外部设计稿，原因见 `DEVIATIONS.md`）
 - 视口：desktop 1440×900 / mobile 390×844；状态：`overview`，deviceScaleFactor=1
-- 生成：`node design/v2/scripts/build-contract.mjs`（2026-12-04T20:20:00.899Z）
+- 生成：`node design/v2/scripts/build-contract.mjs`（2026-12-04T20:29:24.306Z）
 - 覆盖：壳层（导航区/底栏、顶栏、内容容器）。内容块随数据量变化，不纳入本轮几何比对。
 
 ## desktop（1440×900）
@@ -27,7 +27,7 @@
 | m3 | `side` | 0 | 0 | 80 | 900 | `rgb(255, 255, 255)` | 0px |
 | m3 | `logo` | 0 | 8 | 80 | 42 | `rgba(0, 0, 0, 0)` | 0px |
 | m3 | `nav` | 0 | 50 | 80 | 744 | `rgba(0, 0, 0, 0)` | 0px |
-| m3 | `navItem` | 4 | 50 | 72 | 56 | `rgba(0, 0, 0, 0)` | 0px |
+| m3 | `navItem` | 4 | 50 | 72 | 57.2 | `rgba(0, 0, 0, 0)` | 0px |
 | m3 | `cmdbar` | 80 | 0 | 1360 | 64 | `rgb(255, 255, 255)` | 0px |
 | m3 | `content` | 80 | 106 | 1360 | 2010.4 | `rgba(0, 0, 0, 0)` | 0px |
 

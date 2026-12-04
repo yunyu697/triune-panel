@@ -2431,16 +2431,21 @@ html[data-skin="m3"] .login-aside{
   html[data-skin="m3"] #nav{width:100%;display:flex;flex-direction:column;align-items:center}
   html[data-skin="m3"] #nav .nav-item{
     flex-direction:column;justify-content:flex-start;gap:4px;position:relative;
-    width:72px;min-height:56px;height:auto;padding:6px 0 4px;margin:0 0 4px;
+    width:72px;min-height:56px;height:auto;padding:4px 0 4px;margin:0 0 4px;
     border-radius:0;background:transparent;
     font-size:var(--m3-fs-caption);line-height:1.1;font-weight:500;
     text-align:center;color:var(--muted);
   }
-  html[data-skin="m3"] #nav .nav-item svg{width:24px;height:24px;position:relative;z-index:1}
+  /* 指示器 32 高：图标占 32 槽位（内缩 4 留出 24 字形），标签从 32+4 之后开始，
+     否则 24 图标 + 6px 顶距会让 56×32 指示器压住标签上沿。 */
+  html[data-skin="m3"] #nav .nav-item svg{
+    width:32px;height:32px;padding:4px;box-sizing:border-box;
+    position:relative;z-index:1;
+  }
   html[data-skin="m3"] #nav .nav-item.on{background:transparent;color:var(--text);font-weight:500}
   html[data-skin="m3"] #nav .nav-item.on::before{display:none}
   html[data-skin="m3"] #nav .nav-item.on::after{
-    content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);
+    content:"";position:absolute;top:4px;left:50%;transform:translateX(-50%);
     width:56px;height:32px;border-radius:var(--st-ind-r);background:var(--acc-soft);z-index:0;
   }
   html[data-skin="m3"] #nav .nav-item .badge{display:none}

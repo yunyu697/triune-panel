@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "triune-panel",
   "baseline": "self",
-  "generatedAt": "2026-12-04T20:20:00.899Z",
+  "generatedAt": "2026-12-04T20:29:24.306Z",
   "state": "overview",
   "viewport": [
     1440,
@@ -365,7 +365,7 @@
           "x": 4,
           "y": 50,
           "w": 72,
-          "h": 56,
+          "h": 57.2,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         },
