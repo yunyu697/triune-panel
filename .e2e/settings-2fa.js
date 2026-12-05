@@ -27,6 +27,10 @@ async function openEmail(browser, width, height, skin) {
   await page.waitForTimeout(300);
   await page.locator('#fa_method button[data-method="email"]').click();
   await page.waitForTimeout(250);
+  // 热区要测按钮框外 3px；先把分段条滚到视口中段，避免按钮刚好贴视口底时
+  // elementFromPoint 读到 null（CI 的字体与滚动条宽度会让 1440 布局比本机高）。
+  await page.evaluate(() => document.getElementById("fa_method").scrollIntoView({ block: "center", inline: "nearest" }));
+  await page.waitForTimeout(150);
   return page;
 }
 
