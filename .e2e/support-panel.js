@@ -103,6 +103,57 @@ const nav = async (page, v, sect) => {
   has("摘要含内核段落", "内核", diag);
   ok("摘要给了反馈文案", (await page.locator("#diag_msg").innerText()).length > 0);
 
+  // ---- 6. 手机端覆盖提示：短名 + 内置合并，行数收在 3 行 ----
+  const m = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  m.on("pageerror", e => errors.push(e.message));
+  await m.goto(URL);
+  await m.waitForTimeout(700);
+  await nav(m, "gen");
+  await m.waitForTimeout(400);
+  const mobile = await m.evaluate(() => {
+    const box = document.getElementById("gen_cover");
+    const kids = [...box.children].filter(e => getComputedStyle(e).display !== "none");
+    const tops = kids.map(e => Math.round(e.getBoundingClientRect().top)).sort((a, b) => a - b);
+    let rows = 0, last = -1e9;
+    for (const t of tops) {
+      if (t - last > 4) { rows++; last = t; }
+    }
+    return {
+      rows,
+      label: kids[0] ? kids[0].innerText.trim() : "",
+      text: kids.map(e => e.innerText.trim()),
+      group: kids.filter(e => e.classList.contains("cover-builtin-group")).length,
+      item: kids.filter(e => e.classList.contains("cover-builtin-item")).length,
+    };
+  });
+  ck("手机覆盖提示压到 3 行", 3, mobile.rows);
+  ck("手机标签用短名", "服务保障", mobile.label);
+  ok("手机类别名已缩短", mobile.text.includes("Apple 更新"));
+  ok("手机内置类合并成一枚", mobile.group === 1 && mobile.item === 0);
+  ok("手机不再逐枚写「未勾」", !mobile.text.some(t => t.includes("未勾")));
+
+  await m.evaluate(() => {
+    const el = document.querySelector('input.gset[data-id="geosite-apple"]');
+    const d = el && el.closest('details');
+    if (d) d.open = true;
+  });
+  await m.locator('input.gset[data-id="geosite-apple"]').check();
+  await m.waitForTimeout(300);
+  const hit = await m.evaluate(() => {
+    const box = document.getElementById("gen_cover");
+    const kids = [...box.children].filter(e => getComputedStyle(e).display !== "none");
+    const tops = kids.map(e => Math.round(e.getBoundingClientRect().top)).sort((a, b) => a - b);
+    let rows = 0, last = -1e9;
+    for (const t of tops) {
+      if (t - last > 4) { rows++; last = t; }
+    }
+    return { rows, text: kids.map(e => e.innerText.trim()) };
+  });
+  ck("手机勾选后仍压住 3 行", 3, hit.rows);
+  ok("手机覆盖态用对勾", hit.text.some(t => t.includes("✓")));
+  ok("手机覆盖态不写「已覆盖」长文", !hit.text.some(t => t.includes("已覆盖")));
+  await m.close();
+
   ck("页面未抛异常", 0, errors.length);
   await browser.close();
   console.log(`\n${pass} passed, ${fail} failed`);

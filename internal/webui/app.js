@@ -5837,20 +5837,47 @@ function renderCoverage() {
   if (!box) return;
   const classes = ((genCatalog && genCatalog.classes) || []).filter(c => c.expect !== "port");
   if (!classes.length) { box.innerHTML = ""; return; }
-  const chips = classes.map(c => {
-    const sets = c.sets || [];
-    if (!sets.length) {
-      return `<span class="chip ghost" title="${escHtml(c.hint || "")}">${escHtml(c.name)} · 内置</span>`;
-    }
-    const hit = sets.filter(id => genChecked[id]);
+  /* 手机宽度只够三行：同一枚芯片留完整名与短名两份，CSS 按视口选一份。
+     读屏与悬停仍拿完整名，短名只负责默认面少占宽度。 */
+  const shortNames = {
+    "Apple 系统更新 / 恢复": "Apple 更新",
+    "Apple 证书校验": "Apple 证书",
+    "Apple 定位与区域判定": "Apple 定位",
+    "Apple ID 登录": "Apple ID",
+    "Apple 推送（APNs）": "APNs",
+    "Microsoft 账号登录": "Microsoft 登录",
+    "Windows 更新 / 激活": "Windows 更新",
+    "系统连通性检测": "连通性",
+    "MediaFire": "MediaFire",
+    "GitHub 全系": "GitHub",
+  };
+  const nameHTML = name => {
+    const short = shortNames[name] || name;
+    if (short === name) return escHtml(name);
+    return `<span class="cover-full">${escHtml(name)}</span><span class="cover-short">${escHtml(short)}</span>`;
+  };
+  const statusHTML = (full, short = "") =>
+    `<span class="cover-full">${escHtml(full)}</span>` +
+    (short ? `<span class="cover-short">${escHtml(short)}</span>` : "");
+  const actions = classes.filter(c => (c.sets || []).length);
+  const builtins = classes.filter(c => !(c.sets || []).length);
+  const chips = actions.map(c => {
+    const name = nameHTML(c.name);
+    const hit = c.sets.filter(id => genChecked[id]);
     if (hit.length) {
-      return `<span class="chip ok" title="由 ${escHtml(hit.join("、"))} 覆盖；${escHtml(c.hint || "")}">${escHtml(c.name)} · ${escHtml(hit.join("、"))}</span>`;
+      return `<span class="chip ok" title="由 ${escHtml(hit.join("、"))} 覆盖；${escHtml(c.hint || "")}" aria-label="${escHtml(c.name + "，由 " + hit.join("、") + " 覆盖")}">${name}${statusHTML(" · " + hit.join("、"), " ✓")}</span>`;
     }
-    // 未勾时只标两个字：九个类别全写成「未勾，仅内置兜底」会把这一行撑成三排，
-    // 反而看不清哪几个真缺。完整解释放 title 里。
-    return `<span class="chip warn" title="没勾覆盖这一类的规则集，只剩系统内置直连兜底；${escHtml(c.hint || "")}">${escHtml(c.name)} · 未勾</span>`;
-  });
-  box.innerHTML = `<span class="muted" style="font-size:12.5px;white-space:nowrap">关键服务保障</span>` + chips.join("");
+    // 未勾时只标两个字；手机窄屏连这两个字也省掉，颜色与 aria-label 仍交代状态。
+    return `<span class="chip warn" title="没勾覆盖这一类的规则集，只剩系统内置直连兜底；${escHtml(c.hint || "")}" aria-label="${escHtml(c.name + "，未勾，仅内置直连兜底")}">${name}${statusHTML(" · 未勾")}</span>`;
+  }).concat(builtins.map(c => {
+    const name = nameHTML(c.name);
+    return `<span class="chip ghost cover-builtin-item" title="${escHtml(c.hint || "")}" aria-label="${escHtml(c.name + "，内置")}">${name} · 内置</span>`;
+  }));
+  if (builtins.length) {
+    const names = builtins.map(c => c.name).join("、");
+    chips.push(`<span class="chip ghost cover-builtin-group" title="${escHtml(names + "，均由内置规则兜底，不受规则集影响")}" aria-label="${escHtml(names + "，内置 " + builtins.length + " 类")}">内置 ${builtins.length} 类</span>`);
+  }
+  box.innerHTML = `<span class="muted" style="font-size:12.5px;white-space:nowrap"><span class="cover-full">关键服务保障</span><span class="cover-short">服务保障</span></span>` + chips.join("");
 }
 
 /* 分组全选 / 清空：只作用于本组内「当前搜索可见 + 本内核可用」的规则集，

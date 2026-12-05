@@ -593,6 +593,17 @@ body[data-role="admin"] .need-owner{display:none!important}
 .chip.ok{background:var(--ok-soft);color:var(--ok)}
 .chip.warn{background:var(--warn-soft);color:var(--warn)}
 .chip.err{background:var(--err-soft);color:var(--err)}
+/* 覆盖提示在手机上优先保行数：同一枚芯片保留完整名与短名两份文本，
+   宽屏读全名，窄屏只读短名，完整说明仍在 title / aria-label 里。
+   三个「内置」类别行为一致，窄屏合并成一枚「内置 3 类」，宽屏仍逐个列出。 */
+.cover-short{display:none}
+.cover-builtin-group{display:none}
+@media (max-width:560px){
+  .cover-full{display:none}
+  .cover-short{display:inline}
+  .cover-builtin-item{display:none}
+  .cover-builtin-group{display:inline-flex}
+}
 
 /* 图表容器 */
 .chart-wrap{position:relative;width:100%;min-width:0}
