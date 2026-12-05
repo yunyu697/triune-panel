@@ -35,12 +35,12 @@ SCHEMES = [
                     muted="#68727f", line="#e5eaf1", hover="#f1f4f9",
                     acc="#3b82f6", acc2="#8b5cf6", acc_text="#2563eb", on_acc="#ffffff",
                     ok="#15803d", err="#dc2626", warn="#b45309",
-                    chart_down="#22c55e", chart_4="#f59e0b"),
+                    chart_3="#0d9488", chart_down="#22c55e", chart_4="#f59e0b"),
          dark=dict(bg="#0d1016", side="#11151c", card="#151a22", text="#e6eaf0",
                    muted="#8b94a3", line="#232a34", hover="#1b222c",
                    acc="#5b9cf8", acc2="#a78bfa", acc_text="#7cabf9", on_acc="#0b1017",
                    ok="#2fca7f", err="#f06a6a", warn="#eab308",
-                   chart_down="#2fca7f", chart_4="#fbbf24")),
+                   chart_3="#2dd4bf", chart_down="#2fca7f", chart_4="#fbbf24")),
     dict(id="indigo", name="靛夜",
          light=dict(bg="#f5f6fd", side="#ffffff", card="#ffffff", text="#191c2e",
                     muted="#6b7194", line="#e4e7f5", hover="#eef0fb",
@@ -68,12 +68,12 @@ SCHEMES = [
                     muted="#8a6a76", line="#f2dfe5", hover="#fbebef",
                     acc="#e11d48", acc2="#a855f7", acc_text="#be123c", on_acc="#ffffff",
                     ok="#0f766e", err="#be123c", warn="#b45309",
-                    chart_down="#0d9488", chart_4="#f59e0b"),
+                    chart_3="#2563eb", chart_down="#0d9488", chart_4="#f59e0b"),
          dark=dict(bg="#120e13", side="#181219", card="#1d151c", text="#efe4e9",
                    muted="#a58a96", line="#2c212a", hover="#261b23",
                    acc="#fb7185", acc2="#c084fc", acc_text="#fc93a2", on_acc="#120e13",
                    ok="#4ade80", err="#fda4af", warn="#fbbf24",
-                   chart_down="#2dd4bf", chart_4="#fbbf24")),
+                   chart_3="#60a5fa", chart_down="#2dd4bf", chart_4="#fbbf24")),
     dict(id="solar", name="暖阳",
          light=dict(bg="#f7f2e9", side="#fffdf8", card="#fffdf8", text="#3b3026",
                     muted="#8e7f6c", line="#e9dfcd", hover="#f3ebdb",
@@ -225,7 +225,7 @@ def tokens(s, mode):
     ar, ag, ab = rgb(s["acc"])
     charts = {
         "--chart-up": s["acc"], "--chart-down": s["chart_down"],
-        "--chart-3": s["acc2"], "--chart-4": s["chart_4"], "--chart-5": s["ok"],
+        "--chart-3": s.get("chart_3", s["acc2"]), "--chart-4": s["chart_4"], "--chart-5": s["ok"],
         "--grid": "rgba(255,255,255,.07)" if dark else alpha(s["text"], .075),
     }
     depth = {
