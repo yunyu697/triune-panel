@@ -8400,7 +8400,9 @@ function drawFlowChart(cv, points, tipEl) {
   // 空态不占满高：之前 268 高的空画布把「流量趋势」撑成首屏最大的一张卡，
   // 里面只有一句「还没有流量」。有数据才回到 268。
   const empty = !points || !points.length || points.every(p => !p.up && !p.down);
-  const s = chartSetup(cv, cv.id === "ov_chart" ? (empty ? 168 : 268) : 236); if (!s) return;
+  const card = cv.closest(".wb-card");
+  if (card) card.classList.toggle("is-empty", empty);
+  const s = chartSetup(cv, cv.id === "ov_chart" ? (empty ? 84 : 268) : 236); if (!s) return;
   const { ctx, W, H } = s;
   if (!points || !points.length) return;
   const maxV = Math.max(1, ...points.map(p => p.up + p.down));
@@ -8563,9 +8565,12 @@ function drawSpark(cv, values, color) {
 
 /* —— 实时速率双线 —— */
 function drawLiveChart(cv, hist) {
-  const s = chartSetup(cv, 120); if (!s) return;
+  const empty = !hist || hist.length < 2;
+  const card = cv.closest(".wb-card");
+  if (card) card.classList.toggle("is-empty", empty);
+  const s = chartSetup(cv, empty ? 64 : 120); if (!s) return;
   const { ctx, W, H } = s;
-  if (!hist || hist.length < 2) {
+  if (empty) {
     ctx.fillStyle = cssVar("--muted"); ctx.font = "12px " + (cssVar("--font") || "sans-serif");
     ctx.textAlign = "center"; ctx.fillText("等待采样数据…", W / 2, H / 2);
     return;
@@ -8664,7 +8669,7 @@ function drawRing(cv, pct, color, label) {
 }
 
 /* ================= 仪表盘 ================= */
-const DONUT_COLORS = ["--acc", "--acc2", "--chart-3", "--chart-4", "--ok", "--warn"];
+const DONUT_COLORS = ["--acc", "--chart-down", "--chart-4", "--chart-3", "--chart-5", "--warn"];
 
 function ovCoresRunning() { return OV.cores.filter(c => c.running).length; }
 
