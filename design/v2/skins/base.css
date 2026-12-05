@@ -31,6 +31,9 @@ html[data-skin="base"] .card{
 html[data-skin="base"] .kpi{
   padding:calc(var(--sh-pad-card) * var(--dens-f));border-radius:var(--sh-card);
 }
+/* 指标图标底盘 32 / r9：与快捷操作的 .qi 同尺寸同圆角，信息层级一致。 */
+html[data-skin="base"] .kpi-ic{width:32px;height:32px;border-radius:9px}
+html[data-skin="base"] .kpi-ic svg{width:18px;height:18px}
 html[data-skin="base"] .modal{
   border-radius:var(--sh-dialog);padding:calc(var(--sh-pad-card) + 4px);
 }

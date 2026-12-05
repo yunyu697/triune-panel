@@ -216,7 +216,8 @@ html[data-boot-vsec="gen:saved"] .vsec-seg button[data-vsec-go="saved"]{
 .lnk{border:none;background:none;color:var(--acc-text);font:inherit;cursor:pointer;padding:0;
   text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px}
 .lnk:hover{color:var(--acc)}
-.grad-text{background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+/* 强调色只走一个色相：渐变只做同一色相的明度过渡，不再蓝→紫跨色相。 */
+.grad-text{background:linear-gradient(135deg,var(--acc),var(--acc-text));-webkit-background-clip:text;background-clip:text;color:transparent}
 ::-webkit-scrollbar{width:9px;height:9px}
 ::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
 ::-webkit-scrollbar-thumb:hover{background:var(--muted)}
@@ -258,7 +259,7 @@ html[data-boot-vsec="gen:saved"] .vsec-seg button[data-vsec-go="saved"]{
   box-shadow:var(--float-shadow),inset 0 1px 0 var(--glass-hi);padding:34px 30px;position:relative}
 .login-logo{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:6px}
 .login-logo .mark{width:42px;height:42px;border-radius:13px;color:var(--on-acc);display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(135deg,var(--acc-btn),var(--acc2-btn));box-shadow:var(--glow)}
+  background:var(--acc-btn);box-shadow:0 1px 2px color-mix(in srgb,var(--text) 16%,transparent)}
 .login-logo b{font-size:19px;letter-spacing:.3px}
 .login-sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:24px}
 .demo-tag{display:inline-block;background:var(--warn-soft);color:var(--warn);border-radius:99px;padding:1px 10px;font-size:12px;margin-left:6px}
@@ -274,7 +275,7 @@ html[data-boot-vsec="gen:saved"] .vsec-seg button[data-vsec-go="saved"]{
   top:-200px;right:-160px;pointer-events:none}
 .la-brand{display:flex;align-items:center;gap:12px;position:relative}
 .la-brand .mark{width:44px;height:44px;border-radius:14px;color:var(--on-acc);display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(135deg,var(--acc-btn),var(--acc2-btn));box-shadow:var(--glow)}
+  background:var(--acc-btn);box-shadow:0 1px 2px color-mix(in srgb,var(--text) 16%,transparent)}
 .la-eyebrow{font-size:11.5px;letter-spacing:.18em;font-weight:600;color:var(--muted)}
 .la-title{font-size:clamp(27px,2.5vw,38px);line-height:1.28;font-weight:650;letter-spacing:-.01em;
   margin:34px 0 12px;position:relative}
@@ -346,7 +347,9 @@ html[data-boot-vsec="gen:saved"] .vsec-seg button[data-vsec-go="saved"]{
 /* 品牌区：标识 + 名称 + 版本。 */
 .logo{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;position:relative}
 .logo .mark{width:32px;height:32px;border-radius:10px;color:var(--on-acc);display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(135deg,var(--acc-btn),var(--acc2-btn));box-shadow:var(--glow)}
+  background:var(--acc-btn);box-shadow:0 1px 2px color-mix(in srgb,var(--text) 16%,transparent)}
+/* 品牌图形按底盘比例缩放：32→19.8、20→12.4、26→16.1、42→26，四套皮肤不用各写一个固定像素。 */
+.mark svg{width:62%;height:62%}
 .logo b{display:block;font-size:15px;letter-spacing:.2px;font-weight:650;white-space:nowrap}
 .logo .logo-v{display:none} /* 版本只留顶栏一处，品牌区不再重复 */
 /* 分组标题：原名，小号、加宽字距，靠上留白分节——不画线、不缩字。
@@ -368,7 +371,7 @@ html[data-boot-vsec="gen:saved"] .vsec-seg button[data-vsec-go="saved"]{
 .nav-item.on{background:var(--acc-soft);color:var(--acc-text);font-weight:600}
 .nav-item.on svg{opacity:1}
 .nav-item.on::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:18px;
-  border-radius:0 3px 3px 0;background:linear-gradient(180deg,var(--acc),var(--acc2))}
+  border-radius:0 3px 3px 0;background:var(--acc)}
 .nav-item .badge{margin-left:auto;flex:none}
 .side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;position:relative}
 /* 当前登录账号与角色（多管理员之后必须一眼看出「我是谁、我能干什么」）。 */
@@ -532,11 +535,11 @@ body[data-role="admin"] .need-owner{display:none!important}
 .side-apply{display:inline-flex;align-items:center;justify-content:center;gap:7px;
   width:100%;height:40px;flex:0 0 auto;margin:12px 0 10px;
   border:none;border-radius:var(--r);cursor:pointer;
-  background:linear-gradient(135deg,var(--acc-btn),var(--acc2-btn));color:var(--on-acc);
+  background:var(--acc-btn);color:var(--on-acc);
   font:600 13.5px/1 var(--font);
-  box-shadow:0 6px 14px -9px rgba(20,40,80,.55);
+  box-shadow:0 1px 2px color-mix(in srgb,var(--text) 16%,transparent);
   transition:box-shadow var(--t-fast),transform var(--t-fast),background var(--t-fast),color var(--t-fast)}
-.side-apply:hover{box-shadow:0 8px 18px -9px rgba(20,40,80,.7)}
+.side-apply:hover{background:color-mix(in srgb,var(--acc-btn) 90%,var(--text));box-shadow:0 2px 5px color-mix(in srgb,var(--text) 18%,transparent)}
 .side-apply:active{transform:translateY(1px)}
 /* 侧栏够宽，用原名「应用配置」，不再缩成两字。 */
 .side-apply .sa-l{display:inline}
@@ -566,7 +569,7 @@ body[data-role="admin"] .need-owner{display:none!important}
   background:var(--card);padding:26px 28px;margin-bottom:18px}
 .hero::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;
   background:radial-gradient(620px 240px at 12% -30%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 68%),
-             radial-gradient(520px 220px at 92% 0%,color-mix(in srgb,var(--acc2) 18%,transparent),transparent 70%)}
+             radial-gradient(520px 220px at 92% 0%,color-mix(in srgb,var(--acc) 10%,transparent),transparent 70%)}
 .hero-inner{position:relative;display:flex;gap:26px;align-items:center;flex-wrap:wrap}
 .hero-txt{flex:1;min-width:260px}
 .hero-txt h1{font-size:25px;font-weight:700;letter-spacing:-.4px;line-height:1.25;margin-bottom:8px}
@@ -574,20 +577,18 @@ body[data-role="admin"] .need-owner{display:none!important}
 .hero-act{display:flex;gap:10px;flex-wrap:wrap}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:16px;margin-bottom:18px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:18px 20px;
-  position:relative;overflow:hidden;transition:transform var(--t-fast),box-shadow var(--t-fast),border-color var(--t-fast)}
-.kpi:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:color-mix(in srgb,var(--acc) 32%,var(--line))}
+  position:relative;overflow:hidden;transition:box-shadow var(--t-fast),border-color var(--t-fast)}
+.kpi:hover{box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--acc) 26%,var(--line))}
 .kpi-top{display:flex;align-items:center;gap:11px;margin-bottom:14px}
-.kpi-ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--on-acc);flex:none;
-  background:linear-gradient(135deg,var(--acc-btn),var(--acc2-btn));box-shadow:var(--glow)}
-.kpi-ic.g2{background:linear-gradient(135deg,var(--chart-3),var(--acc2));box-shadow:0 8px 20px -10px color-mix(in srgb,var(--chart-3) 60%,transparent)}
-.kpi-ic.g3{background:linear-gradient(135deg,var(--chart-down),var(--chart-4));box-shadow:0 8px 20px -10px color-mix(in srgb,var(--chart-down) 55%,transparent)}
-.kpi-ic.g4{background:linear-gradient(135deg,var(--chart-4),var(--acc));box-shadow:0 8px 20px -10px color-mix(in srgb,var(--chart-4) 55%,transparent)}
+/* 指标图标统一成一块 tonal 底盘：颜色只表达「这是强调区」，语义交给字形，
+   不再给四个指标各配一套渐变，避免看起来像四个不相干的 App 图标。 */
+.kpi-ic{display:flex;align-items:center;justify-content:center;flex:none;
+  background:var(--acc-soft);color:var(--acc-text)}
 .kpi-lb{font-size:12px;color:var(--muted);font-weight:500}
 .kpi-val{font-size:26px;font-weight:700;letter-spacing:-.6px;line-height:1.15;font-variant-numeric:tabular-nums}
 .kpi-val .unit{font-size:13px;font-weight:500;color:var(--muted);margin-left:3px}
 .kpi-delta{font-size:11.5px;color:var(--muted);margin-top:6px;display:flex;align-items:center;gap:5px}
 .kpi-delta .up{color:var(--ok);font-weight:600}.kpi-delta .down{color:var(--err);font-weight:600}
-.kpi-spark{position:absolute;right:0;bottom:0;width:46%;height:52px;opacity:.95;pointer-events:none}
 .chip{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:500;
   background:var(--acc-soft);color:var(--acc-text);white-space:nowrap}
 .chip.ghost{background:var(--hover);color:var(--muted)}
@@ -635,11 +636,11 @@ html[data-skin] .mini-stats.empty>div{padding:8px 14px;background:transparent;bo
 .rank-row:hover{transform:translateX(3px)}
 .rank-row .idx{width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;
   font-weight:700;background:var(--card);color:var(--muted);border:1px solid var(--line)}
-.rank-row:nth-child(1) .idx{background:linear-gradient(135deg,var(--acc-btn),var(--acc2-btn));color:var(--on-acc);border-color:transparent}
+.rank-row:nth-child(1) .idx{background:var(--acc-btn);color:var(--on-acc);border-color:transparent}
 .rank-row .nm{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rank-row .vl{font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--muted)}
 .rank-row .bar{grid-column:2/4;height:4px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:-3px}
-.rank-row .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width var(--t-slow)}
+.rank-row .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc-text));transition:width var(--t-slow)}
 
 /* ============ 组件：按钮 / 输入 / 徽章 / 开关 ============ */
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--text);
@@ -647,9 +648,9 @@ html[data-skin] .mini-stats.empty>div{padding:8px 14px;background:transparent;bo
   transition:background var(--t-fast),border-color var(--t-fast),transform .08s,color var(--t-fast),box-shadow var(--t-fast)}
 .btn:hover{background:var(--hover);border-color:color-mix(in srgb,var(--acc) 28%,var(--line))}
 .btn:active{transform:scale(.97)}
-.btn.primary{background:linear-gradient(135deg,var(--acc-btn),var(--acc2-btn));border-color:transparent;color:var(--on-acc);font-weight:600;
+.btn.primary{background:var(--acc-btn);border-color:transparent;color:var(--on-acc);font-weight:600;
   box-shadow:var(--glow)}
-.btn.primary:hover{filter:brightness(1.07)}
+.btn.primary:hover{background:color-mix(in srgb,var(--acc-btn) 90%,var(--text));filter:none}
 .btn.danger{color:var(--err);border-color:color-mix(in srgb,var(--err) 32%,transparent)}
 .btn.danger:hover{background:var(--err-soft)}
 .btn.sm{padding:4px 10px;font-size:12.5px;border-radius:6px}
@@ -696,7 +697,7 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
 .sw i{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--line);border-radius:99px;transition:background var(--t-fast);cursor:pointer}
 .sw i::after{content:"";position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#fff;
   box-shadow:0 1px 3px rgba(0,0,0,.28);transition:transform var(--t-fast)}
-.sw input:checked+i{background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.sw input:checked+i{background:var(--acc)}
 .sw input:checked+i::after{transform:translateX(17px)}
 
 /* 分段控件 */
@@ -1114,7 +1115,7 @@ td.num{font-variant-numeric:tabular-nums}
 }
 .empty{padding:34px;text-align:center;color:var(--muted);font-size:13px}
 .progress{width:110px;height:7px;background:var(--line);border-radius:99px;display:inline-block;vertical-align:middle;overflow:hidden}
-.progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width var(--t-slow)}
+.progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc-text));transition:width var(--t-slow)}
 
 /* ============ 主题选择 ============ */
 .theme-btn{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;border:none;background:none;color:var(--muted);
@@ -1329,7 +1330,7 @@ canvas{display:block;width:100%}
    ================================================================== */
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .card{box-shadow:var(--elev-1)}
-.kpi:hover,.quick:hover,.scn-card:hover{box-shadow:var(--elev-2)}
+.quick:hover,.scn-card:hover{box-shadow:var(--elev-2)}
 
 /* ---- 命令条：所有页面常驻，也是页面上唯一的顶栏 ----
    方案 B 之后它同时承担原 .topbar 的职责（页名 + 状态胶囊）。
@@ -1741,6 +1742,9 @@ html[data-skin="base"] .card{
 html[data-skin="base"] .kpi{
   padding:calc(var(--sh-pad-card) * var(--dens-f));border-radius:var(--sh-card);
 }
+/* 指标图标底盘 32 / r9：与快捷操作的 .qi 同尺寸同圆角，信息层级一致。 */
+html[data-skin="base"] .kpi-ic{width:32px;height:32px;border-radius:9px}
+html[data-skin="base"] .kpi-ic svg{width:18px;height:18px}
 html[data-skin="base"] .modal{
   border-radius:var(--sh-dialog);padding:calc(var(--sh-pad-card) + 4px);
 }
@@ -2064,6 +2068,9 @@ html[data-skin="hig"] .card h3{
   margin-bottom:10px;
 }
 html[data-skin="hig"] .kpi{padding:var(--dens-pad);border-radius:var(--hig-radius-card)}
+/* 图标底盘 32 / r8：取 HIG 的 row 圆角，和 32 高的工具栏控件同一档。 */
+html[data-skin="hig"] .kpi-ic{width:32px;height:32px;border-radius:var(--hig-radius-row)}
+html[data-skin="hig"] .kpi-ic svg{width:18px;height:18px}
 html[data-skin="hig"] .side-apply{
   background:var(--acc-btn);border-radius:var(--hig-radius-control);
   box-shadow:0 1px 2px color-mix(in srgb,var(--text) 14%,transparent);
@@ -2514,6 +2521,9 @@ html[data-skin="m3"] .card h3{
 }
 html[data-skin="m3"] .card .card{background:var(--m3-surf-2);border-color:var(--m3-line)}
 html[data-skin="m3"] .kpi{padding:var(--dens-pad);border-radius:var(--m3-radius-md)}
+/* 图标底盘 40 / r12：取 M3 的 medium 形状档，和 40 高 filled button 同一档。 */
+html[data-skin="m3"] .kpi-ic{width:40px;height:40px;border-radius:var(--m3-radius-md)}
+html[data-skin="m3"] .kpi-ic svg{width:20px;height:20px}
 html[data-skin="m3"] #workbench :is(.kpi,.ring-card,.quick,.todo-row,.rings>div,.kpis>div,.mini-stats>div,.rank-row){
   border-radius:var(--m3-radius-md);
 }
@@ -2953,6 +2963,9 @@ html[data-skin="ant"] .card h3{
   margin-bottom:10px;
 }
 html[data-skin="ant"] .kpi{padding:var(--dens-pad);border-radius:var(--ant-radius-card)}
+/* 图标底盘 32 / r6：取 Ant 控件圆角 token，和 32 高 button 同一档。 */
+html[data-skin="ant"] .kpi-ic{width:32px;height:32px;border-radius:var(--ant-radius-control)}
+html[data-skin="ant"] .kpi-ic svg{width:18px;height:18px}
 html[data-skin="ant"] .side-apply{
   background:var(--acc-btn);border-radius:var(--ant-radius-control);
   box-shadow:0 1px 2px color-mix(in srgb,var(--text) 14%,transparent);
@@ -3167,7 +3180,7 @@ html[data-skin] .cmdbar{flex:0 0 auto}
   <div class="login-left">
     <div class="login-card">
       <div class="login-logo">
-        <div class="mark"><svg class="i" data-ms="shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><path d="M12 2 3 7v6c0 5 4 8 9 9 5-1 9-4 9-9V7z"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M467-85q-6-1-12-3-135-45-215-166.5T160-516v-189q0-25 14.5-45t37.5-29l240-90q14-5 28-5t28 5l240 90q23 9 37.5 29t14.5 45v189q0 140-80 261.5T505-88q-6 2-12 3t-13 1q-7 0-13-1Z"/></g></svg></div>
+        <div class="mark"><svg class="mark-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="7.4" r="4.8"/><circle cx="7.4" cy="16.2" r="4.8"/><circle cx="16.6" cy="16.2" r="4.8"/></svg></div>
         <b>Triune Panel</b><span id="demoTag" class="demo-tag hide">演示模式</span>
       </div>
       <div class="login-sub">mihomo · sing-box · xray 三位一体</div>
@@ -3198,7 +3211,7 @@ html[data-skin] .cmdbar{flex:0 0 auto}
 
   <aside class="login-aside">
     <div class="la-brand">
-      <div class="mark"><svg class="i" data-ms="shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><path d="M12 2 3 7v6c0 5 4 8 9 9 5-1 9-4 9-9V7z"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M467-85q-6-1-12-3-135-45-215-166.5T160-516v-189q0-25 14.5-45t37.5-29l240-90q14-5 28-5t28 5l240 90q23 9 37.5 29t14.5 45v189q0 140-80 261.5T505-88q-6 2-12 3t-13 1q-7 0-13-1Z"/></g></svg></div>
+      <div class="mark"><svg class="mark-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="7.4" r="4.8"/><circle cx="7.4" cy="16.2" r="4.8"/><circle cx="16.6" cy="16.2" r="4.8"/></svg></div>
       <span class="la-eyebrow">TRIUNE PANEL</span>
     </div>
     <h1 class="la-title">一个面板，<br><span class="grad-text">管好三个内核</span>。</h1>
@@ -3226,7 +3239,9 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         <circle class="la-node" cx="328" cy="62" r="27" stroke-width="1.5"/>
         <circle class="la-node" cx="210" cy="194" r="27" stroke-width="1.5"/>
         <circle class="la-hub" cx="210" cy="112" r="40" stroke-width="2"/>
-        <path class="la-hub-mark" d="M210 92l14 6v14c0 10-7 16-14 19-7-3-14-9-14-19v-14z" fill="none" stroke-width="2"/>
+        <circle class="la-hub-mark" cx="210" cy="101" r="10.5" fill="none" stroke-width="2"/>
+        <circle class="la-hub-mark" cx="200" cy="120" r="10.5" fill="none" stroke-width="2"/>
+        <circle class="la-hub-mark" cx="220" cy="120" r="10.5" fill="none" stroke-width="2"/>
         <text class="la-label" x="92" y="112" text-anchor="middle">mihomo</text>
         <text class="la-label" x="328" y="112" text-anchor="middle">sing-box</text>
         <text class="la-label" x="210" y="242" text-anchor="middle">xray</text>
@@ -3243,7 +3258,7 @@ html[data-skin] .cmdbar{flex:0 0 auto}
 <div id="app" class="shell hide">
   <aside class="side">
     <div class="logo">
-      <div class="mark"><svg class="i" data-ms="shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><path d="M12 2 3 7v6c0 5 4 8 9 9 5-1 9-4 9-9V7z"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M467-85q-6-1-12-3-135-45-215-166.5T160-516v-189q0-25 14.5-45t37.5-29l240-90q14-5 28-5t28 5l240 90q23 9 37.5 29t14.5 45v189q0 140-80 261.5T505-88q-6 2-12 3t-13 1q-7 0-13-1Z"/></g></svg></div>
+      <div class="mark"><svg class="mark-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="7.4" r="4.8"/><circle cx="7.4" cy="16.2" r="4.8"/><circle cx="16.6" cy="16.2" r="4.8"/></svg></div>
       <b>Triune Panel</b>
       <span class="logo-v" id="logoVer">—</span>
     </div>

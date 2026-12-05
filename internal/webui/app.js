@@ -8675,7 +8675,6 @@ function renderKpis() {
   // 「已有配置数」会让「路径齐全却显示 0」这种矛盾无处解释。
   const installed = OV.cores.filter(c => c.bin_found).length;
   const configured = OV.cores.filter(c => c.config_exists).length;
-  const spark = OV.daily.slice(-14).map(p => p.down + p.up);
   const yesterday = OV.daily.length > 1 ? (OV.daily[OV.daily.length - 2].up + OV.daily[OV.daily.length - 2].down) : 0;
   const today = OV.daily.length ? (OV.daily[OV.daily.length - 1].up + OV.daily[OV.daily.length - 1].down) : 0;
   const delta = yesterday ? Math.round((today - yesterday) / yesterday * 100) : 0;
@@ -8690,26 +8689,23 @@ function renderKpis() {
       <div class="kpi-delta">${running === totalC && totalC ? "全部在线" : (totalC - running) + " 个未运行"} · 各内核独立并存</div>
     </div>
     <div class="kpi">
-      <div class="kpi-top"><div class="kpi-ic g2">${svgIcon("clients",19)}</div>
+      <div class="kpi-top"><div class="kpi-ic">${svgIcon("clients",19)}</div>
         <div class="kpi-lb">用户总数</div></div>
       <div class="kpi-val">${CLIENT_N}</div>
       <div class="kpi-delta">${OV.traffic.filter(r => r.enabled).length} 个启用中 · ${OV.traffic.filter(r => !r.enabled).length} 个停用</div>
     </div>
     <div class="kpi">
-      <div class="kpi-top"><div class="kpi-ic g3">${svgIcon("traffic",19)}</div>
+      <div class="kpi-top"><div class="kpi-ic">${svgIcon("traffic",19)}</div>
         <div class="kpi-lb">累计流量</div></div>
       <div class="kpi-val">${fmtBytes(total)}</div>
       <div class="kpi-delta">${deltaHTML}</div>
-      <canvas class="kpi-spark" id="kpi_spark"></canvas>
     </div>
     <div class="kpi">
-      <div class="kpi-top"><div class="kpi-ic g4">${svgIcon("inbounds",19)}</div>
+      <div class="kpi-top"><div class="kpi-ic">${svgIcon("inbounds",19)}</div>
         <div class="kpi-lb">入站数量</div></div>
       <div class="kpi-val">${INB_N}</div>
       <div class="kpi-delta">${installed} 个已装二进制 · ${configured} 个已生成配置</div>
     </div>`;
-  const sp = $("kpi_spark");
-  if (sp) drawSpark(sp, spark.length > 1 ? spark : [0, 1], cssVar("--chart-down"));
 }
 
 /* 环卡状态：bin_set / bin_found / config_exists / running 是同一份事实的四种取值，
@@ -8823,8 +8819,6 @@ async function loadOverview() {
 function redrawCharts() {
   if ($("v-overview") && $("v-overview").classList.contains("active")) {
     drawOverviewChart(); renderRings(); renderDonut();
-    const sp = $("kpi_spark");
-    if (sp) drawSpark(sp, OV.daily.slice(-14).map(p => p.down + p.up), cssVar("--chart-down"));
   }
   if ($("v-traffic") && $("v-traffic").classList.contains("active")) loadDaily();
 }
