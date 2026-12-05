@@ -1,19 +1,19 @@
 {
   "baseline": "self",
-  "frozenAt": "2026-12-04",
+  "frozenAt": "2026-12-05",
   "source": "design/v2/panel.html",
   "note": "当前实现冻结成的回归基准，不是外部定稿设计稿；详见 design/DEVIATIONS.md",
   "files": {
     "base.html": {
-      "sha256": "aa91b56d90fc957833337e678fd1beee5387dc36aec56726514448160457a315",
+      "sha256": "3a6075aac239092f07a159acd8e19f0547c9ef7410f927dc021a9f3945ca0c89",
       "bytes": 933279
     },
     "hig.html": {
-      "sha256": "f29f5f98cc8bfea6a9f740c38d9ecd115d75fc07d91d7621a55b3f2f922bcc38",
+      "sha256": "a7a6013f4f45420af73fe4abf81b8215b89ab53411acf44e20b82ed43ba76a6c",
       "bytes": 933278
     },
     "m3.html": {
-      "sha256": "d6a04c23c4f24feaedede5c9f237686c3ad54e552f76d8c0fee8215f087b71bb",
+      "sha256": "4038039816b21ed801cbf0fb7883a0a33eae64159e706b4f2f587b63e953898f",
       "bytes": 933277
     }
   }
