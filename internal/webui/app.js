@@ -10054,12 +10054,33 @@ async function faCopyUri() {
   }
 }
 
+/* 两种验证方式二选一：默认面只铺当前方式，切换后才铺另一套表单。
+   启用状态从服务端读；用户手动切过方式后，后续刷新不再把选择抢回去。 */
+let faMethodTouched = false;
+function faShowMethod(mode) {
+  const email = mode === "email";
+  $("fa_pane_totp").classList.toggle("hide", email);
+  $("fa_pane_email").classList.toggle("hide", !email);
+  const box = $("fa_method");
+  if (!box) return;
+  box.querySelectorAll("button[data-method]").forEach(b => {
+    const on = b.dataset.method === (email ? "email" : "totp");
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+function faMethod(mode) {
+  faMethodTouched = true;
+  faShowMethod(mode);
+}
+
 async function loadAuth2FA() {
   try {
     const j = await req("/api/auth2fa");
-    const names = { off:"状态：未开启", totp:"状态：TOTP 动态口令", email:"状态：邮箱验证码" };
+    const names = { off:"未开启", totp:"TOTP 动态口令", email:"邮箱验证码" };
     $("fa_mode").textContent = names[j.mode] || ("状态：" + (j.mode || "off"));
     $("fa_off").classList.toggle("hide", !j.mode || j.mode === "off");
+    if (!faMethodTouched) faShowMethod(j.mode === "email" ? "email" : "totp");
   } catch(e){}
 }
 async function faTotpSetup() {

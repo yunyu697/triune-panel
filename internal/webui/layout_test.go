@@ -827,3 +827,76 @@ func TestCoverageSummaryStaysOutsideFolds(t *testing.T) {
 		t.Error("#gen_cover 掉到规则集列表后面：应先给判断，再展开调整")
 	}
 }
+
+// 2FA 的两种方式不能同时铺开。
+//
+// 原来 TOTP 与邮箱两张表单并排常驻，两个 primary 按钮同屏：用户先要判断
+// 「选哪种」，却先看到两套完整配置。默认面只铺一种，另一种用分段控件切换。
+func TestAuth2FAMethodSwitchShowsOnePane(t *testing.T) {
+	html := string(indexHTML)
+	i := strings.Index(html, `id="fa_method"`)
+	if i < 0 {
+		t.Fatal("2FA 缺少方式切换 #fa_method")
+	}
+	cardStart := strings.LastIndex(html[:i], `<div class="card"`)
+	if cardStart < 0 {
+		t.Fatal("找不到 2FA 卡片")
+	}
+	cardEnd := strings.Index(html[i:], `id="set_card_diag"`)
+	if cardEnd < 0 {
+		t.Fatal("找不到 2FA 卡片的结束位置")
+	}
+	card := html[cardStart : i+cardEnd]
+	if n := strings.Count(card, `data-act="faMethod"`); n != 2 {
+		t.Errorf("方式切换应有 2 个按钮，实际 %d 个", n)
+	}
+	if !strings.Contains(card, `id="fa_pane_email" class="hide"`) {
+		t.Error("邮箱表单默认未收起：两种方式又同时铺开了")
+	}
+	if strings.Contains(card, `id="fa_pane_totp" class="hide"`) {
+		t.Error("TOTP 表单默认被收起：未开启时应先看到可执行的一种方式")
+	}
+	for _, id := range []string{"fa_pane_totp", "fa_pane_email"} {
+		if !strings.Contains(card, `id="`+id+`"`) {
+			t.Errorf("缺少方式面板 #%s", id)
+		}
+	}
+	js, err := scriptAssets.ReadFile("app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(js), `$("fa_pane_email").classList.toggle("hide", !email)`) {
+		t.Error("app.js 没有把方式切换接到两个面板上")
+	}
+}
+
+// 排障卡的长说明属于解释层，默认面只留「做什么」和两个动作。
+// opkg 安装、脚本在哪跑这些内容必须进折叠组，不能继续占卡片正文。
+func TestDiagInstructionsStayFolded(t *testing.T) {
+	html := string(indexHTML)
+	i := strings.Index(html, `id="set_card_diag"`)
+	if i < 0 {
+		t.Fatal("偏好页缺少排障卡 #set_card_diag")
+	}
+	end := strings.Index(html[i:], `<!-- 管理员账号`)
+	if end < 0 {
+		t.Fatal("找不到排障卡结束位置")
+	}
+	card := html[i : i+end]
+	act := strings.Index(card, `data-act="downloadCheckScript"`)
+	fold := strings.Index(card, `<details class="hint-more"`)
+	opkg := strings.Index(card, `opkg update`)
+	closeFold := strings.Index(card[fold:], `</details>`)
+	if act < 0 || fold < 0 || opkg < 0 {
+		t.Fatalf("排障卡结构不完整：act=%d fold=%d opkg=%d", act, fold, opkg)
+	}
+	if fold < act {
+		t.Error("说明折叠组跑到动作前面：默认面又被长文占满")
+	}
+	if closeFold < 0 || opkg > fold+closeFold {
+		t.Error("opkg 安装说明不在折叠组内：默认面仍会看到依赖细节")
+	}
+	if strings.Contains(card[:fold], `OpenWrt`) {
+		t.Error("OpenWrt 说明仍在折叠组之前")
+	}
+}

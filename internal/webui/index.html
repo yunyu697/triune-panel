@@ -4371,54 +4371,58 @@ html[data-skin] .cmdbar{flex:0 0 auto}
       
       <div class="card" data-sect="security">
         <h3>登录二次验证（2FA）<span class="spacer"></span><span class="hint" id="fa_mode"></span></h3>
-        <p class="muted" style="margin-bottom:12px">在账号密码之外追加一道验证。开启后登录需输入第二步凭据，验证失败同样计入防爆破锁定。两种方式二选一。</p>
-        <div style="display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start">
-          <div style="flex:1;min-width:300px">
-            <b style="font-size:13px">方式一：验证器 App（TOTP 动态口令）</b>
-            <p class="muted" style="font-size:12.5px;margin:6px 0">Google / Microsoft Authenticator、1Password、FreeOTP 等均支持。生成密钥后可直接扫码绑定，也可手动输入密钥（需设备时间准确）。</p>
-            <div id="fa_totp_box" class="hide" style="margin:8px 0">
-              <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 12px">
-                <!-- 二维码全在本地用 qr.js 画，密钥不出浏览器；白底 + 静区保证扫码识别率 -->
-                <canvas id="fa_totp_qr" width="180" height="180" aria-label="TOTP 绑定二维码"
-                        style="width:180px;height:180px;flex:none;box-sizing:content-box;padding:8px;background:#fff;
-                               border:1px solid var(--line);border-radius:10px;image-rendering:pixelated"></canvas>
-                <div style="flex:1;min-width:170px">
-                  <b style="font-size:13px">扫一扫绑定</b>
-                  <p class="muted" style="font-size:12.5px;margin:6px 0 0;line-height:1.7">
-                    验证器 App →「添加账号 / 扫描二维码」，对着左侧扫一下即可。<br>
-                    设备扫不了码时，再手动输入下方密钥。设备时间不准会让动态口令一直被判错。
-                  </p>
-                  <p class="muted" id="fa_totp_qr_msg" style="font-size:12px;margin:8px 0 0"></p>
-                  <button class="btn sm" style="margin-top:8px" data-act="faCopyUri">复制绑定 URI</button>
-                </div>
-              </div>
-              <div class="frm">
-                <div class="full"><label>密钥（base32，手动输入到验证器 App）</label><input id="fa_secret" class="input mono" readonly></div>
-                <div class="full"><label>绑定 URI（otpauth，可导入支持的应用）</label><input id="fa_uri" class="input mono" readonly style="font-size:11.5px"></div>
-                <div><label>输入 App 当前显示的 6 位口令确认绑定</label><input id="fa_totp_code" class="input mono" maxlength="6" placeholder="123456" style="letter-spacing:4px"></div>
-              </div>
-              <div style="display:flex;gap:8px;margin-top:8px">
-                <button class="btn sm primary" data-act="faTotpEnable">确认并启用 TOTP</button>
-                <button class="btn sm" data-act="faTotpSetup">重新生成密钥</button>
+        <p class="muted" style="margin:0 0 10px">在账号密码之外追加一道验证，失败同样计入防爆破锁定。两种方式二选一。</p>
+        <div class="seg sm" id="fa_method" role="group" aria-label="二次验证方式">
+          <button class="on" data-act="faMethod" data-args='["totp"]' data-method="totp" aria-pressed="true">验证器 App</button>
+          <button data-act="faMethod" data-args='["email"]' data-method="email" aria-pressed="false">邮箱验证码</button>
+        </div>
+        <div id="fa_pane_totp" style="margin-top:12px">
+          <p class="muted" style="margin:0 0 10px">验证器 App 每 30 秒生成一个 6 位口令；设备时间需准确。</p>
+          <div id="fa_totp_box" class="hide" style="margin:8px 0">
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 12px">
+              <!-- 二维码全在本地用 qr.js 画，密钥不出浏览器；白底 + 静区保证扫码识别率 -->
+              <canvas id="fa_totp_qr" width="180" height="180" aria-label="TOTP 绑定二维码"
+                      style="width:180px;height:180px;flex:none;box-sizing:content-box;padding:8px;background:#fff;
+                             border:1px solid var(--line);border-radius:10px;image-rendering:pixelated"></canvas>
+              <div style="flex:1;min-width:170px">
+                <b style="font-size:13px">扫一扫绑定</b>
+                <p class="muted" style="font-size:12.5px;margin:6px 0 0;line-height:1.7">
+                  验证器 App →「添加账号 / 扫描二维码」，对着左侧扫一下即可。<br>
+                  设备扫不了码时，再手动输入下方密钥。设备时间不准会让动态口令一直被判错。
+                </p>
+                <p class="muted" id="fa_totp_qr_msg" style="font-size:12px;margin:8px 0 0"></p>
+                <button class="btn sm" style="margin-top:8px" data-act="faCopyUri">复制绑定 URI</button>
               </div>
             </div>
-            <button class="btn sm" id="fa_totp_start" data-act="faTotpSetup">生成密钥并绑定</button>
-          </div>
-          <div style="flex:1;min-width:300px">
-            <b style="font-size:13px">方式二：邮箱验证码</b>
-            <p class="muted" style="font-size:12.5px;margin:6px 0">登录时向下方邮箱发送 6 位验证码（5 分钟有效）。需配置可发信的 SMTP 通道。</p>
             <div class="frm">
-              <div><label>收件邮箱</label><input id="s_auth_email" class="input" placeholder="me@example.com"></div>
-              <div><label>SMTP 服务器</label><input id="s_smtp_host" class="input" placeholder="smtp.qq.com"></div>
-              <div><label>端口（465=SSL 直连，587=STARTTLS）</label><input id="s_smtp_port" class="input" placeholder="587"></div>
-              <div><label>SMTP 用户名</label><input id="s_smtp_user" class="input"></div>
-              <div><label>SMTP 密码 / 授权码（留空保持已保存值）</label><input id="s_smtp_pass" class="input" type="password" autocomplete="new-password"></div>
-              <div><label>发件人（留空同用户名）</label><input id="s_smtp_from" class="input"></div>
+              <div class="full"><label>密钥（base32，手动输入到验证器 App）</label><input id="fa_secret" class="input mono" readonly></div>
+              <div class="full"><label>绑定 URI（otpauth，可导入支持的应用）</label><input id="fa_uri" class="input mono" readonly style="font-size:11.5px"></div>
+              <div><label>输入 App 当前显示的 6 位口令确认绑定</label><input id="fa_totp_code" class="input mono" maxlength="6" placeholder="123456" style="letter-spacing:4px"></div>
             </div>
-            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-              <button class="btn sm primary" data-act="faEmailEnable">保存并启用（自动发测试邮件）</button>
-              <button class="btn sm" data-act="faEmailTest">发送测试邮件</button>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn sm primary" data-act="faTotpEnable">确认并启用 TOTP</button>
+              <button class="btn sm" data-act="faTotpSetup">重新生成密钥</button>
             </div>
+          </div>
+          <button class="btn sm primary" id="fa_totp_start" data-act="faTotpSetup">生成密钥并绑定</button>
+          <details class="hint-more" style="margin-top:10px">
+            <summary>支持哪些 App、扫不了码怎么办</summary>
+            <p class="muted">Google / Microsoft Authenticator、1Password、FreeOTP 等均支持。生成后可扫码，也可手动输入密钥；设备时间不准会让口令一直被判错。</p>
+          </details>
+        </div>
+        <div id="fa_pane_email" class="hide" style="margin-top:12px">
+          <p class="muted" style="margin:0 0 10px">登录时向下方邮箱发送 6 位验证码（5 分钟有效），需配置可发信的 SMTP 通道。</p>
+          <div class="frm">
+            <div><label>收件邮箱</label><input id="s_auth_email" class="input" placeholder="me@example.com"></div>
+            <div><label>SMTP 服务器</label><input id="s_smtp_host" class="input" placeholder="smtp.qq.com"></div>
+            <div><label>端口（465=SSL 直连，587=STARTTLS）</label><input id="s_smtp_port" class="input" placeholder="587"></div>
+            <div><label>SMTP 用户名</label><input id="s_smtp_user" class="input"></div>
+            <div><label>SMTP 密码 / 授权码（留空保持已保存值）</label><input id="s_smtp_pass" class="input" type="password" autocomplete="new-password"></div>
+            <div><label>发件人（留空同用户名）</label><input id="s_smtp_from" class="input"></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <button class="btn sm primary" data-act="faEmailEnable">保存并启用（自动发测试邮件）</button>
+            <button class="btn sm" data-act="faEmailTest">发送测试邮件</button>
           </div>
         </div>
         <div style="margin-top:14px">
@@ -4428,23 +4432,20 @@ html[data-skin] .cmdbar{flex:0 0 auto}
       
       <div class="card" id="set_card_diag">
         <h3>排障：诊断摘要与规则体检<span class="spacer"></span>
-          <button class="btn sm" data-act="copyDiagSummary">复制诊断摘要</button>
+          <button class="btn sm primary" data-act="copyDiagSummary">复制诊断摘要</button>
         </h3>
-        <p class="muted" style="margin-bottom:10px">某个服务连不上时，先把这两样拿出来，能省掉好几轮「你什么版本、勾了哪些规则」。</p>
-        <p class="muted" style="margin-bottom:10px">
-          <b>诊断摘要</b>是面板侧的事实：版本、内核与配置文件路径、内置规则条数、有没有配置落后。<br>
-          <b>规则体检脚本</b>要在<b>跑这份配置的那台设备上</b>执行（旁路由或本机），它按类别解析域名、看落到直连还是代理——
-          「用本机内核校验」只证明配置能被加载，不证明分流是对的，这两件事不同。<br>
-          OpenWrt 上若提示找不到 dig，先 <code>opkg update &amp;&amp; opkg install bind-dig</code>；脚本没装 curl 会自动退回 wget。
-        </p>
+        <p class="muted" style="margin:0 0 10px">诊断摘要记录版本、内核与配置路径、内置规则条数和配置是否落后；要确认分流是否按规则走，再到跑配置的设备上执行体检脚本。</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <button class="btn" data-act="downloadCheckScript">下载规则体检脚本</button>
           <span class="muted" id="diag_msg" style="font-size:12.5px"></span>
         </div>
+        <details class="hint-more" style="margin-top:10px">
+          <summary>脚本在哪跑、依赖什么</summary>
+          <p class="muted">规则体检脚本要在<b>跑这份配置的那台设备上</b>执行（旁路由或本机），它按类别解析域名、看落到直连还是代理。「用本机内核校验」只证明配置能被加载，不证明分流是对的。<br>
+          OpenWrt 上若提示找不到 dig，先 <code>opkg update &amp;&amp; opkg install bind-dig</code>；脚本没装 curl 会自动退回 wget。</p>
+        </details>
         <pre class="log hide" id="diag_out" style="max-height:340px;overflow:auto;margin-top:12px"></pre>
       </div>
-
-      
 
       <!-- 管理员账号：只有超级管理员可见（服务端同样只允许 owner 调用） -->
       <div class="card need-owner" data-sect="security">
