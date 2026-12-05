@@ -10135,7 +10135,7 @@ async function loadComponents() {
         ? `<button class="btn sm" data-act="fetchVersions" data-args="${escJson([c.component])}">版本列表</button>`
         : `<select class="sel-sm" id="ch_${c.component}" data-comp="${c.component}" data-act="pickChannel" data-args='[]' data-el="1" title="安装分支：稳定版不含 alpha / beta / rc">
              ${channelOptions(c.component)}</select>
-           <button class="btn sm primary" data-act="fetchVersions" data-args="${escJson([c.component,true])}" aria-label="一键安装 ${escHtml(c.component)}">一键安装</button>`;
+           <button class="btn sm" data-act="fetchVersions" data-args="${escJson([c.component,true])}" aria-label="一键安装 ${escHtml(c.component)}">一键安装</button>`;
       const rb = c.backups && c.backups.length
         ? `<button class="btn sm" data-act="coreRollbackDlg" data-args="${escJson([c.component])}">回滚(${c.backups.length})</button>` : "";
       rows.push(`<tr>

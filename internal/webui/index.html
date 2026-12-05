@@ -93,6 +93,9 @@ html[data-radius="soft"]{--shape-f:1.32}
 
 /* ============ 基础 ============ */
 *{box-sizing:border-box;margin:0;padding:0}
+/* 关闭的 details 必须真的不占布局。Chrome 156 实测仍会给内容算高度，
+   只靠 UA 规则会让「默认折叠」变成「视觉上收起、页面仍被撑长」。 */
+details:not([open]) > *:not(summary){display:none}
 /* button 不写 color 就会拿 UA 的 buttontext（恒定黑）。暗色下这些纯文字按钮
    就成了黑字压深底——主题浮层里的配色名实测 1.20:1。统一让它继承。 */
 button{color:inherit;font-family:inherit}
@@ -1238,6 +1241,30 @@ td.num{font-variant-numeric:tabular-nums}
 .ap-sum .ok{color:var(--ok)} .ap-sum .warn{color:var(--warn)} .ap-sum .err{color:var(--err)}
 .ap-detail summary{cursor:pointer;font-size:12.5px;padding:4px 0;user-select:none}
 .ap-detail[open] summary{margin-bottom:6px}
+/* 任务层：技术参数和长说明默认收起，只露一行摘要；展开后仍按正文阅读。 */
+.hint-more{margin:8px 0 12px}
+.hint-more>summary{cursor:pointer;font-size:12.5px;line-height:1.5;color:var(--muted);padding:2px 0;user-select:none}
+.hint-more[open]>summary{margin-bottom:6px}
+.hint-more p{margin:0 0 8px}
+.hint-more p:last-child{margin-bottom:0}
+.adv-box{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.adv-box>summary{cursor:pointer;font-size:13px;font-weight:600;padding:2px 0;user-select:none}
+.adv-box[open]>summary{margin-bottom:8px}
+/* 规则集是低频决策层：默认只露已选摘要，展开后才出现 108 条和下载源。 */
+.rules-fold>summary{list-style:none;cursor:pointer;user-select:none}
+.rules-fold>summary::-webkit-details-marker{display:none}
+.rules-fold>summary>h3{margin-bottom:0}
+.rules-fold[open]>summary{margin-bottom:12px}
+.rules-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+/* Release Notes 是决策正文，不是表单输入：不继承 .input 的 34px 固定高度。 */
+.release-notes{max-height:240px;overflow:auto;font-size:12.5px;line-height:1.65;white-space:normal;
+  padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);
+  overflow-wrap:anywhere}
+.release-notes p{margin:0 0 8px}
+.release-notes p:last-child{margin-bottom:0}
+.release-notes ul{margin:0 0 8px 1.1em;padding:0}
+.release-notes li{margin:2px 0}
+.release-notes h1,.release-notes h2,.release-notes h3,.release-notes h4{font-size:13px;margin:0 0 6px}
 .ap-res pre{max-height:260px;margin:0}
 /* 桌面弹窗 600px 宽，内核下拉撑满整行会空出一大片；手机上又该占满。
    「修订历史」推到右端，窄屏换行后回到左端，跟上面两个按钮对齐。 */
@@ -1745,6 +1772,9 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
 .upwait-hint{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.75;text-align:left}
 .upwait-hint code{font-family:var(--mono);font-size:11.5px;background:var(--hover);
   padding:1px 5px;border-radius:4px}
+/* 规则集折叠摘要：标题外边距交给 summary 统一控制，四皮肤一致。 */
+html[data-skin] .rules-fold>summary>h3{margin-bottom:0}
+
 /* SKINS:BEGIN 由 deploy/build-skins.py 生成，勿手改；源文件 design/v2/skins/*.css */
 
 /* ===== 原版 文件面板 · 来自 design/v2/skins/base.css ===== */
@@ -3373,14 +3403,6 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         <span class="ci"><svg class="i" data-ms="search" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M380-320q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l224 224q11 11 11 28t-11 28q-11 11-28 11t-28-11L532-372q-30 24-69 38t-83 14Zm0-80q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></g></svg></span>
         <span>搜索页面与操作</span><span class="kbd">Ctrl K</span>
       </button>
-      <span class="cmd-quick">
-        <button class="btn need-admin" data-act="openInboundModal" title="新增入站">
-          <svg class="i" data-ms="add" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><path d="M12 5v14M5 12h14"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M440-440H240q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h200v-200q0-17 11.5-28.5T480-760q17 0 28.5 11.5T520-720v200h200q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H520v200q0 17-11.5 28.5T480-200q-17 0-28.5-11.5T440-240v-200Z"/></g></svg><span>新增入站</span></button>
-        <button class="btn" data-act="goto" data-args='["gen"]' title="生成配置">
-          <svg class="i" data-ms="tune" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M451.5-131.5Q440-143 440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5ZM160-200q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm131.5-171.5Q280-383 280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360q-17 0-28.5-11.5ZM480-440q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm131.5-171.5Q600-623 600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600q-17 0-28.5-11.5ZM160-680q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z"/></g></svg><span>生成配置</span></button>
-        <!-- 「应用配置」不在这里：它是动作，已经在侧栏底部常驻（手机在导航条最左格），
-             再放一枚同样的按钮，一屏就有两个「主操作」在抢注意力。 -->
-      </span>
       <span class="cmd-status">
         <span class="top-pill" id="pillCore"><i class="pulse"></i> 内核 <b>0/0</b></span>
         <span class="top-pill" id="pillLive">↓ —</span>
@@ -3858,70 +3880,15 @@ html[data-skin] .cmdbar{flex:0 0 auto}
       </div>
 
       <div class="card" data-vsect="generate">
-        <h3>场景预设<span class="spacer"></span><span class="hint" id="gen_scn_count"></span></h3>
-        <div class="scn-grid" id="gen_scenarios"></div>
-        <p class="muted" id="gen_scn_desc" style="font-size:12.5px;margin-top:12px"></p>
-      </div>
-
-      <div class="card" data-vsect="generate">
-        <h3>自定义规则</h3>
-        <p class="muted" style="margin-bottom:8px">这里的规则<b>优先生效</b>：生成的配置里自定义规则排在所有规则集之前，
-          写一条就能盖掉下面任何勾选（标签是常驻的写库资产，与下方规则集无关）。<br>
-          每行一条，语法 <code>类型,值,策略</code>，策略可选 DIRECT / PROXY / REJECT。<br>
-        类型：DOMAIN、DOMAIN-SUFFIX、DOMAIN-KEYWORD、IP-CIDR、IP-CIDR6、GEOSITE、GEOIP。<br>
-        示例：<code>DOMAIN-SUFFIX,example.com,DIRECT</code>、<code>IP-CIDR,1.2.3.0/24,PROXY</code>、<code>GEOSITE,bilibili,DIRECT</code></p>
-        <textarea id="gen_rules" class="input mono" aria-label="自定义分流规则（每行一条，类型,值,策略）" style="min-height:96px" placeholder="DOMAIN-SUFFIX,corp.example.com,DIRECT&#10;DOMAIN-KEYWORD,baidu,DIRECT"></textarea>
-        <div class="tag-bar">
-          <span class="muted" style="font-size:12.5px;white-space:nowrap">规则标签</span>
-          <div id="gen_tags" class="tag-list"></div>
-          <div class="seg sm" id="tag_mode_seg" title="单选：点标签替换输入框内容；多选：逐个追加，再点一次取消">
-            <button data-v="single" class="on">单选</button>
-            <button data-v="multi">多选</button>
+        <details class="rules-fold">
+          <summary>
+            <h3>场景预设<span class="spacer"></span><span class="hint" id="gen_scn_count"></span><span class="hint">展开选择</span></h3>
+          </summary>
+          <div class="rules-body">
+            <div class="scn-grid" id="gen_scenarios"></div>
+            <p class="muted" id="gen_scn_desc" style="font-size:12.5px;margin-top:12px"></p>
           </div>
-          <button class="btn sm" data-act="openSaveTag">存为标签</button>
-        </div>
-      </div>
-
-      <div class="card" data-vsect="generate">
-        <h3>规则集<span class="spacer"></span>
-          <button class="btn sm" data-act="selectSets" data-args='[true]' title="勾选当前筛选下所有可用规则集">全选</button>
-          <button class="btn sm" data-act="selectSets" data-args='[false]' title="取消勾选当前筛选下的规则集">清空</button>
-          <span class="hint" id="gen_sets_count"></span>
-          <input id="gen_set_search" class="input" aria-label="搜索规则集" style="width:180px;min-width:0;max-width:100%;flex:0 1 180px;padding:5px 10px;font-size:12.5px"
-                 placeholder="搜索规则集…" data-act="filterSets">
-        </h3>
-        <p class="muted" style="margin-bottom:12px">苹果系统更新 / Apple ID 登录、Microsoft 账号登录、Windows 更新与激活、系统连通性检测等<b>关键服务域名始终强制直连</b>，不受这里的策略影响——它们走代理会导致更新失败、登录被判异地或系统误判「无网络」。
-           OneDrive <b>只强制直连登录 / 认证</b>，文件同步仍按你勾选的规则集走（勾 OneDrive = 代理就是代理，这是刻意的分寸：同步走代理只是慢，不是坏）。
-           想代理 App Store / Apple Music 等内容服务可勾选「Apple 服务」。
-           另外 <b>NTP（时间同步）与局域网 / 组播流量也按类别直连</b>——前者走代理会让系统时间漂移、TLS 证书随机报错，后者关系到投屏 / 打印机 / 智能家居的设备发现。
-          反过来也有<b>始终强制走代理</b>的：GitHub 全系（含 raw / objects / githubassets，以及 SSH 走的 IP 段）直连必然握手超时，所以即使你把这里的 GitHub 规则集改成「直连」也不会生效。
-          另外 <b>MediaFire 全站已内置直连</b>（含 download 下载节点），勾「海外 CDN = 代理」也照样直连。
-           勾选需要的规则集并指定策略（DIRECT 直连 / PROXY 代理 / REJECT 拦截）。
-           <b>默认策略按规则集推荐值带出</b>：国内站点 / 私有网络 DIRECT、广告与追踪 REJECT、境外服务 PROXY，勾选后仍可逐条改。
-           <b>同名域名被多条规则集覆盖时，按 REJECT → PROXY → DIRECT 的固定顺序命中，不按勾选先后</b>——
-           所以「Microsoft 设 DIRECT、OneDrive 设 PROXY」时重叠部分走的是 PROXY；想让某站直连，得把覆盖它的规则集都改成 DIRECT，或用上面的自定义规则显式覆盖。
-           每个分组标题右侧有本组「全选 / 清空」；顶部的「全选 / 清空」作用于当前搜索结果。
-           两者都会自动跳过本内核不可用的规则集——标记「仅 mihomo」「仅 singbox」的规则集在另一内核的上游并不存在，切换内核时会自动置灰。</p>
-        <!-- 覆盖提示：把「勾了哪些规则集」翻译成「哪一类服务有保障」。
-             只显示一行一个类别，不占版面；没有勾任何相关规则集时整块隐藏。 -->
-        <div id="gen_cover" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px"></div>
-        <div class="mirror-bar">
-          <span class="muted" style="font-size:12.5px;white-space:nowrap">下载源</span>
-          <select id="gen_mirror" class="input" style="width:auto" data-act="genMirrorSet" data-el="value"></select>
-          <input id="gen_mirror_prefix" class="input hide" aria-label="镜像前缀地址" style="flex:1;min-width:220px"
-                 placeholder="https://你的镜像前缀/" data-enter="checkMirror" title="回车即测试">
-          <button class="btn sm" data-act="checkMirror" title="真去拉一次规则集，确认拿到的是文件而不是网页">测试</button>
-          <span class="hint" id="gen_mirror_note"></span>
-        </div>
-        <div id="gen_mirror_probe" class="hide"></div>
-        <div id="gen_sets"></div>
-      </div>
-
-      <div class="card" data-vsect="generate">
-        <h3>自定义规则集</h3>
-        <p class="muted" style="margin-bottom:10px">添加远程规则订阅（mihomo 支持 .mrs/.yaml/.txt，sing-box 建议 .srs）。</p>
-        <div id="gen_csets"></div>
-        <button class="btn sm" data-act="addCustomSetRow">+ 添加规则集</button>
+        </details>
       </div>
 
       <div class="card" data-vsect="generate">
@@ -3941,6 +3908,84 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         <pre class="log hide" id="gen_out" style="max-height:360px;overflow:auto;margin-top:12px"></pre>
       </div>
     
+      <div class="card" data-vsect="generate">
+        <details class="rules-fold">
+          <summary><h3>自定义规则<span class="spacer"></span><span class="hint">展开编辑</span></h3></summary>
+          <div class="rules-body">
+            <p class="muted" style="margin-bottom:8px">这里的规则<b>优先生效</b>：生成的配置里自定义规则排在所有规则集之前，
+              写一条就能盖掉下面任何勾选（标签是常驻的写库资产，与下方规则集无关）。<br>
+              每行一条，语法 <code>类型,值,策略</code>，策略可选 DIRECT / PROXY / REJECT。<br>
+            类型：DOMAIN、DOMAIN-SUFFIX、DOMAIN-KEYWORD、IP-CIDR、IP-CIDR6、GEOSITE、GEOIP。<br>
+            示例：<code>DOMAIN-SUFFIX,example.com,DIRECT</code>、<code>IP-CIDR,1.2.3.0/24,PROXY</code>、<code>GEOSITE,bilibili,DIRECT</code></p>
+            <textarea id="gen_rules" class="input mono" aria-label="自定义分流规则（每行一条，类型,值,策略）" style="min-height:96px" placeholder="DOMAIN-SUFFIX,corp.example.com,DIRECT&#10;DOMAIN-KEYWORD,baidu,DIRECT"></textarea>
+            <div class="tag-bar">
+              <span class="muted" style="font-size:12.5px;white-space:nowrap">规则标签</span>
+              <div id="gen_tags" class="tag-list"></div>
+              <div class="seg sm" id="tag_mode_seg" title="单选：点标签替换输入框内容；多选：逐个追加，再点一次取消">
+                <button data-v="single" class="on">单选</button>
+                <button data-v="multi">多选</button>
+              </div>
+              <button class="btn sm" data-act="openSaveTag">存为标签</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card" data-vsect="generate">
+        <details class="rules-fold">
+          <summary>
+            <h3>规则集<span class="spacer"></span><span class="hint" id="gen_sets_count"></span><span class="hint">展开调整</span></h3>
+          </summary>
+          <div class="rules-body">
+            <div class="rules-tools">
+              <button class="btn sm" data-act="selectSets" data-args='[true]' title="勾选当前筛选下所有可用规则集">全选</button>
+              <button class="btn sm" data-act="selectSets" data-args='[false]' title="取消勾选当前筛选下的规则集">清空</button>
+              <input id="gen_set_search" class="input" aria-label="搜索规则集" style="width:180px;min-width:0;max-width:100%;flex:0 1 180px;padding:5px 10px;font-size:12.5px"
+                     placeholder="搜索规则集…" data-act="filterSets">
+            </div>
+            <details class="hint-more">
+              <summary>强制直连、冲突顺序与内核差异</summary>
+              <p class="muted">苹果系统更新 / Apple ID 登录、Microsoft 账号登录、Windows 更新与激活、系统连通性检测等<b>关键服务域名始终强制直连</b>，不受这里的策略影响——它们走代理会导致更新失败、登录被判异地或系统误判「无网络」。
+               OneDrive <b>只强制直连登录 / 认证</b>，文件同步仍按你勾选的规则集走（勾 OneDrive = 代理就是代理，这是刻意的分寸：同步走代理只是慢，不是坏）。
+               想代理 App Store / Apple Music 等内容服务可勾选「Apple 服务」。
+               另外 <b>NTP（时间同步）与局域网 / 组播流量也按类别直连</b>——前者走代理会让系统时间漂移、TLS 证书随机报错，后者关系到投屏 / 打印机 / 智能家居的设备发现。
+              反过来也有<b>始终强制走代理</b>的：GitHub 全系（含 raw / objects / githubassets，以及 SSH 走的 IP 段）直连必然握手超时，所以即使你把这里的 GitHub 规则集改成「直连」也不会生效。
+              另外 <b>MediaFire 全站已内置直连</b>（含 download 下载节点），勾「海外 CDN = 代理」也照样直连。
+               勾选需要的规则集并指定策略（DIRECT 直连 / PROXY 代理 / REJECT 拦截）。
+               <b>默认策略按规则集推荐值带出</b>：国内站点 / 私有网络 DIRECT、广告与追踪 REJECT、境外服务 PROXY，勾选后仍可逐条改。
+               <b>同名域名被多条规则集覆盖时，按 REJECT → PROXY → DIRECT 的固定顺序命中，不按勾选先后</b>——
+               所以「Microsoft 设 DIRECT、OneDrive 设 PROXY」时重叠部分走的是 PROXY；想让某站直连，得把覆盖它的规则集都改成 DIRECT，或用上面的自定义规则显式覆盖。
+               每个分组标题右侧有本组「全选 / 清空」；顶部的「全选 / 清空」作用于当前搜索结果。
+               两者都会自动跳过本内核不可用的规则集——标记「仅 mihomo」「仅 singbox」的规则集在另一内核的上游并不存在，切换内核时会自动置灰。</p>
+            </details>
+            <!-- 覆盖提示：把「勾了哪些规则集」翻译成「哪一类服务有保障」。
+                 只显示一行一个类别，不占版面；没有勾任何相关规则集时整块隐藏。 -->
+            <div id="gen_cover" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px"></div>
+            <div class="mirror-bar">
+              <span class="muted" style="font-size:12.5px;white-space:nowrap">下载源</span>
+              <select id="gen_mirror" class="input" style="width:auto" data-act="genMirrorSet" data-el="value"></select>
+              <input id="gen_mirror_prefix" class="input hide" aria-label="镜像前缀地址" style="flex:1;min-width:220px"
+                     placeholder="https://你的镜像前缀/" data-enter="checkMirror" title="回车即测试">
+              <button class="btn sm" data-act="checkMirror" title="真去拉一次规则集，确认拿到的是文件而不是网页">测试</button>
+              <span class="hint" id="gen_mirror_note"></span>
+            </div>
+            <div id="gen_mirror_probe" class="hide"></div>
+            <div id="gen_sets"></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card" data-vsect="generate">
+        <details class="rules-fold">
+          <summary><h3>自定义规则集<span class="spacer"></span><span class="hint">展开设置</span></h3></summary>
+          <div class="rules-body">
+            <p class="muted" style="margin-bottom:10px">添加远程规则订阅（mihomo 支持 .mrs/.yaml/.txt，sing-box 建议 .srs）。</p>
+            <div id="gen_csets"></div>
+            <button class="btn sm" data-act="addCustomSetRow">+ 添加规则集</button>
+          </div>
+        </details>
+      </div>
+
       <div class="card" data-vsect="saved">
         <h3>已保存的配置<span class="spacer"></span>
           <input id="cfg_search" class="input" style="width:200px;padding:5px 10px;font-size:12.5px"
@@ -3991,36 +4036,31 @@ html[data-skin] .cmdbar{flex:0 0 auto}
       </div>
       <div class="card" data-vsect="update" id="set_card_update">
         <h3>组件更新与版本管理</h3>
-        <p class="muted" style="margin-bottom:12px">面板与三个内核均可更新/降级到<b>任意版本</b>。每一步都有安全保护：新二进制可执行验证 → 用它校验当前配置 → 备份旧版本 → 原子替换 → 重启 + 健康检查，任一环节失败<b>自动回滚</b>，服务不中断。</p>
+        <p class="muted" style="margin-bottom:12px">面板与三个内核均可更新/降级到<b>任意版本</b>。安装走可执行验证 → 配置校验 → 备份 → 原子替换 → 重启健康检查，任一环节失败<b>自动回滚</b>。</p>
         <div class="tbl-wrap"><table class="upd-tbl">
           <thead><tr><th>组件</th><th>路径</th><th>当前版本</th><th>可更新</th><th>状态</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="updtbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
         </table></div>
-        <p class="muted" style="margin-top:10px">
-          <b>装到哪里</b>：未配置路径的内核，一键安装会装进面板专用目录 <code>data/bin/&lt;内核&gt;/</code>，
-          与系统里其他服务在用的二进制完全隔离，不改 <code>/usr/local/bin</code>，也不影响任何其他服务。
-        </p>
-        <p class="muted" style="margin-top:6px">
-          版本列表来自 GitHub Releases。面板默认读官方仓库（可在下面改成你自己的 fork）。
-          装/更新时弹窗里能选下载镜像并<b>一键测速</b>，默认走官方地址；下面填的是<b>默认镜像</b>，
-          弹窗里没选时才用它。面板的任意版本列表也可改用版本索引清单 <code>panel_update_index</code>。
-        </p>
-        <div class="frm" style="margin-top:10px">
-          <div><label>默认下载镜像（可选，留空 = 官方地址）</label><input id="s_gh_mirror" class="input" placeholder="https://ghfast.top"></div>
-          <div><label>面板版本索引 URL（可选）</label><input id="s_panel_index" class="input" placeholder="https://.../versions.json"></div>
-          <div class="full"><label>GitHub Token（可选，留空 = 匿名）</label><input id="s_gh_token" class="input mono" placeholder="ghp_… 或 github_pat_…" autocomplete="off"></div>
-          <p class="muted full" style="margin:0;font-size:12.5px;line-height:1.6">
-            不填 Token 时是<b>匿名请求，60 次/小时，按出口 IP 算</b>——同一个网络里的所有设备、
-            以及这台机器上其它用 GitHub 的工具共用这一份。用完之后面板与内核的版本列表会一起拿不到，
-            报「HTTP 403」。填了 Token 是 <b>5000 次/小时、按账号算</b>；只读权限就够，不需要任何勾选。
-            版本列表有 5 分钟缓存，配额耗尽时会自动改读 <code>releases.atom</code> 订阅（不计配额，
-            但没有资产校验值）。
-          </p>
-        </div>
-        <div class="card-actions">
-          <button class="btn primary" data-act="saveUpdateSettings" aria-label="保存「组件更新」设置">保存更新设置</button>
-          <span class="muted" id="updsetmsg"></span>
-        </div>
+        <details class="hint-more">
+          <summary>安装位置与版本来源</summary>
+          <p class="muted"><b>装到哪里</b>：未配置路径的内核，一键安装会装进面板专用目录 <code>data/bin/&lt;内核&gt;/</code>，与系统里其他服务在用的二进制完全隔离，不改 <code>/usr/local/bin</code>，也不影响任何其他服务。</p>
+          <p class="muted">版本列表来自 GitHub Releases；面板默认读官方仓库（可在下面改成你自己的 fork）。装/更新弹窗里能选下载镜像并<b>一键测速</b>，默认走官方地址；下面填的是<b>默认镜像</b>，弹窗里没选时才用它。面板的任意版本列表也可改用版本索引清单 <code>panel_update_index</code>。</p>
+        </details>
+        <details class="adv-box">
+          <summary>下载源与 GitHub 配额</summary>
+          <div class="frm" style="margin-top:10px">
+            <div><label>默认下载镜像（可选，留空 = 官方地址）</label><input id="s_gh_mirror" class="input" placeholder="https://ghfast.top"></div>
+            <div><label>面板版本索引 URL（可选）</label><input id="s_panel_index" class="input" placeholder="https://.../versions.json"></div>
+            <div class="full"><label>GitHub Token（可选，留空 = 匿名）</label><input id="s_gh_token" class="input mono" placeholder="ghp_… 或 github_pat_…" autocomplete="off"></div>
+            <p class="muted full" style="margin:0;font-size:12.5px;line-height:1.6">
+              不填 Token 时是<b>匿名请求，60 次/小时，按出口 IP 算</b>——同一网络里的所有设备、以及这台机器上其它用 GitHub 的工具共用这一份；用完后版本列表会报「HTTP 403」。填了 Token 是 <b>5000 次/小时、按账号算</b>，只读权限就够。版本列表有 5 分钟缓存，配额耗尽时会自动改读 <code>releases.atom</code> 订阅（不计配额，但没有资产校验值）。
+            </p>
+          </div>
+          <div class="card-actions">
+            <button class="btn primary" data-act="saveUpdateSettings" aria-label="保存「组件更新」设置">保存更新设置</button>
+            <span class="muted" id="updsetmsg"></span>
+          </div>
+        </details>
       </div>
 <div class="card" data-vsect="update">
         <h3>面板自更新</h3>
@@ -4044,12 +4084,10 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         <div class="radio-row" style="margin:12px 0 0">
           <label><input type="checkbox" id="s_autoswitch" data-act="saveAutoSwitch" data-args='[]' data-el="checked"> 二进制换了新版本时自动切换（不用手动重启）</label>
         </div>
-        <p class="muted" style="margin:4px 0 12px">
-          面板会盯着自己的二进制文件：一键脚本 <code>cp</code>、手工 <code>mv</code>、容器里 <code>docker cp</code>、
-          systemd 只换了文件没重启——只要它<b>稳定地</b>变成了另一个版本，几秒内就会自己 exec 过去，监听与数据无缝衔接。
-          同一版本最多试 2 次，失败会留下说明，不会变成重启风暴。
-          容器编排 / supervisor 下想自己决定重启时机时，关掉这个开关。
-        </p>
+        <details class="hint-more">
+          <summary>自动切换与手动重启说明</summary>
+          <p class="muted">面板会盯着自己的二进制文件：一键脚本 <code>cp</code>、手工 <code>mv</code>、容器里 <code>docker cp</code>、systemd 只换了文件没重启——只要它<b>稳定地</b>变成了另一个版本，几秒内就会自己 exec 过去，监听与数据无缝衔接。同一版本最多试 2 次，失败会留下说明，不会变成重启风暴。容器编排 / supervisor 下想自己决定重启时机时，关掉这个开关。</p>
+        </details>
         <div class="frm">
           <div class="full"><label>新版本二进制 URL</label><input id="up_url" class="input" placeholder="https://.../triune-panel-linux-amd64"></div>
           <div class="full"><label>sha256（可选）</label><input id="up_sha" class="input mono"></div>
@@ -4806,6 +4844,10 @@ html[data-skin] .cmdbar{flex:0 0 auto}
       <div class="full"><label>可用版本（GitHub Releases，新 → 旧）</label>
         <select id="vs_select" class="input" data-act="pickVersion"></select>
         <div class="mirror-msg warn" id="vs_compat" style="display:none"></div></div>
+      <div class="full" id="vs_notes_wrap" style="display:none">
+        <label>Release Notes（<span id="vs_notes_tag"></span>）</label>
+        <div id="vs_notes" class="release-notes" tabindex="0" role="region" aria-label="Release Notes"></div>
+      </div>
       <div class="full"><label>下载 URL（选中版本后自动填入，也可直接粘贴任意地址）</label><input id="vs_url" class="input" placeholder="留空 = 按选中版本自动构造官方地址"></div>
       <div class="full">
         <label>下载镜像<span class="muted" style="font-weight:400"> · 默认官方地址，连不上再换</span></label>
@@ -4816,10 +4858,6 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         <div class="mirror-msg" id="vs_mirror_msg">镜像都是第三方服务，只加速下载；装上去的二进制仍要过可执行验证与配置校验。</div>
       </div>
       <div class="full"><label>sha256（可选）</label><input id="vs_sha" class="input mono"></div>
-      <div class="full" id="vs_notes_wrap" style="display:none">
-        <label>Release Notes（<span id="vs_notes_tag"></span>）</label>
-        <div id="vs_notes" class="input" style="max-height:200px;overflow:auto;font-size:12.5px;line-height:1.65;background:var(--bg,transparent);white-space:normal"></div>
-      </div>
     </div>
     <div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mVersions"]'>取消</button>

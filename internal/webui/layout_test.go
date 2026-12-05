@@ -725,26 +725,35 @@ func TestChartSetupNeverPinsWidth(t *testing.T) {
 	}
 }
 
-// 命令条里只放「新建」类动作，应用配置不在这里。
+// 命令条是全局壳层，不放任何跨页创建入口。
 //
-// 「应用配置」已经在侧栏底部常驻（手机上占导航条最左格），顶栏再放一枚同样的
-// 按钮，一屏就有两个主操作在抢注意力——新手实测时说不清该先点哪个。
-func TestCmdbarHasNoSecondApplyCTA(t *testing.T) {
+// 「新增入站」「生成配置」已经在概览快捷区、入站页头和生成页各自出现；
+// 顶栏再常驻一份，设置页、流量页也会看到同一个动作，一屏两个同等权重的
+// 入口在抢注意力。壳层只保留搜索与状态，创建动作回到任务所在页面。
+func TestCmdbarHasNoCrossPageCreateCTA(t *testing.T) {
 	html := string(indexHTML)
-	i := strings.Index(html, `<span class="cmd-quick">`)
+	i := strings.Index(html, `<div class="cmdbar"`)
 	if i < 0 {
-		t.Fatal("命令条结构变了：找不到 .cmd-quick")
+		t.Fatal("命令条结构变了：找不到 .cmdbar")
 	}
-	j := strings.Index(html[i:], "</span>")
+	j := strings.Index(html[i:], `<div class="content">`)
 	if j < 0 {
-		t.Fatal("命令条结构变了：.cmd-quick 没闭合")
+		t.Fatal("命令条结构变了：找不到 .content 边界")
 	}
 	block := html[i : i+j]
-	if strings.Contains(block, `data-act="openApply"`) {
-		t.Error("命令条又把「应用配置」放回来了：侧栏底部已经有常驻按钮，一屏两个主操作")
+	if strings.Contains(block, `class="cmd-quick"`) {
+		t.Error("命令条又把跨页快捷动作放回来了：创建入口应留在各自页面内")
 	}
-	if !strings.Contains(block, `data-act="openInboundModal"`) {
-		t.Error("命令条丢了「新增入站」：新建入口该留在顶栏")
+	for _, act := range []string{`openInboundModal`, `genGenerate`, `openApply`} {
+		if strings.Contains(block, `data-act="`+act+`"`) {
+			t.Errorf("命令条出现跨页动作 %s：设置页/流量页不该有创建入口", act)
+		}
+	}
+	if !strings.Contains(html, `data-act="openInboundModal"`) {
+		t.Error("页面内丢了「新增入站」入口")
+	}
+	if !strings.Contains(html, `data-act="genGenerate"`) {
+		t.Error("生成页丢了「生成配置」入口")
 	}
 }
 
