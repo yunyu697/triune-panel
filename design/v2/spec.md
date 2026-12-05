@@ -456,7 +456,9 @@ kit：`/Users/tyler/DesignKits/ant/ant-design-resources.sketch`，29,074,721 B�
 | Input Medium | `DataEntry/Input/Light/Medium-Input` | 160×32 | 输入框 32 |
 | Menu 一级项 | `导航/Menu导航菜单/亮色/侧边导航-一级菜单/选中` | 248×40（容器 256） | 侧栏 256、导航项 40 |
 | Table 表头 / 行 | `4.数据展示/4.Table表格/亮色/表头` / `数据展示/Table表格/浅色/列` | 260×54 | 表头与行 54（middle 46 / small 38） |
-| Modal Basic / Confirm | `Feedback/Modal/Light/Basic` / `Confirm` | 480×182 / 424×160 | 弹窗宽度与内距 |
+| Modal Basic / Confirm | `Feedback/Modal/Light/Basic` / `Confirm` | 480×182 / 424×160 | 基础弹窗 480 宽；复杂表单沿用内联 640/820 |
+
+Figma 复核（2026-12-05）：`Ant Design Open Source (Community).fig` 内版本为 **4.15.1**，Button 126×32 r2、Input 400×32 r2、Menu 256×40、Table cell 232×55、Legacy Modal 572×188 r2。4.x 的 2px 圆角不采用，桌面仍以 Ant 5 的 6/8 为准；只拿它交叉核对 32 / 40 / 256 这些几何。`Ant Design Mobile (Community).fig` 内版本 **5.28.0**：NavBar 375×45（标题 18/45）、Input 375×48、Input-Item 375×44、List Item 375×66、Button-List-Item 375×50、Dialog 279×114（按钮 255×49 r4）、Card r8。移动端按这套 v5 实测修正。
 
 ### 14.3 骨架与形状
 
@@ -469,4 +471,4 @@ kit：`/Users/tyler/DesignKits/ant/ant-design-resources.sketch`，29,074,721 B�
 
 - `go test ./...` 全绿；`verify` 669/669、`ui-shape` 229/229、`layout-check` 56/56、`ui-legibility` 1986/1986、`design-audit` 48/48。
 - 4 皮肤基线冻结：`design/source/v2/{base,hig,m3,ant}.html`；合同由实测生成，桌面 4×7 + 移动 4×5 = 48 项。
-- 移动端触控目标 44、顶栏标题 16、底栏 44；Ant 的输入框在弹窗内额外加 1px 内阴影，保证「描边 + 阴影」两条层级线索，不靠单一边框。
+- 移动端按 Mobile 5.28.0：NavBar 45、标题 18/45、表单输入 48、列表输入 44、短确认 Dialog 279（长表单仍占满 16 边距，见偏离记录）、Card 8 圆角、底栏 44 触控。Ant 的输入框在弹窗内额外加 1px 内阴影，保证「描边 + 阴影」两条层级线索，不靠单一边框。

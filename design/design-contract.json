@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "triune-panel",
   "baseline": "self",
-  "generatedAt": "2026-12-05T01:50:53.584Z",
+  "generatedAt": "2026-12-05T02:21:17.046Z",
   "state": "overview",
   "viewport": [
     1440,
@@ -305,7 +305,7 @@
           "x": 240,
           "y": 52,
           "w": 1200,
-          "h": 1760.3,
+          "h": 1860.5,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         }
@@ -519,17 +519,17 @@
           "x": 0,
           "y": 0,
           "w": 390,
-          "h": 3925.7,
+          "h": 3905.7,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         },
         "cmdbar": {
-          "x": 16,
-          "y": 12,
-          "w": 358,
-          "h": 54,
-          "bg": "color(srgb 1 1 1 / 0.94)",
-          "radius": "8px"
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 46,
+          "bg": "rgb(255, 255, 255)",
+          "radius": "0px"
         },
         "bottomBar": {
           "x": 0,
@@ -549,7 +549,7 @@
         },
         "content": {
           "x": 0,
-          "y": 66,
+          "y": 46,
           "w": 390,
           "h": 3859.7,
           "bg": "rgba(0, 0, 0, 0)",

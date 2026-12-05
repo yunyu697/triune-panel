@@ -261,7 +261,7 @@ html[data-skin="ant"] .upd-tbl tbody tr:hover{background:color-mix(in srgb,var(-
    六、浮层
    ========================================================================== */
 html[data-skin="ant"] .modal{
-  border:0;border-radius:var(--ant-radius-dialog);
+  max-width:480px;border:0;border-radius:var(--ant-radius-dialog);
   padding:24px;box-shadow:0 6px 16px -8px color-mix(in srgb,var(--text) 18%,transparent),
              0 9px 28px 8px color-mix(in srgb,var(--text) 8%,transparent);
 }
@@ -356,27 +356,29 @@ html[data-skin="ant"] #forgot_hint code{
 }
 
 /* ==========================================================================
-   八、窄屏：iOS 44pt 触控目标（macOS kit 无移动档，§8 偏离）
+   八、窄屏：Ant Design Mobile 5.28.0（navbar 45 / Dialog 279 / input 48）
    ========================================================================== */
 @media (max-width:960px){
-  /* iOS 导航条：标题 + 图标动作一行，状态压成 24 高的第二行 */
+  /* Ant Mobile v5 NavBar 45：标题 18/45，动作 45，状态压成 24 高第二行 */
   html[data-skin="ant"] .cmdbar{
     position:static;left:auto;right:auto;
-    height:auto;min-height:0;padding:4px 12px;gap:2px;flex-wrap:wrap;
-    background:color-mix(in srgb,var(--card) 94%,transparent);
+    width:100%;max-width:none;margin:0;
+    height:auto;min-height:45px;padding:0 12px;gap:0;flex-wrap:wrap;
+    background:var(--card);border-radius:0;border-left:0;border-right:0;border-top:0;
+    box-shadow:none;
   }
   html[data-skin="ant"] .main{padding-top:0}
   html[data-skin="ant"] .cmd-page{flex:1 1 auto;min-width:0;align-items:flex-start;text-align:left}
   html[data-skin="ant"] .cmd-page h2{max-width:none}
-  html[data-skin="ant"] .cmd-page h2{font-size:16px;font-weight:600;line-height:1.3}
+  html[data-skin="ant"] .cmd-page h2{font-size:18px;font-weight:500;line-height:45px}
   html[data-skin="ant"] .cmd-trigger{
-    order:2;margin:0 0 0 auto;width:44px;height:44px;min-width:44px;padding:0;
+    order:2;margin:0 0 0 auto;width:45px;height:45px;min-width:45px;padding:0;
     justify-content:center;border:0;background:transparent;
   }
   html[data-skin="ant"] .cmd-trigger>span:not(.ci){display:none}
   html[data-skin="ant"] .cmd-quick{order:2;gap:0}
   html[data-skin="ant"] .cmd-quick .btn{
-    width:44px;height:44px;min-width:0;padding:0;margin:0;
+    width:45px;height:45px;min-width:0;padding:0;margin:0;
     justify-content:center;border:0;background:transparent;box-shadow:none;
   }
   html[data-skin="ant"] .cmd-quick .btn span{display:none}
@@ -391,10 +393,13 @@ html[data-skin="ant"] #forgot_hint code{
   html[data-skin="ant"] .content .btn,
   html[data-skin="ant"] .content .input,
   html[data-skin="ant"] .content .ib-q,
-  html[data-skin="ant"] .modal .btn,
-  html[data-skin="ant"] .sheet .btn,
   html[data-skin="ant"] tbody td{height:44px}
   html[data-skin="ant"] #ibSelBtn{height:44px}
+  /* v5 Dialog 279 只用于短确认；长表单仍占满 16 边距，避免 279 宽表单不可用 */
+  html[data-skin="ant"] .modal{width:calc(100% - 32px);padding:12px}
+  html[data-skin="ant"] .modal:not(:has(.input,select,textarea)){max-width:279px!important}
+  html[data-skin="ant"] .modal .btn,html[data-skin="ant"] .sheet .btn{height:49px}
+  html[data-skin="ant"] .modal .input,html[data-skin="ant"] .sheet .input{height:48px}
 }
 @media (max-width:760px){
   html[data-skin="ant"] .login-wrap{padding:16px}

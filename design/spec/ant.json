@@ -9,7 +9,8 @@
     "file": "ant/ant-design-resources.sketch",
     "bytes": 29074721,
     "sha256": "744ba4c2bf712542cae020c9756303a2293bb6535e17c3b97aaad506b5ea0e3f",
-    "decodedAt": "design/spec/ant.json（Sketch document.json / pages/*.json，组件以画板内图层名 + frame 读取）"
+    "decodedAt": "design/spec/ant.json（Sketch document.json / pages/*.json，组件以画板内图层名 + frame 读取）",
+    "note": "桌面 sketch 为 Ant 5 来源；桌面 fig 4.15.1 仅交叉核对，移动 fig 5.28.0 作为移动端依据。"
   },
   "type": {
     "body": {
@@ -152,6 +153,77 @@
     "padCard": 24,
     "gapCard": 16,
     "cardStyle": "独立白卡 8 圆角 + 1px hairline + Ant 三级阴影",
-    "buttonInSidebar": 32
+    "buttonInSidebar": 32,
+    "modalBasic": "480×182；复杂表单保留内联 640/820"
+  },
+  "figma": {
+    "desktop": {
+      "file": "Ant Design Open Source (Community).fig",
+      "path": "/Users/tyler/DesignKits/ant/Ant Design Open Source (Community).fig",
+      "bytes": 31152256,
+      "sha256": "4a1d5078a961aaee9f157b698b620f3a0fb9d918d3030c0fbd1206a4da0f094e",
+      "version": "4.15.1",
+      "versionSource": "文件内版本文字",
+      "decision": "仅用于交叉核对 32 / 40 / 256 等几何；4.x 的 2px 圆角不采用，桌面继续按 Ant 5 的 6/8",
+      "keyFrames": {
+        "buttonPrimary": "126×32 r2",
+        "input": "400×32 r2",
+        "menuItem": "256×40",
+        "tableCell": "232×55",
+        "modalLegacy": "572×188 r2"
+      }
+    },
+    "mobile": {
+      "file": "Ant Design Mobile (Community).fig",
+      "path": "/Users/tyler/DesignKits/ant/Ant Design Mobile (Community).fig",
+      "bytes": 2460663,
+      "sha256": "f841ac5ca795a18653a4658c5a58c1675262a51190e6a099db84e0f105129792",
+      "version": "5.28.0",
+      "versionSource": "文件内版本文字",
+      "decision": "v5 与当前目标一致，移动端按此修正",
+      "keyFrames": {
+        "navbar": {
+          "size": "375×45",
+          "guid": "1841:12241",
+          "title": "18/45"
+        },
+        "input": {
+          "size": "375×48",
+          "guid": "12982:7001"
+        },
+        "inputItem": {
+          "size": "375×44",
+          "guid": "3097:14114"
+        },
+        "listItem": {
+          "size": "375×66",
+          "guid": "10130:9672"
+        },
+        "buttonListItem": {
+          "size": "375×50",
+          "guid": "2538:14331"
+        },
+        "dialog2": {
+          "size": "279×114",
+          "guid": "10210:11366",
+          "body": "255×106，按钮 255×49 r4"
+        },
+        "cardRadius": 8
+      }
+    }
+  },
+  "mobile": {
+    "navbarH": 45,
+    "navTitle": "18/45",
+    "inputH": 48,
+    "inputItemH": 44,
+    "listItemH": 66,
+    "buttonListItemH": 50,
+    "dialogW": 279,
+    "dialogPad": 12,
+    "dialogBtnH": 49,
+    "dialogBtnR": 4,
+    "cardR": 8,
+    "basis": "Ant Design Mobile 5.28.0 fig：navbar 45、input 48、input-item 44、list item 66、button-list-item 50、Dialog 279/按钮 49"
   }
 }

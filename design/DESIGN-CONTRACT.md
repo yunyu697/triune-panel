@@ -2,7 +2,7 @@
 
 - 基准：`design/source/v2/*.html`（**self-baseline**：由当前实现冻结，不是外部设计稿，原因见 `DEVIATIONS.md`）
 - 视口：desktop 1440×900 / mobile 390×844；状态：`overview`，deviceScaleFactor=1
-- 生成：`node design/v2/scripts/build-contract.mjs`（2026-12-05T01:50:53.584Z）
+- 生成：`node design/v2/scripts/build-contract.mjs`（2026-12-05T02:21:17.046Z）
 - 覆盖：壳层（导航区/底栏、顶栏、内容容器）。内容块随数据量变化，不纳入本轮几何比对。
 
 ## desktop（1440×900）
@@ -22,7 +22,7 @@
 | hig | `nav` | 8 | 52 | 223 | 747.8 | `rgba(0, 0, 0, 0)` | 0px |
 | hig | `navItem` | 8 | 85.6 | 223 | 32 | `color(srgb 0.231373 0.509804 0.964706 / 0.16)` | 8px |
 | hig | `cmdbar` | 0 | 0 | 1440 | 52 | `color(srgb 1 1 1 / 0.94)` | 0px |
-| hig | `content` | 240 | 52 | 1200 | 1760.3 | `rgba(0, 0, 0, 0)` | 0px |
+| hig | `content` | 240 | 52 | 1200 | 1860.5 | `rgba(0, 0, 0, 0)` | 0px |
 | m3 | `shell` | 0 | 0 | 1440 | 900 | `rgba(0, 0, 0, 0)` | 0px |
 | m3 | `side` | 0 | 0 | 80 | 900 | `rgb(255, 255, 255)` | 0px |
 | m3 | `logo` | 0 | 8 | 80 | 42 | `rgba(0, 0, 0, 0)` | 0px |
@@ -57,11 +57,11 @@
 | m3 | `bottomBar` | 0 | 782.8 | 390 | 61.2 | `color(srgb 0.969255 0.980392 0.998588)` | 16px |
 | m3 | `mnavItem` | 9 | 791.8 | 58.4 | 44.2 | `rgb(224, 233, 250)` | 999px |
 | m3 | `content` | 0 | 70 | 390 | 3550.7 | `rgba(0, 0, 0, 0)` | 0px |
-| ant | `shell` | 0 | 0 | 390 | 3925.7 | `rgba(0, 0, 0, 0)` | 0px |
-| ant | `cmdbar` | 16 | 12 | 358 | 54 | `color(srgb 1 1 1 / 0.94)` | 8px |
+| ant | `shell` | 0 | 0 | 390 | 3905.7 | `rgba(0, 0, 0, 0)` | 0px |
+| ant | `cmdbar` | 0 | 0 | 390 | 46 | `rgb(255, 255, 255)` | 0px |
 | ant | `bottomBar` | 0 | 783 | 390 | 61 | `color(srgb 1 1 1 / 0.82)` | 8px |
 | ant | `mnavItem` | 8 | 792 | 61.2 | 44 | `rgba(0, 0, 0, 0)` | 6px |
-| ant | `content` | 0 | 66 | 390 | 3859.7 | `rgba(0, 0, 0, 0)` | 0px |
+| ant | `content` | 0 | 46 | 390 | 3859.7 | `rgba(0, 0, 0, 0)` | 0px |
 
 ## 尺寸令牌
 
