@@ -148,7 +148,7 @@ kit 缓存（§7.3）：`kits.py verify` 在 2026-12-05 为 **4/4 就绪**（`hi
 
 - **kit 与取值**：`ant-design-resources.sketch` 2026-12-05 入库，29,074,721 B，sha256 `744ba4c2bf712542cae020c9756303a2293bb6535e17c3b97aaad506b5ea0e3f`。从 `pages/*.json` 的画板图层读 frame：Button Default 74×32（Small 58×24 / Large 80×40）、Input 160×32、侧边菜单项 248×40（容器 256）、Table 行/表头 260×54（middle 46 / small 38）、Modal Basic 480×182（Confirm 424×160）。逐项组件名 / guid / frame 见 `design/spec/ant.json`。
 - **骨架**：侧栏 256、顶栏 56、内容卡片化（每块独立 8 圆角白卡 + 1px hairline + 16 间距）。kit 没有与「应用顶栏 56」同名的组件，56 由控件 32 + 上下 12 组合，登记为推导值，不冒充 kit 母版。
-- **§8 待溯源（未决）**：kit 的组件图层 `style` 为空、形状在子层，本轮未解析出 `MSImmutableStyleCorners.radii`。圆角先按 Ant 官方 token：控件 6（`borderRadius`）、卡片/弹窗 8（`borderRadiusLG`），在 `design/spec/ant.json` 标 `pending-baseline`；补齐子层解析后替换，不能长期以文档值代替 kit 实测。
+- **圆角（已定，按 Ant 5）**：kit 的组件图层 `style` 为空、形状在子层，但 Ant Design 5.29.3 的 `theme.getDesignToken()` 已实测给出 `borderRadius 6 / borderRadiusLG 8`。据此定为控件 6、卡片/弹窗 8，不再挂 `pending-baseline`；4.15.1 fig 的 2px 是 Ant 4，不采用。
 - **门禁**：`go test ./...`、`verify` 669/669、`ui-shape` 229/229、`layout-check` 56/56、`ui-legibility` 1986/1986、`design-audit` 48/48（4 皮肤 × 桌面 7 + 移动 5）。`design/source/v2/ant.html`、`design-contract.json`、`DESIGN-CONTRACT.md` 已按 4 皮肤重冻。
 
 ### 2026-12-05 Ant fig 复核（追加）

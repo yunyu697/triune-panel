@@ -4,7 +4,7 @@
   "kit": {
     "id": "ant",
     "name": "Ant Design Resources",
-    "version": "2026-12-05 入库（Sketch 资源包）",
+    "version": "Ant Design 5（sketch 2026-12-05 入库；目标版本 5.29.3）",
     "source": "https://ant.design/docs/resources",
     "file": "ant/ant-design-resources.sketch",
     "bytes": 29074721,
@@ -132,13 +132,13 @@
     }
   },
   "radius": {
-    "status": "pending-baseline",
+    "status": "confirmed",
     "control": 6,
     "card": 8,
     "dialog": 8,
-    "source": "Ant Design 官方 token：borderRadius 6 / borderRadiusLG 8",
+    "source": "antd 5.29.3 theme.getDesignToken()：borderRadius 6 / borderRadiusLG 8；同时与官网 Shape 规范 6/8 一致",
     "url": "https://ant.design/docs/spec/visual#radius",
-    "note": "kit 的组件图层 style 为空、形状在子层，本轮未解析出 MSImmutableStyleCorners.radii；先按官方 token 落值，登记为待溯源（见 DEVIATIONS 2026-12-05 Ant 小节），下轮补齐子层解析后替换。"
+    "note": "kit 的 Sketch 子层仍未导出 radii，但 Ant 5 官方 token 已给出确定值，不再挂 pending-baseline；4.15.1 fig 的 2px 属 Ant 4，不采用。"
   },
   "application": {
     "sideW": 256,
@@ -164,14 +164,15 @@
       "sha256": "4a1d5078a961aaee9f157b698b620f3a0fb9d918d3030c0fbd1206a4da0f094e",
       "version": "4.15.1",
       "versionSource": "文件内版本文字",
-      "decision": "仅用于交叉核对 32 / 40 / 256 等几何；4.x 的 2px 圆角不采用，桌面继续按 Ant 5 的 6/8",
+      "decision": "仅作 Ant 4 历史对照，不作取值依据；2px 圆角、572 宽 Legacy Modal 均不采用",
       "keyFrames": {
         "buttonPrimary": "126×32 r2",
         "input": "400×32 r2",
         "menuItem": "256×40",
         "tableCell": "232×55",
         "modalLegacy": "572×188 r2"
-      }
+      },
+      "status": "superseded"
     },
     "mobile": {
       "file": "Ant Design Mobile (Community).fig",
@@ -209,7 +210,8 @@
           "body": "255×106，按钮 255×49 r4"
         },
         "cardRadius": 8
-      }
+      },
+      "status": "active"
     }
   },
   "mobile": {
@@ -225,5 +227,35 @@
     "dialogBtnR": 4,
     "cardR": 8,
     "basis": "Ant Design Mobile 5.28.0 fig：navbar 45、input 48、input-item 44、list item 66、button-list-item 50、Dialog 279/按钮 49"
+  },
+  "tokens5": {
+    "antdVersion": "5.29.3",
+    "source": "antd 5.29.3 theme.getDesignToken() + menu/table/modal style defaults",
+    "values": {
+      "borderRadius": 6,
+      "borderRadiusLG": 8,
+      "borderRadiusSM": 4,
+      "controlHeight": 32,
+      "controlHeightLG": 40,
+      "controlHeightSM": 24,
+      "fontSize": 14,
+      "lineHeight": 1.5714285714285714,
+      "fontHeight": 22,
+      "padding": 16,
+      "paddingLG": 24,
+      "paddingContentHorizontal": 16,
+      "paddingContentVertical": 12,
+      "menuItemHeight": 40,
+      "menuItemMarginBlock": 4,
+      "menuItemPaddingInline": 16,
+      "tableCellPaddingBlock": 16,
+      "tableCellPaddingInline": 16
+    },
+    "derived": {
+      "tableRow": "fontHeight 22 + 2×16 = 54 内容；加 1px 分隔线为 55 外框",
+      "button": "controlHeight 32；小 24 / 大 40",
+      "input": "controlHeight 32"
+    },
+    "modalWidth": "antd 默认 520；设计 kit Basic 480，作为紧凑基础弹窗；应用复杂表单保留内联 640/820"
   }
 }

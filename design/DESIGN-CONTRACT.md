@@ -2,7 +2,7 @@
 
 - 基准：`design/source/v2/*.html`（**self-baseline**：由当前实现冻结，不是外部设计稿，原因见 `DEVIATIONS.md`）
 - 视口：desktop 1440×900 / mobile 390×844；状态：`overview`，deviceScaleFactor=1
-- 生成：`node design/v2/scripts/build-contract.mjs`（2026-12-05T02:21:17.046Z）
+- 生成：`node design/v2/scripts/build-contract.mjs`（2026-12-05T02:32:38.235Z）
 - 覆盖：壳层（导航区/底栏、顶栏、内容容器）。内容块随数据量变化，不纳入本轮几何比对。
 
 ## desktop（1440×900）

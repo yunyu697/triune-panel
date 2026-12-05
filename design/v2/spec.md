@@ -24,6 +24,7 @@
 | 原版 | 现状 | 不动 | `internal/webui/index.html` |
 | `hig` | Apple HIG（AppKit 27.2.1 运行时） | 控件 24 / 分段 28 / 轨道 32 / 字号 13·11·9 | `design-system/tools/hig-metrics/hig-appkit-27.json` |
 | `m3` | Material 3 | 形状与颜色角色已实现；组件尺寸 **pending-baseline**（官方 kit 未取得） | Color roles、Shape、Elevation、Navigation |
+| `ant` | Ant Design 5.29.3 | 控件 32 / 菜单 40 / 表格 54 / 圆角 6·8；移动按 Mobile 5.28.0 | antd 5.29.3 `theme.getDesignToken()` + `ant-design-resources.sketch` + Mobile 5.28.0 fig |
 
 不变量（验收脚本逐条盯着）：
 
@@ -465,7 +466,7 @@ Figma 复核（2026-12-05）：`Ant Design Open Source (Community).fig` 内版�
 - 骨架：侧栏 256、顶栏 56、卡片化内容（每块独立 8 圆角白卡 + 1px hairline + 16 间距）；主按钮落侧栏底部，宽 256、高 32。
 - 形状令牌：`nav 6 / btn 6 / input 6 / chip 6 / card 8 / dialog 8 / panel 8`；`navH 40 / btnH 32 / inputH 32 / padCard 24 / gapCard 16`。
 - 顶栏 56：kit 无同名应用顶栏，由控件 32 + 上下 12 推导，已在 `DEVIATIONS.md` 标明，不冒充母版。
-- 圆角：kit 组件图层 `style` 为空、形状在子层，本轮未解析出 radii；按 Ant 官方 token `borderRadius 6 / borderRadiusLG 8` 落值，`design/spec/ant.json` 标 `pending-baseline`，补齐子层解析后替换。
+- 圆角：统一按 **Ant Design 5.29.3** 官方 token `borderRadius 6 / borderRadiusLG 8`，已用 `theme.getDesignToken()` 实测确认，不再挂 `pending-baseline`；4.15.1 fig 的 2px 属 Ant 4，不采用。
 
 ### 14.4 验收
 

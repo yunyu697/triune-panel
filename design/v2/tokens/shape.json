@@ -78,7 +78,7 @@
     },
     "ant": {
       "label": "Ant Design",
-      "basis": "Ant Design：以 ant-design-resources.sketch（2026-12-05 入库）组件画板为准。Button/Input 默认 32（small 24 / large 40）、侧边菜单项 40（容器 256）、表格行/表头 54（middle 46 / small 38）、Modal Basic 480×182。圆角 kit 子层未导出，取 Ant 官方 token：控件 6、卡片/弹窗 8，记 pending-baseline。",
+      "basis": "Ant Design 5.29.3：Button/Input 32（small 24 / large 40）、侧边菜单项 40（容器 256）、表格行/表头 54（middle 46 / small 38）、Modal Basic 480×182。圆角取 antd 5.29.3 官方 token：控件 6、卡片/弹窗 8。",
       "nav": 6,
       "btn": 6,
       "input": 6,
@@ -99,7 +99,8 @@
         "apply": "sidebar",
         "navR": 6,
         "indR": 0
-      }
+      },
+      "basisNote": "桌面 4.15.1 fig 仅历史对照；移动按 Ant Design Mobile 5.28.0 fig。"
     }
   },
   "userAxes": {
