@@ -32,6 +32,14 @@ function ok(cond, msg, extra) {
     }
   });
 
+  // 兼容内核收在「流量统计、指标与兼容内核（高级）」里，先展开再验。
+  await p.evaluate(() => {
+    const el = document.querySelector("#s_compat");
+    const d = el && el.closest("details");
+    if (d) d.open = true;
+  });
+  await p.waitForTimeout(150);
+
   for (const [id, fn] of [["s_compat", "saveCompatCore"], ["s_autoswitch", "saveAutoSwitch"]]) {
     const el = await p.$("#" + id);
     // 兼容内核开关是设置页的固定项：它消失说明页面结构变了，不能静默跳过

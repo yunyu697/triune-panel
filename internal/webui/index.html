@@ -3932,6 +3932,9 @@ html[data-skin] .cmdbar{flex:0 0 auto}
       </div>
 
       <div class="card" data-vsect="generate">
+        <!-- 覆盖提示：把「勾了哪些规则集」翻译成「哪一类服务有保障」。
+             默认面就要看到，不能跟着规则集列表一起折叠；没有勾任何相关规则集时整块隐藏。 -->
+        <div id="gen_cover" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px"></div>
         <details class="rules-fold">
           <summary>
             <h3>规则集<span class="spacer"></span><span class="hint" id="gen_sets_count"></span><span class="hint">展开调整</span></h3>
@@ -3958,9 +3961,6 @@ html[data-skin] .cmdbar{flex:0 0 auto}
                每个分组标题右侧有本组「全选 / 清空」；顶部的「全选 / 清空」作用于当前搜索结果。
                两者都会自动跳过本内核不可用的规则集——标记「仅 mihomo」「仅 singbox」的规则集在另一内核的上游并不存在，切换内核时会自动置灰。</p>
             </details>
-            <!-- 覆盖提示：把「勾了哪些规则集」翻译成「哪一类服务有保障」。
-                 只显示一行一个类别，不占版面；没有勾任何相关规则集时整块隐藏。 -->
-            <div id="gen_cover" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px"></div>
             <div class="mirror-bar">
               <span class="muted" style="font-size:12.5px;white-space:nowrap">下载源</span>
               <select id="gen_mirror" class="input" style="width:auto" data-act="genMirrorSet" data-el="value"></select>

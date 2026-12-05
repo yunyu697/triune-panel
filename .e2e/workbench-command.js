@@ -28,8 +28,8 @@ const ck = (n, want, got) => {
   }));
   ck("命令条常驻", true, shell.cmdbar);
   // 「应用配置」不在命令条：它在侧栏底部常驻（手机占导航条最左格）。
-  // 顶栏再放一枚，一屏就有两个主操作，新手分不清先点哪个。
-  ck("命令条只留新建类动作", "openInboundModal,goto", shell.acts.join(","));
+  // 跨页快捷动作也已撤出命令条，创建入口留在各自页面里。
+  ck("命令条不再放跨页快捷动作", "", shell.acts.join(","));
   ck("命令条不再出现第二枚应用配置", false, shell.acts.includes("openApply"));
   ck("导航四段分组（设置独立成组）", "查看,配置,维护,设置", shell.secs.join(","));
   ck("导航标签不含斜杠", false, shell.labels.concat(shell.moreSecs).some(s => s.includes("/")));

@@ -804,3 +804,26 @@ func TestMoreMenuOnlyLayoutsWhenOpen(t *testing.T) {
 		}
 	}
 }
+
+// 覆盖提示属于生成页默认面，不能跟着「规则集」列表一起折叠。
+//
+// 它把「勾了哪些规则集」翻译成「哪一类服务只剩内置兜底」，是勾选前就要看到的
+// 判断信息。整张规则集卡折进 details 时，它被一起藏了；e2e 读不到可见文本才暴露。
+func TestCoverageSummaryStaysOutsideFolds(t *testing.T) {
+	html := string(indexHTML)
+	i := strings.Index(html, `id="gen_cover"`)
+	if i < 0 {
+		t.Fatal("生成页缺少覆盖提示 #gen_cover")
+	}
+	start := strings.LastIndex(html[:i], `<div class="card"`)
+	if start < 0 {
+		t.Fatal("找不到覆盖提示所在的卡片")
+	}
+	before := html[start:i]
+	if strings.Count(before, "<details") > strings.Count(before, "</details>") {
+		t.Error("#gen_cover 被折进了 details：默认面看不到关键服务保障")
+	}
+	if strings.Index(html, `id="gen_cover"`) > strings.Index(html, `id="gen_sets"`) {
+		t.Error("#gen_cover 掉到规则集列表后面：应先给判断，再展开调整")
+	}
+}

@@ -51,6 +51,13 @@ const nav = async (page, v, sect) => {
   ok("内置类不用警示色", await page.locator("#gen_cover .chip.warn", { hasText: "GitHub" }).count() === 0);
 
   // ---- 2. 勾上 geosite-apple 后立刻变成「已覆盖」 ----
+  // 规则集列表按需展开；先展开，再操作里面的复选框。
+  await page.evaluate(() => {
+    const el = document.querySelector('input.gset[data-id="geosite-apple"]');
+    const d = el && el.closest('details');
+    if (d) d.open = true;
+  });
+  await page.waitForTimeout(150);
   await page.locator('input.gset[data-id="geosite-apple"]').check();
   await page.waitForTimeout(250);
   has("勾选后标出覆盖它的规则集", "geosite-apple", await apple.innerText());
