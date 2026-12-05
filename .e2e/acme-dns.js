@@ -112,26 +112,26 @@ const has = (n, needle, hay) => {
     const card = document.getElementById("set_card_cert");
     return {
       btn: !!(card && card.querySelector('[data-act="saveCertSettings"]')),
-      bar: SET_BAR_SECTIONS.some(s => s.id === "set_card_cert" && s.label === "保存证书设置"),
+      noBar: !document.getElementById("set_bar") && !document.getElementById("ops_bar"),
       dirty: SET_SAVE_CARDS.includes("set_card_cert"),
       fn: typeof window.saveCertSettings,
     };
   });
   ck("证书卡有自己的保存按钮", true, wiring.btn);
-  ck("常驻条认得证书卡", true, wiring.bar);
+  ck("旧常驻条已移除", true, wiring.noBar);
   ck("证书卡参与「未保存」脏点", true, wiring.dirty);
   ck("保存函数是可派发的全局动作", "function", wiring.fn);
 
-  // 改凭据要立刻让 ops 页的常驻条显示「未保存」。ops 页没有分组标签，
-  // 原来打在设置「运维」按钮上的脏点已随拆分消失，保存条是唯一提示。
+  // 改凭据要立刻让 ops 页的证书分段显示「未保存」。
+  // 常驻条删掉后，分段按钮上的脏点是这条链路唯一的提示。
   await page.evaluate(() => {
     const ta = $("s_acme_dns_env");
     ta.value = "CLOUDFLARE_DNS_API_TOKEN=real-token";
     ta.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await page.waitForTimeout(150);
-  ck("改凭据后常驻条提示未保存", true,
-    await page.evaluate(() => $("ops_bar_hint").textContent.includes("未保存")));
+  ck("改凭据后证书分段打脏点", true,
+    await page.evaluate(() => document.querySelector('#v-ops .vsec-seg [data-vsec-go="cert"]').classList.contains("dirty")));
 
   // 保存：提交的必须是界面上的真值（而不是只提交域名/邮箱），存完回显打码、脏点消失
   await page.evaluate(() => {
@@ -151,23 +151,17 @@ const has = (n, needle, hay) => {
   ck("保存后凭据框回显打码", "********",
     await page.evaluate(() => document.getElementById("s_acme_dns_env").value));
   ck("保存后脏点消失", false,
-    await page.evaluate(() => $("ops_bar_hint").textContent.includes("未保存")));
+    await page.evaluate(() => document.querySelector('#v-ops .vsec-seg [data-vsec-go="cert"]').classList.contains("dirty")));
 
-  // 常驻条：停在证书卡时应显示「保存证书设置」。更新卡在另一段天然不可见，
-  // 判定不再依赖视口高度与两张卡的相对位置。
-  const bar = await page.evaluate(() => {
-    const main = document.querySelector(".main"), upd = $("set_card_update");
-    const prev = upd.style.display;
-    upd.style.display = "none";
-    main.scrollTop = main.scrollHeight;
-    updateSetBar();
-    const out = { label: $("ops_bar_btn").textContent,
-                  vis: getComputedStyle($("ops_bar")).visibility };
-    upd.style.display = prev;
-    return out;
-  });
-  ck("常驻条在证书卡显示「保存证书设置」", "保存证书设置", bar.label);
-  ck("常驻条在证书卡可见", "visible", bar.vis);
+  // 保存入口只留在卡片内：旧常驻条不许回来，卡内按钮在证书段可见。
+  const entry = await page.evaluate(() => ({
+    cardBtn: getComputedStyle(document.querySelector('#set_card_cert [data-act="saveCertSettings"]')).display,
+    setBar: !!document.getElementById("set_bar"),
+    opsBar: !!document.getElementById("ops_bar"),
+  }));
+  ck("证书卡内保存按钮可见", true, entry.cardBtn !== "none");
+  ck("设置页旧常驻条不存在", false, entry.setBar);
+  ck("更新页旧常驻条不存在", false, entry.opsBar);
 
   // ---- 9. 窄屏不能横向溢出 ----
   const narrow = await browser.newPage({ viewport: { width: 360, height: 780 } });

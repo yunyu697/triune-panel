@@ -81,8 +81,9 @@ const ck = (n, want, got) => {
   ck("空地址不放行（弹窗还开着）", true, blocked.stillOpen);
   ck("提示说清怎么改", true, blocked.toasts.some(t => t.includes("没填值")));
 
-  // ---- 6. 填回 IP 并保存 → 列表出现新行且带地址 ----
+  // ---- 6. 切回「用 IP」并保存 → 列表出现新行且带地址 ----
   await page.evaluate(() => {
+    document.querySelector('#ib_addr_seg button[data-mode="ip"]').click();
     document.getElementById("ib_nodehost").value = "198.51.100.42";
     document.getElementById("ib_name").value = "new-node";
     saveInbound();

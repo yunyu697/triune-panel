@@ -73,7 +73,9 @@ const ck = (n, want, got) => {
 
   const beforeRows = bk.rows;
   await page.evaluate(() => {
-    document.querySelector("#bk_body .bk-sel").checked = true;
+    const cb = document.querySelector("#bk_body .bk-sel");
+    cb.checked = true;
+    cb.dispatchEvent(new Event("change", { bubbles: true }));
     document.querySelector('[data-act="deleteSelectedBackups"]').click();
   });
   await page.waitForTimeout(150);
