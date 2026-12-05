@@ -88,7 +88,12 @@ const ck = (n, want, got) => {
     document.getElementById("ib_name").value = "new-node";
     saveInbound();
   });
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(300);
+  // 保存后列表重渲染是异步的；并发跑门禁时 900ms 会偶发读早，等到新行真的出现再断言。
+  await page.waitForFunction(
+    () => [...document.querySelectorAll("#ibtbody tr b")].some(b => b.textContent === "new-node"),
+    null, { timeout: 5000 }
+  ).catch(() => {});
   const after = await page.evaluate(() => {
     const trs = [...document.querySelectorAll("#ibtbody tr")];
     return {
