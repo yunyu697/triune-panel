@@ -1291,8 +1291,8 @@ td.num{font-variant-numeric:tabular-nums}
 /* 侧栏 216px，文字照常显示；窄屏底栏才收成图标（见文末 @media）。 */
 .theme-btn span{display:block}
 .theme-btn:hover{background:var(--hover);color:var(--text)}
-/* 主题弹窗从窄栏右侧弹出，不能按左对齐的 302px 算——那样整块会压在侧栏上。 */
-.tpop{position:absolute;bottom:0;left:calc(100% + 6px);width:302px;max-height:calc(100vh - 40px);overflow:auto;
+/* 主题弹窗从窄栏右侧弹出，用 left:calc(100%+6px) 定位；不能按左对齐算，否则整块压在侧栏上。 */
+.tpop{position:absolute;bottom:0;left:calc(100% + 6px);width:640px;max-height:calc(100vh - 40px);overflow:auto;
   background:var(--card);border:1px solid var(--line);
   border-radius:var(--r-xl);box-shadow:var(--shadow-lg);padding:14px;z-index:50;
   opacity:0;transform:translateY(8px) scale(.98);pointer-events:none;transition:opacity var(--t-fast),transform var(--t-fast)}
@@ -1305,11 +1305,13 @@ td.num{font-variant-numeric:tabular-nums}
 /* 亮暗切换：两个按钮，图标 + 文字，当前项用强调色实心 */
 .mode-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--hover);border:1px solid var(--line);border-radius:9px;padding:3px}
 .mode-seg button{display:flex;align-items:center;justify-content:center;gap:6px;border:none;background:none;
-  color:var(--muted);font:inherit;font-size:12.5px;padding:7px 0;border-radius:6px;cursor:pointer;transition:all var(--t-fast)}
+  color:var(--muted);font:inherit;font-size:12.5px;padding:7px 0;border-radius:6px;cursor:pointer;transition:all var(--t-fast);white-space:nowrap}
 .mode-seg button:hover{color:var(--text)}
 .mode-seg button.on{background:var(--card);color:var(--acc-text);font-weight:600;box-shadow:var(--shadow-sm)}
 /* 色彩方案卡片：上半是真实配色预览，下半是名称 + 用到的颜色 */
 .schemes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* 宽浮层：皮肤四项并排，配色卡四列；窄屏再退回两列（见下方媒体查询）。 */
+.tpop .schemes{grid-template-columns:repeat(4,1fr)}
 .scheme{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px;cursor:pointer;
   font:inherit;text-align:left;transition:border-color var(--t-fast),box-shadow var(--t-fast),transform var(--t-fast)}
 .scheme:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
@@ -1673,7 +1675,14 @@ canvas{display:block;width:100%}
 .dots i{width:9px;height:9px}
 .axis-seg{grid-template-columns:repeat(3,1fr)}
 .axis-seg.two{grid-template-columns:1fr 1fr}
+.axis-seg.skin-seg{grid-template-columns:repeat(4,1fr)}
 .axis-seg button{font-size:11.5px;padding:6px 0}
+@media (max-width:560px){
+  .tpop .schemes{grid-template-columns:1fr 1fr}
+  /* 皮肤两行时不能继续吃各皮肤的固定段高（HIG 24 / M3 40 / Ant 32），
+     否则第二行会溢出到「色彩方案」标题上。 */
+  .tpop .axis-seg.skin-seg{grid-template-columns:1fr 1fr;height:auto}
+}
 
 /* ---- 手机端：底部五个高频入口 + 更多抽屉 ---- */
 #navMobile{display:none}
@@ -3447,11 +3456,11 @@ html[data-skin] .cmdbar{flex:0 0 auto}
       </div>
       <div class="side-tools">
       <div>
-        <button class="theme-btn" id="themeBtn" data-act="toggleThemePop" title="主题外观" aria-label="主题外观">
+        <button class="theme-btn" id="themeBtn" data-act="toggleThemePop" title="主题外观" aria-label="主题外观" aria-controls="themePop" aria-expanded="false">
           <svg class="i" data-ms="language" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.7 1.2-1.5-.5-1.4.2-2.5 1.8-2.5h1.5c1.4 0 2.5-1.1 2.5-2.5A9 9 0 0 0 12 3z"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M325-111.5q-73-31.5-127.5-86t-86-127.5Q80-398 80-480.5t31.5-155q31.5-72.5 86-127t127.5-86Q398-880 480.5-880t155 31.5q72.5 31.5 127 86t86 127Q880-563 880-480.5T848.5-325q-31.5 73-86 127.5t-127 86Q563-80 480.5-80T325-111.5ZM480-162q26-36 45-75t31-83H404q12 44 31 83t45 75Zm-104-16q-18-33-31.5-68.5T322-320H204q29 50 72.5 87t99.5 55Zm208 0q56-18 99.5-55t72.5-87H638q-9 38-22.5 73.5T584-178ZM170-400h136q-3-20-4.5-39.5T300-480q0-21 1.5-40.5T306-560H170q-5 20-7.5 39.5T160-480q0 21 2.5 40.5T170-400Zm216 0h188q3-20 4.5-39.5T580-480q0-21-1.5-40.5T574-560H386q-3 20-4.5 39.5T380-480q0 21 1.5 40.5T386-400Zm268 0h136q5-20 7.5-39.5T800-480q0-21-2.5-40.5T790-560H654q3 20 4.5 39.5T660-480q0 21-1.5 40.5T654-400Zm-16-240h118q-29-50-72.5-87T584-782q18 33 31.5 68.5T638-640Zm-234 0h152q-12-44-31-83t-45-75q-26 36-45 75t-31 83Zm-200 0h118q9-38 22.5-73.5T376-782q-56 18-99.5 55T204-640Z"/></g></svg>
           <span>主题外观</span>
         </button>
-        <div class="tpop" id="themePop">
+        <div class="tpop" id="themePop" role="dialog" aria-label="主题外观">
           <div class="tpop-h"><b>主题外观</b><span class="muted" style="font-size:11px" id="themeNow">浅色 · 蔚蓝</span></div>
           <div class="mode-seg" id="modeSeg">
             <button data-mode="light" data-act="setMode" data-args='["light"]'>
@@ -3462,11 +3471,11 @@ html[data-skin] .cmdbar{flex:0 0 auto}
               暗色</button>
           </div>
           <div class="tpop-sub">皮肤<span class="n" id="skinNow">原版</span></div>
-          <div class="mode-seg axis-seg" id="skinSeg">
-            <button data-skin-id="base" data-act="setSkin" data-args='["base"]'>原版</button>
-            <button data-skin-id="hig" data-act="setSkin" data-args='["hig"]'>Apple HIG</button>
-            <button data-skin-id="m3" data-act="setSkin" data-args='["m3"]'>Material 3</button>
-            <button data-skin-id="ant" data-act="setSkin" data-args='["ant"]'>Ant Design</button>
+          <div class="mode-seg axis-seg skin-seg" id="skinSeg">
+            <button data-skin-id="base" data-act="setSkin" data-args='["base"]' aria-pressed="true">原版</button>
+            <button data-skin-id="hig" data-act="setSkin" data-args='["hig"]' aria-pressed="false">Apple HIG</button>
+            <button data-skin-id="m3" data-act="setSkin" data-args='["m3"]' aria-pressed="false">Material 3</button>
+            <button data-skin-id="ant" data-act="setSkin" data-args='["ant"]' aria-pressed="false">Ant Design</button>
           </div>
           <div class="tpop-sub">色彩方案<span class="n" id="schemeN"></span></div>
           <div class="schemes" id="schemes"></div>
@@ -8712,8 +8721,11 @@ function paintSkin(persist = true) {
   markThemeSwitch();
   document.documentElement.dataset.skin = themeSkin;
   if (persist) localStorage.setItem("triune_skin", themeSkin);
-  document.querySelectorAll("#skinSeg button").forEach(b =>
-    b.classList.toggle("on", b.dataset.skinId === themeSkin));
+  document.querySelectorAll("#skinSeg button").forEach(b => {
+    const on = b.dataset.skinId === themeSkin;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
   const now = $("skinNow");
   if (now) now.textContent = SKIN_NAME[themeSkin] || "原版";
   paintThemeHead();   // 切换皮肤后头部那行也要跟着变
@@ -8814,6 +8826,21 @@ function toggleThemePop() {
   const el = $("themePop");
   if (el && el.classList.contains("show")) closeThemePop(true); else openThemePop();
 }
+/* 主题浮层是轻量控制层：点到外面、焦点离开、窗口失焦都立即收起。
+   以前只有 Esc 和再次点按钮能关，用户点页面其它地方时它会一直挂着。 */
+function themePopOpen() {
+  const el = $("themePop");
+  return !!(el && el.classList.contains("show"));
+}
+function closeThemePopIfOutside(target) {
+  if (!themePopOpen()) return;
+  const el = $("themePop"), btn = $("themeBtn");
+  if (el.contains(target) || (btn && btn.contains(target))) return;
+  closeThemePop();
+}
+document.addEventListener("pointerdown", e => closeThemePopIfOutside(e.target), true);
+document.addEventListener("focusin", e => closeThemePopIfOutside(e.target));
+window.addEventListener("blur", () => { if (themePopOpen()) closeThemePop(); });
 (function initTheme() {
   let mode = localStorage.getItem("triune_mode");
   let scheme = localStorage.getItem("triune_scheme");

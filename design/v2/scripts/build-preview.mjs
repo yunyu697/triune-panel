@@ -26,7 +26,7 @@ const DEMO = resolve(repo, "demo.html");
 const OUT = resolve(v2, "panel.html");
 
 const SKIN_ROW = `          <div class="tpop-sub">皮肤<span class="n" id="skinNow">原版</span></div>
-          <div class="mode-seg axis-seg" id="skinSeg">
+          <div class="mode-seg axis-seg skin-seg" id="skinSeg">
             <button data-v="base" data-skin-id="base" aria-pressed="true">原版</button>
             <button data-v="hig" data-skin-id="hig" aria-pressed="false">Apple HIG</button>
             <button data-v="m3" data-skin-id="m3" aria-pressed="false">Material 3</button>

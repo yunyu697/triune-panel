@@ -1320,8 +1320,11 @@ function paintSkin(persist = true) {
   markThemeSwitch();
   document.documentElement.dataset.skin = themeSkin;
   if (persist) localStorage.setItem("triune_skin", themeSkin);
-  document.querySelectorAll("#skinSeg button").forEach(b =>
-    b.classList.toggle("on", b.dataset.skinId === themeSkin));
+  document.querySelectorAll("#skinSeg button").forEach(b => {
+    const on = b.dataset.skinId === themeSkin;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
   const now = $("skinNow");
   if (now) now.textContent = SKIN_NAME[themeSkin] || "原版";
   paintThemeHead();   // 切换皮肤后头部那行也要跟着变
@@ -1422,6 +1425,21 @@ function toggleThemePop() {
   const el = $("themePop");
   if (el && el.classList.contains("show")) closeThemePop(true); else openThemePop();
 }
+/* 主题浮层是轻量控制层：点到外面、焦点离开、窗口失焦都立即收起。
+   以前只有 Esc 和再次点按钮能关，用户点页面其它地方时它会一直挂着。 */
+function themePopOpen() {
+  const el = $("themePop");
+  return !!(el && el.classList.contains("show"));
+}
+function closeThemePopIfOutside(target) {
+  if (!themePopOpen()) return;
+  const el = $("themePop"), btn = $("themeBtn");
+  if (el.contains(target) || (btn && btn.contains(target))) return;
+  closeThemePop();
+}
+document.addEventListener("pointerdown", e => closeThemePopIfOutside(e.target), true);
+document.addEventListener("focusin", e => closeThemePopIfOutside(e.target));
+window.addEventListener("blur", () => { if (themePopOpen()) closeThemePop(); });
 (function initTheme() {
   let mode = localStorage.getItem("triune_mode");
   let scheme = localStorage.getItem("triune_scheme");
