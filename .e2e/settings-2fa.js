@@ -1,0 +1,133 @@
+/* 离线回归：设置页二次验证的邮箱方式。
+   盯两件事：
+   - 390 宽下 6 个 SMTP 字段不能全铺开，默认 3 个，登录三项进折叠段；
+   - 分段按钮视觉高度仍按皮肤，但可点击热区补到 ≥32（DPP-1.0 §7.1）。
+   桌面端必须保持原样：6 个字段全展开、折叠按钮不出现。 */
+const { launch } = require("./browser");
+const path = require("path");
+
+const BASE = "file://" + path.resolve(__dirname, "..", "demo.html");
+let pass = 0, fail = 0;
+const ck = (n, want, got) => {
+  const good = String(want) === String(got);
+  good ? pass++ : fail++;
+  console.log(`${good ? "PASS" : "FAIL"} ${n}${good ? "" : `  期望=[${want}] 实际=[${got}]`}`);
+};
+const ok = (n, cond) => ck(n, true, !!cond);
+const near = (n, want, got, tol = 1) => ck(n, true, Math.abs(got - want) <= tol);
+
+const skins = ["base", "hig", "m3", "ant"];
+const visualH = { base: 25, hig: 24, m3: 32, ant: 28 };
+
+async function openEmail(browser, width, height, skin) {
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: width === 390 ? 2 : 1 });
+  await page.goto(`${BASE}?skin=${skin}#demo`);
+  await page.waitForTimeout(700);
+  await page.evaluate(() => window.goto("settings", "security"));
+  await page.waitForTimeout(300);
+  await page.locator('#fa_method button[data-method="email"]').click();
+  await page.waitForTimeout(250);
+  return page;
+}
+
+async function measure(page) {
+  return page.evaluate(() => {
+    const pane = document.getElementById("fa_pane_email");
+    const body = document.getElementById("fa_email_more_body");
+    const toggle = document.getElementById("fa_email_more_toggle");
+    const side = document.querySelector(".side");
+    const rr = e => {
+      const x = e.getBoundingClientRect();
+      return { x: +x.x.toFixed(1), y: +x.y.toFixed(1), w: +x.width.toFixed(1), h: +x.height.toFixed(1), b: +x.bottom.toFixed(1) };
+    };
+    const visible = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+    const btns = [...document.querySelectorAll("#fa_method button")];
+    const hit = btns.map(e => {
+      const x = e.getBoundingClientRect();
+      const cx = x.left + x.width / 2;
+      return {
+        t: e.innerText.trim(), h: +x.height.toFixed(1),
+        up: document.elementFromPoint(cx, x.top - 3)?.closest("button") === e,
+        down: document.elementFromPoint(cx, x.bottom + 3)?.closest("button") === e,
+      };
+    });
+    return {
+      pane: rr(pane), body: { disp: getComputedStyle(body).display, open: body.classList.contains("open") },
+      toggle: { disp: getComputedStyle(toggle).display, h: +toggle.getBoundingClientRect().height.toFixed(1), aria: toggle.getAttribute("aria-expanded") },
+      sideTop: side ? +side.getBoundingClientRect().top.toFixed(1) : null,
+      inputs: [...pane.querySelectorAll("input")].map(e => ({ id: e.id, vis: visible(e), ...rr(e) })),
+      hit, overflowX: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+}
+
+(async () => {
+  const browser = await launch();
+  const errors = [];
+
+  // ---- 390：默认只铺 3 个字段，且保存/测试按钮在底部导航之上 ----
+  for (const skin of skins) {
+    const page = await openEmail(browser, 390, 844, skin);
+    page.on("pageerror", e => errors.push(e.message));
+    const r = await measure(page);
+    ck(`${skin} 390 折叠按钮可见`, "flex", r.toggle.disp);
+    ck(`${skin} 390 登录三项默认收起`, "none", r.body.disp);
+    ck(`${skin} 390 默认可见输入数`, 3, r.inputs.filter(x => x.vis).length);
+    ok(`${skin} 390 用户名默认不可见`, !r.inputs.find(x => x.id === "s_smtp_user").vis);
+    ok(`${skin} 390 密码默认不可见`, !r.inputs.find(x => x.id === "s_smtp_pass").vis);
+    ok(`${skin} 390 发件人默认不可见`, !r.inputs.find(x => x.id === "s_smtp_from").vis);
+    ok(`${skin} 390 保存按钮在导航上方`, r.pane.b < r.sideTop);
+    ok(`${skin} 390 无横向溢出`, r.overflowX === 0);
+    for (const h of r.hit) {
+      near(`${skin} 390 「${h.t}」视觉高度不变`, visualH[skin], h.h);
+      ok(`${skin} 390 「${h.t}」上沿 -3px 可点`, h.up);
+      ok(`${skin} 390 「${h.t}」下沿 +3px 可点`, h.down);
+    }
+
+    // 热区不能只靠 elementFromPoint：真点按钮上沿 3px，方式必须切过去。
+    const box = await page.locator('#fa_method button[data-method="email"]').boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y - 3);
+    await page.waitForTimeout(250);
+    ok(`${skin} 390 点热区上沿能切到邮箱`, !(await page.locator("#fa_pane_email").evaluate(e => e.classList.contains("hide"))));
+
+    // 新配置没有用户名时，点保存要把折叠段打开，不能静默失败。
+    await page.evaluate(() => { document.getElementById("s_smtp_user").value = ""; });
+    await page.locator('[data-act="faEmailEnable"]').click();
+    await page.waitForTimeout(250);
+    ok(`${skin} 390 空用户名点保存会展开登录项`, await page.locator("#fa_email_more_body").evaluate(e => e.classList.contains("open")));
+    ck(`${skin} 390 展开后 aria-expanded`, "true", await page.locator("#fa_email_more_toggle").getAttribute("aria-expanded"));
+    ck(`${skin} 390 展开后可见输入数`, 6, (await measure(page)).inputs.filter(x => x.vis).length);
+
+    // 再点折叠按钮能收回去。
+    await page.locator("#fa_email_more_toggle").click();
+    await page.waitForTimeout(200);
+    const back = await measure(page);
+    ck(`${skin} 390 再点收起`, "none", back.body.disp);
+    ck(`${skin} 390 收起后可见输入数`, 3, back.inputs.filter(x => x.vis).length);
+    ck(`${skin} 390 收起后 aria-expanded`, "false", back.toggle.aria);
+
+    await page.close();
+  }
+
+  // ---- 1440：桌面不折叠，6 个字段保持全展开 ----
+  for (const skin of skins) {
+    const page = await openEmail(browser, 1440, 900, skin);
+    page.on("pageerror", e => errors.push(e.message));
+    const r = await measure(page);
+    ck(`${skin} 1440 折叠按钮隐藏`, "none", r.toggle.disp);
+    ck(`${skin} 1440 登录三项保持展开`, "grid", r.body.disp);
+    ck(`${skin} 1440 六个输入全可见`, 6, r.inputs.filter(x => x.vis).length);
+    ok(`${skin} 1440 无横向溢出`, r.overflowX === 0);
+    for (const h of r.hit) {
+      near(`${skin} 1440 「${h.t}」视觉高度不变`, visualH[skin], h.h);
+      ok(`${skin} 1440 「${h.t}」上沿 -3px 可点`, h.up);
+      ok(`${skin} 1440 「${h.t}」下沿 +3px 可点`, h.down);
+    }
+    await page.close();
+  }
+
+  ok("页面无脚本报错", errors.length === 0);
+  await browser.close();
+  console.log(`\n${pass} passed, ${fail} failed`);
+  if (fail) process.exit(1);
+})();

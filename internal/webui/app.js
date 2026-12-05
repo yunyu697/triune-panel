@@ -9958,6 +9958,7 @@ async function loadSettings() {
     $("s_auth_email").value = j.auth_email || "";
     $("s_smtp_host").value = j.smtp_host || ""; $("s_smtp_port").value = j.smtp_port || "";
     $("s_smtp_user").value = j.smtp_user || ""; $("s_smtp_from").value = j.smtp_from || "";
+    syncEmailMoreDefault();
     applyNotifyValues(j);
     // 回填的是服务器真值，之前的「未保存」已经不存在了
     SET_SAVE_CARDS.forEach(id => markDirty(id, false));
@@ -10084,6 +10085,39 @@ async function faCopyUri() {
 /* 两种验证方式二选一：默认面只铺当前方式，切换后才铺另一套表单。
    启用状态从服务端读；用户手动切过方式后，后续刷新不再把选择抢回去。 */
 let faMethodTouched = false;
+/* 手机上 SMTP 登录三项默认折叠；已有用户名/发件人时保持收起，
+   新配置则展开，避免用户看不到必填项。桌面端始终展开，不改变原布局。 */
+let faEmailMoreTouched = false;
+function syncEmailMoreDefault() {
+  const body = $("fa_email_more_body"), btn = $("fa_email_more_toggle");
+  if (!body || !btn || faEmailMoreTouched) return;
+  if (!matchMedia("(max-width:560px)").matches) {
+    body.classList.remove("open");
+    btn.setAttribute("aria-expanded", "false");
+    return;
+  }
+  const user = ($("s_smtp_user") && $("s_smtp_user").value || "").trim();
+  const from = ($("s_smtp_from") && $("s_smtp_from").value || "").trim();
+  const open = !(user || from);
+  body.classList.toggle("open", open);
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+function faEmailMore(el) {
+  const body = $("fa_email_more_body"), btn = el || $("fa_email_more_toggle");
+  if (!body || !btn) return;
+  faEmailMoreTouched = true;
+  const open = !body.classList.contains("open");
+  body.classList.toggle("open", open);
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) {
+    const first = body.querySelector("input");
+    if (first) first.focus({ preventScroll: true });
+  }
+}
+if (window.matchMedia) {
+  const emailMoreMQ = matchMedia("(max-width:560px)");
+  if (emailMoreMQ.addEventListener) emailMoreMQ.addEventListener("change", syncEmailMoreDefault);
+}
 function faShowMethod(mode) {
   const email = mode === "email";
   $("fa_pane_totp").classList.toggle("hide", email);
@@ -10108,6 +10142,7 @@ async function loadAuth2FA() {
     $("fa_mode").textContent = names[j.mode] || ("状态：" + (j.mode || "off"));
     $("fa_off").classList.toggle("hide", !j.mode || j.mode === "off");
     if (!faMethodTouched) faShowMethod(j.mode === "email" ? "email" : "totp");
+    syncEmailMoreDefault();
   } catch(e){}
 }
 async function faTotpSetup() {
@@ -10137,10 +10172,21 @@ function faEmailBody() {
     smtp_port:$("s_smtp_port").value.trim(), smtp_user:$("s_smtp_user").value.trim(),
     smtp_pass:$("s_smtp_pass").value, smtp_from:$("s_smtp_from").value.trim() };
 }
+/* 手机端登录三项默认收起：保存/测试前如果用户名还是空，先把折叠段打开，
+   不让用户对着一句后端报错猜「哪个字段没填」。 */
+function faEmailNeedLogin(b) {
+  if (matchMedia("(max-width:560px)").matches && !$("fa_email_more_body").classList.contains("open") && !b.smtp_user) {
+    faEmailMore($("fa_email_more_toggle"));
+    toast("请先展开填写 SMTP 用户名与密码", "warn");
+    return true;
+  }
+  return false;
+}
 async function faEmailEnable() {
   const b = faEmailBody();
   if (!b.email.includes("@")) { toast("请填写有效的收件邮箱", "warn"); return; }
   if (!b.smtp_host) { toast("请填写 SMTP 服务器地址", "warn"); return; }
+  if (faEmailNeedLogin(b)) return;
   try {
     await req("/api/auth2fa/email/enable", { method:"POST", body:b });
     $("s_smtp_pass").value = "";
@@ -10150,6 +10196,7 @@ async function faEmailEnable() {
 }
 async function faEmailTest() {
   const b = faEmailBody();
+  if (faEmailNeedLogin(b)) return;
   try {
     // 先保存表单（不含密码——留空即保持已保存值），再用已保存配置发测试邮件
     await req("/api/settings", { method:"PUT", body:{ auth_email:b.email, smtp_host:b.smtp_host,
