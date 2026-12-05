@@ -85,3 +85,9 @@ html[data-skin="base"] .toast-act{height:32px;padding:0 12px;border-radius:var(-
 @media (max-width:960px){
   html[data-skin="base"] .mnav-item{height:44px;padding:4px 1px}
 }
+
+/* 更多数据：折叠区入口。与卡片同族圆角，但比卡片轻一档，明确是「展开」而不是内容。 */
+html[data-skin="base"] .wb-more-btn{
+  height:44px;padding:0 16px;border-radius:var(--r-lg);
+  background:var(--card);border:1px solid var(--line);font-size:12.5px;
+}

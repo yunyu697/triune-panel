@@ -1570,6 +1570,25 @@ canvas{display:block;width:100%}
   box-shadow:var(--elev-1);padding:var(--dens-pad);margin:0;position:relative;
   transition:box-shadow var(--t),border-color var(--t),transform var(--t)}
 .wb-card:hover{box-shadow:var(--elev-2);border-color:var(--acc-soft)}
+/* 首屏只留四张主卡：KPI / 占比 / 排行收进「更多数据」。
+   折叠区是独立 section，不参与瀑布流与卡片排序，隐藏卡不会被算进 span。 */
+.wb-more-sec{margin-top:var(--dens-gap)}
+.wb-more-btn{display:flex;align-items:center;gap:10px;width:100%;cursor:pointer;
+  text-align:left;color:var(--text);font:inherit;
+  transition:border-color var(--t),background var(--t)}
+.wb-more-btn:hover{border-color:var(--acc-soft)}
+.wb-more-btn .wmr-t{font-weight:600;white-space:nowrap}
+.wb-more-btn .wmr-s{flex:1;min-width:0;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wb-more-btn .wmr-i{flex:none;width:7px;height:7px;margin:-3px 4px 0 0;
+  border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);
+  transform:rotate(45deg);transition:transform var(--t),margin var(--t)}
+.wb-more-btn[aria-expanded="true"] .wmr-i{transform:rotate(225deg);margin-top:4px}
+.wb-more-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--dens-gap);margin-top:var(--dens-gap)}
+.wb-more-body[hidden]{display:none}
+#wbMoreBody>.wb-more-card{margin:0}
+.wb-more-body>[data-wb="kpis"]{grid-column:1/-1}
 /* 桌面才抬升，且卡片里有焦点时不抬：正在填表/点按钮时卡片跟着动很难受。 */
 @media (min-width:961px){.wb-card:hover:not(:focus-within){transform:translateY(-3px)}}
 .wb-card.pinned{border-color:var(--acc-soft)}
@@ -1580,7 +1599,7 @@ canvas{display:block;width:100%}
 .wb-head h3{font-size:15px;font-weight:650;margin:0;display:flex;align-items:center;gap:9px;
   letter-spacing:.2px;min-width:0;flex-wrap:wrap}
 .wb-head h3 .hint{font-size:11.5px;font-weight:400;color:var(--muted)}
-/* 卡片操作默认收起：只留一个「⋯」。七张卡不再各摊五枚图标。
+/* 卡片操作默认收起：只留一个「⋯」。首屏四张卡不再各摊五枚图标。
    按钮仍在 DOM 里（e2e 与键盘可读），展开后按原顺序排。 */
 .wb-acts{margin-left:auto;display:flex;align-items:center;gap:2px;flex:none;position:relative}
 .wb-tools{position:absolute;top:calc(100% + 6px);right:0;z-index:30;display:none;gap:2px;
@@ -1694,6 +1713,7 @@ canvas{display:block;width:100%}
   .cmd-panel{border-radius:var(--r-xl)}
   #workbench{display:block}
   #workbench>.wb-card{margin-bottom:var(--dens-gap)}
+  .wb-more-body{grid-template-columns:1fr}
   /* 触摸端取消位移：卡片跟着手指抖，反而难按 */
   .wb-card:hover{transform:none}
   .wb-card:hover,.wb-card:active{box-shadow:var(--elev-1)}
@@ -1936,6 +1956,12 @@ html[data-skin="base"] .toast-act{height:32px;padding:0 12px;border-radius:var(-
    标签被裁掉只剩半个字，底栏看起来像没对齐。 */
 @media (max-width:960px){
   html[data-skin="base"] .mnav-item{height:44px;padding:4px 1px}
+}
+
+/* 更多数据：折叠区入口。与卡片同族圆角，但比卡片轻一档，明确是「展开」而不是内容。 */
+html[data-skin="base"] .wb-more-btn{
+  height:44px;padding:0 16px;border-radius:var(--r-lg);
+  background:var(--card);border:1px solid var(--line);font-size:12.5px;
 }
 
 /* ===== Apple HIG · 来自 design/v2/skins/hig.css ===== */
@@ -2377,6 +2403,12 @@ html[data-skin="hig"]{
    看起来像「文字叠在一起」。底栏是控制层，窄屏必须给实底。 */
 @media (max-width:960px){
   html[data-skin="hig"] .side{background:var(--side);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+
+/* 更多数据：HIG 里与 inset 卡片同发丝边、同圆角，读作分组末尾的一行入口。 */
+html[data-skin="hig"] .wb-more-btn{
+  height:44px;padding:0 14px;border-radius:var(--hig-radius-card);
+  background:var(--card);border:1px solid var(--hig-hair);font-size:var(--hig-fs-body);
 }
 
 /* ===== Material 3 · 来自 design/v2/skins/m3.css ===== */
@@ -2838,6 +2870,12 @@ html[data-skin="m3"]{
   --chart-area:.16; --chart-point:1; --chart-point-r:2.5; --chart-donut-w:.42; --chart-donut-cap:round; --chart-glow:0;
 }
 
+/* 更多数据：56 高的 tonal 行，圆角 12，与 M3 卡片同一档，不做成按钮胶囊。 */
+html[data-skin="m3"] .wb-more-btn{
+  height:56px;padding:0 20px;border-radius:var(--m3-radius-md);
+  background:var(--card);border:1px solid var(--sh-edge);font-size:var(--m3-fs-body);
+}
+
 /* ===== Ant Design · 来自 design/v2/skins/ant.css ===== */
 /* ==========================================================================
    Triune Panel · 皮肤层：Ant Design
@@ -3263,6 +3301,12 @@ html[data-skin="ant"]{
   html[data-skin="ant"] .side{background:var(--side);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 
+/* 更多数据：48 高的浅色行，6px 圆角与 Ant 卡片一致，不额外加阴影。 */
+html[data-skin="ant"] .wb-more-btn{
+  height:48px;padding:0 24px;border-radius:var(--ant-radius-card);
+  background:var(--card);border:1px solid var(--ant-hair);font-size:14px;
+}
+
 /* ===== 结构层 三套骨架 · 来自 design/v2/skins/structure.css ===== */
 /* ==========================================================================
    Triune Panel · 结构层（v2.4.8）
@@ -3505,29 +3549,32 @@ html[data-skin] .cmdbar{flex:0 0 auto}
             </div>
           </div>
         </div>
-        <!-- 关键指标按设计稿后置：先看趋势与内核，KPI 大数字退到第二屏。 -->
+      </div>
 
-        <div class="wb-card" data-wb="kpis" data-title="关键指标" data-hint="入站、用户与流量概览">
-          <div class="wb-head"></div>
-          <div class="wb-body"><div class="kpis" id="kpis"></div></div>
-        </div>
-
-        <div class="wb-card" data-wb="users" data-title="用户流量占比" data-hint="Top 6">
-          <div class="wb-head"></div>
-          <div class="wb-body">
+      <section class="wb-more-sec" id="wbMore">
+        <button type="button" class="wb-more-btn" id="wbMoreBtn" aria-expanded="false" aria-controls="wbMoreBody">
+          <span class="wmr-t">更多数据</span>
+          <span class="wmr-s">关键指标 · 用户占比 · 流量排行</span>
+          <span class="wmr-i" aria-hidden="true"></span>
+        </button>
+        <div class="wb-more-body" id="wbMoreBody" hidden>
+          <div class="card wb-more-card" data-wb="kpis">
+            <h3>关键指标 <span class="muted" style="font-weight:400">入站、用户与流量概览</span></h3>
+            <div class="kpis" id="kpis"></div>
+          </div>
+          <div class="card wb-more-card" data-wb="users">
+            <h3>用户流量占比 <span class="muted" style="font-weight:400">Top 6</span></h3>
             <div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">
               <div class="chart-wrap" style="width:172px;flex:none"><canvas id="ov_donut"></canvas></div>
-              <div style="flex:1;min-width:180px" class="legend" id="ov_legend"></div>
+              <div class="legend" id="ov_legend" style="flex:1;min-width:180px"></div>
             </div>
           </div>
+          <div class="card wb-more-card" data-wb="rank">
+            <h3>流量排行 <span class="muted" style="font-weight:400">按用户合计</span></h3>
+            <div class="rank" id="ov_rank"></div>
+          </div>
         </div>
-
-        <div class="wb-card" data-wb="rank" data-title="流量排行" data-hint="按用户合计">
-          <div class="wb-head"></div>
-          <div class="wb-body"><div class="rank" id="ov_rank"></div></div>
-        </div>
-
-      </div>
+      </section>
     </section>
 
 
@@ -7964,9 +8011,10 @@ document.addEventListener("keydown", e => {
    布局存服务端（跨设备一致），localStorage 只作只读账号 / 接口失败时的本机
    降级。卡片可折叠、置顶、排序；拖拽有上移下移按钮作为键盘与触摸的等价
    替代路径——不能只有一种操作方式。 */
-/* 默认顺序按方案 B 设计稿：先待办、再看趋势与内核、然后快捷动作，
-   KPI 大数字与占比/排行退到第二屏（用户仍可自行置顶/排序，布局存后端）。 */
-const WB_KEYS = ["todo", "trend", "cores", "quick", "kpis", "users", "rank"];
+/* 首屏只留四张主卡：待办、趋势、内核、快捷动作。
+   KPI 大数字与占比/排行收进下面的「更多数据」折叠区，不参与排序与瀑布流；
+   旧布局里这三张卡的顺序/折叠/置顶记录会在 wbNormalize 里被过滤掉。 */
+const WB_KEYS = ["todo", "trend", "cores", "quick"];
 const WB_SETTING = "wb_layout";
 let WB = {order: WB_KEYS.slice(), collapsed: [], pinned: []};
 let WB_READY = false, WB_RO = null, WB_DRAG = "";
@@ -8005,7 +8053,7 @@ function wbInitHeads() {
       ["wbUp", "↑", "上移"],
       ["wbDown", "↓", "下移"]
     ];
-    // 默认只露一个「⋯」与拖拽柄：七张卡各摊五枚图标，首屏会多出 35 个
+    // 默认只露一个「⋯」与拖拽柄：首屏四张卡各摊五枚图标，会多出 20 个
     // 同权重符号，信息没多，噪声翻倍。折叠/置顶/上移/下移收进同一组，
     // 按钮本身全部保留（键盘与 e2e 仍按原顺序读得到）。
     head.innerHTML = `<h3>${escHtml(card.dataset.title)}<span class="hint">${escHtml(card.dataset.hint || "")}</span></h3>
@@ -8077,6 +8125,7 @@ function wbSave() {
 async function wbEnsure() {
   if (WB_READY) return;
   WB_READY = true;
+  wbMoreInit();
   wbInitHeads();
   wbInitDrag();
   wbInitMasonry();
@@ -8088,6 +8137,25 @@ async function wbEnsure() {
   if (!raw) { try { raw = localStorage.getItem("triune_wb_layout") || ""; } catch (_) {} }
   WB = wbNormalize(raw);
   wbApply();
+}
+/* 「更多数据」是披露层，不是卡片：默认收起，不写服务端布局，只记本机偏好。
+   展开后再画占比环——canvas 在 hidden 容器里宽度为 0，首帧画会得到空白。 */
+const WB_MORE_KEY = "triune_wb_more";
+function wbMoreSet(open, save) {
+  const body = $("wbMoreBody"), btn = $("wbMoreBtn");
+  if (!body || !btn) return;
+  body.hidden = !open;
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) requestAnimationFrame(() => { renderKpis(); renderDonut(); renderRank(); });
+  if (save) { try { localStorage.setItem(WB_MORE_KEY, open ? "1" : "0"); } catch (_) {} }
+}
+function wbMoreInit() {
+  const btn = $("wbMoreBtn");
+  if (!btn) return;
+  let open = false;
+  try { open = localStorage.getItem(WB_MORE_KEY) === "1"; } catch (_) {}
+  wbMoreSet(open, false);
+  btn.addEventListener("click", () => wbMoreSet(btn.getAttribute("aria-expanded") !== "true", true));
 }
 function wbToggle(k) {
   const i = WB.collapsed.indexOf(k);

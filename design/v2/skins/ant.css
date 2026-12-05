@@ -421,3 +421,9 @@ html[data-skin="ant"]{
 @media (max-width:960px){
   html[data-skin="ant"] .side{background:var(--side);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
+/* 更多数据：48 高的浅色行，6px 圆角与 Ant 卡片一致，不额外加阴影。 */
+html[data-skin="ant"] .wb-more-btn{
+  height:48px;padding:0 24px;border-radius:var(--ant-radius-card);
+  background:var(--card);border:1px solid var(--ant-hair);font-size:14px;
+}

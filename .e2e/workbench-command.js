@@ -78,15 +78,21 @@ const ck = (n, want, got) => {
     cards: [...document.querySelectorAll("#workbench .wb-card")].map(c => c.dataset.wb),
     tools: [...document.querySelectorAll('#workbench .wb-card[data-wb="todo"] .wb-tool')].map(b => b.dataset.act || "drag"),
     todos: document.querySelectorAll("#wbTodo .todo-row").length,
-    spans: [...document.querySelectorAll("#workbench .wb-card")].filter(c => c.style.gridRowEnd).length
+    spans: [...document.querySelectorAll("#workbench .wb-card")].filter(c => c.style.gridRowEnd).length,
+    moreCards: [...document.querySelectorAll("#wbMoreBody .card")].map(c => c.dataset.wb),
+    moreHidden: document.getElementById("wbMoreBody").hidden,
+    moreExpanded: document.getElementById("wbMoreBtn").getAttribute("aria-expanded")
   }));
-  // 顺序 = WB_KEYS = index.html 里的卡片排列：待办 → 趋势 → 内核 → 快捷动作
-  // → 关键指标 → 占比 → 排行。DOM 与 WB_KEYS 必须一致，否则首帧会先按旧顺序
-  // 画一遍再被 wbApply 重排，卡片看起来「跳」了一下。
-  ck("工作台七张卡片齐全", "todo,trend,cores,quick,kpis,users,rank", wb.cards.join(","));
+  // 顺序 = WB_KEYS = index.html 里的卡片排列：待办 → 趋势 → 内核 → 快捷动作。
+  // KPI / 占比 / 排行在「更多数据」里，默认不占首屏；DOM 与 WB_KEYS 必须一致，
+  // 否则首帧会先按旧顺序画一遍再被 wbApply 重排，卡片看起来「跳」了一下。
+  ck("首屏只留四张主卡", "todo,trend,cores,quick", wb.cards.join(","));
   ck("卡片头有折叠置顶上移下移拖拽", "wbToggle,wbPin,wbUp,wbDown,drag", wb.tools.join(","));
   ck("今天要处理有内容", true, wb.todos >= 1);
-  ck("桌面瀑布流已算出 grid-row span", 7, wb.spans);
+  ck("桌面瀑布流只算四张主卡", 4, wb.spans);
+  ck("更多数据含关键指标占比排行", "kpis,users,rank", wb.moreCards.join(","));
+  ck("更多数据默认收起", true, wb.moreHidden);
+  ck("更多数据默认 aria-expanded=false", "false", wb.moreExpanded);
 
   // ---- 4. DOM 顺序 = 视觉顺序（Tab 顺序的前提） ----
   const orderOK = await evalStable(page, () => {
@@ -98,11 +104,31 @@ const ck = (n, want, got) => {
   });
   ck("视觉顺序没有倒挂", true, orderOK);
 
+  // ---- 4b. 更多数据：展开后三张卡可见，占比环按可见宽度重画 ----
+  await page.click("#wbMoreBtn");
+  await page.waitForTimeout(300);
+  const moreOpen = await evalStable(page, () => ({
+    hidden: document.getElementById("wbMoreBody").hidden,
+    expanded: document.getElementById("wbMoreBtn").getAttribute("aria-expanded"),
+    ls: localStorage.getItem("triune_wb_more"),
+    donut: document.getElementById("ov_donut").getBoundingClientRect().width
+  }));
+  ck("展开后更多数据可见", false, moreOpen.hidden);
+  ck("展开后 aria-expanded=true", "true", moreOpen.expanded);
+  ck("展开状态写入本机缓存", "1", moreOpen.ls);
+  ck("占比环在可见宽度下重画", true, moreOpen.donut > 100);
+  await page.click("#wbMoreBtn");
+  await page.waitForTimeout(200);
+  ck("再次点击收起", true,
+    await evalStable(page, () => document.getElementById("wbMoreBody").hidden));
+  ck("收起状态写入本机缓存", "0",
+    await evalStable(page, () => localStorage.getItem("triune_wb_more")));
+
   // ---- 5. 折叠 / 置顶 / 排序，并确认写进设置 ----
-  await evalStable(page, () => wbToggle("rank"));
+  await evalStable(page, () => wbToggle("quick"));
   await page.waitForTimeout(150);
   ck("折叠生效", true,
-    await evalStable(page, () => document.querySelector('[data-wb="rank"]').classList.contains("collapsed")));
+    await evalStable(page, () => document.querySelector('[data-wb="quick"]').classList.contains("collapsed")));
   await evalStable(page, () => wbPin("todo"));
   await page.waitForTimeout(200);
   const pinned = await evalStable(page, () => ({
@@ -127,11 +153,13 @@ const ck = (n, want, got) => {
   await page.reload();
   await page.waitForTimeout(900);
   const restored = await evalStable(page, () => ({
-    folded: document.querySelector('[data-wb="rank"]').classList.contains("collapsed"),
-    pinned: document.querySelector('[data-wb="todo"]').classList.contains("pinned")
+    folded: document.querySelector('[data-wb="quick"]').classList.contains("collapsed"),
+    pinned: document.querySelector('[data-wb="todo"]').classList.contains("pinned"),
+    moreHidden: document.getElementById("wbMoreBody").hidden
   }));
   ck("刷新后折叠状态保留", true, restored.folded);
   ck("刷新后置顶状态保留", true, restored.pinned);
+  ck("刷新后更多数据保持收起", true, restored.moreHidden);
 
   // ---- 7. 14 组主题：每组的四层令牌都齐全且真的跟着配色变 ----
   const themes = await evalStable(page, () => {

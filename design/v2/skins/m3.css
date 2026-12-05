@@ -455,3 +455,9 @@ html[data-skin="m3"]{
   --chart-lw:2.4; --chart-spark-lw:2; --chart-cap:round; --chart-grid:ticks; --chart-grid-op:.5;
   --chart-area:.16; --chart-point:1; --chart-point-r:2.5; --chart-donut-w:.42; --chart-donut-cap:round; --chart-glow:0;
 }
+
+/* 更多数据：56 高的 tonal 行，圆角 12，与 M3 卡片同一档，不做成按钮胶囊。 */
+html[data-skin="m3"] .wb-more-btn{
+  height:56px;padding:0 20px;border-radius:var(--m3-radius-md);
+  background:var(--card);border:1px solid var(--sh-edge);font-size:var(--m3-fs-body);
+}

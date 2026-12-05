@@ -64,7 +64,9 @@ const probe = (skin, radius = "default", density = "comfortable") => ev(`(() => 
   const px = v => parseFloat(v) || 0;
   const cs = el => getComputedStyle(el);
   const nav = [...document.querySelectorAll(".nav-item")].find(e => e.getBoundingClientRect().width > 0);
-  const kpi = [...document.querySelectorAll(".kpi")].find(e => e.getBoundingClientRect().width > 0);
+  // KPI 卡已收进「更多数据」折叠区，默认 hidden、宽度为 0；
+  // 这里量的是卡片形状令牌，不是可见性，所以直接取节点，不按宽度过滤。
+  const kpi = document.querySelector(".kpi");
   const cmd = document.querySelector(".cmdbar");
   const host = document.querySelector("#v-overview") || document.body;
   // 探针元素：不进视线，只用来读按钮/输入/弹窗几何

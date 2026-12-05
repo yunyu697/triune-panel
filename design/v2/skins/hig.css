@@ -437,3 +437,9 @@ html[data-skin="hig"]{
 @media (max-width:960px){
   html[data-skin="hig"] .side{background:var(--side);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
+/* 更多数据：HIG 里与 inset 卡片同发丝边、同圆角，读作分组末尾的一行入口。 */
+html[data-skin="hig"] .wb-more-btn{
+  height:44px;padding:0 14px;border-radius:var(--hig-radius-card);
+  background:var(--card);border:1px solid var(--hig-hair);font-size:var(--hig-fs-body);
+}

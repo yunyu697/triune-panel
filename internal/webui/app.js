@@ -640,9 +640,10 @@ document.addEventListener("keydown", e => {
    布局存服务端（跨设备一致），localStorage 只作只读账号 / 接口失败时的本机
    降级。卡片可折叠、置顶、排序；拖拽有上移下移按钮作为键盘与触摸的等价
    替代路径——不能只有一种操作方式。 */
-/* 默认顺序按方案 B 设计稿：先待办、再看趋势与内核、然后快捷动作，
-   KPI 大数字与占比/排行退到第二屏（用户仍可自行置顶/排序，布局存后端）。 */
-const WB_KEYS = ["todo", "trend", "cores", "quick", "kpis", "users", "rank"];
+/* 首屏只留四张主卡：待办、趋势、内核、快捷动作。
+   KPI 大数字与占比/排行收进下面的「更多数据」折叠区，不参与排序与瀑布流；
+   旧布局里这三张卡的顺序/折叠/置顶记录会在 wbNormalize 里被过滤掉。 */
+const WB_KEYS = ["todo", "trend", "cores", "quick"];
 const WB_SETTING = "wb_layout";
 let WB = {order: WB_KEYS.slice(), collapsed: [], pinned: []};
 let WB_READY = false, WB_RO = null, WB_DRAG = "";
@@ -681,7 +682,7 @@ function wbInitHeads() {
       ["wbUp", "↑", "上移"],
       ["wbDown", "↓", "下移"]
     ];
-    // 默认只露一个「⋯」与拖拽柄：七张卡各摊五枚图标，首屏会多出 35 个
+    // 默认只露一个「⋯」与拖拽柄：首屏四张卡各摊五枚图标，会多出 20 个
     // 同权重符号，信息没多，噪声翻倍。折叠/置顶/上移/下移收进同一组，
     // 按钮本身全部保留（键盘与 e2e 仍按原顺序读得到）。
     head.innerHTML = `<h3>${escHtml(card.dataset.title)}<span class="hint">${escHtml(card.dataset.hint || "")}</span></h3>
@@ -753,6 +754,7 @@ function wbSave() {
 async function wbEnsure() {
   if (WB_READY) return;
   WB_READY = true;
+  wbMoreInit();
   wbInitHeads();
   wbInitDrag();
   wbInitMasonry();
@@ -764,6 +766,25 @@ async function wbEnsure() {
   if (!raw) { try { raw = localStorage.getItem("triune_wb_layout") || ""; } catch (_) {} }
   WB = wbNormalize(raw);
   wbApply();
+}
+/* 「更多数据」是披露层，不是卡片：默认收起，不写服务端布局，只记本机偏好。
+   展开后再画占比环——canvas 在 hidden 容器里宽度为 0，首帧画会得到空白。 */
+const WB_MORE_KEY = "triune_wb_more";
+function wbMoreSet(open, save) {
+  const body = $("wbMoreBody"), btn = $("wbMoreBtn");
+  if (!body || !btn) return;
+  body.hidden = !open;
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) requestAnimationFrame(() => { renderKpis(); renderDonut(); renderRank(); });
+  if (save) { try { localStorage.setItem(WB_MORE_KEY, open ? "1" : "0"); } catch (_) {} }
+}
+function wbMoreInit() {
+  const btn = $("wbMoreBtn");
+  if (!btn) return;
+  let open = false;
+  try { open = localStorage.getItem(WB_MORE_KEY) === "1"; } catch (_) {}
+  wbMoreSet(open, false);
+  btn.addEventListener("click", () => wbMoreSet(btn.getAttribute("aria-expanded") !== "true", true));
 }
 function wbToggle(k) {
   const i = WB.collapsed.indexOf(k);
