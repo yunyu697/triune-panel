@@ -92,9 +92,8 @@ func TestNoInlineGridColumns(t *testing.T) {
 func TestAndroidCompatFallbacks(t *testing.T) {
 	css := string(indexHTML)
 	for _, frag := range []string{
-		"text-size-adjust:100%",            // 关掉 Android 的 Text Autosizing
-		"@supports not (height:100dvh)",    // 老内核改用 --app-h
-		"bottom:calc(12px + env(safe-area", // 底部条让开 Home Indicator
+		"text-size-adjust:100%",         // 关掉 Android 的 Text Autosizing
+		"@supports not (height:100dvh)", // 老内核改用 --app-h
 	} {
 		if !strings.Contains(css, frag) {
 			t.Errorf("缺 Android 老内核兜底 %q", frag)
@@ -463,7 +462,6 @@ func TestMobileSafeArea(t *testing.T) {
 		"padding:calc(12px + env(safe-area-inset-top))", // 顶栏让开状态栏 / 刘海
 		"calc(8px + env(safe-area-inset-bottom))",       // 底部导航条让开 Home Indicator
 		"max(8px,env(safe-area-inset-right))",           // 横屏刘海
-		"bottom:calc(var(--nav-h,60px) + 10px)",         // 设置页常驻保存条抬到导航条上方
 		"calc(28px + var(--nav-h,60px))",                // .content 底部留白
 	} {
 		if !strings.Contains(css, frag) {
@@ -569,8 +567,8 @@ func TestMobileContentClearsBottomNav(t *testing.T) {
 	if !strings.Contains(block, "calc(28px + var(--nav-h,60px))") {
 		t.Error("窄屏 .content 底部没让出 --nav-h：最后一张卡片会被底部导航条压住")
 	}
-	if !strings.Contains(string(indexHTML), ".set-bar{bottom:calc(var(--nav-h,60px) + 10px)}") {
-		t.Error("窄屏常驻保存条没抬到导航条上方：保存按钮会被导航条盖住")
+	if strings.Contains(string(indexHTML), ".set-bar") {
+		t.Error("窄屏仍存在底部常驻保存条：它会横跨全宽、只剩一个按钮，并压住内容")
 	}
 }
 

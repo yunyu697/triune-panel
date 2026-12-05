@@ -143,6 +143,42 @@ func keysIn(block string) []string {
 	return out
 }
 
+// TestAudit20261205FixesPinned 钉住 v2.6.1 全量审计后这一轮的界面修复，
+// 防止后续重构把「空态又裁掉」「macOS 又能编辑」「危险按钮又亮起来」带回来。
+func TestAudit20261205FixesPinned(t *testing.T) {
+	appJS, _, err := AssetFile("app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	app, html := string(appJS), string(indexHTML)
+	for _, frag := range []struct{ name, want, src string }{
+		{"手机已保存配置空态", "table.is-empty", html},
+		{"空态流量卡收掉零值统计", ".wb-card.is-empty .mini-stats{display:none}", html},
+		{"主机状态左卡不拉伸", "#v-hostopt .grid-2{align-items:start}", html},
+		{"手机入站头部固定两行", "grid-template-rows:44px 32px", html},
+		{"待办行触控下限", ".todo-row{min-height:44px", html},
+		{"macOS 平台只读判定", "function hoPlatformLinux()", app},
+		{"macOS 表单整块禁用", "form.querySelectorAll(\"input,select\").forEach", app},
+		{"备份危险按钮禁用态", "function syncBackupActions()", app},
+		{"入站运行态总说明", "还没有安装：${n} 条已启用的入站现在无法运行", app},
+	} {
+		if !strings.Contains(frag.src, frag.want) {
+			t.Errorf("%s 的修复不见了：缺 %q", frag.name, frag.want)
+		}
+	}
+	// 空态表必须在手机媒体查询里放弃 8 列的 min-content 宽度。
+	if !strings.Contains(html, "#v-gen [data-vsect=\"saved\"] table.is-empty td.empty{") {
+		t.Error("手机空态没有改成块级换行：整句仍会被 .tbl-wrap 横向裁掉")
+	}
+	// 危险按钮的禁用逻辑必须同时看「有没有条目」和「有没有勾选」。
+	sync := funcBody(app, "function syncBackupActions() {")
+	for _, frag := range []string{"!BK_HAS_ENTRIES || selected === 0", "BK_PLANNED === 0"} {
+		if !strings.Contains(sync, frag) {
+			t.Errorf("syncBackupActions() 缺 %q：空列表或策略没命中时按钮仍可点", frag)
+		}
+	}
+}
+
 // TestViewRestoreOnReload 刷新后停留在原页面的链路：
 //
 //	goto() 持久化 → boot.js 首帧打标记 → CSS 首帧画对页 →
@@ -380,29 +416,40 @@ func TestMergedViewSections(t *testing.T) {
 	}
 }
 
-// TestSaveBarCoversBothPages 钉住「有保存按钮的卡片拆到两页后，脏点与保存条
-// 都跟着走」。拆分前四张卡都在设置页；运维卡移到 ops 页后，若仍只监听
-// #v-settings、只认 #set_bar，用户在 ops 改了凭据看不到未保存提示，切走就丢。
-func TestSaveBarCoversBothPages(t *testing.T) {
+// TestSaveEntryPointsAreCardLocal 钉住「保存入口只在卡片内」：
+// 设置页与更新/证书页都不再有底部常驻条。旧条把同一动作复制成第二个入口，
+// 手机窄屏还会只剩一个全宽按钮；onclick 与 data-act 双绑时一次点击发两次 PUT。
+func TestSaveEntryPointsAreCardLocal(t *testing.T) {
 	appJS, _, err := AssetFile("app.js")
 	if err != nil {
 		t.Fatal(err)
 	}
 	app, html := string(appJS), string(indexHTML)
 
-	// 1) 两张页各有自己的保存条，且都带 hint / 按钮三件套。
-	for _, id := range []string{"set_bar", "ops_bar"} {
-		if !strings.Contains(html, `id="`+id+`"`) {
-			t.Errorf("index.html 缺少 %s 保存条", id)
-		}
-	}
-	for _, id := range []string{"set_bar_hint", "set_bar_btn", "ops_bar_hint", "ops_bar_btn"} {
-		if !strings.Contains(html, `id="`+id+`"`) {
-			t.Errorf("index.html 缺少 %s", id)
+	// 1) 两条旧常驻条必须从 DOM 与样式里消失。
+	for _, gone := range []string{`id="set_bar"`, `id="ops_bar"`, `class="set-bar"`, `SET_BAR_SECTIONS`, `updateSetBar`} {
+		if strings.Contains(html, gone) || strings.Contains(app, gone) {
+			t.Errorf("旧常驻保存条残留 %q：同一保存动作又有了第二个入口", gone)
 		}
 	}
 
-	// 2) 输入监听要挂两个宿主：只挂一个时另一页改了卡不打脏点。
+	// 2) 四张有保存按钮的卡必须各保留自己的入口。
+	cardActs := map[string]string{
+		"set_card_basic":  "saveSettings",
+		"set_card_notify": "saveNotify",
+		"set_card_cert":   "saveCertSettings",
+		"set_card_update": "saveUpdateSettings",
+	}
+	for id, act := range cardActs {
+		if !strings.Contains(html, `id="`+id+`"`) {
+			t.Errorf("index.html 缺少保存卡 %s", id)
+		}
+		if !strings.Contains(html, `data-act="`+act+`"`) {
+			t.Errorf("%s 卡内缺少 data-act=%q 的保存按钮", id, act)
+		}
+	}
+
+	// 3) 输入监听要挂两个宿主：只挂一个时另一页改了卡不打脏点。
 	on := funcBody(app, `["input", "change"].forEach(ev => {`)
 	for _, sel := range []string{`"#v-settings"`, `"#v-ops"`} {
 		if !strings.Contains(on, sel) {
@@ -410,21 +457,19 @@ func TestSaveBarCoversBothPages(t *testing.T) {
 		}
 	}
 
-	// 3) updateSetBar() 按当前页选条；缓存的分区切页要重置，否则按钮不重绘。
-	ub := funcBody(app, "function updateSetBar() {")
-	if !strings.Contains(ub, `CURRENT === "ops"`) || !strings.Contains(ub, `"ops_bar"`) {
-		t.Error("updateSetBar() 没按 CURRENT 选 ops 页的保存条")
-	}
-	gt := funcBody(app, "function goto(v, sect, animate = true) {")
-	opsAt := strings.Index(gt, `if (v === "ops")`)
-	if opsAt < 0 || !strings.Contains(gt[opsAt:], "setBarCur = null") {
-		t.Error("goto() 进 ops 页时没重置 setBarCur：从设置页切过来按钮不重绘")
-	}
 	// 4) 四张有保存按钮的卡都要参与脏点，漏一张时改它不显示「未保存」。
 	cards := blockUntil(app, "const SET_SAVE_CARDS = [", "];")
-	for _, id := range []string{"set_card_basic", "set_card_notify", "set_card_cert", "set_card_update"} {
+	for id := range cardActs {
 		if !strings.Contains(cards, `"`+id+`"`) {
 			t.Errorf("SET_SAVE_CARDS 漏了 %s", id)
+		}
+	}
+
+	// 5) 脏点要同时打到设置分组与更新/证书分段，不能只打一处。
+	md := funcBody(app, "function markDirty(id, on) {")
+	for _, sel := range []string{`#set_sect_seg button`, `#v-ops .vsec-seg button[data-vsec-go]`} {
+		if !strings.Contains(md, sel) {
+			t.Errorf("markDirty() 没更新 %s 的脏点", sel)
 		}
 	}
 }

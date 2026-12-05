@@ -88,9 +88,6 @@ func TestFirstPaintSettingsSection(t *testing.T) {
 	if timerAt >= 0 && setSectAt > timerAt {
 		t.Error("setSectSaved() 又回到 setTimeout 里了：首帧到定时器之间会画一帧「常用」")
 	}
-	if !strings.Contains(blk, "updateSetBar();") {
-		t.Error("分组同步恢复后没有在补量顶栏时重判常驻保存条")
-	}
 
 	// 5) 标记必须被撤掉，且要在量 offsetParent 之前撤：首屏规则是 !important，
 	//    留着会让 setSectUsable() 把「被首屏藏住」误判成「当前角色没权限」。

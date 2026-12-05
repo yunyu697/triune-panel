@@ -497,12 +497,6 @@ function goto(v, sect, animate = true) {
   if (v === "backups") loadBackupInventory();
   if (v === "hostopt") loadHostOpt();
   if (v === "gen") loadSavedConfigs();
-  if (v === "ops") {
-    // 保存条缓存的是「当前分区」对象，两页各有自己的条；切页必须清掉，
-    // 否则从设置页的同名卡片切过来时会被当成同一块而不重绘按钮。
-    setBarCur = null;
-    setTimeout(updateSetBar, 30);  // 等顶栏量完、卡片进场，offsetParent 才准
-  }
   if (v === "settings") {
     /* 分组必须在**当前这个 JS 任务**里恢复。原来 setSectSaved() 排在下面的
        30ms 定时器里，浏览器有充足时间先画一帧 HTML 默认的「常用」再跳回
@@ -515,7 +509,6 @@ function goto(v, sect, animate = true) {
     else setSectSaved();
     setTimeout(() => {
       loadPanelTLS();
-      updateSetBar();
     }, 30);
   }
   /* 合并页的分段：与设置页同理，必须在这个 JS 任务里定下来。sect 有值
@@ -2670,6 +2663,28 @@ function fmtBytes(b) {
    哪些文件能删。策略输入框只在首次进入时回填，避免「刷新一下把没保存的编辑冲掉」。 */
 const BK_CAT_LABEL = { data:"数据归档", panel:"面板版本", core:"内核版本", revision:"配置修订" };
 let BK_POLICY_LOADED = false;
+let BK_HAS_ENTRIES = false, BK_PLANNED = 0;
+
+/* 空列表 / 策略没命中时，危险按钮仍是可点的——点下去才知道没东西可删。
+   直接把禁用态做出来，比弹一句「请先勾选」更早。 */
+function syncBackupActions() {
+  const del = document.querySelector('[data-act="deleteSelectedBackups"]');
+  const prune = document.querySelector('[data-act="runBackupPrune"]');
+  const selected = document.querySelectorAll("#bk_body .bk-sel:checked").length;
+  if (del) {
+    del.disabled = !BK_HAS_ENTRIES || selected === 0;
+    del.title = !BK_HAS_ENTRIES ? "没有可删除的备份"
+      : selected === 0 ? "先勾选要删除的备份" : `删除选中的 ${selected} 份`;
+  }
+  if (prune) {
+    prune.disabled = BK_PLANNED === 0;
+    prune.title = BK_PLANNED === 0 ? "按当前策略没有需要清理的条目" : `将清理 ${BK_PLANNED} 份`;
+  }
+}
+
+$("bk_body")?.addEventListener("change", e => {
+  if (e.target.classList && e.target.classList.contains("bk-sel")) syncBackupActions();
+});
 
 async function loadBackupInventory() {
   try {
@@ -2705,6 +2720,7 @@ function renderBackupInventory(j) {
 }
 
 function renderBackupTable(entries) {
+  BK_HAS_ENTRIES = entries.length > 0;
   $("bk_body").innerHTML = entries.map(e => `<tr>
     <td><input type="checkbox" class="bk-sel" value="${escHtml(e.key)}"></td>
     <td>${escHtml(BK_CAT_LABEL[e.category] || e.category)}</td>
@@ -2716,12 +2732,15 @@ function renderBackupTable(entries) {
     <td class="ta-r"><button class="btn sm danger" data-act="deleteOneBackup" data-args="${escJson([e.key])}">删除</button></td>
   </tr>`).join("") || `<tr><td colspan="8" class="muted">还没有面板生成的备份文件。</td></tr>`;
   markScrollableTables();
+  syncBackupActions();
 }
 
 function renderBackupPreview(planned, failed) {
   const box = $("bk_preview");
   if (!box) return;
   planned = planned || []; failed = failed || [];
+  BK_PLANNED = planned.length;
+  syncBackupActions();
   if (!planned.length && !failed.length) {
     box.innerHTML = `<p class="muted">按当前策略没有需要清理的条目。</p>`;
     return;
@@ -2900,9 +2919,20 @@ function hoDiffRows() {
   ].map(([k, c, v]) => ({ k, c: String(c ?? "—"), v: String(v), ch: String(c) !== String(v) }));
 }
 
+function hoPlatformLinux() {
+  return !!HO_REPORT && String(HO_REPORT.platform || "").toLowerCase() === "linux";
+}
+
 function renderHoDiff() {
   const host = $("ho_diff");
   if (!host || !HO_REPORT) return;
+  // macOS / Windows 上这六个 sysctl 键根本不存在。表单仍显示当前值作参考，
+  // 但必须整块只读，且不能出现「N 项将被修改」这种不会发生的承诺。
+  if (!hoPlatformLinux()) {
+    host.innerHTML = `<p class="muted" style="font-size:12px;line-height:1.7;margin:0">` +
+      `当前平台 ${escHtml(HO_REPORT.platform || "未知")} 不支持由面板修改这些网络参数；下面表单为只读。</p>`;
+    return;
+  }
   const rows = hoDiffRows();
   const n = rows.filter(r => r.ch).length;
   host.innerHTML =
@@ -2942,6 +2972,19 @@ function renderHostOpt(j) {
   renderHoChecks(j);
   renderHoSys(j.system);
   fillHoForm(j);
+  const linux = hoPlatformLinux();
+  const note = $("ho_platform_note");
+  if (note) {
+    note.classList.toggle("hide", linux);
+    note.textContent = linux ? "" :
+      `当前平台 ${j.platform || "未知"} 不支持 BBR / fq 调参：下列值仅作只读参考，` +
+      `面板不会也无法写入。Linux 主机上同一张卡会自动变为可编辑。`;
+  }
+  const form = $("ho_form");
+  if (form) {
+    form.classList.toggle("is-readonly", !linux);
+    form.querySelectorAll("input,select").forEach(el => { el.disabled = !linux; });
+  }
   renderHoDiff();
   renderHoFixes(j);
   $("ho_reason").textContent = (j.apply_enabled
@@ -2959,7 +3002,7 @@ function renderHostOpt(j) {
    按钮常驻而不是应用完就消失——调完一个参数还能再应用一次。 */
 function syncHoApplyState() {
   const btn = $("ho_apply");
-  if (!btn || btn.classList.contains("hide")) return;
+  if (!btn || btn.classList.contains("hide") || !hoPlatformLinux()) return;
   const n = hoDiffRows().filter(r => r.ch).length;
   btn.disabled = n === 0;
   btn.textContent = n ? `应用 ${n} 项变更` : "应用网络参数";
@@ -3448,11 +3491,14 @@ function renderInbounds() {
   if (qn) { qn.textContent = q ? `${rows.length} / ${INB_ROWS.length}` : ""; qn.classList.toggle("on", !!q); }
   const tlsLabel = t => ({ none: "", tls: "TLS", self: "自签", reality: "Reality" }[t] ?? t);
   box.innerHTML = rows.map(i => {
-    const healthy = i.enabled && !i.draft && coreInstalled(i.core);
+    const coreOk = coreInstalled(i.core);
+    const healthy = i.enabled && !i.draft && coreOk;
+    // 「已启用」说的是配置，「内核未装」说的是运行态；不加前缀时两枚徽标并排
+    // 像互相打脸。拆成「配置：… / 运行：…」，同一事实只在一处说清楚。
     const st = i.draft ? '<span class="badge b-warn">草稿</span>'
-      : (i.enabled ? '<span class="badge b-ok">已启用</span>'
-                   : '<span class="badge b-warn" title="未启用：端口没有监听，导出的链接连不上">未启用</span>')
-        + (coreInstalled(i.core) ? "" : ` <span class="badge b-err" title="${i.core} 还没有安装，这条入站现在无法应用">内核未装</span>`);
+      : (i.enabled ? '<span class="badge b-ok" title="配置已启用；是否真的在跑看「运行」">配置：已启用</span>'
+                   : '<span class="badge b-warn" title="配置未启用：端口不会监听，导出的链接连不上">配置：未启用</span>')
+        + (coreOk ? "" : ` <span class="badge b-err" title="运行态：${i.core} 还没有安装，这条入站现在无法应用">运行：内核未装</span>`);
     return `<tr>
       <td class="ib-sel"><input type="checkbox" data-act="ibPick" data-args="${escJson([i.id])}" data-el="checked"
         ${IB_PICK.has(i.id) ? "checked" : ""} aria-label="选择 ${escHtml(i.name)}"></td>
@@ -3638,10 +3684,29 @@ window.addEventListener("scroll", () => {
 async function checkRunState() {
   const box = $("ibRun"), txt = $("ibRunText");
   if (!box || !txt) return;
+  const wrap = $("v-inbounds");
+  if (wrap) wrap.classList.remove("ib-core-missing");
   const driftBox = $("ibDrift");
   if (driftBox && !driftBox.hidden) { box.hidden = true; return; }
   if (!INB_ROWS.length) { box.hidden = true; return; }
   await ensureCoreStatus();
+  const missing = (OV.cores || []).filter(c => !c.bin_found).map(c => c.core);
+  if (missing.length) {
+    const used = missing.filter(core => INB_ROWS.some(i => i.core === core && i.enabled && !i.draft));
+    const n = used.length
+      ? INB_ROWS.filter(i => i.core && used.includes(i.core) && i.enabled && !i.draft).length
+      : 0;
+    if (n) {
+      // 行内每一条都标「运行：内核未装」会重复同一件事；这里给一次总说明，
+      // 并直接把下一步指到「更新与证书」。只列真的被启用入站用到的内核。
+      txt.textContent = `${used.join("、")} 还没有安装：${n} 条已启用的入站现在无法运行。先到「维护 → 更新与证书」安装内核。`;
+      const btn = box.querySelector("[data-act='openApply']");
+      if (btn) btn.style.display = "none";   // 未安装时「去应用」没有意义
+      if (wrap) wrap.classList.add("ib-core-missing");
+      box.hidden = false;
+      return;
+    }
+  }
   const dead = [];
   for (const c of (OV.cores || [])) {
     if (!c.bin_found || c.running) continue;
@@ -3654,7 +3719,7 @@ async function checkRunState() {
   txt.textContent = `${names} 已安装但没有在运行：${total} 条已启用的入站现在都连不上。应用配置会重新拉起内核。`;
   if (!isOwner()) txt.textContent = `${names} 没有在运行：${total} 条已启用的入站现在都连不上，需要管理员重新应用配置。`;
   const btn = box.querySelector("[data-act='openApply']");
-  if (btn) btn.hidden = !isOwner();
+  if (btn) { btn.style.display = ""; btn.hidden = !isOwner(); }
   box.hidden = false;
 }
 
@@ -6534,6 +6599,10 @@ function renderSavedConfigs() {
         <button class="btn sm danger" data-act="deleteConfig" data-args="${escJson([c.id])}">删除</button>
       </td></tr>`;
   }).join("") || `<tr><td colspan="8" class="empty">还没有保存的配置。到「配置生成」页生成后点「保存配置」。</td></tr>`;
+
+  // 空表在手机上必须放弃 8 列的 min-content 宽度，否则整句被 .tbl-wrap 横向裁掉。
+  const cfgTable = $("cfg_table");
+  if (cfgTable) cfgTable.classList.toggle("is-empty", list.length === 0);
 
   const picked = list.filter(c => CFG_SEL.has(c.id)).length;
   const all = $("cfg_all");
@@ -10491,9 +10560,8 @@ async function saveSettings() {
 }
 
 /* ---- 证书卡自己的保存 ----
-   它必须有自己的入口：证书卡在「运维」分组，而「保存设置」在「常用」分组里，
-   底部常驻条又只认登记过的卡片（SET_BAR_SECTIONS），停在证书卡时那条是收起的。
-   于是「切到 DNS-01 → 填凭据」之后没有任何按钮可按，改动也从不点亮脏点——
+   证书卡在「运维」分组，而「保存设置」在「偏好」分组里；没有自己的按钮时，
+   「切到 DNS-01 → 填凭据」之后没有任何入口可按，改动也从不点亮脏点——
    用户会以为已经存上了，下次续期才发现还在用 HTTP-01。
    凭据框里若是打码占位符就原样提交，后端会当成「没改过」（见 putSettings）。 */
 async function saveCertSettings() {
@@ -10514,25 +10582,18 @@ async function saveCertSettings() {
   } catch (e) { toast(e.message, "err"); }
 }
 
-/* ---- 设置页常驻操作条 ----
-   设置页十几张卡片、每张各有保存按钮，滚出视野后就找不着了。
-   底部这条钉在视口上，按钮跟着「当前滚到哪一块」变，左侧写明它保存的是哪一块。
-   注意别用 position:sticky 挂在卡片上——卡片本身大多比视口矮，sticky 不会触发。 */
-const SET_BAR_SECTIONS = [
-  { id:"set_card_basic",  name:"基础设置", label:"保存设置",     run:() => saveSettings() },
-  { id:"set_card_notify", name:"变更通知", label:"保存通知设置", run:() => saveNotify() },
-  { id:"set_card_cert",   name:"ACME 证书", label:"保存证书设置", run:() => saveCertSettings() },
-  { id:"set_card_update", name:"组件更新", label:"保存更新设置", run:() => saveUpdateSettings() },
-];
-let setBarCur = null;
+/* ---- 保存入口只留在卡片内 ----
+   设置页与更新/证书页的保存按钮都跟着卡片走；不再做底部常驻条。
+   旧的常驻条配置把同一动作复制成第二个入口，既重复又会在手机
+   窄屏只剩一个按钮、横跨全宽，还因为 onclick 与 data-act 双绑重复提交。 */
 
 /* ---- 设置页分组 ----
    整页十张卡片一屏放不下：常用（基础设置 / 通知）、安全（人、密码、登录）、
    运维（证书与更新）。切换只动 [data-sect] 卡片的 hidden，不动数据。 */
 
 /* 窄屏导航条（.side 变成横向一行）是 fixed 的，内容底部要按它的实际高度留白，
-   高度随字号和安全区变化，所以量进 --nav-h（还有常驻保存条的底距）。桌面上
-   .side 是整列侧栏，量出来的值只被窄屏媒体查询用，不影响桌面布局。 */
+   高度随字号和安全区变化，所以量进 --nav-h。桌面上 .side 是整列侧栏，
+   量出来的值只被窄屏媒体查询用，不影响桌面布局。 */
 function syncNavH() {
   const s = document.querySelector(".side");
   if (!s || !s.offsetHeight) return;
@@ -10603,8 +10664,6 @@ function setSect(name, persist = true) {
   if (persist && pick === name) {
     try { localStorage.setItem("triune_settings_sect", pick); } catch (e) { /* 隐私模式 */ }
   }
-  setBarCur = null;   // 分组变了，常驻保存条要重新判定该显示哪一块
-  updateSetBar();
 }
 /* 按记住的分组显示，不写回存储 */
 function setSectSaved() {
@@ -10618,7 +10677,7 @@ if (setSectSeg) setSectSeg.addEventListener("click", e => {
   if (!b) return;
   const from = setSectCur;
   setSect(b.dataset.sect, true);
-  // 切走时提示一句：卡片一藏，底部的保存条也跟着没了，
+  // 切走时提示一句：卡片一藏，保存按钮也跟着看不见了，
   // 容易让人以为「已经存过了」。改动其实还在，切回来就能接着改。
   if (from !== b.dataset.sect && SET_DIRTY.size) {
     const left = [...SET_DIRTY].some(id => { const el = $(id); return el && el.dataset.sect === from; });
@@ -10634,20 +10693,26 @@ const SET_SAVE_CARDS = ["set_card_basic", "set_card_notify", "set_card_cert", "s
 const SET_DIRTY = new Set();
 function markDirty(id, on) {
   if (on) SET_DIRTY.add(id); else SET_DIRTY.delete(id);
-  const sects = new Set();
+  const sects = new Set(), vsecs = new Set();
   for (const cid of SET_DIRTY) {
     const el = $(cid);
-    if (el) sects.add(el.dataset.sect);
+    if (!el) continue;
+    if (el.dataset.sect) sects.add(el.dataset.sect);
+    if (el.dataset.vsect) vsecs.add(el.dataset.vsect);
   }
   document.querySelectorAll("#set_sect_seg button").forEach(b => {
     b.classList.toggle("dirty", sects.has(b.dataset.sect));
   });
-  setBarCur = null;   // 底部条要跟着变（未保存时补一句）
-  updateSetBar();
+  // 更新 / 证书页是 vsec-seg 分段，不是设置页的 data-sect 分组。
+  // 脏点必须跟着这两段走，否则用户改完更新设置切到证书再回来，
+  // 看不到「还有东西没存」。
+  document.querySelectorAll("#v-ops .vsec-seg button[data-vsec-go]").forEach(b => {
+    b.classList.toggle("dirty", vsecs.has(b.dataset.vsecGo));
+  });
 }
 // input 管文本框，change 管下拉与勾选框；两者都触发也没关系，markDirty 是幂等的。
 // 四张保存卡分在两页（设置 / 更新与证书），监听必须都挂；只挂 #v-settings
-// 时 ops 页改了凭据不打脏点，保存条也一直显示「未保存=False」。
+// 时 ops 页改了凭据不打脏点，切页也看不到未保存提示。
 ["input", "change"].forEach(ev => {
   ["#v-settings", "#v-ops"].forEach(sel => {
     const host = document.querySelector(sel);
@@ -10658,52 +10723,6 @@ function markDirty(id, on) {
     });
   });
 });
-
-function updateSetBar() {
-  // 更新与证书已经拆成独立页，它有自己的一条同构保存条。按当前页选目标，
-  // 不能只认 #set_bar：那会把 ops 页的保存按钮判给设置页那张藏起来的卡片。
-  const onOps = CURRENT === "ops";
-  const bar = $(onOps ? "ops_bar" : "set_bar");
-  if (!bar) return;
-  const hint = $(onOps ? "ops_bar_hint" : "set_bar_hint");
-  const btn = $(onOps ? "ops_bar_btn" : "set_bar_btn");
-  const main = document.querySelector(".main");
-  // 判定线取视口上沿往下 140px：卡片标题滚过这条线就算「正在看这一块」
-  const line = main.getBoundingClientRect().top + 140;
-  let cur = null;
-  for (const s of SET_BAR_SECTIONS) {
-    const el = $(s.id);
-    // 看不见的卡片不参与判定：被分组隐藏的、以及被权限藏起来的，
-    // rect 全是 0，会被误判成「已滚过」，结果给只读账号递了个「保存设置」。
-    if (!el || !el.offsetParent) continue;
-    if (el.getBoundingClientRect().top <= line) cur = s;
-  }
-  // 一张都没跨过判定线时，取进入视口的第一张。证书段只有一张卡，一进页它就
-  // 已经在最上面，离判定线差十几像素——按上面那条规则会一直收着条，看着像
-  // 这张卡没有保存按钮。只在卡片真进了视口才算数：像「我的账号」这种没有
-  // 保存按钮的卡占满首屏时，条仍然收着，不会递一个跟眼前内容无关的按钮。
-  if (!cur) {
-    const vBottom = main.getBoundingClientRect().top + main.clientHeight;
-    for (const s of SET_BAR_SECTIONS) {
-      const el = $(s.id);
-      if (!el || !el.offsetParent) continue;
-      if (el.getBoundingClientRect().top < vBottom) { cur = s; break; }
-    }
-  }
-  // 还没滚到任何「有保存按钮」的分区（比如停在「我的账号」）就收起来，
-  // 免得显示一个跟眼前内容无关的保存按钮。
-  bar.style.visibility = cur ? "visible" : "hidden";
-  if (!cur || cur === setBarCur) return;
-  setBarCur = cur;
-  hint.innerHTML = "当前分区：<b>" + cur.name + "</b>" +
-    (SET_DIRTY.has(cur.id) ? ' <span style="color:var(--warn);font-weight:600">· 未保存</span>' : "");
-  btn.textContent = cur.label;
-  btn.onclick = cur.run;
-}
-
-document.querySelector(".main").addEventListener("scroll", () => {
-  if (CURRENT === "settings" || CURRENT === "ops") updateSetBar();
-}, { passive: true });
 
 /* ---- 我的账号：改自己的密码（需原密码，首次设密码时留空） ---- */
 async function changeMyPassword() {

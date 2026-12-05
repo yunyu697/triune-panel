@@ -511,18 +511,7 @@ body[data-role="admin"] .need-owner{display:none!important}
   border-radius:var(--r-lg);background:color-mix(in srgb,var(--hover) 60%,var(--card))}
 .certtxt{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;
   font-family:var(--mono);line-height:1.6}
-.set-bar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:8;display:flex;gap:12px;align-items:center;
-  margin:10px 0 0;padding:10px 14px;background:var(--card);
-  border:1px solid var(--line);border-radius:var(--r-lg);
-  box-shadow:0 -10px 24px -14px rgba(0,0,0,.45)}
-.set-bar .sb-hint{font-size:12.5px;color:var(--muted);min-width:0;overflow:hidden;
-  text-overflow:ellipsis;white-space:nowrap}
-.set-bar .sb-hint b{color:var(--fg);font-weight:600}
-.set-bar .btn{flex:none}
-@media (max-width:640px){.set-bar .sb-hint{display:none}}
-/* 窄屏导航条固定在底部，常驻保存条必须抬到它上面，否则「保存」正好被压在
-   导航条底下——点得到的是导航项，不是保存。 */
-@media (max-width:960px){.set-bar{bottom:calc(var(--nav-h,60px) + 10px)}}
+/* 保存入口只在卡片内；不再有底部常驻条。 */
 
 /* 「应用配置」常驻：渲染 → 校验 → 原子替换是每次改完配置都要走的动作，
    以前埋在导航列表里（「应用 / 修订」在「配置」分组第三个），点进去还是**切页**
@@ -561,6 +550,11 @@ body[data-role="admin"] .need-owner{display:none!important}
    整列会被撑宽、右侧直接被裁掉——手机上的「模块太宽、显示不全」就是这么来的。
    图表画布尤其危险：旧实现会把 canvas 钉成固定像素宽。归零让列按容器收缩。 */
 .grid-2>*,.grid-3>*,.kpis>*{min-width:0}
+/* 主机状态左右两卡内容高度差很大，默认 stretch 会把左卡拉成一大片空白；
+   让每张卡按自身内容高度起排。 */
+#v-hostopt .grid-2{align-items:start}
+#ho_form.is-readonly{opacity:.72}
+#ho_form.is-readonly input,#ho_form.is-readonly select{cursor:not-allowed}
 .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 @media (max-width:1080px){.grid-3{grid-template-columns:1fr}}
 @media (max-width:880px){.grid-2{grid-template-columns:1fr}}
@@ -603,7 +597,7 @@ body[data-role="admin"] .need-owner{display:none!important}
 .wb-card.is-empty .legend{display:none}
 .wb-card.is-empty .wb-head{margin-bottom:8px}
 .wb-card.is-empty .chart-wrap{margin-top:2px}
-.wb-card.is-empty .mini-stats{margin-top:8px}
+.wb-card.is-empty .mini-stats{display:none}
 .chart-wrap canvas{width:100%;max-width:100%;display:block}
 .chart-tip{position:absolute;pointer-events:none;z-index:5;background:var(--card);border:1px solid var(--line);
   border-radius:var(--r-lg);box-shadow:var(--shadow-lg);padding:9px 12px;font-size:12px;min-width:132px;
@@ -851,6 +845,9 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
 .drift[hidden]{display:none}
 .drift-dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none}
 .drift #ibDriftText,.drift #ibRunText{flex:1 1 auto;min-width:0}
+/* 内核未装时页面顶部已经有一条总说明；行内再逐条挂「运行：内核未装」
+   只会把同一事实重复四遍。行内只留「配置：…」，运行态由总说明负责。 */
+#v-inbounds.ib-core-missing .ib-st .badge.b-err{display:none}
 .ib-sort-wrap{display:inline-flex;align-items:center;flex:none}
 .ib-sort{height:32px;padding:0 26px 0 9px;border:1px solid var(--line);border-radius:var(--r-sm);
   background:var(--card);color:var(--text);font:inherit;font-size:12.5px;cursor:pointer;
@@ -976,6 +973,19 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
   /* 用户卡头挤了三样东西：标题、筛选条、新增按钮。手机上让筛选条独占一行，
      标题和按钮留在第一行，否则「新增用户」会被挤到第二行左边、看着像错位。 */
   #v-inbounds .card[data-vsect="user"] h3{row-gap:8px}
+  /* 入站卡头四样东西（标题、排序、批量、新增）在 390px 里挤成两三行，
+     四套皮肤的行高与换行点各不相同。固定成两行：标题/批量/新增，排序单独一行。 */
+  #v-inbounds [data-vsect="inbound"] > h3{
+    display:grid;grid-template-columns:minmax(0,1fr) auto auto;
+    grid-template-rows:44px 32px;
+    grid-template-areas:"title batch add" "sort sort sort";
+    align-items:center;gap:8px;margin-bottom:12px}
+  #v-inbounds [data-vsect="inbound"] > h3 .ib-title{
+    grid-area:title;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #v-inbounds [data-vsect="inbound"] > h3 .spacer{display:none}
+  #v-inbounds [data-vsect="inbound"] > h3 .ib-sort-wrap{grid-area:sort;justify-self:start;margin:0}
+  #v-inbounds [data-vsect="inbound"] > h3 .ib-selbtn{grid-area:batch}
+  #v-inbounds [data-vsect="inbound"] > h3 [data-act="openInboundModal"]{grid-area:add}
   #v-inbounds .card[data-vsect="user"] h3 .cl-chip{order:3;flex:1 1 100%;justify-content:space-between}
   #v-inbounds [data-vsect="inbound"] .ib-users{display:none}
   #v-inbounds [data-vsect="inbound"] .ib-sw{display:block;grid-area:sw;justify-self:end;padding-top:2px}
@@ -1120,6 +1130,17 @@ td.num{font-variant-numeric:tabular-nums}
   .upd-tbl td:nth-child(6){grid-area:4/1/5/3;justify-self:end;margin-top:4px}
 }
 .empty{padding:34px;text-align:center;color:var(--muted);font-size:13px}
+/* 手机空态不能继承 8 列表格的 min-content 宽度：整句会被外层 .tbl-wrap
+   横向裁掉，用户只能看到「…生成后点」。空表改成块级，整句换行。 */
+@media (max-width:760px){
+  #v-gen [data-vsect="saved"] table.is-empty{display:block;width:100%}
+  #v-gen [data-vsect="saved"] table.is-empty thead{display:none}
+  #v-gen [data-vsect="saved"] table.is-empty tbody,
+  #v-gen [data-vsect="saved"] table.is-empty tr,
+  #v-gen [data-vsect="saved"] table.is-empty td{display:block;width:100%}
+  #v-gen [data-vsect="saved"] table.is-empty td.empty{
+    white-space:normal;overflow-wrap:anywhere;padding:22px 8px;text-align:center}
+}
 .progress{width:110px;height:7px;background:var(--line);border-radius:99px;display:inline-block;vertical-align:middle;overflow:hidden}
 .progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc-text));transition:width var(--t-slow)}
 
@@ -1453,7 +1474,7 @@ canvas{display:block;width:100%}
   padding:3px;background:var(--card);border:1px solid var(--line);border-radius:7px;
   box-shadow:var(--elev-2)}
 .wb-acts.open .wb-tools{display:flex}
-.wb-tool,.wb-more{width:26px;height:26px;border:1px solid transparent;background:none;border-radius:7px;
+.wb-tool,.wb-more{width:32px;height:32px;border:1px solid transparent;background:none;border-radius:7px;
   color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
   font:600 13px/1 var(--font);transition:background var(--t-fast),border-color var(--t-fast),color var(--t-fast)}
 .wb-more{font-size:15px;letter-spacing:1px;line-height:1}
@@ -1487,6 +1508,9 @@ canvas{display:block;width:100%}
      不继承 body 的 --text，暗色主题下这一行待办会变成黑字压深底。 */
   color:var(--text);font:inherit;cursor:pointer;transition:border-color var(--t-fast),transform var(--t-fast)}
 .todo-row:hover{border-color:var(--acc-soft);transform:translateY(-1px)}
+/* 桌面按钮高度就按 32px 的命中下限；手机待办行是主要入口，抬到 44px。 */
+#v-overview [data-act="loadStatus"]{min-height:32px}
+@media (max-width:760px){.todo-row{min-height:44px;padding:10px 14px}}
 .todo-ic{width:17px;height:17px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
   font-size:10px;font-weight:700;background:var(--acc-soft);color:var(--acc-text)}
 .todo-ic.warn{background:var(--warn-soft);color:var(--warn)}
@@ -3589,6 +3613,7 @@ html[data-skin] .cmdbar{flex:0 0 auto}
             面板只会写下面这六个键，写入 <code>/etc/sysctl.d/99-triune-bbr.conf</code>。
             <b>应用前先备份每个键的原值，写完回读复检，不符自动整体回滚。</b>
           </p>
+          <p class="muted hide" id="ho_platform_note" style="margin:-4px 0 12px;font-size:12px;line-height:1.6"></p>
           <div class="frm" id="ho_form" style="margin-bottom:0">
             <div><label>拥塞控制</label>
               <select id="ho_cc" class="input" data-act="hoEdit"></select></div>
@@ -3661,7 +3686,7 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         </div>
       </div>
       <div class="card" data-vsect="inbound">
-        <h3>入站列表<span class="spacer"></span>
+        <h3><span class="ib-title">入站列表</span><span class="spacer"></span>
           <label class="ib-sort-wrap">
             <select class="ib-sort" id="ibSort" aria-label="入站排序">
               <option value="id">默认顺序</option>
@@ -3934,7 +3959,7 @@ html[data-skin] .cmdbar{flex:0 0 auto}
           <button class="btn sm danger" data-act="cfgBatchDelete">删除选中</button>
           <button class="btn sm ghost" data-act="cfgClearSel">取消选择</button>
         </div>
-        <div class="tbl-wrap"><table>
+        <div class="tbl-wrap"><table id="cfg_table">
           <thead><tr>
             <th class="ta-c" style="width:38px"><input type="checkbox" id="cfg_all" data-act="cfgSelectAll"
                   data-el="checked" title="全选当前筛选结果"></th>
@@ -4059,13 +4084,6 @@ html[data-skin] .cmdbar{flex:0 0 auto}
           <span class="muted" id="certmsg"></span>
         </div>
         <div class="certlist hide" id="certinfo"></div>
-      </div>
-
-      <!-- 更新与证书页的常驻保存条：与设置页同构。两张卡各有自己的保存按钮，
-           但页面一长同样会滚出视野；分段条不在这里，所以脏点不能只打在设置分组上。 -->
-      <div class="set-bar" id="ops_bar" style="visibility:hidden">
-        <span class="sb-hint" id="ops_bar_hint">当前分区：<b>ACME 证书</b></span>
-        <button class="btn primary" id="ops_bar_btn" data-act="saveCertSettings" aria-label="保存「ACME 证书」设置">保存证书设置</button>
       </div>
     </section>
 
@@ -4405,13 +4423,6 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         <button class="btn primary" data-act="createAdmin">新建管理员</button>
       </div>
       </div><!-- /need-admin -->
-
-      <!-- 常驻操作条：设置页很长，保存按钮会滚出视野。
-           钉在视口底部，按钮跟着当前分区走（见 updateSetBar）。 -->
-      <div class="set-bar" id="set_bar" style="visibility:hidden">
-        <span class="sb-hint" id="set_bar_hint">当前分区：<b>基础设置</b></span>
-        <button class="btn primary" id="set_bar_btn" data-act="saveSettings">保存设置</button>
-      </div>
     </section>
 
 
