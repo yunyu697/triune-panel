@@ -111,13 +111,12 @@ body{font:14px/1.6 var(--font);color:var(--text);background-color:var(--bg);
      点阵在面板外是清晰的，透过玻璃被 24px 模糊成一层柔雾——这是悬浮感的来源，
      纯色背景上再大的 blur 也看不出来。--tint 只有 .08，正文对比度不受影响。 */
   background-image:
-    radial-gradient(circle at 1px 1px,var(--grid) 1px,transparent 1.5px),
     radial-gradient(760px 620px at 3% 20%,var(--acc-soft),transparent 74%),
     radial-gradient(780px 620px at 96% 88%,var(--acc-soft),transparent 76%),
     radial-gradient(900px 620px at 2% -8%,var(--tint),transparent 68%),
     radial-gradient(820px 540px at 98% 2%,var(--tint),transparent 70%),
     radial-gradient(980px 720px at 58% 112%,var(--tint),transparent 72%);
-  background-size:22px 22px,auto,auto,auto,auto,auto;
+  background-size:auto,auto,auto,auto,auto;
   transition:background-color var(--t),color var(--t);
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 /* 切主题的一瞬间压掉所有过渡/动画（配合 app.js 的 data-theme-switch）。
@@ -349,7 +348,7 @@ html[data-boot-vsec="gen:saved"] .vsec-seg button[data-vsec-go="saved"]{
 .logo .mark{width:32px;height:32px;border-radius:10px;color:var(--on-acc);display:flex;align-items:center;justify-content:center;
   background:linear-gradient(135deg,var(--acc-btn),var(--acc2-btn));box-shadow:var(--glow)}
 .logo b{display:block;font-size:15px;letter-spacing:.2px;font-weight:650;white-space:nowrap}
-.logo .logo-v{display:block;margin-left:auto;font-size:10.5px;color:var(--muted);font-family:var(--mono);white-space:nowrap}
+.logo .logo-v{display:none} /* 版本只留顶栏一处，品牌区不再重复 */
 /* 分组标题：原名，小号、加宽字距，靠上留白分节——不画线、不缩字。
    导航文字一律用 app.js 里 VIEWS 的原名，禁止简写。 */
 /* 分组标题也属于「要读的字」：原来压了 opacity .8，亮色下只有 3.3:1。
@@ -611,6 +610,10 @@ body[data-role="admin"] .need-owner{display:none!important}
 .mini-stats>div{background:var(--hover);border:1px solid var(--line);border-radius:var(--r-lg);padding:10px 13px}
 .mini-stats .ms-l{font-size:11.5px;color:var(--muted);margin-bottom:3px}
 .mini-stats .ms-v{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.mini-stats.empty{grid-template-columns:1fr}
+html[data-skin] .mini-stats.empty{grid-template-columns:1fr;padding:0}
+html[data-skin] .mini-stats.empty>div{padding:8px 14px;background:transparent;border:0}
+.ms-zero{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
 .legend .li{display:inline-flex;align-items:center;gap:6px}
 .legend .li i{width:10px;height:10px;border-radius:3px;display:inline-block}
@@ -1415,12 +1418,29 @@ canvas{display:block;width:100%}
 .wb-head h3{font-size:15px;font-weight:650;margin:0;display:flex;align-items:center;gap:9px;
   letter-spacing:.2px;min-width:0;flex-wrap:wrap}
 .wb-head h3 .hint{font-size:11.5px;font-weight:400;color:var(--muted)}
-.wb-tools{margin-left:auto;display:flex;gap:2px;flex:none}
-.wb-tool{width:26px;height:26px;border:1px solid transparent;background:none;border-radius:7px;
+/* 卡片操作默认收起：只留一个「⋯」。七张卡不再各摊五枚图标。
+   按钮仍在 DOM 里（e2e 与键盘可读），展开后按原顺序排。 */
+.wb-acts{margin-left:auto;display:flex;align-items:center;gap:2px;flex:none;position:relative}
+.wb-tools{position:absolute;top:calc(100% + 6px);right:0;z-index:30;display:none;gap:2px;
+  padding:3px;background:var(--card);border:1px solid var(--line);border-radius:7px;
+  box-shadow:var(--elev-2)}
+.wb-acts.open .wb-tools{display:flex}
+.wb-tool,.wb-more{width:26px;height:26px;border:1px solid transparent;background:none;border-radius:7px;
   color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
   font:600 13px/1 var(--font);transition:background var(--t-fast),border-color var(--t-fast),color var(--t-fast)}
-.wb-tool:hover{background:var(--hover);border-color:var(--line);color:var(--text)}
+.wb-more{font-size:15px;letter-spacing:1px;line-height:1}
+.wb-tool:hover,.wb-more:hover{background:var(--hover);border-color:var(--line);color:var(--text)}
 .wb-tool[aria-pressed="true"]{color:var(--acc-text);background:var(--acc-soft)}
+.wb-grip{cursor:grab}
+@media (hover:hover) and (min-width:961px){
+  .wb-grip{opacity:0}
+  .wb-card:hover .wb-grip,.wb-card:focus-within .wb-grip{opacity:1}
+}
+@media (max-width:960px){
+  .wb-grip{display:none}
+  .wb-more{width:44px;height:44px}
+  .wb-tools .wb-tool{width:44px;height:44px}
+}
 .wb-body{min-width:0}
 .wb-card.collapsed .wb-body{display:none}
 .wb-card.collapsed .wb-head{margin-bottom:0}
@@ -1748,6 +1768,12 @@ html[data-skin="base"] .toast-act{height:32px;padding:0 12px;border-radius:var(-
   html[data-skin="base"] .wb-card:hover{box-shadow:var(--elev-2);border-color:var(--acc-soft)}
   html[data-skin="base"] .wb-head{margin-bottom:12px}
   html[data-skin="base"] .side-apply{margin-top:12px;height:34px;border-radius:10px}
+}
+
+/* 窄屏底栏：桌面 34 是鼠标行高，触屏按 44 才够按；沿用 34 会把 11px 标签压成 5px，
+   标签被裁掉只剩半个字，底栏看起来像没对齐。 */
+@media (max-width:960px){
+  html[data-skin="base"] .mnav-item{height:44px;padding:4px 1px}
 }
 
 /* ===== Apple HIG · 来自 design/v2/skins/hig.css ===== */
@@ -2183,6 +2209,12 @@ html[data-skin="hig"]{
   --ico-sw:1.6; --ico-cap:round; --ico-join:round; --ico-fill:0; --ico-btn:15; --ico-head:20;
   --chart-lw:1.8; --chart-spark-lw:1.5; --chart-cap:round; --chart-grid:none; --chart-grid-op:.25;
   --chart-area:.26; --chart-point:0; --chart-point-r:3; --chart-donut-w:.34; --chart-donut-cap:round; --chart-glow:0;
+}
+
+/* 窄屏底栏常驻且整页在滚：82% 透明 + 毛玻璃会让卡片工具、表格行从底下透出来，
+   看起来像「文字叠在一起」。底栏是控制层，窄屏必须给实底。 */
+@media (max-width:960px){
+  html[data-skin="hig"] .side{background:var(--side);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 
 /* ===== Material 3 · 来自 design/v2/skins/m3.css ===== */
@@ -3061,6 +3093,12 @@ html[data-skin="ant"]{
   --ico-sw:1.5; --ico-cap:round; --ico-join:round; --ico-fill:0; --ico-btn:16; --ico-head:20;
   --chart-lw:2.2; --chart-spark-lw:1.8; --chart-cap:round; --chart-grid:solid; --chart-grid-op:.35;
   --chart-area:.22; --chart-point:0; --chart-point-r:0; --chart-donut-w:.4; --chart-donut-cap:butt; --chart-glow:0;
+}
+
+/* 窄屏底栏常驻且整页在滚：82% 透明 + 毛玻璃会让卡片工具、表格行从底下透出来。
+   底栏是控制层，窄屏必须给实底。 */
+@media (max-width:960px){
+  html[data-skin="ant"] .side{background:var(--side);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 
 /* ===== 结构层 三套骨架 · 来自 design/v2/skins/structure.css ===== */

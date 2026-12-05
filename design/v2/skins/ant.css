@@ -415,3 +415,9 @@ html[data-skin="ant"]{
   --chart-lw:2.2; --chart-spark-lw:1.8; --chart-cap:round; --chart-grid:solid; --chart-grid-op:.35;
   --chart-area:.22; --chart-point:0; --chart-point-r:0; --chart-donut-w:.4; --chart-donut-cap:butt; --chart-glow:0;
 }
+
+/* 窄屏底栏常驻且整页在滚：82% 透明 + 毛玻璃会让卡片工具、表格行从底下透出来。
+   底栏是控制层，窄屏必须给实底。 */
+@media (max-width:960px){
+  html[data-skin="ant"] .side{background:var(--side);-webkit-backdrop-filter:none;backdrop-filter:none}
+}

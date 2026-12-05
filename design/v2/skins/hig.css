@@ -431,3 +431,9 @@ html[data-skin="hig"]{
   --chart-lw:1.8; --chart-spark-lw:1.5; --chart-cap:round; --chart-grid:none; --chart-grid-op:.25;
   --chart-area:.26; --chart-point:0; --chart-point-r:3; --chart-donut-w:.34; --chart-donut-cap:round; --chart-glow:0;
 }
+
+/* 窄屏底栏常驻且整页在滚：82% 透明 + 毛玻璃会让卡片工具、表格行从底下透出来，
+   看起来像「文字叠在一起」。底栏是控制层，窄屏必须给实底。 */
+@media (max-width:960px){
+  html[data-skin="hig"] .side{background:var(--side);-webkit-backdrop-filter:none;backdrop-filter:none}
+}

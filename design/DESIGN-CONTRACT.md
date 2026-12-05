@@ -2,7 +2,7 @@
 
 - 基准：`design/source/v2/*.html`（**self-baseline**：由当前实现冻结，不是外部设计稿，原因见 `DEVIATIONS.md`）
 - 视口：desktop 1440×900 / mobile 390×844；状态：`overview`，deviceScaleFactor=1
-- 生成：`node design/v2/scripts/build-contract.mjs`（2026-12-05T02:41:04.333Z）
+- 生成：`node design/v2/scripts/build-contract.mjs`（2026-12-05T04:06:40.296Z）
 - 覆盖：壳层（导航区/底栏、顶栏、内容容器）。内容块随数据量变化，不纳入本轮几何比对。
 
 ## desktop（1440×900）
@@ -42,26 +42,26 @@
 
 | 皮肤 | 元素 | x | y | w | h | 底色 | 圆角 |
 |---|---|---|---|---|---|---|---|
-| base | `shell` | 0 | 0 | 390 | 3704.6 | `rgba(0, 0, 0, 0)` | 0px |
+| base | `shell` | 0 | 0 | 390 | 3739.1 | `rgba(0, 0, 0, 0)` | 0px |
 | base | `cmdbar` | 16 | 12 | 358 | 58 | `rgb(244, 246, 250)` | 14px |
-| base | `bottomBar` | 0 | 793 | 390 | 51 | `rgb(255, 255, 255)` | 20px |
-| base | `mnavItem` | 8 | 802 | 61.2 | 34 | `rgba(0, 0, 0, 0)` | 10px |
-| base | `content` | 0 | 70 | 390 | 3634.6 | `rgba(0, 0, 0, 0)` | 0px |
-| hig | `shell` | 0 | 0 | 390 | 3610.2 | `rgba(0, 0, 0, 0)` | 0px |
+| base | `bottomBar` | 0 | 783 | 390 | 61 | `rgb(255, 255, 255)` | 20px |
+| base | `mnavItem` | 8 | 792 | 61.2 | 44 | `rgba(0, 0, 0, 0)` | 10px |
+| base | `content` | 0 | 70 | 390 | 3669.1 | `rgba(0, 0, 0, 0)` | 0px |
+| hig | `shell` | 0 | 0 | 390 | 3634.6 | `rgba(0, 0, 0, 0)` | 0px |
 | hig | `cmdbar` | 16 | 12 | 358 | 54 | `color(srgb 1 1 1 / 0.94)` | 12px |
-| hig | `bottomBar` | 0 | 783 | 390 | 61 | `color(srgb 1 1 1 / 0.82)` | 14px |
+| hig | `bottomBar` | 0 | 783 | 390 | 61 | `rgb(255, 255, 255)` | 14px |
 | hig | `mnavItem` | 8 | 792 | 61.6 | 44 | `rgba(0, 0, 0, 0)` | 8px |
-| hig | `content` | 0 | 66 | 390 | 3544.2 | `rgba(0, 0, 0, 0)` | 0px |
-| m3 | `shell` | 0 | 0 | 390 | 3620.7 | `rgba(0, 0, 0, 0)` | 0px |
+| hig | `content` | 0 | 66 | 390 | 3568.6 | `rgba(0, 0, 0, 0)` | 0px |
+| m3 | `shell` | 0 | 0 | 390 | 3645.2 | `rgba(0, 0, 0, 0)` | 0px |
 | m3 | `cmdbar` | 16 | 12 | 358 | 58 | `rgb(255, 255, 255)` | 12px |
 | m3 | `bottomBar` | 0 | 782.8 | 390 | 61.2 | `color(srgb 0.969255 0.980392 0.998588)` | 16px |
 | m3 | `mnavItem` | 9 | 791.8 | 58.4 | 44.2 | `rgb(224, 233, 250)` | 999px |
-| m3 | `content` | 0 | 70 | 390 | 3550.7 | `rgba(0, 0, 0, 0)` | 0px |
-| ant | `shell` | 0 | 0 | 390 | 3905.7 | `rgba(0, 0, 0, 0)` | 0px |
+| m3 | `content` | 0 | 70 | 390 | 3575.2 | `rgba(0, 0, 0, 0)` | 0px |
+| ant | `shell` | 0 | 0 | 390 | 3904.8 | `rgba(0, 0, 0, 0)` | 0px |
 | ant | `cmdbar` | 0 | 0 | 390 | 46 | `rgb(255, 255, 255)` | 0px |
-| ant | `bottomBar` | 0 | 783 | 390 | 61 | `color(srgb 1 1 1 / 0.82)` | 8px |
+| ant | `bottomBar` | 0 | 783 | 390 | 61 | `rgb(255, 255, 255)` | 8px |
 | ant | `mnavItem` | 8 | 792 | 61.2 | 44 | `rgba(0, 0, 0, 0)` | 6px |
-| ant | `content` | 0 | 46 | 390 | 3859.7 | `rgba(0, 0, 0, 0)` | 0px |
+| ant | `content` | 0 | 46 | 390 | 3858.8 | `rgba(0, 0, 0, 0)` | 0px |
 
 ## 尺寸令牌
 

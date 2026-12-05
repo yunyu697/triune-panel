@@ -681,14 +681,47 @@ function wbInitHeads() {
       ["wbUp", "↑", "上移"],
       ["wbDown", "↓", "下移"]
     ];
+    // 默认只露一个「⋯」与拖拽柄：七张卡各摊五枚图标，首屏会多出 35 个
+    // 同权重符号，信息没多，噪声翻倍。折叠/置顶/上移/下移收进同一组，
+    // 按钮本身全部保留（键盘与 e2e 仍按原顺序读得到）。
     head.innerHTML = `<h3>${escHtml(card.dataset.title)}<span class="hint">${escHtml(card.dataset.hint || "")}</span></h3>
-      <div class="wb-tools">${tools.map(([act, label, tip]) =>
-        `<button class="wb-tool" data-act="${act}" data-args='${escJson([k])}'
-           aria-label="${tip}「${escHtml(card.dataset.title)}」" title="${tip}">${label}</button>`).join("")}
-        <button class="wb-tool" data-drag="1" data-key="${k}" draggable="true"
-           aria-label="拖动排序「${escHtml(card.dataset.title)}」" title="拖动排序">⠿</button></div>`;
+      <div class="wb-acts">
+        <button class="wb-more" data-wb-menu="1" aria-haspopup="menu" aria-expanded="false"
+          aria-label="卡片操作「${escHtml(card.dataset.title)}」" title="卡片操作">⋯</button>
+        <div class="wb-tools" role="menu">${tools.map(([act, label, tip]) =>
+          `<button class="wb-tool" data-act="${act}" data-args='${escJson([k])}' role="menuitem"
+             aria-label="${tip}「${escHtml(card.dataset.title)}」" title="${tip}">${label}</button>`).join("")}
+        </div>
+        <button class="wb-tool wb-grip" data-drag="1" data-key="${k}" draggable="true"
+           aria-label="拖动排序「${escHtml(card.dataset.title)}」" title="拖动排序">⠿</button>
+      </div>`;
   });
 }
+function wbCloseMenus(except) {
+  document.querySelectorAll(".wb-acts.open").forEach(acts => {
+    if (acts === except) return;
+    acts.classList.remove("open");
+    const b = acts.querySelector("[data-wb-menu]");
+    if (b) b.setAttribute("aria-expanded", "false");
+  });
+}
+document.addEventListener("click", e => {
+  const trigger = e.target.closest("[data-wb-menu]");
+  if (trigger) {
+    const acts = trigger.closest(".wb-acts");
+    const open = acts.classList.toggle("open");
+    trigger.setAttribute("aria-expanded", open ? "true" : "false");
+    wbCloseMenus(acts);
+    if (open) {
+      const first = acts.querySelector(".wb-tools .wb-tool");
+      if (first) first.focus({ preventScroll: true });
+    }
+    return;
+  }
+  if (e.target.closest(".wb-tools .wb-tool")) { wbCloseMenus(); return; }
+  if (!e.target.closest(".wb-acts")) wbCloseMenus();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") wbCloseMenus(); });
 function wbPaintHeads() {
   document.querySelectorAll("#workbench .wb-card").forEach(card => {
     const k = card.dataset.wb;
@@ -8343,7 +8376,10 @@ function fmtRate(b) {
 
 /* —— 流量趋势：双序列平滑面积图 + 悬停十字线 —— */
 function drawFlowChart(cv, points, tipEl) {
-  const s = chartSetup(cv, cv.id === "ov_chart" ? 268 : 236); if (!s) return;
+  // 空态不占满高：之前 268 高的空画布把「流量趋势」撑成首屏最大的一张卡，
+  // 里面只有一句「还没有流量」。有数据才回到 268。
+  const empty = !points || !points.length || points.every(p => !p.up && !p.down);
+  const s = chartSetup(cv, cv.id === "ov_chart" ? (empty ? 168 : 268) : 236); if (!s) return;
   const { ctx, W, H } = s;
   if (!points || !points.length) return;
   const maxV = Math.max(1, ...points.map(p => p.up + p.down));
@@ -8728,6 +8764,13 @@ function renderMiniStats() {
   const total = d.reduce((s, p) => s + p.up + p.down, 0);
   const peak = d.reduce((m, p) => (p.up + p.down) > (m.v || 0) ? { v: p.up + p.down, day: p.day } : m, {});
   const active = d.filter(p => p.up + p.down > 0).length;
+  // 三个 0 并排占一整行没有信息量，还把空态卡撑高。零流量时收成一行。
+  if (!total) {
+    el.classList.add("empty");
+    el.innerHTML = `<div class="ms-zero" style="padding:8px 14px;border:0;background:transparent">区间合计 0 · 日均 0 · 暂无峰值</div>`;
+    return;
+  }
+  el.classList.remove("empty");
   el.innerHTML = `
     <div><div class="ms-l">区间合计</div><div class="ms-v">${fmtBytes(total)}</div></div>
     <div><div class="ms-l">日均流量</div><div class="ms-v">${fmtBytes(d.length ? total / d.length : 0)}</div></div>

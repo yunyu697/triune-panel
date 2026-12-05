@@ -79,3 +79,9 @@ html[data-skin="base"] .toast-act{height:32px;padding:0 12px;border-radius:var(-
   html[data-skin="base"] .wb-head{margin-bottom:12px}
   html[data-skin="base"] .side-apply{margin-top:12px;height:34px;border-radius:10px}
 }
+
+/* 窄屏底栏：桌面 34 是鼠标行高，触屏按 44 才够按；沿用 34 会把 11px 标签压成 5px，
+   标签被裁掉只剩半个字，底栏看起来像没对齐。 */
+@media (max-width:960px){
+  html[data-skin="base"] .mnav-item{height:44px;padding:4px 1px}
+}
