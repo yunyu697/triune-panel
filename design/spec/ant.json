@@ -158,8 +158,8 @@
   },
   "figma": {
     "desktop": {
-      "file": "Ant Design Open Source (Community).fig",
-      "path": "/Users/tyler/DesignKits/ant/Ant Design Open Source (Community).fig",
+      "file": "Ant Design Open Source (Community) - ant4_superseded.fig",
+      "path": "/Users/tyler/DesignKits/ant/Ant Design Open Source (Community) - ant4_superseded.fig",
       "bytes": 31152256,
       "sha256": "4a1d5078a961aaee9f157b698b620f3a0fb9d918d3030c0fbd1206a4da0f094e",
       "version": "4.15.1",
@@ -172,7 +172,10 @@
         "tableCell": "232×55",
         "modalLegacy": "572×188 r2"
       },
-      "status": "superseded"
+      "status": "superseded",
+      "originalFile": "Ant Design Open Source (Community).fig",
+      "renamedAt": "2026-12-05",
+      "renameReason": "标 superseded，防止后续误按 Ant 4 取值"
     },
     "mobile": {
       "file": "Ant Design Mobile (Community).fig",

@@ -153,7 +153,7 @@ kit 缓存（§7.3）：`kits.py verify` 在 2026-12-05 为 **4/4 就绪**（`hi
 
 ### 2026-12-05 Ant fig 复核（追加）
 
-- 7B18 取回两个 Figma 源文件并解包 `canvas.fig`（kiwi schema + zstd 数据段）核对：`Ant Design Open Source (Community).fig` 31,152,256 B，sha256 `4a1d5078…0e4e`，文件内版本 **4.15.1**；`Ant Design Mobile (Community).fig` 2,460,663 B，sha256 `f841ac5c…9792`，文件内版本 **5.28.0**。
+- 7B18 取回两个 Figma 源文件并解包 `canvas.fig`（kiwi schema + zstd 数据段）核对：`Ant Design Open Source (Community).fig` 31,152,256 B，sha256 `4a1d5078…0e4e`，文件内版本 **4.15.1**（已改名加 `- ant4_superseded` 后缀，防止误用）；`Ant Design Mobile (Community).fig` 2,460,663 B，sha256 `f841ac5c…9792`，文件内版本 **5.28.0**。
 - 桌面 fig 是 4.x，Button / Input / Legacy Modal 的圆角均为 **2px**，与目标 Ant 5 的 6/8 冲突。**不采用 2px**，桌面继续按 Ant 5：控件 6、卡片/弹窗 8；桌面 fig 只用于交叉核对 32 / 40 / 256 与 55 行高。
 - 移动 fig 是 5.28.0，作为移动端依据：NavBar 45（标题 18/45）、Input 48、Input-Item 44、List Item 66、Button-List-Item 50、Dialog 279×114（按钮 255×49、r4）、Card r8。已落进 `design/v2/skins/ant.css` 的窄屏块。
 - **未完全照搬的一处**：Ant Mobile Dialog 279 宽是短确认的尺寸；本应用的入站编辑是长表单，压到 279 会导致输入框只剩 255 宽。处理为「无表单字段的短确认 → 279；含 input/select/textarea 的长表单 → 保持 16 边距全宽」，这是可用性取舍，不冒充 kit 原值。

@@ -5,19 +5,19 @@
   "note": "当前实现冻结成的回归基准，不是外部定稿设计稿；详见 design/DEVIATIONS.md",
   "files": {
     "base.html": {
-      "sha256": "813ff6eb3b8ce4655c36f2cee4b01ea9e295ef752142a466639d53a9a25972ed",
+      "sha256": "cf8f2f4074d16f4594e88d17e28581021dc68759a55e2b8597ac2a9cb3c63343",
       "bytes": 956218
     },
     "hig.html": {
-      "sha256": "ae93898502b2b1f96d0955c8293231aded99cf5a67040783234389d925001e50",
+      "sha256": "7365fe7bbcf3735d33542b92515f8b2322f6586c46ee0ad95ae98e35fdf08d06",
       "bytes": 956217
     },
     "m3.html": {
-      "sha256": "09c2eb8081840b5aaeb05aab4b52f14a1941ae5917e33c71182dead50aa04b5a",
+      "sha256": "fbd812cd32dcce5df08ded87943bfe837546bdef735eccbc17277dcff635ef4a",
       "bytes": 956216
     },
     "ant.html": {
-      "sha256": "a968308f9af39c5ab9645ff38047529190218dce7a2326d7d680cccc9fb2eab5",
+      "sha256": "cab07123d82b62f71f4ee03f1f838ac5934fceebf097d2918b114eb8dfe75ae2",
       "bytes": 956217
     }
   }
