@@ -1,7 +1,8 @@
 /* 离线回归：设置页二次验证的邮箱方式。
-   盯两件事：
+   盯三件事：
    - 390 宽下 6 个 SMTP 字段不能全铺开，默认 3 个，登录三项进折叠段；
-   - 分段按钮视觉高度仍按皮肤，但可点击热区补到 ≥32（DPP-1.0 §7.1）。
+   - 分段按钮视觉高度仍按皮肤，但可点击热区补到 ≥32（DPP-1.0 §7.1）；
+   - 展开后滚动定位，以及视口缩矮（软键盘）后密码框/保存按钮仍在底栏上方。
    桌面端必须保持原样：6 个字段全展开、折叠按钮不出现。 */
 const { launch } = require("./browser");
 const path = require("path");
@@ -60,6 +61,7 @@ async function measure(page) {
     return {
       pane: rr(pane), body: { disp: getComputedStyle(body).display, open: body.classList.contains("open") },
       card: rr(card), save: rr(save), scrollY: Math.round(scrollY),
+      vvBottom: window.visualViewport ? +(window.visualViewport.offsetTop + window.visualViewport.height).toFixed(1) : null,
       toggle: { disp: getComputedStyle(toggle).display, h: +toggle.getBoundingClientRect().height.toFixed(1), aria: toggle.getAttribute("aria-expanded") },
       sideTop: side ? +side.getBoundingClientRect().top.toFixed(1) : null,
       inputs: [...pane.querySelectorAll("input")].map(e => ({ id: e.id, vis: visible(e), ...rr(e) })),
@@ -101,6 +103,34 @@ async function measure(page) {
     ok(`${skin} 390 点开后用户名在视口内`, opened.inputs.find(x => x.id === "s_smtp_user").y > 0);
     ok(`${skin} 390 点开后密码框在底栏上方`, opened.inputs.find(x => x.id === "s_smtp_pass").b < opened.sideTop - 4);
     ok(`${skin} 390 点开后保存按钮在底栏上方`, opened.save.b < opened.sideTop - 4);
+
+    // 真机软键盘不缩布局视口，只缩 visualViewport，底栏仍停在页面底部。
+    // 这里把可视底边压到 600，验证计算取 min(底栏顶, 可视底边)。
+    await page.evaluate(() => {
+      Object.defineProperty(visualViewport, "height", { configurable: true, get: () => 600 });
+      visualViewport.dispatchEvent(new Event("resize"));
+    });
+    await page.waitForTimeout(600);
+    const keyboard = await measure(page);
+    ok(`${skin} 390 键盘遮底栏时密码框仍可见`, keyboard.inputs.find(x => x.id === "s_smtp_pass").b < keyboard.vvBottom - 4);
+    ok(`${skin} 390 键盘遮底栏时保存按钮仍可见`, keyboard.save.b < keyboard.vvBottom - 4);
+    await page.evaluate(() => {
+      delete visualViewport.height;
+      visualViewport.dispatchEvent(new Event("resize"));
+    });
+    await page.waitForTimeout(300);
+
+    // 软键盘弹出后 visualViewport 变矮、底栏跟着上移；只按初始 844 高滚一次，
+    // 密码框和保存按钮会再次掉到键盘下面。缩到 600 高验证二次校正。
+    await page.setViewportSize({ width: 390, height: 600 });
+    await page.waitForTimeout(900);
+    const short = await measure(page);
+    ok(`${skin} 390 缩矮后用户名仍在视口内`, short.inputs.find(x => x.id === "s_smtp_user").y > 0);
+    ok(`${skin} 390 缩矮后密码框仍在底栏上方`, short.inputs.find(x => x.id === "s_smtp_pass").b < short.sideTop - 4);
+    ok(`${skin} 390 缩矮后保存按钮仍在底栏上方`, short.save.b < short.sideTop - 4);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(500);
+
     await page.locator("#fa_email_more_toggle").click();
     await page.waitForTimeout(200);
 
