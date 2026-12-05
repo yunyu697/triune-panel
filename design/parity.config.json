@@ -13,7 +13,8 @@
     "files": {
       "base": "base.html",
       "hig": "hig.html",
-      "m3": "m3.html"
+      "m3": "m3.html",
+      "ant": "ant.html"
     },
     "baseline": "self",
     "frozenAt": "2026-12-05",
@@ -102,6 +103,6 @@
   },
   "style": {
     "confirmed": "project-existing",
-    "confirmedWith": "Tyler 2026-12-05 确认：四皮肤并存（原版 / HIG / M3 / 结构层），数值按各自官方 kit 独立登记"
+    "confirmedWith": "Tyler 2026-12-05 确认：四皮肤并存（原版 / HIG / M3 / Ant），数值按各自官方 kit 独立登记"
   }
 }

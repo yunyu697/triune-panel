@@ -66,6 +66,20 @@
       },
       "basis": "Material Symbols 是填充字形（fill=1），24dp 光学网格；等重不等大，按钮 18 / 页头 24",
       "source": "本稿 §3.1 定稿值；字形取自 Material Symbols Rounded · fill1 · 24dp"
+    },
+    "ant": {
+      "name": "Ant Design",
+      "style": "线性，1.5 描边，按钮 16 / 页头 20",
+      "tokens": {
+        "--ico-sw": "1.5",
+        "--ico-cap": "round",
+        "--ico-join": "round",
+        "--ico-fill": "0",
+        "--ico-btn": "16",
+        "--ico-head": "20"
+      },
+      "basis": "Ant Design Icons 为线性字形，默认 1.5px 视觉描边；按钮内 16、页头 20",
+      "source": "Ant Design Icons（@ant-design/icons）outlined 族；kit 组件内图标位 16"
     }
   },
   "charts": {
@@ -122,6 +136,24 @@
       },
       "basis": "M3 的图表线更粗、面积更薄（容器色调），刻度用短刻线而非通栏网格；环加厚、圆头",
       "source": "本稿 §3.2 定稿值；规范依据 Material 3 · Data visualization（色调分层 + 直角柱）"
+    },
+    "ant": {
+      "name": "Ant Design",
+      "tokens": {
+        "--chart-lw": "2.2",
+        "--chart-spark-lw": "1.8",
+        "--chart-cap": "round",
+        "--chart-grid": "solid",
+        "--chart-grid-op": "0.35",
+        "--chart-area": "0.22",
+        "--chart-point": "0",
+        "--chart-point-r": "0",
+        "--chart-donut-w": "0.4",
+        "--chart-donut-cap": "butt",
+        "--chart-glow": "0"
+      },
+      "basis": "AntV G2 默认折线 2px 左右、面积淡填充、横向网格；不常显数据点",
+      "source": "Ant Design Charts / AntV G2 默认主题（line width 2、area opacity .2、axis grid）"
     }
   },
   "checks": {

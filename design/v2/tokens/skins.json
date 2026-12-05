@@ -37,7 +37,8 @@
       "values": [
         "base",
         "hig",
-        "m3"
+        "m3",
+        "ant"
       ]
     }
   },
@@ -137,6 +138,47 @@
         "cacheState": "m3 于 2026-12-05 入库并解析节点；4/4 就绪"
       },
       "kitState": "kit-measured"
+    },
+    "ant": {
+      "name": "Ant Design",
+      "css": "design/v2/skins/ant.css",
+      "scope": "html[data-skin=\"ant\"]",
+      "basis": "Ant Design（控件几何取自 ant-design-resources.sketch 画板，DPP-1.0 §7.2；圆角取官方 token）",
+      "shape": {
+        "control": "6px",
+        "button": "6px",
+        "card": "8px",
+        "modal": "8px",
+        "sidebar": "8px"
+      },
+      "surface": {
+        "sidebar": "白色哑光，1px hairline 右边界",
+        "card": "白色 8 圆角卡 + 1px hairline + 三级阴影",
+        "content": "卡片化容器（#workbench 块间 16 间距）"
+      },
+      "type": {
+        "body": "14px",
+        "nav": "14px",
+        "cardTitle": "16px / 600",
+        "sectionHeader": "12px / 600"
+      },
+      "elevation": {
+        "card": "0 1px 2px -2px text16% + 0 3px 6px text12%",
+        "hairline": "color-mix(line 70%)"
+      },
+      "kit": {
+        "name": "Ant Design Resources",
+        "version": "2026-12-05 入库（Sketch）",
+        "source": "kits.json#ant（kits.py verify ok）+ design/spec/ant.json",
+        "components": {
+          "button": "74×32（small 58×24 / large 80×40）",
+          "input": "160×32（small 24 / large 40）",
+          "navRow": "248×40（容器 256）",
+          "tableRow": "260×54（middle 46 / small 38）",
+          "modal": "480×182；confirm 424×160"
+        },
+        "cacheState": "ant 已于 2026-12-05 复核（sha256 744ba4c2…0e3f）"
+      }
     }
   },
   "forbidden": [

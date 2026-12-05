@@ -438,3 +438,35 @@ v2.4.8 换了解剖，但零件的具体数值多半凭印象。这一版把 HIG
 - 顶部扫光左右内缩 14px、`top:1px`、2 圆角：卡片是大圆角 + `overflow:hidden`，贴边扫光会被裁成直角断线，静帧看像坏边框。
 - 完成态的对勾画在绿点内部（`li.ok::after`，3×6 白描边旋转 45°）：只靠绿/蓝区分「完成 / 进行中」，色弱用户分不出来。
 - 副标题与步骤列表挂 `aria-live="polite"`，状态变化可被读屏播报。
+
+## 十四、第四套皮肤：Ant Design（2026-12-05）
+
+### 14.1 定位与边界
+
+Ant 是叠在**同一份运行界面 DOM** 上的第四套皮肤，不新增页面、不改操作路径、不复制节点。它和 base / HIG / M3 共用导航九项、外观四轴（亮暗 / 7 套配色 / 密度 / 圆角）与全部门禁；差异只在 `design/v2/skins/ant.css`。
+
+### 14.2 数值出处（kit 实测）
+
+kit：`/Users/tyler/DesignKits/ant/ant-design-resources.sketch`，29,074,721 B，sha256 `744ba4c2bf712542cae020c9756303a2293bb6535e17c3b97aaad506b5ea0e3f`。Sketch 无 symbolMaster，尺寸从画板内图层名 + frame 读取，逐项 guid 记在 `design/spec/ant.json`。
+
+| 组件 | kit 图层 | frame | 应用落点 |
+| --- | --- | --- | --- |
+| Button Default | `General/Button/Primary/Light/Default/Default` | 74×32 | 内容区按钮 32 |
+| Button Small / Large | 同族 `Small/Default` / `Large/Default` | 58×24 / 80×40 | 紧凑 / 大按钮档 |
+| Input Medium | `DataEntry/Input/Light/Medium-Input` | 160×32 | 输入框 32 |
+| Menu 一级项 | `导航/Menu导航菜单/亮色/侧边导航-一级菜单/选中` | 248×40（容器 256） | 侧栏 256、导航项 40 |
+| Table 表头 / 行 | `4.数据展示/4.Table表格/亮色/表头` / `数据展示/Table表格/浅色/列` | 260×54 | 表头与行 54（middle 46 / small 38） |
+| Modal Basic / Confirm | `Feedback/Modal/Light/Basic` / `Confirm` | 480×182 / 424×160 | 弹窗宽度与内距 |
+
+### 14.3 骨架与形状
+
+- 骨架：侧栏 256、顶栏 56、卡片化内容（每块独立 8 圆角白卡 + 1px hairline + 16 间距）；主按钮落侧栏底部，宽 256、高 32。
+- 形状令牌：`nav 6 / btn 6 / input 6 / chip 6 / card 8 / dialog 8 / panel 8`；`navH 40 / btnH 32 / inputH 32 / padCard 24 / gapCard 16`。
+- 顶栏 56：kit 无同名应用顶栏，由控件 32 + 上下 12 推导，已在 `DEVIATIONS.md` 标明，不冒充母版。
+- 圆角：kit 组件图层 `style` 为空、形状在子层，本轮未解析出 radii；按 Ant 官方 token `borderRadius 6 / borderRadiusLG 8` 落值，`design/spec/ant.json` 标 `pending-baseline`，补齐子层解析后替换。
+
+### 14.4 验收
+
+- `go test ./...` 全绿；`verify` 669/669、`ui-shape` 229/229、`layout-check` 56/56、`ui-legibility` 1986/1986、`design-audit` 48/48。
+- 4 皮肤基线冻结：`design/source/v2/{base,hig,m3,ant}.html`；合同由实测生成，桌面 4×7 + 移动 4×5 = 48 项。
+- 移动端触控目标 44、顶栏标题 16、底栏 44；Ant 的输入框在弹窗内额外加 1px 内阴影，保证「描边 + 阴影」两条层级线索，不靠单一边框。

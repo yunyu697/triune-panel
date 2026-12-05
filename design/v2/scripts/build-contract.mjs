@@ -18,7 +18,7 @@ const { chromium } = require("playwright");
 const V2 = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = path.resolve(V2, "..", "..");
 const OUT = path.join(ROOT, "design");
-const SKINS = ["base", "hig", "m3"];
+const SKINS = ["base", "hig", "m3", "ant"];
 const STATE = "overview";
 
 const VIEWPORTS = [

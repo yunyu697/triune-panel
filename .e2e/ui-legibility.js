@@ -34,7 +34,7 @@ const { launch } = require("./browser");
 
 const ROOT = path.resolve(__dirname, "..");
 const PASS = "E2e-Passw0rd-2026";
-const SKINS = ["base", "hig", "m3"];
+const SKINS = ["base", "hig", "m3", "ant"];
 const MODES = ["light", "dark"];
 const SCHEMES = ["azure", "indigo", "forest", "rose", "solar", "steel", "ocean"];
 const VERBOSE = !!process.env.VERBOSE;

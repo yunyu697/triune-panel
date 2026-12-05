@@ -28,9 +28,11 @@ html[data-mode="dark"][data-scheme="ocean"]{--bg:#061417;--side:#0a1c20;--card:#
 [data-skin="base"]{--ico-sw:2;--ico-cap:round;--ico-join:round;--ico-fill:0;--ico-btn:16;--ico-head:20;}
 [data-skin="hig"]{--ico-sw:1.6;--ico-cap:round;--ico-join:round;--ico-fill:0;--ico-btn:15;--ico-head:20;}
 [data-skin="m3"]{--ico-sw:0;--ico-cap:round;--ico-join:round;--ico-fill:1;--ico-btn:18;--ico-head:24;}
+[data-skin="ant"]{--ico-sw:1.5;--ico-cap:round;--ico-join:round;--ico-fill:0;--ico-btn:16;--ico-head:20;}
 [data-skin="base"]{--chart-lw:2;--chart-spark-lw:1.6;--chart-cap:round;--chart-grid:solid;--chart-grid-op:0.45;--chart-area:0.34;--chart-point:0;--chart-point-r:0;--chart-donut-w:0.38;--chart-donut-cap:butt;--chart-glow:1;}
 [data-skin="hig"]{--chart-lw:1.8;--chart-spark-lw:1.5;--chart-cap:round;--chart-grid:none;--chart-grid-op:0.25;--chart-area:0.26;--chart-point:0;--chart-point-r:3;--chart-donut-w:0.34;--chart-donut-cap:round;--chart-glow:0;}
 [data-skin="m3"]{--chart-lw:2.4;--chart-spark-lw:2;--chart-cap:round;--chart-grid:ticks;--chart-grid-op:0.5;--chart-area:0.16;--chart-point:1;--chart-point-r:2.5;--chart-donut-w:0.42;--chart-donut-cap:round;--chart-glow:0;}
+[data-skin="ant"]{--chart-lw:2.2;--chart-spark-lw:1.8;--chart-cap:round;--chart-grid:solid;--chart-grid-op:0.35;--chart-area:0.22;--chart-point:0;--chart-point-r:0;--chart-donut-w:0.4;--chart-donut-cap:butt;--chart-glow:0;}
 /* SKINTOK:END */
 
 *{box-sizing:border-box}
@@ -150,7 +152,7 @@ footer{margin:34px 0 10px;font-size:11.5px;color:var(--muted);border-top:1px sol
 <main>
   <p class="lede">
     这一页只定<strong>造型</strong>，不定颜色：图标吃 <code>currentColor</code>，图表吃 <code>--chart-* / --grid / --muted</code>，
-    七个配色 × 亮暗全部可切。三列结构完全相同，差异只来自 <code>design/v2/skins/*.css</code> 的两组旋钮
+    七个配色 × 亮暗全部可切。四列结构完全相同，差异只来自 <code>design/v2/skins/*.css</code> 的两组旋钮
     （<code>tokens/appearance.json</code>），所以「看起来不一样」是能拿计算值比出来的，不是画上去的。
   </p>
 
@@ -177,6 +179,13 @@ footer{margin:34px 0 10px;font-size:11.5px;color:var(--muted);border-top:1px sol
       <div class="kv" data-kv></div>
       <div class="ihead"><span>图标</span><span>按钮</span><span>页头</span></div>
       <div class="icons" data-icons></div>
+    <section class="col" data-skin="ant">
+      <h3>Ant Design <span class="tag">线性 1.5</span></h3>
+      <p class="hint">Ant Design Icons 为线性字形，1.5px 视觉描边；按钮 16、页头 20，与 14px 正文配平。</p>
+      <div class="kv" data-kv></div>
+      <div class="ihead"><span>图标</span><span>按钮</span><span>页头</span></div>
+      <div class="icons" data-icons></div>
+    </section>
     </section>
   </div>
   <p class="note">M3 的填充字形取自 Material Symbols Rounded（fill1，24dp），路径存在 <code>tokens/icons-m3.json</code>；渲染时 <code>scale(.025) translate(0 960)</code> 归一到 24 视框，所以和描边图标共用同一 viewBox 与同一尺寸轴。</p>
@@ -217,12 +226,23 @@ footer{margin:34px 0 10px;font-size:11.5px;color:var(--muted);border-top:1px sol
         </div>
       </div>
     </section>
+    <section class="col" data-skin="ant">
+      <h3>Ant Design</h3>
+      <p class="hint">AntV 默认折线 2.2、面积 22%、横向网格；数据点不常显，环平头。</p>
+      <div class="charts">
+        <figure class="chart trend"><figcaption><span>流量趋势</span><span>grid solid</span></figcaption><canvas data-chart="trend" width="720" height="264"></canvas></figure>
+        <div class="chart row">
+          <figure class="chart"><figcaption><span>spark</span><span></span></figcaption><canvas data-chart="spark" width="540" height="192"></canvas></figure>
+          <figure class="chart"><figcaption><span>环</span><span></span></figcaption><canvas data-chart="donut" width="384" height="192"></canvas></figure>
+        </div>
+      </div>
+    </section>
   </div>
 
   <h2><span class="n">3</span>数值表（唯一期望值）</h2>
-  <p class="sub">左列是令牌，右侧三列是各皮肤取值；「出处」写清这个数是选出来的还是抄现状的。实现时皮肤块只许写这些令牌，共用层不许出现字面量。</p>
+  <p class="sub">左列是令牌，右侧四列是各皮肤取值；「出处」写清这个数是选出来的还是抄现状的。实现时皮肤块只许写这些令牌，共用层不许出现字面量。</p>
   <div class="tblwrap"><table id="tokenTable">
-    <thead><tr><th>令牌</th><th>原版</th><th>Apple HIG</th><th>Material 3</th><th>出处</th></tr></thead>
+    <thead><tr><th>令牌</th><th>原版</th><th>Apple HIG</th><th>Material 3</th><th>Ant Design</th><th>出处</th></tr></thead>
     <tbody></tbody>
   </table></div>
 
@@ -365,6 +385,20 @@ window.APPEARANCE = {
    },
    "basis": "Material Symbols 是填充字形（fill=1），24dp 光学网格；等重不等大，按钮 18 / 页头 24",
    "source": "本稿 §3.1 定稿值；字形取自 Material Symbols Rounded · fill1 · 24dp"
+  },
+  "ant": {
+   "name": "Ant Design",
+   "style": "线性，1.5 描边，按钮 16 / 页头 20",
+   "tokens": {
+    "--ico-sw": "1.5",
+    "--ico-cap": "round",
+    "--ico-join": "round",
+    "--ico-fill": "0",
+    "--ico-btn": "16",
+    "--ico-head": "20"
+   },
+   "basis": "Ant Design Icons 为线性字形，默认 1.5px 视觉描边；按钮内 16、页头 20",
+   "source": "Ant Design Icons（@ant-design/icons）outlined 族；kit 组件内图标位 16"
   }
  },
  "charts": {
@@ -421,6 +455,24 @@ window.APPEARANCE = {
    },
    "basis": "M3 的图表线更粗、面积更薄（容器色调），刻度用短刻线而非通栏网格；环加厚、圆头",
    "source": "本稿 §3.2 定稿值；规范依据 Material 3 · Data visualization（色调分层 + 直角柱）"
+  },
+  "ant": {
+   "name": "Ant Design",
+   "tokens": {
+    "--chart-lw": "2.2",
+    "--chart-spark-lw": "1.8",
+    "--chart-cap": "round",
+    "--chart-grid": "solid",
+    "--chart-grid-op": "0.35",
+    "--chart-area": "0.22",
+    "--chart-point": "0",
+    "--chart-point-r": "0",
+    "--chart-donut-w": "0.4",
+    "--chart-donut-cap": "butt",
+    "--chart-glow": "0"
+   },
+   "basis": "AntV G2 默认折线 2px 左右、面积淡填充、横向网格；不常显数据点",
+   "source": "Ant Design Charts / AntV G2 默认主题（line width 2、area opacity .2、axis grid）"
   }
  },
  "icons": [
@@ -806,13 +858,13 @@ function renderTable() {
     const tr = document.createElement("tr");
     const th = document.createElement("td"); th.innerHTML = "<code>" + k + "</code>";
     tr.appendChild(th);
-    ["base", "hig", "m3"].forEach(s => {
+    ["base", "hig", "m3", "ant"].forEach(s => {
       const td = document.createElement("td");
       const bag = k.startsWith("--ico") ? D.skins[s].tokens : D.charts[s].tokens;
       td.className = "num"; td.innerHTML = "<code>" + (bag[k] ?? "—") + "</code>";
       tr.appendChild(td);
     });
-    const sd = document.createElement("td"); sd.textContent = srcOf(k).replace(/<skin>/g, "{base|hig|m3}");
+    const sd = document.createElement("td"); sd.textContent = srcOf(k).replace(/<skin>/g, "{base|hig|m3|ant}");
     tr.appendChild(sd);
     rows.push(tr);
   });

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""把 tokens/shape.json 的形状语义写进 base(:root) 与两套皮肤，并校验一致。
+"""把 tokens/shape.json 的形状语义写进 base(:root) 与各套皮肤，并校验一致。
 
 用法：
     python3 design/v2/scripts/build-shape.py            # 写入
@@ -15,7 +15,7 @@ from pathlib import Path
 V2 = Path(__file__).resolve().parent.parent
 ROOT = V2.parent.parent
 INDEX = ROOT / "internal/webui/index.html"
-SKINS = {s: V2 / "skins" / f"{s}.css" for s in ("hig", "m3")}
+SKINS = {s: V2 / "skins" / f"{s}.css" for s in ("hig", "m3", "ant")}
 B, E = "/* SHAPE:BEGIN */", "/* SHAPE:END */"
 
 
@@ -46,7 +46,8 @@ def main() -> None:
     check = "--check" in sys.argv
     targets = [(INDEX, spec["base"], None),
                (SKINS["hig"], spec["hig"], "hig"),
-               (SKINS["m3"], spec["m3"], "m3")]
+               (SKINS["m3"], spec["m3"], "m3"),
+               (SKINS["ant"], spec["ant"], "ant")]
     bad = 0
     for path, s, skin in targets:
         text = path.read_text(encoding="utf-8")
@@ -60,7 +61,7 @@ def main() -> None:
             path.write_text(want, encoding="utf-8")
     if check:
         sys.exit(1 if bad else 0)
-    print("✓ 形状语义已写入 base / hig / m3")
+    print("✓ 形状语义已写入 base / hig / m3 / ant")
 
 
 if __name__ == "__main__":

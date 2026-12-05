@@ -25,7 +25,7 @@ const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/M
 const QUIET = process.argv.includes("--quiet");
 
 const app = JSON.parse(await readFile(resolve(v2, "tokens/appearance.json"), "utf8"));
-const SKINS = ["base", "hig", "m3"];
+const SKINS = ["base", "hig", "m3", "ant"];
 const MODES = ["light", "dark"];
 
 const port = 9600 + Math.floor(Math.random() * 300);

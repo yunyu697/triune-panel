@@ -33,7 +33,7 @@ const onlySkin = (args.find(a => a.startsWith("--skin=")) || "").split("=")[1] |
 const tokens = JSON.parse(await readFile(resolve(v2, "tokens/schemes.json"), "utf8"));
 const SCHEMES = tokens.schemes.map(s => s.id);
 const MODES = tokens.modes;
-const SKINS = ["base", "hig", "m3"].filter(s => !onlySkin || s === onlySkin);
+const SKINS = ["base", "hig", "m3", "ant"].filter(s => !onlySkin || s === onlySkin);
 const EXPECT_NAV = ["概览", "流量与审计", "出站与路由", "主机状态", "入站与用户", "节点与配置", "更新与证书", "备份管理", "偏好与安全"];
 
 /* ---------------- CDP ---------------- */
@@ -188,7 +188,7 @@ for (const skin of SKINS) {
       check(`A ${tag} --acc-text 与原版一致`, p.accText.toLowerCase() === want["--acc-text"].toLowerCase(), `实测 ${p.accText} ≠ 令牌 ${want["--acc-text"]}`);
       check(`A ${tag} --bg 与原版一致`, p.bg.toLowerCase() === want["--bg"].toLowerCase(), `实测 ${p.bg} ≠ 令牌 ${want["--bg"]}`);
       check(`B ${tag} 导航 9 项且顺序不变`, JSON.stringify(p.nav) === JSON.stringify(EXPECT_NAV), p.nav.join(" / "));
-      check(`B ${tag} 皮肤行 3 项`, JSON.stringify(p.skinBtns) === JSON.stringify(["原版", "Apple HIG", "Material 3"]), JSON.stringify(p.skinBtns));
+      check(`B ${tag} 皮肤行 4 项`, JSON.stringify(p.skinBtns) === JSON.stringify(["原版", "Apple HIG", "Material 3", "Ant Design"]), JSON.stringify(p.skinBtns));
       check(`D ${tag} 内容卡哑光`, p.cardBlur === "none", `backdrop-filter=${p.cardBlur}`);
       check(`A ${tag} 已进主界面`, p.loggedIn === true, "停在登录页，用例无效");
 

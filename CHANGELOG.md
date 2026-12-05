@@ -16,7 +16,8 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 - **HIG 源列表 220 → 240**。对齐 `Sidebars/{Light,Dark}/Large|Medium|Small` 全档 240 宽；选中行仍是 32 高、8 圆角。
 - **M3 换成 medium top app bar**。顶栏 64 → **112**（kit `58291:2230` 412×112），标题 24/32 落底边；状态胶囊留在内容区顶部，导航空轨 80 与 56 项不变。
 - 内容容器形态保持各自规范：HIG 连续 inset 分组（去独立卡片边界），M3 色调面卡片（12 圆角、无描边）；原版不动。
-- 验收：`verify` 505/505、`ui-shape` 172/172、`layout-check` 56/56、`ui-legibility` 1493/1493、`design-audit` 36/36；基线、合同重新冻结。
+- **新增 Ant Design 皮肤**。按 `ant-design-resources.sketch`（29,074,721 B，sha256 `744ba4c2…0e3f`）的组件画板取值：Button / Input 32（small 24 / large 40）、侧边菜单项 40（容器 256）、表格行与表头 54（middle 46 / small 38）、Modal 480×182。骨架为侧栏 256 + 56 顶栏 + 卡片化内容，和 HIG / M3 共用同一份 DOM 与操作；圆角 6/8 取 Ant 官方 token，kit 子层未导出，登记为待溯源。数值落在 `design/spec/ant.json`，皮肤为 `design/v2/skins/ant.css`。
+- 验收：`go test ./...`、`verify` 669/669、`ui-shape` 229/229、`layout-check` 56/56、`ui-legibility` 1986/1986、`design-audit` 48/48；基线、合同按 4 皮肤重新冻结。
 
 ## v2.5.7
 

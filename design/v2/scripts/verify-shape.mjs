@@ -12,11 +12,11 @@ import { tmpdir } from "node:os";
 
 const root = resolve(import.meta.dirname, "../../..");
 const TOK = JSON.parse(readFileSync(resolve(root, "design/v2/tokens/shape.json"), "utf8"));
-const SKINS = ["base", "hig", "m3"];
+const SKINS = ["base", "hig", "m3", "ant"];
 const fails = [];
 
 /* ---- 静态检查 1：皮肤源码不许用基准圆角打补丁 ---- */
-for (const f of ["base.css", "hig.css", "m3.css"]) {
+for (const f of ["base.css", "hig.css", "m3.css", "ant.css"]) {
   const css = readFileSync(resolve(root, "design/v2/skins", f), "utf8");
   const naked = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const hits = naked.split("\n").filter(l => l.includes("calc(var(--r"));

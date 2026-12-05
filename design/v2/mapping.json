@@ -8,7 +8,8 @@
     "builtFrom": [
       "demo.html",
       "design/v2/skins/hig.css",
-      "design/v2/skins/m3.css"
+      "design/v2/skins/m3.css",
+      "design/v2/skins/ant.css"
     ],
     "spec": "design/v2/spec.md",
     "tokens": {
@@ -53,6 +54,12 @@
       "file": "design/v2/skins/m3.css",
       "scope": "html[data-skin=\"m3\"]",
       "basis": "Material Design 3（M3 Expressive）：Color roles、Shape、Elevation、Navigation bar、Buttons、Cards、Dialogs"
+    },
+    "ant": {
+      "name": "Ant Design",
+      "file": "design/v2/skins/ant.css",
+      "scope": "html[data-skin=\"ant\"]",
+      "basis": "Ant Design：Button 32 / Input 32 / Menu 40（容器 256）/ Table 54 / Modal 480×182；圆角 6/8 取官方 token"
     }
   },
   "implementMap": [

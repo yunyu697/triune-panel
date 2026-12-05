@@ -1,0 +1,157 @@
+{
+  "skin": "ant",
+  "standard": "DPP-1.0 / 1.6.5",
+  "kit": {
+    "id": "ant",
+    "name": "Ant Design Resources",
+    "version": "2026-12-05 入库（Sketch 资源包）",
+    "source": "https://ant.design/docs/resources",
+    "file": "ant/ant-design-resources.sketch",
+    "bytes": 29074721,
+    "sha256": "744ba4c2bf712542cae020c9756303a2293bb6535e17c3b97aaad506b5ea0e3f",
+    "decodedAt": "design/spec/ant.json（Sketch document.json / pages/*.json，组件以画板内图层名 + frame 读取）"
+  },
+  "type": {
+    "body": {
+      "size": 14,
+      "lineHeight": 22,
+      "style": "Ant Design 14px 正文"
+    },
+    "section": {
+      "size": 12,
+      "weight": 600,
+      "style": "12px 分组标题"
+    },
+    "caption": {
+      "size": 12,
+      "style": "12px 辅助信息"
+    },
+    "title": {
+      "size": 16,
+      "lineHeight": 24,
+      "weight": 600,
+      "style": "卡片标题 16/24"
+    },
+    "loginTitle": {
+      "size": 15,
+      "weight": 600
+    }
+  },
+  "controls": {
+    "buttonDefault": {
+      "height": 32,
+      "frame": "74×32",
+      "layer": "General/Button/Primary/Light/Default/Default",
+      "guid": "BD2B172F-0E7D-4A0A-8435-763CA73689B5",
+      "artboard": "3D405393-5CCD-4005-BD22-40E2500A2CF1 Genera通用组件-Buttons按钮"
+    },
+    "buttonSmall": {
+      "height": 24,
+      "frame": "58×24",
+      "layer": "General/Button/Primary/Light/Small/Default",
+      "guid": "224C1BF1-2D10-4021-AD05-BEA38149DE54"
+    },
+    "buttonLarge": {
+      "height": 40,
+      "frame": "80×40",
+      "layer": "General/Button/Primary/Light/Large/Default",
+      "guid": "70FDD023-C6C3-4E55-95F9-14E06165B3EA"
+    },
+    "inputMedium": {
+      "height": 32,
+      "frame": "160×32",
+      "layer": "DataEntry/Input/Light/Medium-Input",
+      "guid": "FB0A027E-48F0-4CCB-BEAB-E7424AD967E8",
+      "artboard": "286AECE9-94F9-428D-8E4F-E1268D28A938 DataEntry数据录入- Input输入框"
+    },
+    "inputSmall": {
+      "height": 24,
+      "frame": "160×24",
+      "layer": "DataEntry/Input/Light/Medium-Input（Small 档）",
+      "guid": "884075AF-B2D8-48A8-A6EA-15191C2AEF19"
+    },
+    "inputLarge": {
+      "height": 40,
+      "frame": "160×40",
+      "layer": "DataEntry/Input/Light/Medium-Input（Large 档）",
+      "note": "kit 同族 large 档"
+    },
+    "menuItem": {
+      "height": 40,
+      "frame": "248×40（容器 256×40）",
+      "layer": "导航/Menu导航菜单/亮色/侧边导航-一级菜单/选中",
+      "guid": "A50BD498-1ED5-4F08-9BE6-942128BB303A",
+      "artboard": "1C448349-B72C-43A9-BE60-0FE15AFE9A22 Navigation导航- Menu导航菜单"
+    },
+    "menuContainer": {
+      "width": 256,
+      "height": 40,
+      "layer": "导航/Menu导航菜单/亮色/侧边导航-产品名称",
+      "guid": "E599F7A8-90FB-4229-AEFF-A599F355119C"
+    },
+    "tableRow": {
+      "height": 54,
+      "frame": "260×54",
+      "layer": "数据展示/Table表格/浅色/列",
+      "guid": "4AAA5EDF-F723-4BAB-BAC9-9A96D892C6DA",
+      "artboard": "213793CF-FFE9-4A76-A760-9D8FAD7832F4 DataDisplay数据展示- Table表格"
+    },
+    "tableHeader": {
+      "height": 54,
+      "frame": "260×54",
+      "layer": "4.数据展示/4.Table表格/亮色/表头",
+      "guid": "EEB9C939-BC7A-4FBB-840D-9C153B44CE37"
+    },
+    "tableRowMiddle": {
+      "height": 46
+    },
+    "tableRowSmall": {
+      "height": 38
+    },
+    "modalBasic": {
+      "width": 480,
+      "height": 182,
+      "layer": "Feedback/Modal/Light/Basic",
+      "guid": "9D3C5E83-7319-45E0-9E90-A1AF682669D5",
+      "artboard": "B738E72D-3916-4945-9C76-78D06FC96612 Feedback反馈- Modal对话框"
+    },
+    "modalConfirm": {
+      "width": 424,
+      "height": 160,
+      "layer": "Feedback/Modal/Light/Confirm",
+      "guid": "88AD2E58-2FAA-46A0-9302-94DA87D8FAFD"
+    },
+    "toolbar": {
+      "height": 56,
+      "note": "应用壳层 Header 56；kit 无同名顶栏，按控件 32 + 上下 12 的组合取值"
+    },
+    "sidebar": {
+      "width": 256,
+      "note": "Menu 容器 256，kit 侧边导航整宽"
+    }
+  },
+  "radius": {
+    "status": "pending-baseline",
+    "control": 6,
+    "card": 8,
+    "dialog": 8,
+    "source": "Ant Design 官方 token：borderRadius 6 / borderRadiusLG 8",
+    "url": "https://ant.design/docs/spec/visual#radius",
+    "note": "kit 的组件图层 style 为空、形状在子层，本轮未解析出 MSImmutableStyleCorners.radii；先按官方 token 落值，登记为待溯源（见 DEVIATIONS 2026-12-05 Ant 小节），下轮补齐子层解析后替换。"
+  },
+  "application": {
+    "sideW": 256,
+    "barH": 56,
+    "barR": 0,
+    "container": "cards",
+    "apply": "sidebar",
+    "navH": 40,
+    "btnH": 32,
+    "inputH": 32,
+    "tableRow": 54,
+    "padCard": 24,
+    "gapCard": 16,
+    "cardStyle": "独立白卡 8 圆角 + 1px hairline + Ant 三级阴影",
+    "buttonInSidebar": 32
+  }
+}

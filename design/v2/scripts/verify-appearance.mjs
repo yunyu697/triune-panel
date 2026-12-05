@@ -26,7 +26,7 @@ const app = JSON.parse(await readFile(resolve(v2, "tokens/appearance.json"), "ut
 const tok = JSON.parse(await readFile(resolve(v2, "tokens/schemes.json"), "utf8"));
 const SCHEMES = tok.schemes.map(s => s.id);
 const MODES = tok.modes;
-const SKINS = ["base", "hig", "m3"];
+const SKINS = ["base", "hig", "m3", "ant"];
 
 /* ---------------- CDP ---------------- */
 const port = 9333 + Math.floor(Math.random() * 200);

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "triune-panel",
   "baseline": "self",
-  "generatedAt": "2026-12-05T01:19:19.172Z",
+  "generatedAt": "2026-12-05T01:50:53.584Z",
   "state": "overview",
   "viewport": [
     1440,
@@ -100,6 +100,26 @@
         "basis": "Material 3 取值以 Material 3 Design Kit（Figma community，2026-12-05）组件母版为准：Button 实例 40、Filled text field 210×56、Navigation bar item 56×56、Top app bar 412×64 / medium 412×112、单行 list item 56、chip 32；形状刻度 extra-small 4（输入）/ small 8（chip）/ medium 12（卡片）/ extra-large 28（弹窗）/ full（按钮）；导航轨容器宽 80 属布局常量，kit 无同名组件，另记偏离。",
         "kitState": "kit-measured"
       }
+    },
+    "ant": {
+      "light": {
+        "sideW": 256,
+        "barH": 56,
+        "navH": 40,
+        "btnH": 32,
+        "inputH": 32,
+        "radius": {
+          "nav": 6,
+          "btn": 6,
+          "input": 6,
+          "card": 8
+        }
+      },
+      "meta": {
+        "label": "Ant Design",
+        "basis": "Ant Design：以 ant-design-resources.sketch（2026-12-05 入库）组件画板为准。Button/Input 默认 32（small 24 / large 40）、侧边菜单项 40（容器 256）、表格行/表头 54（middle 46 / small 38）、Modal Basic 480×182。圆角 kit 子层未导出，取 Ant 官方 token：控件 6、卡片/弹窗 8，记 pending-baseline。",
+        "kitState": "custom"
+      }
     }
   },
   "structure": {
@@ -120,6 +140,12 @@
       "container": "tonal",
       "apply": "fab",
       "railWidth": 80
+    },
+    "ant": {
+      "navItems": 9,
+      "container": "cards",
+      "apply": "sidebar",
+      "railWidth": 256
     }
   },
   "render": {
@@ -279,7 +305,7 @@
           "x": 240,
           "y": 52,
           "w": 1200,
-          "h": 1854.8,
+          "h": 1760.3,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         }
@@ -289,7 +315,7 @@
           "x": 0,
           "y": 0,
           "w": 390,
-          "h": 3587.2,
+          "h": 3610.2,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         },
@@ -321,7 +347,7 @@
           "x": 0,
           "y": 66,
           "w": 390,
-          "h": 3521.2,
+          "h": 3544.2,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         }
@@ -365,7 +391,7 @@
           "x": 4,
           "y": 50,
           "w": 72,
-          "h": 57.2,
+          "h": 56,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         },
@@ -381,7 +407,7 @@
           "x": 80,
           "y": 154,
           "w": 1360,
-          "h": 2010.4,
+          "h": 2016.2,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         }
@@ -391,7 +417,7 @@
           "x": 0,
           "y": 0,
           "w": 390,
-          "h": 3597.7,
+          "h": 3620.7,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         },
@@ -423,7 +449,109 @@
           "x": 0,
           "y": 70,
           "w": 390,
-          "h": 3527.7,
+          "h": 3550.7,
+          "bg": "rgba(0, 0, 0, 0)",
+          "radius": "0px"
+        }
+      }
+    },
+    "ant": {
+      "desktop": {
+        "shell": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900,
+          "bg": "rgba(0, 0, 0, 0)",
+          "radius": "0px"
+        },
+        "side": {
+          "x": 0,
+          "y": 0,
+          "w": 256,
+          "h": 900,
+          "bg": "rgb(255, 255, 255)",
+          "radius": "0px"
+        },
+        "logo": {
+          "x": 8,
+          "y": 12,
+          "w": 239,
+          "h": 34.4,
+          "bg": "rgba(0, 0, 0, 0)",
+          "radius": "0px"
+        },
+        "nav": {
+          "x": 8,
+          "y": 46.4,
+          "w": 239,
+          "h": 697.4,
+          "bg": "rgba(0, 0, 0, 0)",
+          "radius": "0px"
+        },
+        "navItem": {
+          "x": 8,
+          "y": 87.6,
+          "w": 239,
+          "h": 40,
+          "bg": "rgb(224, 233, 250)",
+          "radius": "6px"
+        },
+        "cmdbar": {
+          "x": 256,
+          "y": 0,
+          "w": 1184,
+          "h": 56,
+          "bg": "color(srgb 1 1 1 / 0.94)",
+          "radius": "0px"
+        },
+        "content": {
+          "x": 256,
+          "y": 56,
+          "w": 1184,
+          "h": 2342.4,
+          "bg": "rgba(0, 0, 0, 0)",
+          "radius": "0px"
+        }
+      },
+      "mobile": {
+        "shell": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 3925.7,
+          "bg": "rgba(0, 0, 0, 0)",
+          "radius": "0px"
+        },
+        "cmdbar": {
+          "x": 16,
+          "y": 12,
+          "w": 358,
+          "h": 54,
+          "bg": "color(srgb 1 1 1 / 0.94)",
+          "radius": "8px"
+        },
+        "bottomBar": {
+          "x": 0,
+          "y": 783,
+          "w": 390,
+          "h": 61,
+          "bg": "color(srgb 1 1 1 / 0.82)",
+          "radius": "8px"
+        },
+        "mnavItem": {
+          "x": 8,
+          "y": 792,
+          "w": 61.2,
+          "h": 44,
+          "bg": "rgba(0, 0, 0, 0)",
+          "radius": "6px"
+        },
+        "content": {
+          "x": 0,
+          "y": 66,
+          "w": 390,
+          "h": 3859.7,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         }

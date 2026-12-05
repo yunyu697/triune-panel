@@ -66,7 +66,7 @@ var BOOT_SCHEMES = ["azure", "indigo", "forest", "rose", "solar", "steel", "ocea
 
 /* 皮肤只改骨架（形状/材质），不参与配色计算。与 mode/scheme 一样必须在首帧
    写上：等 app.js 起来再挂 data-skin，HIG/M3 用户刷新会先闪一帧原版。 */
-var BOOT_SKINS = ["base", "hig", "m3"];
+var BOOT_SKINS = ["base", "hig", "m3", "ant"];
 var BOOT_LEGACY_THEME = {
   light: ["light", "azure"], dark: ["dark", "azure"], midnight: ["dark", "indigo"],
   forest: ["dark", "forest"], rose: ["dark", "rose"],

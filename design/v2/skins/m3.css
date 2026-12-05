@@ -93,8 +93,8 @@ html[data-skin="m3"] .login-aside{
   html[data-skin="m3"] .nav-sec{display:none}
   html[data-skin="m3"] #nav{width:100%;display:flex;flex-direction:column;align-items:center}
   html[data-skin="m3"] #nav .nav-item{
-    flex-direction:column;justify-content:flex-start;gap:4px;position:relative;
-    width:72px;min-height:56px;height:auto;padding:4px 0 4px;margin:0 0 4px;
+    flex-direction:column;justify-content:flex-start;gap:3px;position:relative;
+    width:72px;height:56px;padding:4px 0;margin:0 0 4px;
     border-radius:0;background:transparent;
     font-size:var(--m3-fs-caption);line-height:1.1;font-weight:500;
     text-align:center;color:var(--muted);
@@ -261,7 +261,7 @@ html[data-skin="m3"] .card h3{
   letter-spacing:0;color:var(--text);
 }
 html[data-skin="m3"] .card .card{background:var(--m3-surf-2);border-color:var(--m3-line)}
-html[data-skin="m3"] .kpi{padding:16px;border-radius:var(--m3-radius-md)}
+html[data-skin="m3"] .kpi{padding:var(--dens-pad);border-radius:var(--m3-radius-md)}
 html[data-skin="m3"] #workbench :is(.kpi,.ring-card,.quick,.todo-row,.rings>div,.kpis>div,.mini-stats>div,.rank-row){
   border-radius:var(--m3-radius-md);
 }

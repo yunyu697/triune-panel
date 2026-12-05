@@ -1,5 +1,5 @@
 {
-  "_comment": "三套皮肤各自的形状、节奏与骨架刻度，单一来源。每套按自己的规范取值，不做「原版 + N」。structure 是骨架：侧栏宽、顶栏高与圆角、容器形态、主操作落点。",
+  "_comment": "各套皮肤自己的形状、节奏与骨架刻度，单一来源。每套按自己的规范取值，不做「原版 + N」。structure 是骨架：侧栏宽、顶栏高与圆角、容器形态、主操作落点。",
   "shapes": {
     "base": {
       "label": "原版·文件面板",
@@ -74,6 +74,31 @@
         "apply": "fab",
         "navR": 0,
         "indR": 16
+      }
+    },
+    "ant": {
+      "label": "Ant Design",
+      "basis": "Ant Design：以 ant-design-resources.sketch（2026-12-05 入库）组件画板为准。Button/Input 默认 32（small 24 / large 40）、侧边菜单项 40（容器 256）、表格行/表头 54（middle 46 / small 38）、Modal Basic 480×182。圆角 kit 子层未导出，取 Ant 官方 token：控件 6、卡片/弹窗 8，记 pending-baseline。",
+      "nav": 6,
+      "btn": 6,
+      "input": 6,
+      "chip": 6,
+      "card": 8,
+      "dialog": 8,
+      "panel": 8,
+      "navH": 40,
+      "btnH": 32,
+      "inputH": 32,
+      "padCard": 24,
+      "gapCard": 16,
+      "structure": {
+        "sideW": 256,
+        "barH": 56,
+        "barR": 0,
+        "container": "cards",
+        "apply": "sidebar",
+        "navR": 6,
+        "indR": 0
       }
     }
   },

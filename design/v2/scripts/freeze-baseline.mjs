@@ -19,7 +19,7 @@ const V2 = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = path.resolve(V2, "..", "..");
 const SRC = path.join(V2, "panel.html");
 const OUT = path.join(ROOT, "design", "source", "v2");
-const SKINS = ["base", "hig", "m3"];
+const SKINS = ["base", "hig", "m3", "ant"];
 const check = process.argv.includes("--check");
 
 if (!fs.existsSync(SRC)) {

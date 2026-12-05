@@ -143,3 +143,10 @@ kit 缓存（§7.3）：`kits.py verify` 在 2026-12-05 为 **4/4 就绪**（`hi
 - **HIG 源列表 220 → 240**：kit 的 `Sidebars/{Light,Dark}/Large|Medium|Small` 三档都是 240 宽，220 是旧实现常量；本轮按母版改 240，不再是偏离。
 - **HIG 统一工具栏横跨整窗**：品牌、居中标题、搜索与主按钮同处一条 52 高栏；源列表从栏下开始。`composeSkin()` 只搬 `.logo` / `.sideApply` / 状态三件的同一节点，不复制。
 - **M3 顶栏 64 → 112**：改用 kit 的 `Medium app bar`（`58291:2230`，412×112），标题 24/32 落底边；原 `Small top app bar 412×64`（`58114:20585`）不再使用。导航轨 80 宽的偏离仍保留。
+
+## 2026-12-05 新增 Ant 皮肤
+
+- **kit 与取值**：`ant-design-resources.sketch` 2026-12-05 入库，29,074,721 B，sha256 `744ba4c2bf712542cae020c9756303a2293bb6535e17c3b97aaad506b5ea0e3f`。从 `pages/*.json` 的画板图层读 frame：Button Default 74×32（Small 58×24 / Large 80×40）、Input 160×32、侧边菜单项 248×40（容器 256）、Table 行/表头 260×54（middle 46 / small 38）、Modal Basic 480×182（Confirm 424×160）。逐项组件名 / guid / frame 见 `design/spec/ant.json`。
+- **骨架**：侧栏 256、顶栏 56、内容卡片化（每块独立 8 圆角白卡 + 1px hairline + 16 间距）。kit 没有与「应用顶栏 56」同名的组件，56 由控件 32 + 上下 12 组合，登记为推导值，不冒充 kit 母版。
+- **§8 待溯源（未决）**：kit 的组件图层 `style` 为空、形状在子层，本轮未解析出 `MSImmutableStyleCorners.radii`。圆角先按 Ant 官方 token：控件 6（`borderRadius`）、卡片/弹窗 8（`borderRadiusLG`），在 `design/spec/ant.json` 标 `pending-baseline`；补齐子层解析后替换，不能长期以文档值代替 kit 实测。
+- **门禁**：`go test ./...`、`verify` 669/669、`ui-shape` 229/229、`layout-check` 56/56、`ui-legibility` 1986/1986、`design-audit` 48/48（4 皮肤 × 桌面 7 + 移动 5）。`design/source/v2/ant.html`、`design-contract.json`、`DESIGN-CONTRACT.md` 已按 4 皮肤重冻。

@@ -53,7 +53,7 @@ func TestSkinAxisWiring(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, frag := range []string{"triune_skin", "function setSkin", "paintSkin", `const SKINS = ["base", "hig", "m3"]`} {
+	for _, frag := range []string{"triune_skin", "function setSkin", "paintSkin", `const SKINS = ["base", "hig", "m3", "ant"]`} {
 		if !strings.Contains(string(app), frag) {
 			t.Errorf("app.js 缺少皮肤入口 %q", frag)
 		}
@@ -122,7 +122,7 @@ func TestSkinHeaderAndPersistence(t *testing.T) {
 // 这里把口径钉死，以后加组件必须三套同时进，否则这条测试直接红。
 func TestSkinNumericSeparation(t *testing.T) {
 	comps := []string{".badge", ".nav-item .badge", ".ib-q-n.on", ".cl-chip", ".toast-act"}
-	for _, sk := range []string{"base", "hig", "m3"} {
+	for _, sk := range []string{"base", "hig", "m3", "ant"} {
 		css, err := os.ReadFile("../../design/v2/skins/" + sk + ".css")
 		if err != nil {
 			t.Fatalf("读不到 %s 皮肤源文件：%v", sk, err)

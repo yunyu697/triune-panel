@@ -1,0 +1,412 @@
+/* ==========================================================================
+   Triune Panel · 皮肤层：Ant Design
+   --------------------------------------------------------------------------
+   数值取自 ant-design-resources.sketch（2026-12-05 入库）的组件画板：
+   · Button：Default 74×32、Small 58×24、Large 80×40
+   · Input：Medium 160×32、Small 160×24、Large 160×40
+   · Menu：侧边一级项 248×40（容器 256）
+   · Table：默认行/表头 54，middle 46，small 38
+   · Modal：Basic 480×182、Confirm 424×160
+   圆角 kit 图层未给（形状在子层），取 Ant 官方 token：控件 6、卡片/弹窗 8。
+   ========================================================================== */
+
+/* SHAPE:BEGIN */
+  html[data-skin="ant"]{
+  --shape-nav:6px;--shape-btn:6px;--shape-input:6px;--shape-chip:6px;--shape-card:8px;--shape-dialog:8px;--shape-panel:8px;--sh-nav-h:40px;--sh-btn-h:32px;--sh-input-h:32px;--sh-pad-card:24px;--sh-gap-card:16px;--st-side-w:256px;--st-bar-h:56px;--st-bar-r:0px;--st-nav-r:6px;--st-ind-r:0px;
+}
+/* SHAPE:END */
+
+html[data-skin="ant"]{
+  --ant-fs-body:14px;
+  --ant-fs-sec:12px;
+  --ant-fs-cap:12px;
+  --ant-fs-mini:12px;
+
+  --sh-edge:color-mix(in srgb,var(--text) 14%,transparent);
+  --ant-hair:color-mix(in srgb,var(--line) 70%,transparent);
+  --ant-hair-strong:color-mix(in srgb,var(--text) 18%,var(--ant-hair));
+
+  --ant-radius-control:6px;
+  --ant-radius-row:6px;
+  --ant-radius-card:8px;
+  --ant-radius-dialog:8px;
+  --ant-radius-panel:8px;
+
+  --ant-toolbar-h:32px;
+  --ant-search-w:220px;
+}
+
+/* ==========================================================================
+   一、骨架（macOS 窗口：源列表 + 统一工具栏 + inset 分组列表）
+   桌面专属；<=960px 回到底部导航。
+   ========================================================================== */
+@media (min-width:961px){
+  html[data-skin="ant"]{--side-w:var(--st-side-w)}
+
+  /* 源列表：贴左满高，右侧一条发丝线，不做浮卡 */
+  /* 侧边导航：整高 256，条目 40，选中浅蓝底 + 6 圆角 */
+  html[data-skin="ant"] .side{
+    margin:0;border:0;border-right:1px solid var(--ant-hair);border-radius:0;
+    box-shadow:none;height:100%;padding:12px 8px 8px;z-index:10;
+    background:var(--side);
+  }
+  html[data-skin="ant"] .logo{padding:2px 8px 10px;gap:8px}
+  /* 节点由 composeSkin 搬进统一工具栏左段（macOS 窗口标识位），不复制 */
+  html[data-skin="ant"] .cmdbar>.logo{height:100%;padding:0 8px 0 0;flex:0 0 auto}
+  html[data-skin="ant"] .logo .mark{width:20px;height:20px;border-radius:6px}
+  html[data-skin="ant"] .logo b{font-size:var(--ant-fs-body);font-weight:600;letter-spacing:-.005em}
+  html[data-skin="ant"] .logo .logo-v{display:none}
+
+  /* Header：56 高，白底，标题 16/24，右侧搜索与图标动作 */
+  html[data-skin="ant"] .cmdbar{
+    position:sticky;top:0;z-index:20;flex:0 0 auto;
+    width:100%;max-width:none;margin:0;height:var(--st-bar-h);
+    padding:0 24px;gap:8px;flex-wrap:nowrap;
+    border:0;border-bottom:1px solid var(--ant-hair);border-radius:0;
+    background:color-mix(in srgb,var(--card) 94%,transparent);
+    -webkit-backdrop-filter:blur(24px) saturate(170%);
+    backdrop-filter:blur(24px) saturate(170%);
+    box-shadow:none;
+  }
+  html[data-skin="ant"] .cmd-page{flex-direction:column;align-items:flex-start;gap:0;min-width:0}
+  html[data-skin="ant"] .cmd-page h2{font-size:16px;font-weight:600;letter-spacing:0;line-height:24px}
+  html[data-skin="ant"] .cmd-page #pageSub{display:none}
+  html[data-skin="ant"] .cmd-page .cmd-status{margin:0;gap:0;font-size:var(--ant-fs-sec);line-height:1.25;color:var(--muted)}
+  html[data-skin="ant"] .cmd-page .top-pill{
+    padding:0;border:0;border-radius:0;background:none;
+    font-size:var(--ant-fs-sec);color:var(--muted);gap:5px;
+  }
+  html[data-skin="ant"] .cmd-page .top-pill .pulse{width:5px;height:5px}
+  html[data-skin="ant"] .cmd-page .top-pill+.top-pill::before{content:"·";margin:0 6px}
+  html[data-skin="ant"] .cmd-page #verinfo{font-size:var(--ant-fs-sec)}
+  html[data-skin="ant"] .cmd-page #verinfo:not(:empty)::before{content:"·";margin:0 6px}
+
+  /* NSSearchField：白底、1px 边、24 高，不是 iOS 的灰胶囊 */
+  html[data-skin="ant"] .cmd-trigger{
+    margin-left:auto;height:24px;min-width:var(--ant-search-w);padding:0 7px;gap:6px;
+    border:1px solid var(--ant-hair);border-radius:var(--ant-radius-control);
+    background:var(--card);font-size:12px;color:var(--muted);
+  }
+  html[data-skin="ant"] .cmd-quick{gap:2px}
+  html[data-skin="ant"] .cmd-quick .btn{
+    width:var(--ant-toolbar-h);height:var(--ant-toolbar-h);min-width:0;padding:0;
+    justify-content:center;border:0;border-radius:var(--ant-radius-control);
+    background:transparent;color:var(--muted);
+  }
+  html[data-skin="ant"] .cmd-quick .btn span{display:none}
+  html[data-skin="ant"] .cmd-quick .btn:hover{background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}
+
+  html[data-skin="ant"] .content{max-width:none;padding:24px}
+
+  /* 侧栏底部：账号一行、角色降为 11px 次要文字 */
+  html[data-skin="ant"] .side-foot{border-top:1px solid var(--ant-hair);padding-top:6px}
+  html[data-skin="ant"] .whoami{padding:2px 8px 6px;gap:6px;font-size:12px}
+  html[data-skin="ant"] .whoami-role{padding:0;border:0;background:none;font-size:var(--ant-fs-sec);font-weight:400;color:var(--muted)}
+  html[data-skin="ant"] .theme-btn,
+  html[data-skin="ant"] .side-tools .btn{
+    height:var(--ant-toolbar-h);padding:0 8px;border-radius:var(--ant-radius-control);
+    font-size:12px;justify-content:flex-start;gap:7px;
+  }
+
+  /* 卡片：每块独立白卡，8 圆角、1px 边、16 间距 */
+  html[data-skin="ant"] #workbench{display:block}
+  html[data-skin="ant"] #workbench>.wb-card{
+    background:var(--card);border:1px solid var(--ant-hair);border-radius:var(--ant-radius-card);
+    box-shadow:0 1px 2px -2px color-mix(in srgb,var(--text) 16%,transparent),0 3px 6px 0 color-mix(in srgb,var(--text) 12%,transparent);padding:0;margin:0 0 var(--dens-gap);transform:none;
+  }
+  html[data-skin="ant"] .wb-head{height:56px;margin:0;padding:0 24px;border-bottom:1px solid var(--ant-hair)}
+  html[data-skin="ant"] .wb-head h3{font-size:16px;font-weight:600}
+  html[data-skin="ant"] .wb-head h3 .hint{font-size:var(--ant-fs-sec);font-weight:400}
+  html[data-skin="ant"] .wb-card.collapsed .wb-head{border-bottom:0}
+  html[data-skin="ant"] .wb-body{padding:var(--dens-pad)}
+
+  /* 卡内三段数字：一条分组带 + 竖直发丝线，不再卡里套卡 */
+  html[data-skin="ant"] .mini-stats{
+    gap:16px;background:transparent;border:0;border-radius:0;overflow:visible;
+  }
+  html[data-skin="ant"] .mini-stats>div{
+    background:color-mix(in srgb,var(--text) 2%,var(--card));
+    border:1px solid var(--ant-hair);border-radius:var(--ant-radius-card);padding:16px 24px;
+  }
+  html[data-skin="ant"] .mini-stats>div+div{border-left:1px solid var(--ant-hair)}
+
+  /* 主操作：侧栏底部整宽主按钮（32 高，6 圆角） */
+  html[data-skin="ant"] .side-apply{
+    height:var(--sh-btn-h);border-radius:var(--ant-radius-control);
+    background:var(--acc-btn);color:var(--on-acc);font-size:14px;font-weight:400;
+    box-shadow:none;margin:8px 0;
+  }
+  html[data-skin="ant"] .side-apply:hover{background:color-mix(in srgb,var(--acc-btn) 88%,var(--text))}
+  html[data-skin="ant"] .side-apply .sa-l{display:inline}
+  html[data-skin="ant"] .side-apply .sa-s{display:none}
+}
+
+/* ==========================================================================
+   二、导航与控制
+   ========================================================================== */
+html[data-skin="ant"] .nav-sec{
+  padding:16px 8px 6px;font-size:var(--ant-fs-sec);font-weight:400;
+  letter-spacing:0;text-transform:none;color:var(--muted);
+}
+html[data-skin="ant"] .nav-item{
+  height:var(--sh-nav-h);min-height:var(--sh-nav-h);
+  padding:0 8px;gap:8px;border-radius:var(--sh-nav);
+  font-size:var(--ant-fs-body);letter-spacing:-.01em;color:var(--text);
+}
+html[data-skin="ant"] .nav-item svg{color:inherit}
+html[data-skin="ant"] .nav-item:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+html[data-skin="ant"] .nav-item.on{
+  background:var(--acc-soft);color:var(--acc-text);font-weight:500;box-shadow:none;
+}
+html[data-skin="ant"] .nav-item.on::before{display:none}
+html[data-skin="ant"] .mnav-item{
+  height:var(--sh-nav-h);border-radius:var(--sh-nav);
+}
+
+/* ==========================================================================
+   三、控件
+   ========================================================================== */
+html[data-skin="ant"] .btn{
+  height:var(--sh-btn-h);padding:0 15px;gap:8px;
+  border:1px solid var(--ant-hair-strong);border-radius:var(--sh-btn);
+  font-size:var(--ant-fs-body);font-weight:400;letter-spacing:0;
+  background:var(--card);box-shadow:none;
+}
+html[data-skin="ant"] .btn:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+html[data-skin="ant"] .btn:active{background:color-mix(in srgb,var(--text) 10%,transparent)}
+html[data-skin="ant"] .btn.danger{border-color:color-mix(in srgb,var(--err) 32%,transparent)}
+html[data-skin="ant"] .btn.danger:hover{background:var(--err-soft)}
+html[data-skin="ant"] .btn.primary{
+  background:var(--acc-btn);border-color:transparent;color:var(--on-acc);box-shadow:none;
+}
+html[data-skin="ant"] .btn.primary:hover{background:color-mix(in srgb,var(--acc-btn) 88%,var(--text))}
+html[data-skin="ant"] .btn.sm{height:20px;padding:0 8px;font-size:var(--ant-fs-sec)}
+
+/* 文本字段：Rg 24，浅填充 + 可见发丝边 */
+html[data-skin="ant"] .input,
+html[data-skin="ant"] select{
+  height:var(--sh-input-h);padding:0 11px;
+  border:1px solid var(--ant-hair-strong);border-radius:var(--sh-input);
+  background:var(--card);font-size:var(--ant-fs-body);
+  box-shadow:inset 0 1px 2px color-mix(in srgb,var(--text) 6%,transparent);
+}
+html[data-skin="ant"] textarea{
+  border:1px solid var(--ant-hair-strong);border-radius:var(--sh-input);
+  background:color-mix(in srgb,var(--text) 4%,var(--card));
+  font-size:var(--ant-fs-body);padding:6px 9px;
+}
+html[data-skin="ant"] .input:focus,
+html[data-skin="ant"] select:focus,
+html[data-skin="ant"] textarea:focus{
+  border-color:var(--acc);outline:none;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 18%,transparent);
+}
+html[data-skin="ant"] .ib-q{height:var(--sh-input-h)}
+
+/* 分段控件：凹槽 24，内段 22，白色滑块 */
+html[data-skin="ant"] .seg,
+html[data-skin="ant"] .mode-seg{
+  height:32px;padding:2px;
+  border:0;border-radius:var(--ant-radius-control);
+  background:color-mix(in srgb,var(--text) 6%,var(--card));
+}
+html[data-skin="ant"] .seg button,
+html[data-skin="ant"] .mode-seg button{
+  height:28px;padding:0 12px;border-radius:4px;
+  font-size:var(--ant-fs-body);font-weight:400;
+}
+html[data-skin="ant"] .seg button.on,
+html[data-skin="ant"] .mode-seg button.on{
+  background:var(--card);color:var(--text);
+  box-shadow:0 1px 2px color-mix(in srgb,var(--text) 14%,transparent);
+}
+
+/* ==========================================================================
+   四、内容面
+   ========================================================================== */
+html[data-skin="ant"] .card{
+  background:var(--card);border:1px solid var(--ant-hair);
+  border-radius:var(--ant-radius-card);
+  padding:var(--dens-pad);margin-bottom:var(--dens-gap);box-shadow:0 1px 2px -2px color-mix(in srgb,var(--text) 16%,transparent),0 3px 6px 0 color-mix(in srgb,var(--text) 12%,transparent);
+}
+html[data-skin="ant"] .card::before{display:none}
+html[data-skin="ant"] .card h3{
+  font-size:var(--ant-fs-body);font-weight:600;letter-spacing:-.005em;
+  color:color-mix(in srgb,var(--muted) 92%,var(--text));
+  margin-bottom:10px;
+}
+html[data-skin="ant"] .kpi{padding:var(--dens-pad);border-radius:var(--ant-radius-card)}
+html[data-skin="ant"] .side-apply{
+  background:var(--acc-btn);border-radius:var(--ant-radius-control);
+  box-shadow:0 1px 2px color-mix(in srgb,var(--text) 14%,transparent);
+  font-weight:500;
+}
+
+/* ==========================================================================
+   五、表格
+   ========================================================================== */
+html[data-skin="ant"] .upd-tbl th{
+  height:54px;padding-top:0;padding-bottom:0;
+  font-size:14px;font-weight:600;letter-spacing:0;
+  color:var(--text);border-color:var(--ant-hair);
+  background:color-mix(in srgb,var(--text) 2%,var(--card));
+}
+html[data-skin="ant"] tbody td{height:54px;padding-top:0;padding-bottom:0}
+html[data-skin="ant"] .upd-tbl td{border-color:var(--ant-hair)}
+html[data-skin="ant"] td b{line-height:1.25}
+html[data-skin="ant"] .ib-addr{line-height:1.3;margin-top:1px}
+html[data-skin="ant"] .upd-tbl tbody tr:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
+
+/* ==========================================================================
+   六、浮层
+   ========================================================================== */
+html[data-skin="ant"] .modal{
+  border:0;border-radius:var(--ant-radius-dialog);
+  padding:24px;box-shadow:0 6px 16px -8px color-mix(in srgb,var(--text) 18%,transparent),
+             0 9px 28px 8px color-mix(in srgb,var(--text) 8%,transparent);
+}
+html[data-skin="ant"] .sheet{
+  border:0;border-radius:var(--ant-radius-panel) var(--ant-radius-panel) 0 0;
+  box-shadow:0 -12px 48px -24px color-mix(in srgb,var(--text) 55%,transparent);
+}
+html[data-skin="ant"] .sheet::before{
+  content:"";position:absolute;left:50%;top:8px;transform:translateX(-50%);
+  width:36px;height:5px;border-radius:99px;
+  background:color-mix(in srgb,var(--text) 22%,transparent);
+}
+html[data-skin="ant"] .tpop{
+  border:1px solid color-mix(in srgb,var(--text) 20%,var(--ant-hair));
+  border-radius:var(--sh-chip);padding:12px;
+  background:color-mix(in srgb,var(--card) 96%,transparent);
+  -webkit-backdrop-filter:blur(28px) saturate(180%);
+  backdrop-filter:blur(28px) saturate(180%);
+}
+
+/* 徽标 / 筛选 / toast */
+html[data-skin="ant"] .badge{gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500}
+html[data-skin="ant"] .nav-item .badge{font-size:var(--ant-fs-cap);padding:1px 6px}
+html[data-skin="ant"] .ib-q-n.on{padding:2px 8px;border-radius:999px}
+html[data-skin="ant"] .cl-chip{gap:6px;height:32px;padding:0 10px;border-radius:999px;font-size:12.5px}
+html[data-skin="ant"] .toast{
+  border:1px solid var(--ant-hair);border-left-width:1px;border-radius:10px;
+  padding:10px 13px;font-size:12.5px;
+  box-shadow:0 1px 1px color-mix(in srgb,var(--text) 5%,transparent),
+             0 14px 34px -22px color-mix(in srgb,var(--text) 40%,transparent);
+}
+html[data-skin="ant"] .toast.err{background:color-mix(in srgb,var(--err) 7%,var(--card))}
+html[data-skin="ant"] .toast.ok{background:color-mix(in srgb,var(--ok) 7%,var(--card))}
+html[data-skin="ant"] .toast.warn{background:color-mix(in srgb,var(--warn) 9%,var(--card))}
+html[data-skin="ant"] .toast-act{height:28px;padding:0 10px;border-radius:var(--ant-radius-control);font-size:12px}
+html[data-skin="ant"] .cl-chip{font-size:12.5px}
+
+/* ==========================================================================
+   七、登录：macOS 登录窗（单卡居中，右侧品牌面板撤掉）
+   ========================================================================== */
+html[data-skin="ant"] .login-wrap{
+  background-size:auto;background-repeat:no-repeat;
+  display:grid;place-items:center;padding:32px;
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(60% 42% at 50% -8%, color-mix(in srgb,var(--acc) 10%,transparent), transparent 70%),
+    radial-gradient(40% 30% at 12% 108%, color-mix(in srgb,var(--acc) 6%,transparent), transparent 72%);
+}
+html[data-skin="ant"] .login-left{flex:none;width:100%;padding:0;display:flex;align-items:center;justify-content:center}
+html[data-skin="ant"] .login-aside{display:none}
+html[data-skin="ant"] .login-card{
+  width:400px;max-width:100%;padding:32px;
+  background:var(--card);border:1px solid var(--ant-hair);
+  border-radius:var(--ant-radius-dialog);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:0 1px 1px color-mix(in srgb,var(--text) 5%,transparent),
+             0 24px 60px -34px color-mix(in srgb,var(--text) 42%,transparent);
+}
+html[data-skin="ant"] .login-logo{justify-content:center;gap:9px;margin-bottom:8px}
+html[data-skin="ant"] .login-logo .mark{
+  width:44px;height:44px;border-radius:11px;
+  background:var(--acc-btn);box-shadow:none;
+}
+html[data-skin="ant"] .login-logo b{font-size:15px;font-weight:600;letter-spacing:-.01em}
+html[data-skin="ant"] .login-sub{
+  text-align:center;font-size:12px;line-height:1.6;
+  color:color-mix(in srgb,var(--muted) 92%,transparent);margin-bottom:26px;
+}
+html[data-skin="ant"] .login-card label{
+  display:block;font-size:var(--ant-fs-sec);font-weight:600;letter-spacing:.02em;
+  color:var(--muted);margin:0 0 6px 2px;
+}
+html[data-skin="ant"] .login-card .input{height:var(--sh-input-h);font-size:var(--ant-fs-body)}
+html[data-skin="ant"] .login-card .btn.primary{
+  width:100%;justify-content:center;height:var(--sh-btn-h);padding:0;
+  font-size:var(--ant-fs-body);font-weight:600;letter-spacing:.02em;
+}
+html[data-skin="ant"] #l2fa_row{
+  background:color-mix(in srgb,var(--text) 4%,transparent);
+  padding:12px;margin-top:14px !important;border-radius:8px;
+}
+html[data-skin="ant"] #l2fa_row .input{background:var(--card)}
+html[data-skin="ant"] #l2fa_hint{font-size:var(--ant-fs-sec)}
+html[data-skin="ant"] #forgot_hint{
+  margin-top:16px !important;font-size:var(--ant-fs-sec);line-height:1.75;
+  color:color-mix(in srgb,var(--muted) 88%,transparent);
+  border-top:1px solid var(--ant-hair);padding-top:14px;
+}
+html[data-skin="ant"] #forgot_hint code{
+  background:color-mix(in srgb,var(--text) 5%,transparent);
+  border-radius:5px;padding:1px 6px;
+}
+
+/* ==========================================================================
+   八、窄屏：iOS 44pt 触控目标（macOS kit 无移动档，§8 偏离）
+   ========================================================================== */
+@media (max-width:960px){
+  /* iOS 导航条：标题 + 图标动作一行，状态压成 24 高的第二行 */
+  html[data-skin="ant"] .cmdbar{
+    position:static;left:auto;right:auto;
+    height:auto;min-height:0;padding:4px 12px;gap:2px;flex-wrap:wrap;
+    background:color-mix(in srgb,var(--card) 94%,transparent);
+  }
+  html[data-skin="ant"] .main{padding-top:0}
+  html[data-skin="ant"] .cmd-page{flex:1 1 auto;min-width:0;align-items:flex-start;text-align:left}
+  html[data-skin="ant"] .cmd-page h2{max-width:none}
+  html[data-skin="ant"] .cmd-page h2{font-size:16px;font-weight:600;line-height:1.3}
+  html[data-skin="ant"] .cmd-trigger{
+    order:2;margin:0 0 0 auto;width:44px;height:44px;min-width:44px;padding:0;
+    justify-content:center;border:0;background:transparent;
+  }
+  html[data-skin="ant"] .cmd-trigger>span:not(.ci){display:none}
+  html[data-skin="ant"] .cmd-quick{order:2;gap:0}
+  html[data-skin="ant"] .cmd-quick .btn{
+    width:44px;height:44px;min-width:0;padding:0;margin:0;
+    justify-content:center;border:0;background:transparent;box-shadow:none;
+  }
+  html[data-skin="ant"] .cmd-quick .btn span{display:none}
+  html[data-skin="ant"] .cmd-status{
+    order:3;flex:1 0 100%;height:24px;padding:0 4px;gap:10px;
+    font-size:11px;overflow:hidden;white-space:nowrap;
+  }
+  html[data-skin="ant"] .cmd-status #verinfo{display:none}
+  html[data-skin="ant"] .side{background:color-mix(in srgb,var(--side) 82%,transparent)}
+
+  html[data-skin="ant"] .mnav-item{height:44px;padding:5px 3px}
+  html[data-skin="ant"] .content .btn,
+  html[data-skin="ant"] .content .input,
+  html[data-skin="ant"] .content .ib-q,
+  html[data-skin="ant"] .modal .btn,
+  html[data-skin="ant"] .sheet .btn,
+  html[data-skin="ant"] tbody td{height:44px}
+  html[data-skin="ant"] #ibSelBtn{height:44px}
+}
+@media (max-width:760px){
+  html[data-skin="ant"] .login-wrap{padding:16px}
+  html[data-skin="ant"] .login-card{padding:30px 22px 22px}
+  html[data-skin="ant"] .login-logo .mark{width:40px;height:40px;border-radius:10px}
+}
+
+/* ==========================================================================
+   九、图标与图表（DPP §7.1：HIG 描边式，图表去网格）
+   ========================================================================== */
+html[data-skin="ant"]{
+  --ico-sw:1.5; --ico-cap:round; --ico-join:round; --ico-fill:0; --ico-btn:16; --ico-head:20;
+  --chart-lw:2.2; --chart-spark-lw:1.8; --chart-cap:round; --chart-grid:solid; --chart-grid-op:.35;
+  --chart-area:.22; --chart-point:0; --chart-point-r:0; --chart-donut-w:.4; --chart-donut-cap:butt; --chart-glow:0;
+}

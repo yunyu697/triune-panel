@@ -1259,8 +1259,8 @@ function setRadius(v) {
 }
 /* 皮肤是第三根轴：只改形状与材质，配色仍由 mode/scheme 决定。
    与密度/圆角一样只存本机，且首帧已由 boot.js 写过 data-skin。 */
-const SKINS = ["base", "hig", "m3"];
-const SKIN_NAME = { base: "原版", hig: "Apple HIG", m3: "Material 3" };
+const SKINS = ["base", "hig", "m3", "ant"];
+const SKIN_NAME = { base: "原版", hig: "Apple HIG", m3: "Material 3", ant: "Ant Design" };
 let themeSkin = "base";
 function paintSkin(persist = true) {
   markThemeSwitch();

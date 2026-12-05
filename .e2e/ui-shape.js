@@ -17,7 +17,7 @@
  *
  * 用法：node .e2e/ui-shape.js
  *   E2E_TP_BIN=...   复用已编译二进制
- *   SKINS=base,hig,m3 只跑部分皮肤
+ *   SKINS=base,hig,m3,ant 只跑部分皮肤
  *   VERBOSE=1        打印每一条读数
  */
 const fs = require("fs");
@@ -29,7 +29,7 @@ const { launch, evalStable } = require("./browser");
 
 const ROOT = path.resolve(__dirname, "..");
 const PASS = "E2e-Passw0rd-2026";
-const SKINS = (process.env.SKINS || "base,hig,m3").split(",").filter(Boolean);
+const SKINS = (process.env.SKINS || "base,hig,m3,ant").split(",").filter(Boolean);
 const VIEWS = ["overview", "traffic", "outbounds", "hostopt", "inbounds",
   "gen", "ops", "backups", "settings", "apply"];
 const VERBOSE = !!process.env.VERBOSE;

@@ -30,6 +30,7 @@ const SKIN_ROW = `          <div class="tpop-sub">皮肤<span class="n" id="skin
             <button data-v="base" data-skin-id="base" aria-pressed="true">原版</button>
             <button data-v="hig" data-skin-id="hig" aria-pressed="false">Apple HIG</button>
             <button data-v="m3" data-skin-id="m3" aria-pressed="false">Material 3</button>
+            <button data-v="ant" data-skin-id="ant" aria-pressed="false">Ant Design</button>
           </div>
 `;
 
@@ -38,8 +39,8 @@ const SKIN_BOOT = `
 /* 皮肤选择：?skin= > 本机记忆 > 原版。只碰 data-skin 一个属性，
    配色仍由原版 initTheme() 按 triune_mode / triune_scheme 写入。 */
 (function () {
-  var KEY = "triune_skin", IDS = ["base", "hig", "m3"];
-  var NAME = { base: "原版", hig: "Apple HIG", m3: "Material 3" };
+  var KEY = "triune_skin", IDS = ["base", "hig", "m3", "ant"];
+  var NAME = { base: "原版", hig: "Apple HIG", m3: "Material 3", ant: "Ant Design" };
   var q = new URLSearchParams(location.search).get("skin");
   var cur = IDS.indexOf(q) >= 0 ? q : null;
   if (!cur) { try { cur = localStorage.getItem(KEY); } catch (e) {} }
@@ -164,7 +165,7 @@ let html = runtimeSkins
   ? demo
   : demo.replace(anchorRow, (all) => "\n" + SKIN_ROW + all.trimStart().replace(/^/, " "));
 if (!runtimeSkins) {
-  html = html.replace("</head>", `<style id="skin-css" data-skins="hig,m3">\n${hig}\n${m3}</style>\n</head>`);
+  html = html.replace("</head>", `<style id="skin-css" data-skins="hig,m3,ant">\n${hig}\n${m3}\n${ant}</style>\n</head>`);
   html = html.replace("</body>", SKIN_BOOT + LOGIN_BOOT + "</body>");
 }
 if (runtimeSkins) html = html.replace("</body>", LOGIN_BOOT + "</body>");
