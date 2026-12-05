@@ -37,6 +37,8 @@ async function openEmail(browser, width, height, skin) {
 async function measure(page) {
   return page.evaluate(() => {
     const pane = document.getElementById("fa_pane_email");
+    const card = pane.closest(".card");
+    const save = document.querySelector('[data-act="faEmailEnable"]');
     const body = document.getElementById("fa_email_more_body");
     const toggle = document.getElementById("fa_email_more_toggle");
     const side = document.querySelector(".side");
@@ -57,6 +59,7 @@ async function measure(page) {
     });
     return {
       pane: rr(pane), body: { disp: getComputedStyle(body).display, open: body.classList.contains("open") },
+      card: rr(card), save: rr(save), scrollY: Math.round(scrollY),
       toggle: { disp: getComputedStyle(toggle).display, h: +toggle.getBoundingClientRect().height.toFixed(1), aria: toggle.getAttribute("aria-expanded") },
       sideTop: side ? +side.getBoundingClientRect().top.toFixed(1) : null,
       inputs: [...pane.querySelectorAll("input")].map(e => ({ id: e.id, vis: visible(e), ...rr(e) })),
@@ -88,6 +91,19 @@ async function measure(page) {
       ok(`${skin} 390 「${h.t}」下沿 +3px 可点`, h.down);
     }
 
+    // 点折叠按钮展开后，卡片要自己滚到能看见全部登录项与保存按钮的位置；
+    // 不能只 focus 不滚动，否则用户名在视口外，用户以为没反应。
+    await page.locator("#fa_email_more_toggle").click();
+    await page.waitForTimeout(700);
+    const opened = await measure(page);
+    ck(`${skin} 390 点折叠按钮展开`, "grid", opened.body.disp);
+    ck(`${skin} 390 点开后可输入 6 项`, 6, opened.inputs.filter(x => x.vis).length);
+    ok(`${skin} 390 点开后用户名在视口内`, opened.inputs.find(x => x.id === "s_smtp_user").y > 0);
+    ok(`${skin} 390 点开后密码框在底栏上方`, opened.inputs.find(x => x.id === "s_smtp_pass").b < opened.sideTop - 4);
+    ok(`${skin} 390 点开后保存按钮在底栏上方`, opened.save.b < opened.sideTop - 4);
+    await page.locator("#fa_email_more_toggle").click();
+    await page.waitForTimeout(200);
+
     // 热区不能只靠 elementFromPoint：真点按钮上沿 3px，方式必须切过去。
     const box = await page.locator('#fa_method button[data-method="email"]').boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y - 3);
@@ -97,10 +113,14 @@ async function measure(page) {
     // 新配置没有用户名时，点保存要把折叠段打开，不能静默失败。
     await page.evaluate(() => { document.getElementById("s_smtp_user").value = ""; });
     await page.locator('[data-act="faEmailEnable"]').click();
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(700);
+    const expanded = await measure(page);
     ok(`${skin} 390 空用户名点保存会展开登录项`, await page.locator("#fa_email_more_body").evaluate(e => e.classList.contains("open")));
     ck(`${skin} 390 展开后 aria-expanded`, "true", await page.locator("#fa_email_more_toggle").getAttribute("aria-expanded"));
-    ck(`${skin} 390 展开后可见输入数`, 6, (await measure(page)).inputs.filter(x => x.vis).length);
+    ck(`${skin} 390 展开后可见输入数`, 6, expanded.inputs.filter(x => x.vis).length);
+    ok(`${skin} 390 保存展开后用户名在视口内`, expanded.inputs.find(x => x.id === "s_smtp_user").y > 0);
+    ok(`${skin} 390 保存展开后密码框在底栏上方`, expanded.inputs.find(x => x.id === "s_smtp_pass").b < expanded.sideTop - 4);
+    ok(`${skin} 390 保存展开后保存按钮在底栏上方`, expanded.save.b < expanded.sideTop - 4);
 
     // 再点折叠按钮能收回去。
     await page.locator("#fa_email_more_toggle").click();

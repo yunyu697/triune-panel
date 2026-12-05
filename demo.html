@@ -17621,7 +17621,35 @@ function faEmailMore(el) {
   if (open) {
     const first = body.querySelector("input");
     if (first) first.focus({ preventScroll: true });
+    faEmailScrollIntoView();
   }
+}
+/* 手机上展开登录三项后，整张 2FA 卡片通常已经超出视口；只 focus 不滚动，
+   用户看到的是「点了没反应」或者密码框/保存按钮被底部导航压住。
+   大多数皮肤能把卡片完整放进可视区，优先把卡片顶对齐；已经完整可见时不动。
+   M3 卡片比「视口减底栏」高约 16px，顶对齐后仍会压住保存按钮，需再上移这一小段。 */
+function faEmailScrollIntoView() {
+  if (!matchMedia("(max-width:560px)").matches) return;
+  const pane = $("fa_pane_email");
+  const card = pane && pane.closest(".card");
+  if (!card) return;
+  requestAnimationFrame(() => {
+    const nav = document.querySelector(".side");
+    const navTop = nav ? nav.getBoundingClientRect().top : innerHeight;
+    const r = card.getBoundingClientRect();
+    if (r.top >= 8 && r.bottom <= navTop - 8) return;
+    const pad = 8;
+    const last = pane.querySelector('[data-act="faEmailEnable"]') || card;
+    const lastRel = last.getBoundingClientRect().bottom - r.top + pad;
+    let top = Math.max(0, r.top + scrollY - pad);
+    // M3 的卡片本身比「视口减底栏」高约 16px：顶对齐后保存按钮仍会被底栏压住，
+    // 此时再上移这一小段，优先保证 6 个字段与保存/测试按钮都可见。
+    const overflow = lastRel - (navTop - pad);
+    if (overflow > 0) top += overflow;
+    top = Math.min(top, document.documentElement.scrollHeight - innerHeight);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+  });
 }
 if (window.matchMedia) {
   const emailMoreMQ = matchMedia("(max-width:560px)");
