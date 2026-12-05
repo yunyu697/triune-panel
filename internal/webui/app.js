@@ -1290,7 +1290,15 @@ function composeSkin() {
      从 M3 切回 HIG/原版时取到 null，后面整段搬移静默跳过，状态行就留在
      内容区顶部、版本串顶着窗口右缘。所以从 .main 这一级往下找。 */
   const btn = $("sideApply"), status = main.querySelector(".cmd-status"),
-        page = bar.querySelector(".cmd-page");
+        page = bar.querySelector(".cmd-page"), logo = side.querySelector(".logo");
+
+  /* 品牌是同一节点：HIG 宽屏进统一工具栏左段，其余位置留在源列表顶部。
+     复制会得到两个 .logo，切皮肤时旧的不会消失。 */
+  if (logo) {
+    const wantBar = wide && themeSkin === "hig";
+    if (wantBar && logo.parentElement !== bar) bar.insertBefore(logo, bar.firstChild);
+    else if (!wantBar && logo.parentElement !== side) side.insertBefore(logo, side.firstChild);
+  }
 
   if (status) {
     if (wide && themeSkin === "hig" && page) {

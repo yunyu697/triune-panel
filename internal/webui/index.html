@@ -1770,7 +1770,7 @@ html[data-skin="base"] .toast-act{height:32px;padding:0 12px;border-radius:var(-
 
 /* SHAPE:BEGIN */
   html[data-skin="hig"]{
-  --shape-nav:8px;--shape-btn:6px;--shape-input:6px;--shape-chip:6px;--shape-card:12px;--shape-dialog:16px;--shape-panel:14px;--sh-nav-h:32px;--sh-btn-h:24px;--sh-input-h:24px;--sh-pad-card:16px;--sh-gap-card:14px;--st-side-w:220px;--st-bar-h:52px;--st-bar-r:0px;--st-nav-r:8px;--st-ind-r:0px;
+  --shape-nav:8px;--shape-btn:6px;--shape-input:6px;--shape-chip:6px;--shape-card:12px;--shape-dialog:16px;--shape-panel:14px;--sh-nav-h:32px;--sh-btn-h:24px;--sh-input-h:24px;--sh-pad-card:16px;--sh-gap-card:14px;--st-side-w:240px;--st-bar-h:52px;--st-bar-r:0px;--st-nav-r:8px;--st-ind-r:0px;
 }
 /* SHAPE:END */
 
@@ -1802,21 +1802,25 @@ html[data-skin="hig"]{
   html[data-skin="hig"]{--side-w:var(--st-side-w)}
 
   /* 源列表：贴左满高，右侧一条发丝线，不做浮卡 */
+  /* 源列表从工具栏下方开始：52px 顶距让统一工具栏真正横跨整窗，
+     侧栏不再顶到窗口上沿（这是 v2.5.6 之前与网页皮肤最像的一处）。 */
   html[data-skin="hig"] .side{
     margin:0;border:0;border-right:1px solid var(--hig-hair);border-radius:0;
-    box-shadow:none;height:100%;padding:8px;
+    box-shadow:none;height:100%;padding:52px 8px 8px;z-index:10;
     background:color-mix(in srgb,var(--side) 90%,transparent);
     -webkit-backdrop-filter:blur(30px) saturate(180%);
     backdrop-filter:blur(30px) saturate(180%);
   }
   html[data-skin="hig"] .logo{padding:2px 8px 10px;gap:8px}
+  /* 节点由 composeSkin 搬进统一工具栏左段（macOS 窗口标识位），不复制 */
+  html[data-skin="hig"] .cmdbar>.logo{height:100%;padding:0 8px 0 0;flex:0 0 auto}
   html[data-skin="hig"] .logo .mark{width:20px;height:20px;border-radius:6px}
   html[data-skin="hig"] .logo b{font-size:var(--hig-fs-body);font-weight:600;letter-spacing:-.005em}
   html[data-skin="hig"] .logo .logo-v{display:none}
 
   /* 统一工具栏：横贯窗口，标题 + 11px 状态行，右侧搜索与图标动作 */
   html[data-skin="hig"] .cmdbar{
-    position:sticky;top:0;z-index:20;flex:0 0 auto;
+    position:fixed;top:0;left:0;right:0;z-index:40;flex:0 0 auto;
     width:100%;max-width:none;margin:0;height:var(--st-bar-h);
     padding:0 16px;gap:6px;flex-wrap:nowrap;
     border:0;border-bottom:1px solid var(--hig-hair);border-radius:0;
@@ -1825,7 +1829,11 @@ html[data-skin="hig"]{
     backdrop-filter:blur(24px) saturate(170%);
     box-shadow:none;
   }
-  html[data-skin="hig"] .cmd-page{flex-direction:column;align-items:flex-start;gap:0;min-width:0}
+  /* macOS 统一工具栏把窗口标题放在正中，不做左对齐的网页标题 */
+  html[data-skin="hig"] .cmd-page{
+    position:absolute;left:50%;transform:translateX(-50%);
+    flex-direction:column;align-items:center;gap:0;min-width:0;text-align:center;
+  }
   html[data-skin="hig"] .cmd-page h2{font-size:var(--hig-fs-body);font-weight:600;letter-spacing:-.01em;line-height:1.25}
   html[data-skin="hig"] .cmd-page #pageSub{display:none}
   html[data-skin="hig"] .cmd-page .cmd-status{margin:0;gap:0;font-size:var(--hig-fs-sec);line-height:1.25;color:var(--muted)}
@@ -1853,6 +1861,8 @@ html[data-skin="hig"]{
   html[data-skin="hig"] .cmd-quick .btn span{display:none}
   html[data-skin="hig"] .cmd-quick .btn:hover{background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}
 
+  /* 工具栏脱离文档流后，内容自己让出 52px，滚动时从栏下穿过。 */
+  html[data-skin="hig"] .main{padding-top:var(--st-bar-h)}
   html[data-skin="hig"] .content{max-width:none;padding:16px 20px 24px}
 
   /* 侧栏底部：账号一行、角色降为 11px 次要文字 */
@@ -2125,10 +2135,12 @@ html[data-skin="hig"] #forgot_hint code{
 @media (max-width:960px){
   /* iOS 导航条：标题 + 图标动作一行，状态压成 24 高的第二行 */
   html[data-skin="hig"] .cmdbar{
+    position:static;left:auto;right:auto;
     height:auto;min-height:0;padding:4px 6px;gap:2px;flex-wrap:wrap;
     background:color-mix(in srgb,var(--card) 94%,transparent);
   }
-  html[data-skin="hig"] .cmd-page{flex:1 1 auto;min-width:0}
+  html[data-skin="hig"] .main{padding-top:0}
+  html[data-skin="hig"] .cmd-page{position:static;transform:none;flex:1 1 auto;min-width:0;align-items:flex-start;text-align:left}
   html[data-skin="hig"] .cmd-page h2{max-width:none}
   html[data-skin="hig"] .cmd-page h2{font-size:17px;font-weight:600;line-height:1.2}
   html[data-skin="hig"] .cmd-trigger{
@@ -2148,6 +2160,7 @@ html[data-skin="hig"] #forgot_hint code{
   }
   html[data-skin="hig"] .cmd-status #verinfo{display:none}
   html[data-skin="hig"] .side{background:color-mix(in srgb,var(--side) 82%,transparent)}
+
   html[data-skin="hig"] .mnav-item{height:44px;padding:5px 3px}
   html[data-skin="hig"] .content .btn,
   html[data-skin="hig"] .content .input,
@@ -2193,7 +2206,7 @@ html[data-skin="hig"]{
 
 /* SHAPE:BEGIN */
   html[data-skin="m3"]{
-  --shape-nav:999px;--shape-btn:999px;--shape-input:4px;--shape-chip:8px;--shape-card:12px;--shape-dialog:28px;--shape-panel:16px;--sh-nav-h:56px;--sh-btn-h:40px;--sh-input-h:56px;--sh-pad-card:16px;--sh-gap-card:16px;--st-side-w:80px;--st-bar-h:64px;--st-bar-r:0px;--st-nav-r:0px;--st-ind-r:16px;
+  --shape-nav:999px;--shape-btn:999px;--shape-input:4px;--shape-chip:8px;--shape-card:12px;--shape-dialog:28px;--shape-panel:16px;--sh-nav-h:56px;--sh-btn-h:40px;--sh-input-h:56px;--sh-pad-card:16px;--sh-gap-card:16px;--st-side-w:80px;--st-bar-h:112px;--st-bar-r:0px;--st-nav-r:0px;--st-ind-r:16px;
 }
 /* SHAPE:END */
 
@@ -2295,13 +2308,17 @@ html[data-skin="m3"] .login-aside{
   /* top app bar：64 高，标题 22/400，右侧 48 圆图标动作 */
   html[data-skin="m3"] .cmdbar{
     flex:0 0 auto;width:100%;max-width:none;margin:0;height:var(--st-bar-h);
-    padding:0 8px 0 16px;flex-wrap:nowrap;gap:2px;
+    padding:0 8px 16px 16px;flex-wrap:nowrap;gap:2px;align-items:flex-end;
     border:0;border-radius:0;background:var(--m3-nav);box-shadow:none;
   }
-  html[data-skin="m3"] .cmd-page h2{font-size:var(--m3-fs-appbar);font-weight:400;letter-spacing:0;line-height:1.2}
+  /* medium top app bar：112 高，标题落在底边，24/32（kit 的 412×112 母版） */
+  html[data-skin="m3"] .cmd-page h2{
+    font-size:24px;font-weight:400;letter-spacing:0;line-height:32px;
+  }
+  html[data-skin="m3"] .cmd-page{align-self:flex-end;padding-bottom:2px}
   html[data-skin="m3"] .cmd-page #pageSub{display:none}
   html[data-skin="m3"] .cmd-trigger{
-    margin:4px 4px 4px auto;width:48px;height:48px;min-width:0;padding:0;justify-content:center;
+    margin:0 4px 2px auto;width:48px;height:48px;min-width:0;padding:0;justify-content:center;
     border:0;border-radius:50%;background:transparent;color:var(--muted);
   }
   html[data-skin="m3"] .cmd-trigger>span:not(.ci){display:none}
@@ -2583,7 +2600,7 @@ html[data-skin="m3"] .la-feature .la-note{font-size:11px;line-height:1.5;color:c
 @media (max-width:960px){
   /* M3 移动 top app bar：标题 + 48 图标动作一行，状态 chip 压到第二行 */
   html[data-skin="m3"] .cmdbar{
-    height:auto;min-height:0;padding:4px 8px;gap:0;flex-wrap:wrap;
+    height:auto;min-height:0;padding:4px 8px;gap:0;flex-wrap:wrap;align-items:center;
     background:var(--m3-nav);
   }
   html[data-skin="m3"] .cmd-page{flex:1 1 auto;min-width:0}

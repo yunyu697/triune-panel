@@ -18,7 +18,7 @@
 
 /* SHAPE:BEGIN */
   html[data-skin="m3"]{
-  --shape-nav:999px;--shape-btn:999px;--shape-input:4px;--shape-chip:8px;--shape-card:12px;--shape-dialog:28px;--shape-panel:16px;--sh-nav-h:56px;--sh-btn-h:40px;--sh-input-h:56px;--sh-pad-card:16px;--sh-gap-card:16px;--st-side-w:80px;--st-bar-h:64px;--st-bar-r:0px;--st-nav-r:0px;--st-ind-r:16px;
+  --shape-nav:999px;--shape-btn:999px;--shape-input:4px;--shape-chip:8px;--shape-card:12px;--shape-dialog:28px;--shape-panel:16px;--sh-nav-h:56px;--sh-btn-h:40px;--sh-input-h:56px;--sh-pad-card:16px;--sh-gap-card:16px;--st-side-w:80px;--st-bar-h:112px;--st-bar-r:0px;--st-nav-r:0px;--st-ind-r:16px;
 }
 /* SHAPE:END */
 
@@ -120,13 +120,17 @@ html[data-skin="m3"] .login-aside{
   /* top app bar：64 高，标题 22/400，右侧 48 圆图标动作 */
   html[data-skin="m3"] .cmdbar{
     flex:0 0 auto;width:100%;max-width:none;margin:0;height:var(--st-bar-h);
-    padding:0 8px 0 16px;flex-wrap:nowrap;gap:2px;
+    padding:0 8px 16px 16px;flex-wrap:nowrap;gap:2px;align-items:flex-end;
     border:0;border-radius:0;background:var(--m3-nav);box-shadow:none;
   }
-  html[data-skin="m3"] .cmd-page h2{font-size:var(--m3-fs-appbar);font-weight:400;letter-spacing:0;line-height:1.2}
+  /* medium top app bar：112 高，标题落在底边，24/32（kit 的 412×112 母版） */
+  html[data-skin="m3"] .cmd-page h2{
+    font-size:24px;font-weight:400;letter-spacing:0;line-height:32px;
+  }
+  html[data-skin="m3"] .cmd-page{align-self:flex-end;padding-bottom:2px}
   html[data-skin="m3"] .cmd-page #pageSub{display:none}
   html[data-skin="m3"] .cmd-trigger{
-    margin:4px 4px 4px auto;width:48px;height:48px;min-width:0;padding:0;justify-content:center;
+    margin:0 4px 2px auto;width:48px;height:48px;min-width:0;padding:0;justify-content:center;
     border:0;border-radius:50%;background:transparent;color:var(--muted);
   }
   html[data-skin="m3"] .cmd-trigger>span:not(.ci){display:none}
@@ -408,7 +412,7 @@ html[data-skin="m3"] .la-feature .la-note{font-size:11px;line-height:1.5;color:c
 @media (max-width:960px){
   /* M3 移动 top app bar：标题 + 48 图标动作一行，状态 chip 压到第二行 */
   html[data-skin="m3"] .cmdbar{
-    height:auto;min-height:0;padding:4px 8px;gap:0;flex-wrap:wrap;
+    height:auto;min-height:0;padding:4px 8px;gap:0;flex-wrap:wrap;align-items:center;
     background:var(--m3-nav);
   }
   html[data-skin="m3"] .cmd-page{flex:1 1 auto;min-width:0}

@@ -28,7 +28,7 @@
     },
     "hig": {
       "label": "Apple HIG",
-      "basis": "Apple HIG：以 hig-macos（macOS 27，Sketch 2026.3.1）symbolMaster 为准。控件 Rg 24、按钮圆角 6、分段 24、侧栏行 Medium 32（选中底 8）、表头 28、表格行 40、系统字号 13/11/10/9。卡片/弹窗/浮层无 kit 同名组件，按 §8 记偏离。详见 design/spec/hig.json。",
+      "basis": "Apple HIG：以 hig-macos（macOS 27，Sketch 2026.3.1）symbolMaster 为准。控件 Rg 24、按钮圆角 6、分段 24、侧栏 240 宽、行 Medium 32（选中底 8）、表头 28、表格行 40、系统字号 13/11/10/9。卡片/弹窗/浮层无 kit 同名组件，按 §8 记偏离。详见 design/spec/hig.json。",
       "nav": 8,
       "btn": 6,
       "input": 6,
@@ -42,7 +42,7 @@
       "padCard": 16,
       "gapCard": 14,
       "structure": {
-        "sideW": 220,
+        "sideW": 240,
         "barH": 52,
         "barR": 0,
         "container": "grouped",
@@ -53,7 +53,7 @@
     },
     "m3": {
       "label": "Material 3",
-      "basis": "Material 3 取值以 Material 3 Design Kit（Figma community，2026-12-05）组件母版为准：Button 实例 40、Filled text field 210×56、Navigation bar item 56×56、Top app bar 412×64、单行 list item 56、chip 32；形状刻度 extra-small 4（输入）/ small 8（chip）/ medium 12（卡片）/ extra-large 28（弹窗）/ full（按钮）；导航轨容器宽 80 属布局常量，kit 无同名组件，另记偏离。",
+      "basis": "Material 3 取值以 Material 3 Design Kit（Figma community，2026-12-05）组件母版为准：Button 实例 40、Filled text field 210×56、Navigation bar item 56×56、Top app bar 412×64 / medium 412×112、单行 list item 56、chip 32；形状刻度 extra-small 4（输入）/ small 8（chip）/ medium 12（卡片）/ extra-large 28（弹窗）/ full（按钮）；导航轨容器宽 80 属布局常量，kit 无同名组件，另记偏离。",
       "nav": 999,
       "btn": 999,
       "input": 4,
@@ -68,7 +68,7 @@
       "gapCard": 16,
       "structure": {
         "sideW": 80,
-        "barH": 64,
+        "barH": 112,
         "barR": 0,
         "container": "tonal",
         "apply": "fab",

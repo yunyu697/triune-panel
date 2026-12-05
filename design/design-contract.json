@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "triune-panel",
   "baseline": "self",
-  "generatedAt": "2026-12-05T00:24:37.042Z",
+  "generatedAt": "2026-12-05T01:19:19.172Z",
   "state": "overview",
   "viewport": [
     1440,
@@ -63,7 +63,7 @@
     },
     "hig": {
       "light": {
-        "sideW": 220,
+        "sideW": 240,
         "barH": 52,
         "navH": 32,
         "btnH": 24,
@@ -77,14 +77,14 @@
       },
       "meta": {
         "label": "Apple HIG",
-        "basis": "Apple HIG：以 hig-macos（macOS 27，Sketch 2026.3.1）symbolMaster 为准。控件 Rg 24、按钮圆角 6、分段 24、侧栏行 Medium 32（选中底 8）、表头 28、表格行 40、系统字号 13/11/10/9。卡片/弹窗/浮层无 kit 同名组件，按 §8 记偏离。详见 design/spec/hig.json。",
+        "basis": "Apple HIG：以 hig-macos（macOS 27，Sketch 2026.3.1）symbolMaster 为准。控件 Rg 24、按钮圆角 6、分段 24、侧栏 240 宽、行 Medium 32（选中底 8）、表头 28、表格行 40、系统字号 13/11/10/9。卡片/弹窗/浮层无 kit 同名组件，按 §8 记偏离。详见 design/spec/hig.json。",
         "kitState": "custom"
       }
     },
     "m3": {
       "light": {
         "sideW": 80,
-        "barH": 64,
+        "barH": 112,
         "navH": 56,
         "btnH": 40,
         "inputH": 56,
@@ -97,7 +97,7 @@
       },
       "meta": {
         "label": "Material 3",
-        "basis": "Material 3 取值以 Material 3 Design Kit（Figma community，2026-12-05）组件母版为准：Button 实例 40、Filled text field 210×56、Navigation bar item 56×56、Top app bar 412×64、单行 list item 56、chip 32；形状刻度 extra-small 4（输入）/ small 8（chip）/ medium 12（卡片）/ extra-large 28（弹窗）/ full（按钮）；导航轨容器宽 80 属布局常量，kit 无同名组件，另记偏离。",
+        "basis": "Material 3 取值以 Material 3 Design Kit（Figma community，2026-12-05）组件母版为准：Button 实例 40、Filled text field 210×56、Navigation bar item 56×56、Top app bar 412×64 / medium 412×112、单行 list item 56、chip 32；形状刻度 extra-small 4（输入）/ small 8（chip）/ medium 12（卡片）/ extra-large 28（弹窗）/ full（按钮）；导航轨容器宽 80 属布局常量，kit 无同名组件，另记偏离。",
         "kitState": "kit-measured"
       }
     }
@@ -113,7 +113,7 @@
       "navItems": 9,
       "container": "grouped",
       "apply": "toolbar",
-      "railWidth": 220
+      "railWidth": 240
     },
     "m3": {
       "navItems": 9,
@@ -238,47 +238,47 @@
         "side": {
           "x": 0,
           "y": 0,
-          "w": 220,
+          "w": 240,
           "h": 900,
           "bg": "color(srgb 1 1 1 / 0.9)",
           "radius": "0px"
         },
         "logo": {
-          "x": 8,
-          "y": 8,
-          "w": 203,
-          "h": 32.8,
+          "x": 16,
+          "y": 0,
+          "w": 113.2,
+          "h": 51,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         },
         "nav": {
           "x": 8,
-          "y": 40.8,
-          "w": 203,
-          "h": 759,
+          "y": 52,
+          "w": 223,
+          "h": 747.8,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
         },
         "navItem": {
           "x": 8,
-          "y": 74.4,
-          "w": 203,
+          "y": 85.6,
+          "w": 223,
           "h": 32,
           "bg": "color(srgb 0.231373 0.509804 0.964706 / 0.16)",
           "radius": "8px"
         },
         "cmdbar": {
-          "x": 220,
+          "x": 0,
           "y": 0,
-          "w": 1220,
+          "w": 1440,
           "h": 52,
           "bg": "color(srgb 1 1 1 / 0.94)",
           "radius": "0px"
         },
         "content": {
-          "x": 220,
+          "x": 240,
           "y": 52,
-          "w": 1220,
+          "w": 1200,
           "h": 1854.8,
           "bg": "rgba(0, 0, 0, 0)",
           "radius": "0px"
@@ -373,13 +373,13 @@
           "x": 80,
           "y": 0,
           "w": 1360,
-          "h": 64,
+          "h": 112,
           "bg": "rgb(255, 255, 255)",
           "radius": "0px"
         },
         "content": {
           "x": 80,
-          "y": 106,
+          "y": 154,
           "w": 1360,
           "h": 2010.4,
           "bg": "rgba(0, 0, 0, 0)",

@@ -10,42 +10,138 @@
     "decodedAt": "design/spec/m3.json（.fig → canvas.fig → fig-kiwi，87,523 节点）"
   },
   "type": {
-    "body": { "size": 14, "lineHeight": 20, "weight": 400, "style": "Google Sans Text 14sp" },
-    "label": { "size": 14, "lineHeight": 20, "weight": 500, "style": "M3/subhead2" },
-    "title": { "size": 16, "lineHeight": 24, "weight": 500, "style": "M3/subhead1" },
-    "titleLarge": { "size": 22, "lineHeight": 28, "weight": 400, "style": "M3/headline5" },
-    "headline": { "size": 24, "lineHeight": 32, "weight": 400, "style": "M3/headline4" }
+    "body": {
+      "size": 14,
+      "lineHeight": 20,
+      "weight": 400,
+      "style": "Google Sans Text 14sp"
+    },
+    "label": {
+      "size": 14,
+      "lineHeight": 20,
+      "weight": 500,
+      "style": "M3/subhead2"
+    },
+    "title": {
+      "size": 16,
+      "lineHeight": 24,
+      "weight": 500,
+      "style": "M3/subhead1"
+    },
+    "titleLarge": {
+      "size": 22,
+      "lineHeight": 28,
+      "weight": 400,
+      "style": "M3/headline5"
+    },
+    "headline": {
+      "size": 24,
+      "lineHeight": 32,
+      "weight": 400,
+      "style": "M3/headline4"
+    }
   },
   "controls": {
     "filledButton": {
-      "height": 40, "radius": "full", "paddingX": 24, "label": "label 14/20",
-      "guid": "51902:6908", "node": "Button 实例 68×40，cornerRadius=100"
+      "height": 40,
+      "radius": "full",
+      "paddingX": 24,
+      "label": "label 14/20",
+      "guid": "51902:6908",
+      "node": "Button 实例 68×40，cornerRadius=100"
     },
-    "smallButton": { "height": 32, "radius": "full", "paddingX": 16, "note": "M3 small button 32" },
+    "smallButton": {
+      "height": 32,
+      "radius": "full",
+      "paddingX": 16,
+      "note": "M3 small button 32"
+    },
     "filledTextField": {
-      "height": 56, "radius": 4, "guid": "52798:24430", "node": "Filled text field 210×56"
+      "height": 56,
+      "radius": 4,
+      "guid": "52798:24430",
+      "node": "Filled text field 210×56"
     },
     "navigationRailItem": {
-      "height": 56, "width": 72, "indicator": "56×32", "indicatorRadius": 16,
-      "guid": "57547:1795", "node": "Navigation bar item 56×56",
+      "height": 56,
+      "width": 72,
+      "indicator": "56×32",
+      "indicatorRadius": 16,
+      "guid": "57547:1795",
+      "node": "Navigation bar item 56×56",
       "note": "容器 80 为应用布局常量，kit 无同名组件，记 §8 偏离"
     },
-    "topAppBar": { "height": 64, "guid": "58114:20585", "node": "Small top app bar 412×64" },
-    "listItem": { "height": 56, "node": "单行 List item 360×56" },
-    "chip": { "height": 32, "radius": 8, "guid": "53923:27964", "node": "Chip 105×32" },
-    "segmentedButton": { "height": 40, "radius": "full", "note": "segmented button 段高 40，容器全圆" },
-    "iconButton": { "height": 48, "radius": "full", "node": "Icon button - standard 48×48" },
-    "fab": { "height": 56, "radius": 16, "paddingX": 20, "node": "FAB 56×56，cornerRadius=16" },
-    "checkbox": { "height": 18, "radius": 2, "note": "M3 checkbox 18dp，2dp 圆角" },
-    "switch": { "height": 32, "width": 52, "note": "M3 switch 52×32" }
+    "topAppBar": {
+      "height": 112,
+      "guid": "58291:2230",
+      "node": "Medium app bar 412×112"
+    },
+    "listItem": {
+      "height": 56,
+      "node": "单行 List item 360×56"
+    },
+    "chip": {
+      "height": 32,
+      "radius": 8,
+      "guid": "53923:27964",
+      "node": "Chip 105×32"
+    },
+    "segmentedButton": {
+      "height": 40,
+      "radius": "full",
+      "note": "segmented button 段高 40，容器全圆"
+    },
+    "iconButton": {
+      "height": 48,
+      "radius": "full",
+      "node": "Icon button - standard 48×48"
+    },
+    "fab": {
+      "height": 56,
+      "radius": 16,
+      "paddingX": 20,
+      "node": "FAB 56×56，cornerRadius=16"
+    },
+    "checkbox": {
+      "height": 18,
+      "radius": 2,
+      "note": "M3 checkbox 18dp，2dp 圆角"
+    },
+    "switch": {
+      "height": 32,
+      "width": 52,
+      "note": "M3 switch 52×32"
+    }
   },
   "surfaces": {
-    "card": { "radius": 12, "status": "kit", "role": "surface-container-low" },
-    "dialog": { "radius": 28, "status": "kit", "role": "extra-large" },
-    "sheet": { "radius": 28, "status": "kit", "note": "顶部 28" },
-    "popover": { "radius": 12, "status": "deviation", "reason": "M3 无 popover 组件；取 medium 12" }
+    "card": {
+      "radius": 12,
+      "status": "kit",
+      "role": "surface-container-low"
+    },
+    "dialog": {
+      "radius": 28,
+      "status": "kit",
+      "role": "extra-large"
+    },
+    "sheet": {
+      "radius": 28,
+      "status": "kit",
+      "note": "顶部 28"
+    },
+    "popover": {
+      "radius": 12,
+      "status": "deviation",
+      "reason": "M3 无 popover 组件；取 medium 12"
+    }
   },
-  "spacing": { "grid": 4, "pagePad": 16, "cardPad": 16, "cardGap": 16, "note": "4dp 栅格" },
+  "spacing": {
+    "grid": 4,
+    "pagePad": 16,
+    "cardPad": 16,
+    "cardGap": 16,
+    "note": "4dp 栅格"
+  },
   "elevation": {
     "level0": "none",
     "level1": "0 1px 2px text 8% + 0 1px 3px text 6%",
