@@ -15,7 +15,7 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 - **现象**：M3 桌面左侧轨道里，56×32 的选中指示器压住「概览」等标签上沿约 4px，文字与高亮底重叠。
 - **原因**：导航项 `padding-top:6px` + 图标 24 + gap 4，标签从 34px 开始；指示器 `top:6px`、高 32，底边到 38px。
 - **改法**：按 M3 导航项 56 高（24 图标 + 32 指示器槽位）重排：项内 `padding:4px 0 4px`；图标盒 32×32（`padding:4px`、`border-box`），字形仍是 24；指示器 `top:4px`。标签从 32 + 4 = 40px 开始，与指示器底边 36px 留 4px 间距。
-- 门禁：`go test ./...`、`verify` 505/505、`ui-shape` 172/172、`layout-check` 56/56、`ui-legibility` 1493/1493、`design-audit` 36/36；基线与合同重新冻结。
+- 验证：`go test ./...`、`verify` 505/505、`ui-shape` 172/172、`layout-check` 56/56、`ui-legibility` 1493/1493、`design-audit` 36/36；基线与合同重新冻结。
 
 ## v2.5.6
 
@@ -28,7 +28,7 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 - **§7.1 归位**。`structure.css` 只留通用结构（`.cmdbar{flex:0 0 auto}`）；原版 / HIG / M3 的骨架规则（侧栏、工具栏、容器、FAB）分别回到 `base.css` / `hig.css` / `m3.css`，共用层不再写任何皮肤的尺寸、圆角、字号、颜色。
 - **窄屏 app bar 收成一行**。HIG 390 宽：标题 17 + 44 图标动作一行，状态 24 第二行；M3：标题 20 + 48 图标动作一行，状态 32 第二行；去掉 `max-width:88px` 的标题截断。实测 390 入站页标题完整、无横向溢出。
 - **合同重新冻结**。`design/source/v2/{base,hig,m3}.html` 重新冻结，`design-contract.json` 由实测重生成；`design-audit` 桌面 21 + 移动 15 = **36/36**。
-- 门禁：`go test ./...`、`verify.mjs` 505/505、`ui-shape` 172/172、`layout-check` 56/56、`ui-legibility` 1493/1493、`design-audit` 36/36、`build-skins --check` 一致。
+- 验证：`go test ./...`、`verify.mjs` 505/505、`ui-shape` 172/172、`layout-check` 56/56、`ui-legibility` 1493/1493、`design-audit` 36/36、`build-skins --check` 一致。
 
 ## v2.5.5
 

@@ -99,5 +99,9 @@
     "contract": "design/design-contract.json",
     "report": "design/render-audit/audit.md",
     "deviations": "design/DEVIATIONS.md"
+  },
+  "style": {
+    "confirmed": "project-existing",
+    "confirmedWith": "Tyler 2026-12-05 确认：四皮肤并存（原版 / HIG / M3 / 结构层），数值按各自官方 kit 独立登记"
   }
 }
