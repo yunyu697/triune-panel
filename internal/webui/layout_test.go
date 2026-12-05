@@ -779,3 +779,28 @@ func TestRealityAdvFieldsCollapsed(t *testing.T) {
 		t.Error("保存路径读不到 ib_f_shortids：折叠后字段被丢了")
 	}
 }
+
+// 表格里的「更多」浮层只能在自己展开时布局。
+//
+// 行内浮层原来用 ID 选择器直接给 .cl-more-list / .ib-more-list 设 display，
+// 优先级高于 details 的折叠规则：收起时元素仍有尺寸，读屏和命中测试都当它存在，
+// 展开后反而被行内其他格子压住。带 [open] 才布局，收起时统一交给全局折叠规则。
+func TestMoreMenuOnlyLayoutsWhenOpen(t *testing.T) {
+	css := stripCSSComments(string(indexHTML))
+	if !strings.Contains(css, "details:not([open]) > *:not(summary){display:none}") {
+		t.Error("全局折叠规则被删了：收起的 details 会继续占位")
+	}
+	for _, bad := range []string{"#cltbody .cl-more-list{", "#ibtbody .ib-more-list{"} {
+		if strings.Contains(css, bad) {
+			t.Errorf("发现未限定 [open] 的规则 %s：收起时仍会参与布局", bad)
+		}
+	}
+	for _, want := range []string{
+		"#cltbody details.cl-more[open] > .cl-more-list{",
+		"#ibtbody details.ib-more[open] > .ib-more-list{",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("缺少展开态规则 %s", want)
+		}
+	}
+}

@@ -1086,7 +1086,7 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
 #ibtbody .ib-acts{position:relative}
 /* 浮层横向排在「更多」左边、与按钮同一行：竖向弹会盖住下一行的「更多」，
    点第二行反而触发第一行的「自检」。横向只压住同一行的其他格，行高不变。 */
-#ibtbody .ib-more-list{position:absolute;right:100%;top:0;z-index:30;margin:0 6px 0 0;padding:4px;
+#ibtbody details.ib-more[open] > .ib-more-list{position:absolute;right:100%;top:0;z-index:30;margin:0 6px 0 0;padding:4px;
   display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;width:max-content;
   background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg)}
 .cl-more{display:inline-block;position:relative;vertical-align:top;margin-left:6px}
@@ -1094,7 +1094,7 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
    浮层右对齐挂在操作格下沿，宽度落在表格框内，不会被 .tbl-wrap 的 overflow 裁掉；
    最后一行改为向上弹，避免超出表格框底。 */
 #cltbody .cl-acts{position:relative}
-#cltbody .cl-more-list{position:absolute;right:100%;top:0;z-index:30;margin:0 6px 0 0;padding:4px;
+#cltbody details.cl-more[open] > .cl-more-list{position:absolute;right:100%;top:0;z-index:30;margin:0 6px 0 0;padding:4px;
   display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;width:max-content;
   background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg)}
 /* 浮层展开时本行其余格变淡并让出指针：横排浮层会压住同一行的用户数与开关，
@@ -1167,7 +1167,7 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
   #v-inbounds [data-vsect="inbound"] .ib-more{flex:1 1 calc(50% - 3px)}
   #v-inbounds [data-vsect="inbound"] .ib-more>summary{width:100%;justify-content:center}
   #v-inbounds [data-vsect="inbound"] .ib-more[open]{flex:1 1 100%}
-  #v-inbounds [data-vsect="inbound"] .ib-more-list{display:grid;
+  #v-inbounds [data-vsect="inbound"] details.ib-more[open] > .ib-more-list{display:grid;
     grid-template-columns:repeat(2,minmax(0,1fr));position:static;gap:6px;margin:6px 0 0;
     width:auto;min-width:0;padding:0;background:none;border:0;box-shadow:none}
   #v-inbounds [data-vsect="inbound"] .ib-more-list .btn{width:100%}
@@ -1206,7 +1206,7 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
   #v-inbounds [data-vsect="user"] .cl-more{flex:1 1 calc(50% - 3px);margin-left:0}
   #v-inbounds [data-vsect="user"] .cl-more>summary{width:100%;justify-content:center}
   #v-inbounds [data-vsect="user"] .cl-more[open]{flex:1 1 100%}
-  #v-inbounds [data-vsect="user"] .cl-more-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  #v-inbounds [data-vsect="user"] details.cl-more[open] > .cl-more-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
     position:static;gap:6px;margin:6px 0 0;width:auto;min-width:0;padding:0;background:none;border:0;box-shadow:none}
   #v-inbounds [data-vsect="user"] .cl-more-list .btn{width:100%}
   #v-inbounds [data-vsect="user"] tbody tr.cl-empty-tr{display:block;padding:0;border-bottom:0}
@@ -4450,59 +4450,67 @@ html[data-skin] .cmdbar{flex:0 0 auto}
 
       <div class="need-admin">
       <div class="card" id="set_card_basic" data-sect="common">
-        <h3>基础设置</h3>
+        <h3>基础设置<span class="spacer"></span><span class="hint">连接地址与访问控制</span></h3>
         <div class="frm">
-          <div><label>sing-box 二进制路径</label><input id="s_binsingbox" class="input"></div>
-          <div><label>xray 二进制路径</label><input id="s_binxray" class="input"></div>
-          <div><label>mihomo 二进制路径</label><input id="s_binmihomo" class="input"></div>
-          <p class="muted" style="margin:0">留空表示用面板专用副本：到 <a href="#" data-act="goto" data-args='["ops"]'>运维 → 组件更新与版本管理</a> 一键安装到 <code>data/bin/</code>，与系统其他服务互不影响。</p>
           <div><label>节点公开地址（订阅生成用）</label><input id="s_host" class="input" placeholder="如 vps.example.com"></div>
           <div><label>服务器公网 IP <span class="muted" style="font-weight:400">（可选）</span></label>
             <input id="s_serverip" class="input" placeholder="留空 = 自动探测；弹性 IP / NAT 的机器请填"></div>
           <div><label>可信反向代理网段</label>
             <input id="s_trusted_proxies" class="input" placeholder="如 127.0.0.1 或 10.0.0.0/8"></div>
-          <div><label>统计 API 密钥</label><input id="s_stats_secret" class="input"></div>
-          <div><label>指标访问令牌（Prometheus）</label>
-            <div style="display:flex;gap:6px"><input id="s_metrics_token" class="input mono" placeholder="留空则关闭 /metrics">
-            <button class="btn sm" style="flex:none" data-act="genMetricsToken">生成</button></div>
-          </div>
-          <div><label>流量告警阈值（%）<span class="muted" style="font-weight:400">（越过后发邮件，需在下方配置 SMTP 与收件邮箱）</span></label>
+          <div><label>流量告警阈值 <span class="muted" style="font-weight:400">（% · 越过后发邮件）</span></label>
             <input id="s_warn_pct" class="input" type="number" min="1" max="100" value="80"></div>
         </div>
-        <p class="muted" style="margin:0">
-          可信反向代理网段：面板挂在 nginx / Caddy 后面时<b>必填</b>（同机填 <code>127.0.0.1</code>），
-          否则登录来源一律是代理 IP，防爆破会变成「一个人输错五次，所有人一起被锁」。
-          仅当直连对端落在这些网段内才采信 <code>X-Forwarded-For</code> / <code>X-Real-IP</code>；留空 = 不信任任何代理。
-        </p>
-        <p class="muted" style="margin:0">
-          指标访问令牌：填了才会开启 <code>/metrics</code>（Prometheus 格式），采集时用
-          <code>Authorization: Bearer &lt;令牌&gt;</code>。留空 = 该端点关闭（返回 403），
-          避免升级后凭空多出一个「知道地址就能看用户列表和流量」的接口。
-        </p>
+        <p class="hint" style="margin:-4px 0 12px">可信反向代理网段：挂在 nginx / Caddy 后必填；只采信这些网段来的 X-Forwarded-For。</p>
+        <details class="hint-more">
+          <summary>填错会怎样：登录来源与防爆破</summary>
+          <p class="muted">不填的话登录来源一律是代理 IP，防爆破会变成「一个人输错五次，所有人一起被锁」。仅当直连对端落在这些网段内才采信 <code>X-Forwarded-For</code> / <code>X-Real-IP</code>；留空 = 不信任任何代理。</p>
+        </details>
         <div class="radio-row" style="margin:0">
-          <label><input type="checkbox" id="s_stats"> 开启流量统计（应用后生效，仅监听 127.0.0.1）</label>
+          <label><input type="checkbox" id="s_fwauto"> 入站端口自动放行防火墙</label>
         </div>
-        <div class="radio-row" style="margin:0">
-          <label><input type="checkbox" id="s_fwauto"> 入站端口自动放行防火墙（新增 / 删除 / 改端口时同步 ufw · firewalld · iptables；本机无防火墙或由云安全组控制时自动跳过）</label>
-        </div>
-        <div class="radio-row" style="margin:0">
-          <label><input type="checkbox" id="s_compat" data-act="saveCompatCore" data-args='[]' data-el="checked"> 显示兼容内核（mihomo）</label>
-        </div>
-        <p class="muted" style="margin:0">
-          mihomo 支持的协议 sing-box <b>全都支持</b>，而且缺少 vless / reality —— 它在面板里的意义只有
-          「接管机器上已经在跑的 mihomo」，选它不是另一种选择、而是纯降级。所以默认不提供，避免新建入站时
-          选到一个能力更弱的内核还不知道。<b>已存在的 mihomo 入站不受这个开关影响</b>，照常渲染与运行。
-        </p>
-        <p class="muted" style="margin:0">仅管理本机防火墙，云厂商安全组需在控制台另行放行。iptables 规则重启后不保留，ufw / firewalld 会持久化。</p>
-        <div class="card-actions"><button class="btn primary" data-act="saveSettings">保存设置</button></div>
+        <p class="hint" style="margin:6px 0 0">新增 / 删除 / 改端口时同步本机 ufw · firewalld · iptables。</p>
+        <details class="hint-more">
+          <summary>云安全组与重启保留</summary>
+          <p class="muted">仅管理本机防火墙，云厂商安全组需在控制台另行放行；本机无防火墙时自动跳过。iptables 规则重启后不保留，ufw / firewalld 会持久化。</p>
+        </details>
+        <details class="adv-box">
+          <summary>内核二进制路径（高级）</summary>
+          <div class="frm" style="margin-top:10px">
+            <div><label>sing-box 二进制路径</label><input id="s_binsingbox" class="input"></div>
+            <div><label>xray 二进制路径</label><input id="s_binxray" class="input"></div>
+            <div><label>mihomo 二进制路径</label><input id="s_binmihomo" class="input"></div>
+            <p class="muted full" style="margin:0">留空表示用面板专用副本：到 <a href="#" data-act="goto" data-args='["ops"]'>运维 → 组件更新与版本管理</a> 一键安装到 <code>data/bin/</code>，与系统其他服务互不影响。</p>
+          </div>
+        </details>
+        <details class="adv-box">
+          <summary>流量统计、指标与兼容内核（高级）</summary>
+          <div class="frm" style="margin-top:10px">
+            <div><label>统计 API 密钥</label><input id="s_stats_secret" class="input"></div>
+            <div><label>指标访问令牌（Prometheus）</label>
+              <div style="display:flex;gap:6px"><input id="s_metrics_token" class="input mono" placeholder="留空则关闭 /metrics">
+              <button class="btn sm" style="flex:none" data-act="genMetricsToken">生成</button></div>
+            </div>
+          </div>
+          <div class="radio-row" style="margin:10px 0 0">
+            <label><input type="checkbox" id="s_stats"> 开启流量统计（应用后生效，仅监听 127.0.0.1）</label>
+          </div>
+          <details class="hint-more">
+            <summary>指标端点说明</summary>
+            <p class="muted">指标访问令牌：填了才会开启 <code>/metrics</code>（Prometheus 格式），采集时用 <code>Authorization: Bearer &lt;令牌&gt;</code>。留空 = 该端点关闭（返回 403），避免升级后凭空多出一个「知道地址就能看用户列表和流量」的接口。</p>
+          </details>
+          <div class="radio-row" style="margin:6px 0 0">
+            <label><input type="checkbox" id="s_compat" data-act="saveCompatCore" data-args='[]' data-el="checked"> 显示兼容内核（mihomo）</label>
+          </div>
+          <details class="hint-more">
+            <summary>兼容内核说明</summary>
+            <p class="muted">mihomo 支持的协议 sing-box <b>全都支持</b>，而且缺少 vless / reality —— 它在面板里的意义只有「接管机器上已经在跑的 mihomo」，选它不是另一种选择、而是纯降级。所以默认不提供，避免新建入站时选到一个能力更弱的内核还不知道。<b>已存在的 mihomo 入站不受这个开关影响</b>，照常渲染与运行。</p>
+          </details>
+        </details>
+        <div class="card-actions"><button class="btn primary" data-act="saveSettings">保存设置</button><span class="hint">基础项与高级项一起保存</span></div>
       </div>
       <div class="card" id="set_card_notify" data-sect="common">
         <h3>变更通知<span class="spacer"></span><span class="muted" style="font-weight:400;font-size:12px" id="nt_state"></span></h3>
-        <p class="muted" style="margin:0 0 12px">
-          改配置时推一条摘要出去：谁、什么时候、改了什么，设置项带<b>字段级 diff</b>（从什么改成什么）。
-          邮件复用下方「登录二次验证」里的 SMTP 通道；Webhook 是 POST 一个 JSON。
-          敏感值（密码 / 密钥 / 令牌）只写「已变更」，不推明文。
-        </p>
+        <p class="muted" style="margin:0 0 12px">改配置时推一条摘要：谁、何时、改了什么；设置项带<b>字段级 diff</b>，敏感值只写「已变更」。</p>
         <div class="frm">
           <div><label>收件邮箱<span class="muted" style="font-weight:400">（留空 = 不发邮件）</span></label>
             <input id="s_notify_email" class="input" placeholder="ops@example.com"></div>
@@ -4511,8 +4519,12 @@ html[data-skin] .cmdbar{flex:0 0 auto}
           <div class="full"><label>订阅哪些事件<span class="muted" style="font-weight:400">（全不选 = 默认集合，不含登录）</span></label>
             <div class="checks" id="nt_events"></div></div>
         </div>
+        <details class="hint-more">
+          <summary>通知通道、脱敏与测试说明</summary>
+          <p class="muted">邮件复用下方「登录二次验证」里的 SMTP 通道；Webhook 是 POST 一个 JSON。敏感值（密码 / 密钥 / 令牌）只写「已变更」，不推明文；「发送测试」只验证当前配置，不会保存。</p>
+        </details>
         <div class="card-actions">
-          <button class="btn primary" data-act="saveNotify" aria-label="保存「变更通知」设置">保存通知设置</button>
+          <button class="btn" data-act="saveNotify" aria-label="保存「变更通知」设置">保存通知设置</button>
           <button class="btn" data-act="testNotify">发送测试</button>
           <span class="muted" id="nt_msg"></span>
         </div>
@@ -10822,8 +10834,8 @@ function renderClients() {
     const cred = m
       ? '<span class="muted" title="只读账号看不到凭据">—</span>'
       : `<span class="mono" title="${c.credential}">${c.credential.slice(0,14)}…</span>`;
-    /* 订阅列只留「链接 + 复制」这一个高频动作；二维码/重置/删除收进「更多」，
-       桌面上操作列也从三颗按钮变回「编辑 + 更多」，手机才有位置做卡片。 */
+    /* 订阅列只留「链接 + 复制」这一个高频动作；完整凭据、二维码、重置、删除
+       收进「更多」，桌面上操作列也从三颗按钮变回「编辑 + 更多」，手机才有位置做卡片。 */
     const sub = m
       ? '<span class="muted" title="只读账号看不到订阅令牌">—</span>'
       : `<span class="sub-token"><a href="${DEMO?"#":"/sub/"+c.sub_token}" target="_blank" class="mono">/sub/${c.sub_token.slice(0,10)}…</a>
@@ -10834,6 +10846,7 @@ function renderClients() {
       ? (c.enabled ? '<span class="badge b-ok">启用</span>' : '<span class="badge b-idle">停用</span>')
       : `<label class="sw"><input type="checkbox" ${c.enabled?"checked":""} data-act="toggleClient" data-args="${escJson([c.id])}" data-el="checked"><i></i></label>`;
     const more = m ? "" : `<details class="cl-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="cl-more-list">
+      <button class="btn sm" title="复制这条用户的完整凭据，便于手工导入客户端" data-act="copyCred" data-args="${escJson([c.credential])}">复制凭据</button>
       <button class="btn sm" title="生成订阅/节点二维码，手机扫码即用" data-act="userQRSub" data-args="${escJson([c.sub_token,c.name])}">二维码</button>
       <button class="btn sm" title="重置后旧订阅链接立即失效" data-act="resetSubToken" data-args="${escJson([c.id])}">重置订阅</button>
       <button class="btn sm danger" data-act="delClient" data-args="${escJson([c.id])}">删除</button></div></details>`;
@@ -14447,6 +14460,13 @@ function copySub(token) {
   (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
     .then(() => toast("订阅链接已复制"))
     .catch(() => viewContent("订阅链接", url));
+}
+/* 凭据在表格里只显示前 14 位，手机上没有 hover 看不到完整值；
+   收进「更多」提供一个显式复制入口，不额外占用默认行动作位。 */
+function copyCred(text) {
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject())
+    .then(() => toast("凭据已复制"))
+    .catch(() => viewContent("用户凭据", text));
 }
 
 /* ---- 二维码分享 ---- */

@@ -3372,8 +3372,8 @@ function renderClients() {
     const cred = m
       ? '<span class="muted" title="只读账号看不到凭据">—</span>'
       : `<span class="mono" title="${c.credential}">${c.credential.slice(0,14)}…</span>`;
-    /* 订阅列只留「链接 + 复制」这一个高频动作；二维码/重置/删除收进「更多」，
-       桌面上操作列也从三颗按钮变回「编辑 + 更多」，手机才有位置做卡片。 */
+    /* 订阅列只留「链接 + 复制」这一个高频动作；完整凭据、二维码、重置、删除
+       收进「更多」，桌面上操作列也从三颗按钮变回「编辑 + 更多」，手机才有位置做卡片。 */
     const sub = m
       ? '<span class="muted" title="只读账号看不到订阅令牌">—</span>'
       : `<span class="sub-token"><a href="${DEMO?"#":"/sub/"+c.sub_token}" target="_blank" class="mono">/sub/${c.sub_token.slice(0,10)}…</a>
@@ -3384,6 +3384,7 @@ function renderClients() {
       ? (c.enabled ? '<span class="badge b-ok">启用</span>' : '<span class="badge b-idle">停用</span>')
       : `<label class="sw"><input type="checkbox" ${c.enabled?"checked":""} data-act="toggleClient" data-args="${escJson([c.id])}" data-el="checked"><i></i></label>`;
     const more = m ? "" : `<details class="cl-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="cl-more-list">
+      <button class="btn sm" title="复制这条用户的完整凭据，便于手工导入客户端" data-act="copyCred" data-args="${escJson([c.credential])}">复制凭据</button>
       <button class="btn sm" title="生成订阅/节点二维码，手机扫码即用" data-act="userQRSub" data-args="${escJson([c.sub_token,c.name])}">二维码</button>
       <button class="btn sm" title="重置后旧订阅链接立即失效" data-act="resetSubToken" data-args="${escJson([c.id])}">重置订阅</button>
       <button class="btn sm danger" data-act="delClient" data-args="${escJson([c.id])}">删除</button></div></details>`;
@@ -6997,6 +6998,13 @@ function copySub(token) {
   (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
     .then(() => toast("订阅链接已复制"))
     .catch(() => viewContent("订阅链接", url));
+}
+/* 凭据在表格里只显示前 14 位，手机上没有 hover 看不到完整值；
+   收进「更多」提供一个显式复制入口，不额外占用默认行动作位。 */
+function copyCred(text) {
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject())
+    .then(() => toast("凭据已复制"))
+    .catch(() => viewContent("用户凭据", text));
 }
 
 /* ---- 二维码分享 ---- */
