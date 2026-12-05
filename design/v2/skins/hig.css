@@ -61,7 +61,7 @@ html[data-skin="hig"]{
   html[data-skin="hig"] .logo{padding:2px 8px 10px;gap:8px}
   /* 节点由 composeSkin 搬进统一工具栏左段（macOS 窗口标识位），不复制 */
   html[data-skin="hig"] .cmdbar>.logo{height:100%;padding:0 8px 0 0;flex:0 0 auto}
-  html[data-skin="hig"] .logo .mark{width:20px;height:20px;border-radius:6px}
+  html[data-skin="hig"] .logo .mark{width:24px;height:24px;border-radius:7px}
   html[data-skin="hig"] .logo b{font-size:var(--hig-fs-body);font-weight:600;letter-spacing:-.005em}
   html[data-skin="hig"] .logo .logo-v{display:none}
 
@@ -259,9 +259,9 @@ html[data-skin="hig"] .card h3{
   margin-bottom:10px;
 }
 html[data-skin="hig"] .kpi{padding:var(--dens-pad);border-radius:var(--hig-radius-card)}
-/* 图标底盘 32 / r8：取 HIG 的 row 圆角，和 32 高的工具栏控件同一档。 */
-html[data-skin="hig"] .kpi-ic{width:32px;height:32px;border-radius:var(--hig-radius-row)}
-html[data-skin="hig"] .kpi-ic svg{width:18px;height:18px}
+/* 指标图标 20 / 无底盘：HIG 的工具栏有 32px 动作控件，指标标签不再复制那层底盘。 */
+html[data-skin="hig"] .kpi-ic{width:20px;height:20px;border-radius:0}
+html[data-skin="hig"] .kpi-ic svg{width:20px;height:20px}
 html[data-skin="hig"] .side-apply{
   background:var(--acc-btn);border-radius:var(--hig-radius-control);
   box-shadow:0 1px 2px color-mix(in srgb,var(--text) 14%,transparent);

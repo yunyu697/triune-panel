@@ -262,9 +262,9 @@ html[data-skin="m3"] .card h3{
 }
 html[data-skin="m3"] .card .card{background:var(--m3-surf-2);border-color:var(--m3-line)}
 html[data-skin="m3"] .kpi{padding:var(--dens-pad);border-radius:var(--m3-radius-md)}
-/* 图标底盘 40 / r12：取 M3 的 medium 形状档，和 40 高 filled button 同一档。 */
-html[data-skin="m3"] .kpi-ic{width:40px;height:40px;border-radius:var(--m3-radius-md)}
-html[data-skin="m3"] .kpi-ic svg{width:20px;height:20px}
+/* 指标图标 24 / 无底盘：M3 的 24px 图标本身就是完整语义单位，不再套 40px 容器。 */
+html[data-skin="m3"] .kpi-ic{width:24px;height:24px;border-radius:0}
+html[data-skin="m3"] .kpi-ic svg{width:24px;height:24px}
 html[data-skin="m3"] #workbench :is(.kpi,.ring-card,.quick,.todo-row,.rings>div,.kpis>div,.mini-stats>div,.rank-row){
   border-radius:var(--m3-radius-md);
 }

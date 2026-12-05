@@ -580,10 +580,10 @@ body[data-role="admin"] .need-owner{display:none!important}
   position:relative;overflow:hidden;transition:box-shadow var(--t-fast),border-color var(--t-fast)}
 .kpi:hover{box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--acc) 26%,var(--line))}
 .kpi-top{display:flex;align-items:center;gap:11px;margin-bottom:14px}
-/* 指标图标统一成一块 tonal 底盘：颜色只表达「这是强调区」，语义交给字形，
-   不再给四个指标各配一套渐变，避免看起来像四个不相干的 App 图标。 */
+/* 指标图标只做标签前的字形，不套底盘：.qi 是「可点的动作」，指标是「读的标签」，
+   两者同形会把数据卡画成一排按钮。颜色仍只表达强调，语义交给字形。 */
 .kpi-ic{display:flex;align-items:center;justify-content:center;flex:none;
-  background:var(--acc-soft);color:var(--acc-text)}
+  background:transparent;color:var(--acc-text)}
 .kpi-lb{font-size:12px;color:var(--muted);font-weight:500}
 .kpi-val{font-size:26px;font-weight:700;letter-spacing:-.6px;line-height:1.15;font-variant-numeric:tabular-nums}
 .kpi-val .unit{font-size:13px;font-weight:500;color:var(--muted);margin-left:3px}
@@ -1747,9 +1747,9 @@ html[data-skin="base"] .card{
 html[data-skin="base"] .kpi{
   padding:calc(var(--sh-pad-card) * var(--dens-f));border-radius:var(--sh-card);
 }
-/* 指标图标底盘 32 / r9：与快捷操作的 .qi 同尺寸同圆角，信息层级一致。 */
-html[data-skin="base"] .kpi-ic{width:32px;height:32px;border-radius:9px}
-html[data-skin="base"] .kpi-ic svg{width:18px;height:18px}
+/* 指标图标 20 / 无底盘：和 32px 的 .qi 动作图标拉开层级，避免 KPI 看起来像按钮。 */
+html[data-skin="base"] .kpi-ic{width:20px;height:20px;border-radius:0}
+html[data-skin="base"] .kpi-ic svg{width:20px;height:20px}
 html[data-skin="base"] .modal{
   border-radius:var(--sh-dialog);padding:calc(var(--sh-pad-card) + 4px);
 }
@@ -1875,7 +1875,7 @@ html[data-skin="hig"]{
   html[data-skin="hig"] .logo{padding:2px 8px 10px;gap:8px}
   /* 节点由 composeSkin 搬进统一工具栏左段（macOS 窗口标识位），不复制 */
   html[data-skin="hig"] .cmdbar>.logo{height:100%;padding:0 8px 0 0;flex:0 0 auto}
-  html[data-skin="hig"] .logo .mark{width:20px;height:20px;border-radius:6px}
+  html[data-skin="hig"] .logo .mark{width:24px;height:24px;border-radius:7px}
   html[data-skin="hig"] .logo b{font-size:var(--hig-fs-body);font-weight:600;letter-spacing:-.005em}
   html[data-skin="hig"] .logo .logo-v{display:none}
 
@@ -2073,9 +2073,9 @@ html[data-skin="hig"] .card h3{
   margin-bottom:10px;
 }
 html[data-skin="hig"] .kpi{padding:var(--dens-pad);border-radius:var(--hig-radius-card)}
-/* 图标底盘 32 / r8：取 HIG 的 row 圆角，和 32 高的工具栏控件同一档。 */
-html[data-skin="hig"] .kpi-ic{width:32px;height:32px;border-radius:var(--hig-radius-row)}
-html[data-skin="hig"] .kpi-ic svg{width:18px;height:18px}
+/* 指标图标 20 / 无底盘：HIG 的工具栏有 32px 动作控件，指标标签不再复制那层底盘。 */
+html[data-skin="hig"] .kpi-ic{width:20px;height:20px;border-radius:0}
+html[data-skin="hig"] .kpi-ic svg{width:20px;height:20px}
 html[data-skin="hig"] .side-apply{
   background:var(--acc-btn);border-radius:var(--hig-radius-control);
   box-shadow:0 1px 2px color-mix(in srgb,var(--text) 14%,transparent);
@@ -2526,9 +2526,9 @@ html[data-skin="m3"] .card h3{
 }
 html[data-skin="m3"] .card .card{background:var(--m3-surf-2);border-color:var(--m3-line)}
 html[data-skin="m3"] .kpi{padding:var(--dens-pad);border-radius:var(--m3-radius-md)}
-/* 图标底盘 40 / r12：取 M3 的 medium 形状档，和 40 高 filled button 同一档。 */
-html[data-skin="m3"] .kpi-ic{width:40px;height:40px;border-radius:var(--m3-radius-md)}
-html[data-skin="m3"] .kpi-ic svg{width:20px;height:20px}
+/* 指标图标 24 / 无底盘：M3 的 24px 图标本身就是完整语义单位，不再套 40px 容器。 */
+html[data-skin="m3"] .kpi-ic{width:24px;height:24px;border-radius:0}
+html[data-skin="m3"] .kpi-ic svg{width:24px;height:24px}
 html[data-skin="m3"] #workbench :is(.kpi,.ring-card,.quick,.todo-row,.rings>div,.kpis>div,.mini-stats>div,.rank-row){
   border-radius:var(--m3-radius-md);
 }
@@ -2785,7 +2785,7 @@ html[data-skin="ant"]{
   html[data-skin="ant"] .logo{padding:2px 8px 10px;gap:8px}
   /* 节点由 composeSkin 搬进统一工具栏左段（macOS 窗口标识位），不复制 */
   html[data-skin="ant"] .cmdbar>.logo{height:100%;padding:0 8px 0 0;flex:0 0 auto}
-  html[data-skin="ant"] .logo .mark{width:20px;height:20px;border-radius:6px}
+  html[data-skin="ant"] .logo .mark{width:22px;height:22px;border-radius:6px}
   html[data-skin="ant"] .logo b{font-size:var(--ant-fs-body);font-weight:600;letter-spacing:-.005em}
   html[data-skin="ant"] .logo .logo-v{display:none}
 
@@ -2968,9 +2968,9 @@ html[data-skin="ant"] .card h3{
   margin-bottom:10px;
 }
 html[data-skin="ant"] .kpi{padding:var(--dens-pad);border-radius:var(--ant-radius-card)}
-/* 图标底盘 32 / r6：取 Ant 控件圆角 token，和 32 高 button 同一档。 */
-html[data-skin="ant"] .kpi-ic{width:32px;height:32px;border-radius:var(--ant-radius-control)}
-html[data-skin="ant"] .kpi-ic svg{width:18px;height:18px}
+/* 指标图标 20 / 无底盘：Ant 的 32px 控件只给可操作元素，指标标签用裸字形。 */
+html[data-skin="ant"] .kpi-ic{width:20px;height:20px;border-radius:0}
+html[data-skin="ant"] .kpi-ic svg{width:20px;height:20px}
 html[data-skin="ant"] .side-apply{
   background:var(--acc-btn);border-radius:var(--ant-radius-control);
   box-shadow:0 1px 2px color-mix(in srgb,var(--text) 14%,transparent);

@@ -2,7 +2,7 @@
 
 - 基准：`design/source/v2/*.html`（**self-baseline**：由当前实现冻结，不是外部设计稿，原因见 `DEVIATIONS.md`）
 - 视口：desktop 1440×900 / mobile 390×844；状态：`overview`，deviceScaleFactor=1
-- 生成：`node design/v2/scripts/build-contract.mjs`（2026-12-05T05:50:18.924Z）
+- 生成：`node design/v2/scripts/build-contract.mjs`（2026-12-05T06:08:14.921Z）
 - 覆盖：壳层（导航区/底栏、顶栏、内容容器）。内容块随数据量变化，不纳入本轮几何比对。
 
 ## desktop（1440×900）
@@ -18,7 +18,7 @@
 | base | `content` | 254 | 66 | 1186 | 822.3 | `rgba(0, 0, 0, 0)` | 0px |
 | hig | `shell` | 0 | 0 | 1440 | 900 | `rgba(0, 0, 0, 0)` | 0px |
 | hig | `side` | 0 | 0 | 240 | 900 | `color(srgb 1 1 1 / 0.9)` | 0px |
-| hig | `logo` | 16 | 0 | 113.2 | 51 | `rgba(0, 0, 0, 0)` | 0px |
+| hig | `logo` | 16 | 0 | 117.2 | 51 | `rgba(0, 0, 0, 0)` | 0px |
 | hig | `nav` | 8 | 52 | 223 | 747.8 | `rgba(0, 0, 0, 0)` | 0px |
 | hig | `navItem` | 8 | 85.6 | 223 | 32 | `color(srgb 0.231373 0.509804 0.964706 / 0.16)` | 8px |
 | hig | `cmdbar` | 0 | 0 | 1440 | 52 | `color(srgb 1 1 1 / 0.94)` | 0px |
