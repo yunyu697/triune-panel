@@ -395,9 +395,10 @@ body[data-role="admin"] .need-owner{display:none!important}
 .top-pill b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
 .pulse{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent);
   animation:pulse 2.2s infinite}
-/* 状态读不到时点变灰并停止呼吸：绿色的「在跳」是「现在活着」的信号，
-   不能拿来盖住一次失败的读取。 */
+/* 绿点只表示「全部内核都在跑」；部分或零运行用琥珀，读不到/没有内核用灰。
+   绿色的「在跳」是「现在健康」的信号，不能拿来盖住 0/3 或一次失败的读取。 */
 .pulse.off{background:var(--muted);animation:none;box-shadow:none}
+.pulse.warn{background:var(--warn);animation:none;box-shadow:none}
 .top-pill.stale{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
 .content{padding:24px 28px calc(48px + env(safe-area-inset-bottom));max-width:1240px;width:100%;margin:0 auto}

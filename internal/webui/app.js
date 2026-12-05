@@ -3210,8 +3210,15 @@ function paintCorePill() {
     return;
   }
   pc.classList.remove("stale");
-  pc.innerHTML = `<i class="pulse"></i> 内核 <b>${cores.filter(c => c.running).length}/${cores.length}</b>`;
-  pc.title = "sing-box / xray / mihomo 是三个独立进程，可以同时运行，各自管自己的入站";
+  const total = cores.length;
+  const running = cores.filter(c => c.running).length;
+  const pulse = total === 0 ? "off" : running === total ? "" : "warn";
+  pc.innerHTML = `<i class="pulse${pulse ? " " + pulse : ""}"></i> 内核 <b>${running}/${total}</b>`;
+  pc.title = total === 0
+    ? "还没有内核记录；装好内核后这里会显示运行数"
+    : running === total
+      ? `全部 ${total} 个内核都在运行`
+      : `只有 ${running} 个内核在运行，共 ${total} 个；琥珀点表示未全部运行`;
 }
 /* 15 秒轮询一次；页面在后台时跳过，切回来立刻补一次。
    轮询只碰 /api/status（一次读三个进程的 pid 与 bin_found），开销可以忽略。 */
