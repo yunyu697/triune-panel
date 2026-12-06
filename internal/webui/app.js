@@ -373,6 +373,11 @@ function renderNav() {
       ${svgIcon(v, 15)}<span>${label}</span></button>`;
   });
   if (mlast !== null) mh += "</div>";
+  /* 手机底栏把位置让给 44/48 的主题入口，退出登录收到「更多」末尾；
+     桌面仍保留侧栏底部的退出按钮。 */
+  mh += `<div class="more-sec">账号</div><div class="more-grid">`
+    + `<button class="more-item" data-act="logout">${svgIcon("logout", 15)}<span>退出登录</span></button>`
+    + `</div>`;
   $("moreBody").innerHTML = mh;
 }
 renderNav();
@@ -1399,16 +1404,25 @@ $("schemes").addEventListener("click", e => {
 function openThemePop() {
   FOCUS_BACK = document.activeElement;
   const el = $("themePop"); if (!el) return;
+  el.inert = false;
+  el.setAttribute("aria-hidden", "false");
   el.classList.add("show");
+  // 关闭态用 visibility:hidden 退出 Tab 序列；打开后先强制一次样式落盘，
+  // 否则紧接着的 focus() 还会打在「不可见」状态上（移动端复现）。
+  void el.offsetWidth;
   // 窄屏上必须让 HIG 的侧栏暂时不是 containing block，见 index.html 的媒体查询
   document.documentElement.dataset.tpop = "1";
   const btn = $("themeBtn"); if (btn) btn.setAttribute("aria-expanded", "true");
   const first = focusables(el)[0];
-  if (first) setTimeout(() => first.focus({preventScroll:true}), 0);
+  // visibility 从 hidden 切到 visible 的同一帧里 focus() 会被浏览器拒绝，
+  // 等一个短任务再落焦点；50ms 远小于浮层 160ms 的淡入，用户感知不到。
+  if (first) setTimeout(() => first.focus({preventScroll:true}), 50);
 }
 function closeThemePop(restore = false) {
   const el = $("themePop"); if (!el) return;
   el.classList.remove("show");
+  el.inert = true;
+  el.setAttribute("aria-hidden", "true");
   delete document.documentElement.dataset.tpop;
   const btn = $("themeBtn"); if (btn) btn.setAttribute("aria-expanded", "false");
   if (restore && btn) btn.focus({preventScroll:true});
@@ -2832,6 +2846,8 @@ async function loadHostOpt() {
   } catch (e) {
     const el = $("ho_meta");
     if (el) el.textContent = "检测失败：" + e.message;
+    const ctx = $("ho_meta_ctx");
+    if (ctx) ctx.textContent = "";
   }
 }
 
@@ -2935,9 +2951,15 @@ function renderHoDiff() {
   }
   const rows = hoDiffRows();
   const n = rows.filter(r => r.ch).length;
+  // 没有改动时不铺六行“当前值 → 新值”：表单本身就是当前值，
+  // 六行同值对照只会把右栏撑高、在左栏留下大片空白。
+  if (!n) {
+    host.innerHTML = `<p class="muted" style="font-size:12px;line-height:1.7;margin:0">` +
+      `与当前生效值一致，应用不会改动系统；上方表单即当前值。</p>`;
+    return;
+  }
   host.innerHTML =
-    `<div class="muted" style="font-size:12px;margin-bottom:6px">` +
-    (n ? `${n} 项将被修改` : "与当前生效值一致，应用不会改动系统") + `</div>` +
+    `<div class="muted" style="font-size:12px;margin-bottom:6px">${n} 项将被修改</div>` +
     rows.map(r =>
       `<div style="display:flex;flex-wrap:wrap;gap:2px 10px;padding:6px 8px;border-radius:6px;` +
       `background:${r.ch ? "var(--acc-soft)" : "transparent"};border-bottom:1px solid var(--line)">
@@ -2954,21 +2976,26 @@ function hoEdit() { renderHoDiff(); syncHoApplyState(); }
 
 function renderHostOpt(j) {
   const kv = [
-    ["平台 / 内核", `${j.platform || "—"} ${j.kernel || ""}`],
     ["当前拥塞控制", j.current_cc || "读取失败"],
     ["可用算法", (j.available_cc || []).join(" ") || "读取失败"],
     ["默认 qdisc", j.default_qdisc || "读取失败"],
-    ["tc 实测", j.qdisc_detail || "—"],
+    ["tc 实测", j.qdisc_detail || "—"]
+  ];
+  const ctx = [
+    ["平台 / 内核", `${j.platform || "—"} ${j.kernel || ""}`],
     ["运行环境", `${j.in_container ? "容器内" : "物理机 / 虚拟机"}，${j.is_root ? "root" : "非 root"}`],
     ["面板配置", j.applied ? "已应用，可撤销" : "未应用"]
   ];
   // 不用 table / 固定 min-width：tc qdisc 这种一长串英文在 320px 屏上会把
   // 整张卡片撑出横向滚动条。flex-wrap + min-width:0 + word-break 让每项自己换行。
-  $("ho_meta").innerHTML = kv.map(([k, v]) =>
+  const metaRows = rows => rows.map(([k, v]) =>
     `<div style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:6px 0;border-bottom:1px solid var(--line)">
        <span class="muted" style="flex:0 0 128px">${escHtml(k)}</span>
        <span class="mono" style="flex:1 1 140px;min-width:0;word-break:break-word">${escHtml(v)}</span>
      </div>`).join("");
+  $("ho_meta").innerHTML = metaRows(kv);
+  const ctxHost = $("ho_meta_ctx");
+  if (ctxHost) ctxHost.innerHTML = metaRows(ctx);
   renderHoChecks(j);
   renderHoSys(j.system);
   fillHoForm(j);
@@ -3240,7 +3267,7 @@ function normVer(s) {
   const m = String(s || "").match(/v?\d+\.\d+\.\d+[-\w.]*/i);
   return m ? m[0].toLowerCase() : String(s || "").trim().toLowerCase();
 }
-/* 内核状态：读成功 → 正常；读失败 → 「未知」，不再挂着上一次的旧数字冒充现状。
+/* 内核状态：读成功 → 正常；读失败 → 顶栏与概览同时标「未知」。
    以前只有上电与切页各读一次，8 秒窗口里 0 次请求；进程在后台重启了，
    顶栏那个 x/3 会一直停在旧值上，看起来像「内核还活着」。 */
 let STATUS_ERROR = "";
@@ -3257,6 +3284,8 @@ async function loadStatus(opts) {
     STATUS_KNOWN = false;
     STATUS_ERROR = (e && e.message) || "接口无响应";
     paintCorePill();
+    // 顶栏与概览必须同源：只改顶栏会让下面的环和 KPI 继续冒充「运行中」。
+    if ($("v-overview") && $("v-overview").classList.contains("active")) { renderKpis(); renderRings(); }
     if (!quiet) console.warn("loadStatus", e);
   }
 }
@@ -3266,7 +3295,7 @@ function paintCorePill() {
   const cores = OV.cores || [];
   if (!STATUS_KNOWN) {
     pc.innerHTML = `<i class="pulse off"></i> 内核 <b title="读不到状态">未知</b>`;
-    pc.title = "读不到内核状态：" + STATUS_ERROR + "。下面的 x/3 是上一次成功读到的旧值，别当现状看。";
+    pc.title = "读不到内核状态：" + STATUS_ERROR + "。概览里的内核数也只保留上一次的值，不代表现状。";
     pc.classList.add("stale");
     return;
   }
@@ -8452,13 +8481,13 @@ async function loadTraffic() {
         : r.warn ? '<span class="badge b-warn">接近配额</span>'
         : '<span class="badge b-ok">正常</span>';
       return `<tr>
-      <td class="muted mono">${i + 1}</td>
-      <td><b>${r.name}</b></td>
-      <td class="ta-r num">${fmtBytes(r.up)}</td><td class="ta-r num">${fmtBytes(r.down)}</td>
-      <td class="ta-r num"><b>${fmtBytes(r.total)}</b></td><td>${bar}</td>
-      <td class="ta-r">${r.quota_gb ? r.quota_gb + " GB" : "不限"}</td>
-      <td>${st}</td></tr>`;
-    }).join("") || `<tr><td colspan="8" class="empty">还没有流量记录。到「偏好与安全 → 流量统计」打开<b>开启流量统计</b>，保存后到「应用」生成配置并重启内核，之后这里才有数据。</td></tr>`;
+      <td class="muted mono tr-rank">${i + 1}</td>
+      <td class="tr-user"><b>${r.name}</b></td>
+      <td class="ta-r num" data-label="上行">${fmtBytes(r.up)}</td><td class="ta-r num" data-label="下行">${fmtBytes(r.down)}</td>
+      <td class="ta-r num tr-total" data-label="合计"><b>${fmtBytes(r.total)}</b></td><td class="tr-usage" data-label="用量">${bar}</td>
+      <td class="ta-r tr-quota" data-label="配额">${r.quota_gb ? r.quota_gb + " GB" : "不限"}</td>
+      <td class="tr-status">${st}</td></tr>`;
+    }).join("") || `<tr class="empty-row"><td colspan="8" class="empty">还没有流量记录。到「偏好与安全 → 流量统计」打开<b>开启流量统计</b>，保存后到「应用」生成配置并重启内核，之后这里才有数据。</td></tr>`;
     const st = $("st_traffic"); if (st) st.textContent = fmtBytes(totalAll);
   } catch(e){}
   loadDaily();
@@ -8805,6 +8834,11 @@ function ovCoresRunning() { return OV.cores.filter(c => c.running).length; }
 function renderKpis() {
   const total = OV.traffic.reduce((s, r) => s + (r.total || 0), 0);
   const running = ovCoresRunning(), totalC = OV.cores.length;
+  const statusUnknown = !STATUS_KNOWN;
+  const coreVal = statusUnknown ? "—" : running + `<span class="unit">/ ${totalC}</span>`;
+  const coreDelta = statusUnknown
+    ? `状态未知 · 上次读到 ${totalC ? running + "/" + totalC : "无缓存"}，不代表现状`
+    : (running === totalC && totalC ? "全部在线" : (totalC - running) + " 个未运行") + " · 各内核独立并存";
   // 三类计数分开报：「装了没」「生成配置没」「跑起来没」是三件事。只报一个
   // 「已有配置数」会让「路径齐全却显示 0」这种矛盾无处解释。
   const installed = OV.cores.filter(c => c.bin_found).length;
@@ -8816,11 +8850,11 @@ function renderKpis() {
     ? `<span class="${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "▲" : "▼"} ${Math.abs(delta)}%</span> 较昨日`
     : "暂无对比数据";
   $("kpis").innerHTML = `
-    <div class="kpi">
+    <div class="kpi${statusUnknown ? " stale" : ""}">
       <div class="kpi-top"><div class="kpi-ic">${svgIcon("cores",19)}</div>
         <div class="kpi-lb">内核运行中</div></div>
-      <div class="kpi-val">${running}<span class="unit">/ ${totalC}</span></div>
-      <div class="kpi-delta">${running === totalC && totalC ? "全部在线" : (totalC - running) + " 个未运行"} · 各内核独立并存</div>
+      <div class="kpi-val">${coreVal}</div>
+      <div class="kpi-delta">${coreDelta}</div>
     </div>
     <div class="kpi">
       <div class="kpi-top"><div class="kpi-ic">${svgIcon("clients",19)}</div>
@@ -8858,6 +8892,23 @@ function ringState(c) {
 function renderRings() {
   const el = $("ov_rings");
   if (!el) return;
+  if (!STATUS_KNOWN) {
+    if (!OV.cores.length) {
+      el.innerHTML = `<div class="muted" style="grid-column:1/-1">内核状态未知：读不到 /api/status</div>`;
+      return;
+    }
+    el.innerHTML = OV.cores.map((c, i) => {
+      const s = ringState(c);
+      return `<div class="ring-card stale">
+        <canvas id="ring_${i}" height="92"></canvas>
+        <div class="nm">${c.core}</div><div class="st" title="上次成功读到：${s.st}">状态未知 · 上次 ${s.label}</div></div>`;
+    }).join("");
+    OV.cores.forEach((c, i) => {
+      const cv = $("ring_" + i); if (!cv) return;
+      drawRing(cv, 0, cssVar("--muted"), "未知");
+    });
+    return;
+  }
   if (!OV.cores.length) { el.innerHTML = `<div class="muted" style="grid-column:1/-1">未获取到内核状态</div>`; return; }
   el.innerHTML = OV.cores.map((c, i) => {
     const s = ringState(c);
@@ -8938,14 +8989,15 @@ function drawOverviewChart() {
 
 async function loadOverview() {
   try {
-    const [daily, traffic, status] = await Promise.all([
+    const [daily, traffic] = await Promise.all([
       req("/api/traffic/daily?days=14").catch(() => []),
-      req("/api/traffic").catch(() => []),
-      req("/api/status").catch(() => ({ cores: [] }))
+      req("/api/traffic").catch(() => [])
     ]);
     OV.daily = daily || [];
     OV.traffic = traffic || [];
-    OV.cores = (status && status.cores) || [];
+    // 内核状态只走 loadStatus 这一个入口：它同时更新顶栏、STATUS_KNOWN 和 OV.cores。
+    // 以前这里再单独请求一次 /api/status，两个请求一成一败时，顶栏和环卡会各说一套。
+    await loadStatus({ quiet: true });
     renderKpis(); drawOverviewChart(); renderMiniStats(); renderRings(); renderDonut(); renderRank();
   } catch (e) {}
 }

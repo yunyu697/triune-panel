@@ -428,8 +428,13 @@ const MEASURE_OVERLAY = function (id) {
      取到的「底」会一路穿到 body 的花纹高光上——ocean 暗色就是这么假红的。
      先把过渡关掉再打开，读到的就是稳定态。 */
   if (host) { host.style.transition = "none"; host.style.opacity = ""; }
-  if (id === "themePop") host.classList.add("show");
-  else window.openModal(id);
+  if (id === "themePop") {
+    /* 主题浮层打开时由 openThemePop 同时摘掉 inert/aria-hidden；
+       这里只加 .show 的话，sweep 的 visible() 会按 aria-hidden 跳过整块文字。 */
+    host.classList.add("show");
+    host.inert = false;
+    host.setAttribute("aria-hidden", "false");
+  } else window.openModal(id);
   if (host) { void host.offsetWidth; if (getComputedStyle(host).opacity !== "1") host.style.opacity = "1"; }
   const sel = id === "themePop" ? "#themePop" : "#" + id + " .modal";
   const panel = document.querySelector(sel);
@@ -448,8 +453,11 @@ const MEASURE_OVERLAY = function (id) {
     }
     res = { face, txt, field: fface, ink };
   }
-  if (id === "themePop") document.getElementById("themePop").classList.remove("show");
-  else window.closeModal(id);
+  if (id === "themePop") {
+    document.getElementById("themePop").classList.remove("show");
+    host.inert = true;
+    host.setAttribute("aria-hidden", "true");
+  } else window.closeModal(id);
   return res;
 };
 

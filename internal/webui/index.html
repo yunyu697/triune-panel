@@ -1095,6 +1095,44 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
 @media (max-width:960px){.tbl-hint{display:block;text-align:center;font-size:11.5px;
   color:var(--muted);padding:0 0 7px;letter-spacing:.02em}}
 .tbl-wrap{overflow-x:auto;margin:0 -4px;border-radius:var(--r-lg)}
+/* 手机用户流量表：8 列在 390 上只能露出前 4 列，合计在右缘被截。
+   ≤760 改成每用户一张卡：用户/状态、合计/配额、上行/下行/用量三行；
+   760 以上表格宽 694 已能完整落在容器内，恢复桌面表格与列语义。 */
+@media (max-width:760px){
+  #v-traffic .tr-tbl{display:block;width:100%;min-width:0}
+  #v-traffic .tr-tbl thead{display:none}
+  #v-traffic .tr-tbl tbody{display:block}
+  #v-traffic .tr-tbl tr{position:relative;display:grid;
+    grid-template-columns:minmax(0,1fr) auto auto;
+    grid-template-areas:"user total status" "up down quota" "usage usage usage";
+    gap:2px 8px;padding:9px 2px 9px 22px;border-bottom:1px solid var(--line)}
+  #v-traffic .tr-tbl td{display:block;border:none;padding:0;min-width:0;height:auto;
+    white-space:normal;text-align:left}
+  #v-traffic .tr-tbl td.num{white-space:nowrap}
+  #v-traffic .tr-tbl .tr-rank{position:absolute;left:0;top:10px;width:18px;font-size:.82em}
+  #v-traffic .tr-tbl .tr-user{grid-area:user;overflow-wrap:anywhere}
+  #v-traffic .tr-tbl .tr-status{grid-area:status;justify-self:end;align-self:center}
+  #v-traffic .tr-tbl .tr-total{grid-area:total;justify-self:end;font-weight:700;
+    font-size:1.06em;line-height:1.3;white-space:nowrap}
+  #v-traffic .tr-tbl .tr-total::before{content:"合计 ";display:inline;
+    font-size:.82em;font-weight:400;color:var(--muted)}
+  #v-traffic .tr-tbl td:nth-child(3){grid-area:up}
+  #v-traffic .tr-tbl td:nth-child(4){grid-area:down;padding-left:8px}
+  #v-traffic .tr-tbl .tr-usage{grid-area:usage;white-space:nowrap}
+  #v-traffic .tr-tbl .tr-quota{grid-area:quota;justify-self:end;text-align:right;white-space:nowrap}
+  #v-traffic .tr-tbl td[data-label]::before{content:attr(data-label);display:inline;
+    font-size:.82em;line-height:1.2;color:var(--muted);margin-right:4px}
+  #v-traffic .tr-tbl .tr-usage .progress{width:100%;max-width:150px;margin-right:4px}
+  #v-traffic .tr-tbl tr.empty-row{display:block;padding:10px 2px}
+  #v-traffic .tr-tbl tr.empty-row td{display:block;text-align:left}
+  #v-traffic .tr-tbl tr.empty-row td::before{display:none}
+}
+/* 320 上“上行 3.35 GB / 下行 38.74 GB / 配额 50 GB”挤在一行会把数值拆成两行；
+   再让一步：总量与配额一行、上下行一行、用量整行。 */
+@media (max-width:360px){
+  #v-traffic .tr-tbl tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+    grid-template-areas:"user user status" "total total quota" "up down down" "usage usage usage"}
+}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
 th{color:var(--muted);font-weight:600;font-size:12px;background:var(--hover);position:sticky;top:0;z-index:1}
@@ -1197,8 +1235,10 @@ td.num{font-variant-numeric:tabular-nums}
 .tpop{position:absolute;bottom:0;left:calc(100% + 6px);width:640px;max-height:calc(100vh - 40px);overflow:auto;
   background:var(--card);border:1px solid var(--line);
   border-radius:var(--r-xl);box-shadow:var(--shadow-lg);padding:14px;z-index:50;
-  opacity:0;transform:translateY(8px) scale(.98);pointer-events:none;transition:opacity var(--t-fast),transform var(--t-fast)}
-.tpop.show{opacity:1;transform:none;pointer-events:auto}
+  opacity:0;visibility:hidden;transform:translateY(8px) scale(.98);pointer-events:none;
+  transition:opacity var(--t-fast),transform var(--t-fast),visibility 0s linear var(--t-fast)}
+.tpop.show{opacity:1;visibility:visible;transform:none;pointer-events:auto;
+  transition:opacity var(--t-fast),transform var(--t-fast),visibility 0s}
 .tpop-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .tpop-h b{font-size:13px}
 .tpop-sub{font-size:11px;color:var(--muted);margin:12px 0 7px;display:flex;align-items:center;gap:6px}
@@ -1671,9 +1711,20 @@ canvas{display:block;width:100%}
   #nav{display:none}
   .side-apply{display:none}
   .side-foot{gap:0}
+  /* 手机底栏只留一个 44/48 的主题入口；退出登录移入「更多」。
+     两个 30px 控件并排时，44/48 热区会互相盖住，也无法在不改 5 个导航项
+     合同宽度的情况下同时放大。底栏宽度锁回原值，导航项宽度保持不变。 */
+  .side-foot{width:64px;justify-content:center}
+  html[data-skin="hig"] .side-foot{width:62px}
+  html[data-skin="m3"] .side-foot{width:68px}
+  .side-foot [data-act="logout"].theme-btn{display:none}
+  .side-foot .theme-btn{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center}
+  html[data-skin="m3"] .side-foot .theme-btn{width:48px;height:48px}
+  /* 48 的主题入口把底栏撑高 3.8px：收 M3 手机底栏上下内边距，
+     合同仍是 61.2 高 / y 782.8；导航项自身高度不变。 */
+  html[data-skin="m3"] .side{padding-top:6.1px;padding-bottom:calc(6.1px + env(safe-area-inset-bottom))}
   /* 底栏横排，两个按钮并排、只留图标 */
   .side-tools{flex-direction:row;gap:4px}
-  .side-foot .theme-btn{width:auto;padding:7px}
   .side-foot .theme-btn span{display:none}
 }
 @media (max-width:360px){
@@ -3279,6 +3330,35 @@ html[data-skin="ant"] .wb-more-btn{
 /* 顶栏是 .main 纵向 flex 的直接子项：不锁 flex-shrink 会被内容压扁 */
 html[data-skin] .cmdbar{flex:0 0 auto}
 
+/* 生成页「使用目标」在窄屏有 4 项，其中 OpenWrt-momo 较长。
+   .seg 的 wrap 会把第 4 项换到第二行，但三套皮肤的 .seg 是固定高度；
+   这里只对这一个控件改成 2×2 网格并让容器随内容增高，避免按钮压住
+   #gen_target_note。不要改全站 .seg：其它分段没有这个换行条件。 */
+@media (max-width:520px){
+  #g_target_seg.seg{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    width:100%;
+    height:auto;
+    align-items:stretch;
+  }
+  #g_target_seg.seg button{
+    width:100%;
+    height:auto;
+    min-height:34px;
+    padding:6px 8px;
+    white-space:normal;
+    line-height:1.2;
+  }
+}
+
+/* 手机 base 顶栏的合同值是 58 高、内容从 70 起（design-contract.json）。
+   皮肤层 `html[data-skin="base"] .cmdbar{padding:9px ...}` 只撑到 54；
+   这里补明确高度，和设计预览的 58/70 对齐。HIG 是 54/66，不能套这条。 */
+@media (max-width:960px){
+  html[data-skin="base"] .cmdbar{height:58px}
+}
+
 /* SKINS:END */
 </style>
 </head>
@@ -3392,7 +3472,7 @@ html[data-skin] .cmdbar{flex:0 0 auto}
           <svg class="i" data-ms="language" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.7 1.2-1.5-.5-1.4.2-2.5 1.8-2.5h1.5c1.4 0 2.5-1.1 2.5-2.5A9 9 0 0 0 12 3z"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M325-111.5q-73-31.5-127.5-86t-86-127.5Q80-398 80-480.5t31.5-155q31.5-72.5 86-127t127.5-86Q398-880 480.5-880t155 31.5q72.5 31.5 127 86t86 127Q880-563 880-480.5T848.5-325q-31.5 73-86 127.5t-127 86Q563-80 480.5-80T325-111.5ZM480-162q26-36 45-75t31-83H404q12 44 31 83t45 75Zm-104-16q-18-33-31.5-68.5T322-320H204q29 50 72.5 87t99.5 55Zm208 0q56-18 99.5-55t72.5-87H638q-9 38-22.5 73.5T584-178ZM170-400h136q-3-20-4.5-39.5T300-480q0-21 1.5-40.5T306-560H170q-5 20-7.5 39.5T160-480q0 21 2.5 40.5T170-400Zm216 0h188q3-20 4.5-39.5T580-480q0-21-1.5-40.5T574-560H386q-3 20-4.5 39.5T380-480q0 21 1.5 40.5T386-400Zm268 0h136q5-20 7.5-39.5T800-480q0-21-2.5-40.5T790-560H654q3 20 4.5 39.5T660-480q0 21-1.5 40.5T654-400Zm-16-240h118q-29-50-72.5-87T584-782q18 33 31.5 68.5T638-640Zm-234 0h152q-12-44-31-83t-45-75q-26 36-45 75t-31 83Zm-200 0h118q9-38 22.5-73.5T376-782q-56 18-99.5 55T204-640Z"/></g></svg>
           <span>主题外观</span>
         </button>
-        <div class="tpop" id="themePop" role="dialog" aria-label="主题外观">
+        <div class="tpop" id="themePop" role="dialog" aria-label="主题外观" aria-hidden="true" inert>
           <div class="tpop-h"><b>主题外观</b><span class="muted" style="font-size:11px" id="themeNow">浅色 · 蔚蓝</span></div>
           <div class="mode-seg" id="modeSeg">
             <button data-mode="light" data-act="setMode" data-args='["light"]'>
@@ -3562,7 +3642,7 @@ html[data-skin] .cmdbar{flex:0 0 auto}
       </div>
       <div class="card" data-vsect="traffic">
         <h3>用户流量 <span class="muted" style="font-weight:400">（每 5 秒采样）</span></h3>
-        <div class="tbl-wrap"><table>
+        <div class="tbl-wrap"><table class="tr-tbl">
           <thead><tr><th>#</th><th>用户</th><th class="ta-r">上行</th><th class="ta-r">下行</th><th class="ta-r">合计</th><th>用量</th><th class="ta-r">配额</th><th>状态</th></tr></thead>
           <tbody id="trtbody"></tbody>
         </table></div>
@@ -3665,6 +3745,8 @@ html[data-skin] .cmdbar{flex:0 0 auto}
           <h3>系统概览<span class="spacer"></span></h3>
           <div id="ho_sys"></div>
           <p class="muted" id="ho_sys_warn" style="margin-top:8px;font-size:12px"></p>
+          <p class="muted" style="margin:14px 0 2px">网络栈</p>
+          <div id="ho_meta"></div>
         </div>
 
         <div class="card">
@@ -3714,7 +3796,8 @@ html[data-skin] .cmdbar{flex:0 0 auto}
           能由面板安全代劳的项会带一个<b>修复</b>按钮——修复前先记原值，写完回读复检，
           不符自动恢复原状，之后随时可以<b>回退</b>。
         </p>
-        <div id="ho_meta" style="margin-bottom:12px"></div>
+        <p class="muted" style="margin:0 0 2px">检测对象</p>
+        <div id="ho_meta_ctx" style="margin-bottom:12px"></div>
         <div id="ho_checks"></div>
         <!-- 已修复记录：修复后体检项会转成 OK，修复按钮随之消失，
              所以回退入口必须单独驻留在这里，而不是挂在体检行上。 -->
@@ -4251,6 +4334,78 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         <div style="margin-top:14px"><button class="btn primary" data-act="changeMyPassword">修改密码</button></div>
       </div>
 
+      <!-- 2FA 是账号安全的核心动作，紧跟「我的账号」；只读账号没有写权限，
+           因此仍放在 need-admin 里，避免露出会 403 的入口。 -->
+      <div class="need-admin">
+      <div class="card" data-sect="security">
+        <h3>登录二次验证（2FA）<span class="spacer"></span><span class="hint" id="fa_mode"></span></h3>
+        <p class="muted" style="margin:0 0 10px">在账号密码之外追加一道验证，失败同样计入防爆破锁定。两种方式二选一。</p>
+        <div class="seg sm" id="fa_method" role="group" aria-label="二次验证方式">
+          <button class="on" data-act="faMethod" data-args='["totp"]' data-method="totp" aria-pressed="true">验证器 App</button>
+          <button data-act="faMethod" data-args='["email"]' data-method="email" aria-pressed="false">邮箱验证码</button>
+        </div>
+        <div id="fa_pane_totp" style="margin-top:12px">
+          <p class="muted" style="margin:0 0 10px">验证器 App 每 30 秒生成一个 6 位口令；设备时间需准确。</p>
+          <div id="fa_totp_box" class="hide" style="margin:8px 0">
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 12px">
+              <!-- 二维码全在本地用 qr.js 画，密钥不出浏览器；白底 + 静区保证扫码识别率 -->
+              <canvas id="fa_totp_qr" width="180" height="180" aria-label="TOTP 绑定二维码"
+                      style="width:180px;height:180px;flex:none;box-sizing:content-box;padding:8px;background:#fff;
+                             border:1px solid var(--line);border-radius:10px;image-rendering:pixelated"></canvas>
+              <div style="flex:1;min-width:170px">
+                <b style="font-size:13px">扫一扫绑定</b>
+                <p class="muted" style="font-size:12.5px;margin:6px 0 0;line-height:1.7">
+                  验证器 App →「添加账号 / 扫描二维码」，对着左侧扫一下即可。<br>
+                  设备扫不了码时，再手动输入下方密钥。设备时间不准会让动态口令一直被判错。
+                </p>
+                <p class="muted" id="fa_totp_qr_msg" style="font-size:12px;margin:8px 0 0"></p>
+                <button class="btn sm" style="margin-top:8px" data-act="faCopyUri">复制绑定 URI</button>
+              </div>
+            </div>
+            <div class="frm">
+              <div class="full"><label>密钥（base32，手动输入到验证器 App）</label><input id="fa_secret" class="input mono" readonly></div>
+              <div class="full"><label>绑定 URI（otpauth，可导入支持的应用）</label><input id="fa_uri" class="input mono" readonly style="font-size:11.5px"></div>
+              <div><label>输入 App 当前显示的 6 位口令确认绑定</label><input id="fa_totp_code" class="input mono" maxlength="6" placeholder="123456" style="letter-spacing:4px"></div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn sm primary" data-act="faTotpEnable">确认并启用 TOTP</button>
+              <button class="btn sm" data-act="faTotpSetup">重新生成密钥</button>
+            </div>
+          </div>
+          <button class="btn sm primary" id="fa_totp_start" data-act="faTotpSetup">生成密钥并绑定</button>
+          <details class="hint-more" style="margin-top:10px">
+            <summary>支持哪些 App、扫不了码怎么办</summary>
+            <p class="muted">Google / Microsoft Authenticator、1Password、FreeOTP 等均支持。生成后可扫码，也可手动输入密钥；设备时间不准会让口令一直被判错。</p>
+          </details>
+        </div>
+        <div id="fa_pane_email" class="hide" style="margin-top:12px">
+          <p class="muted" style="margin:0 0 10px">登录时发送 6 位验证码（5 分钟有效），需配置可发信的 SMTP 通道。</p>
+          <div class="frm smtp-main">
+            <div><label>收件邮箱</label><input id="s_auth_email" class="input" placeholder="me@example.com"></div>
+            <div><label>SMTP 服务器</label><input id="s_smtp_host" class="input" placeholder="smtp.qq.com"></div>
+            <div><label>端口<span class="smtp-port-full">（465=SSL 直连，587=STARTTLS）</span></label><input id="s_smtp_port" class="input" placeholder="465 / 587"></div>
+          </div>
+          <button type="button" class="smtp-more-toggle" id="fa_email_more_toggle"
+                  data-act="faEmailMore" data-el="1" aria-expanded="false" aria-controls="fa_email_more_body">
+            <span>SMTP 登录与发件人 <span class="muted">（用户名 / 密码 / 发件人）</span></span>
+          </button>
+          <div class="frm smtp-more-body" id="fa_email_more_body">
+            <div><label>SMTP 用户名</label><input id="s_smtp_user" class="input"></div>
+            <div><label>发件人（留空同用户名）</label><input id="s_smtp_from" class="input"></div>
+            <div><label>SMTP 密码 / 授权码（留空保持已保存值）</label><input id="s_smtp_pass" class="input" type="password" autocomplete="new-password"></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <button class="btn sm primary" data-act="faEmailEnable" aria-label="保存并启用（自动发测试邮件）">保存并启用<span class="smtp-btn-note">（自动发测试邮件）</span></button>
+            <button class="btn sm" data-act="faEmailTest">发送测试邮件</button>
+          </div>
+        </div>
+        <div style="margin-top:14px">
+          <button class="btn danger sm hide" id="fa_off" data-act="faDisable">关闭二次验证</button>
+        </div>
+      </div>
+
+      </div>
+
       <!-- 登录设备：所有角色都能看，服务端按角色过滤（只读账号只返回自己的会话） -->
       <!-- 面板 HTTPS：没有域名时的加密方案。
            自签只保证加密、不保证身份，所以指纹必须摊开给用户核对——
@@ -4409,74 +4564,7 @@ html[data-skin] .cmdbar{flex:0 0 auto}
       </div>
 
       
-      <div class="card" data-sect="security">
-        <h3>登录二次验证（2FA）<span class="spacer"></span><span class="hint" id="fa_mode"></span></h3>
-        <p class="muted" style="margin:0 0 10px">在账号密码之外追加一道验证，失败同样计入防爆破锁定。两种方式二选一。</p>
-        <div class="seg sm" id="fa_method" role="group" aria-label="二次验证方式">
-          <button class="on" data-act="faMethod" data-args='["totp"]' data-method="totp" aria-pressed="true">验证器 App</button>
-          <button data-act="faMethod" data-args='["email"]' data-method="email" aria-pressed="false">邮箱验证码</button>
-        </div>
-        <div id="fa_pane_totp" style="margin-top:12px">
-          <p class="muted" style="margin:0 0 10px">验证器 App 每 30 秒生成一个 6 位口令；设备时间需准确。</p>
-          <div id="fa_totp_box" class="hide" style="margin:8px 0">
-            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 12px">
-              <!-- 二维码全在本地用 qr.js 画，密钥不出浏览器；白底 + 静区保证扫码识别率 -->
-              <canvas id="fa_totp_qr" width="180" height="180" aria-label="TOTP 绑定二维码"
-                      style="width:180px;height:180px;flex:none;box-sizing:content-box;padding:8px;background:#fff;
-                             border:1px solid var(--line);border-radius:10px;image-rendering:pixelated"></canvas>
-              <div style="flex:1;min-width:170px">
-                <b style="font-size:13px">扫一扫绑定</b>
-                <p class="muted" style="font-size:12.5px;margin:6px 0 0;line-height:1.7">
-                  验证器 App →「添加账号 / 扫描二维码」，对着左侧扫一下即可。<br>
-                  设备扫不了码时，再手动输入下方密钥。设备时间不准会让动态口令一直被判错。
-                </p>
-                <p class="muted" id="fa_totp_qr_msg" style="font-size:12px;margin:8px 0 0"></p>
-                <button class="btn sm" style="margin-top:8px" data-act="faCopyUri">复制绑定 URI</button>
-              </div>
-            </div>
-            <div class="frm">
-              <div class="full"><label>密钥（base32，手动输入到验证器 App）</label><input id="fa_secret" class="input mono" readonly></div>
-              <div class="full"><label>绑定 URI（otpauth，可导入支持的应用）</label><input id="fa_uri" class="input mono" readonly style="font-size:11.5px"></div>
-              <div><label>输入 App 当前显示的 6 位口令确认绑定</label><input id="fa_totp_code" class="input mono" maxlength="6" placeholder="123456" style="letter-spacing:4px"></div>
-            </div>
-            <div style="display:flex;gap:8px;margin-top:8px">
-              <button class="btn sm primary" data-act="faTotpEnable">确认并启用 TOTP</button>
-              <button class="btn sm" data-act="faTotpSetup">重新生成密钥</button>
-            </div>
-          </div>
-          <button class="btn sm primary" id="fa_totp_start" data-act="faTotpSetup">生成密钥并绑定</button>
-          <details class="hint-more" style="margin-top:10px">
-            <summary>支持哪些 App、扫不了码怎么办</summary>
-            <p class="muted">Google / Microsoft Authenticator、1Password、FreeOTP 等均支持。生成后可扫码，也可手动输入密钥；设备时间不准会让口令一直被判错。</p>
-          </details>
-        </div>
-        <div id="fa_pane_email" class="hide" style="margin-top:12px">
-          <p class="muted" style="margin:0 0 10px">登录时发送 6 位验证码（5 分钟有效），需配置可发信的 SMTP 通道。</p>
-          <div class="frm smtp-main">
-            <div><label>收件邮箱</label><input id="s_auth_email" class="input" placeholder="me@example.com"></div>
-            <div><label>SMTP 服务器</label><input id="s_smtp_host" class="input" placeholder="smtp.qq.com"></div>
-            <div><label>端口<span class="smtp-port-full">（465=SSL 直连，587=STARTTLS）</span></label><input id="s_smtp_port" class="input" placeholder="465 / 587"></div>
-          </div>
-          <button type="button" class="smtp-more-toggle" id="fa_email_more_toggle"
-                  data-act="faEmailMore" data-el="1" aria-expanded="false" aria-controls="fa_email_more_body">
-            <span>SMTP 登录与发件人 <span class="muted">（用户名 / 密码 / 发件人）</span></span>
-          </button>
-          <div class="frm smtp-more-body" id="fa_email_more_body">
-            <div><label>SMTP 用户名</label><input id="s_smtp_user" class="input"></div>
-            <div><label>发件人（留空同用户名）</label><input id="s_smtp_from" class="input"></div>
-            <div><label>SMTP 密码 / 授权码（留空保持已保存值）</label><input id="s_smtp_pass" class="input" type="password" autocomplete="new-password"></div>
-          </div>
-          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-            <button class="btn sm primary" data-act="faEmailEnable" aria-label="保存并启用（自动发测试邮件）">保存并启用<span class="smtp-btn-note">（自动发测试邮件）</span></button>
-            <button class="btn sm" data-act="faEmailTest">发送测试邮件</button>
-          </div>
-        </div>
-        <div style="margin-top:14px">
-          <button class="btn danger sm hide" id="fa_off" data-act="faDisable">关闭二次验证</button>
-        </div>
-      </div>
-      
-      <div class="card" id="set_card_diag">
+      <div class="card" id="set_card_diag" data-sect="common">
         <h3>排障：诊断摘要与规则体检<span class="spacer"></span>
           <button class="btn sm primary" data-act="copyDiagSummary">复制诊断摘要</button>
         </h3>
