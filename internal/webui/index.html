@@ -177,6 +177,9 @@ html[data-boot-view="apply"] #v-apply{display:block!important}
    压住的话会误判成「只有当前这一组有内容」。 */
 html[data-boot-sect="common"] #v-settings .card[data-sect]:not([data-sect="common"]),
 html[data-boot-sect="security"] #v-settings .card[data-sect]:not([data-sect="security"]){display:none!important}
+/* 分组包裹层在整组卡片都收走后一起收掉，避免留下 0 高的空块 */
+#v-settings > .need-admin:not(:has(.card[data-sect]:not([hidden]))),
+#v-settings > .need-owner:not(:has(.card[data-sect]:not([hidden]))){display:none!important}
 /* 按钮高亮：先把 HTML 写死的「常用 .on」还原成未选中，再给目标组套上
    .seg-lg button.on 的同一套观感。两条同权重，靠源序决定，别调换。 */
 html[data-boot-sect] #set_sect_seg button.on{background:none;color:var(--muted);box-shadow:none}

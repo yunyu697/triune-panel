@@ -33,7 +33,7 @@ const ck = (n, want, got) => {
   ck("命令条不再出现第二枚应用配置", false, shell.acts.includes("openApply"));
   ck("导航四段分组（设置独立成组）", "查看,配置,维护,设置", shell.secs.join(","));
   ck("导航标签不含斜杠", false, shell.labels.concat(shell.moreSecs).some(s => s.includes("/")));
-  ck("更多抽屉同样按四段分组", "查看,配置,维护,设置", shell.moreSecs.join(","));
+  ck("更多抽屉同样按四段分组（账号独立成组）", "查看,配置,维护,设置,账号", shell.moreSecs.join(","));
 
   // ---- 2. Ctrl+K 搜索并执行 ----
   await page.keyboard.press("Control+k");

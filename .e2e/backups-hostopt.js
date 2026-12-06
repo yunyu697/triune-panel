@@ -94,7 +94,7 @@ const ck = (n, want, got) => {
     active: document.querySelector(".view.active")?.id,
     checks: document.querySelectorAll("#ho_checks > div").length,
     cmds: document.getElementById("ho_cmds").textContent,
-    meta: document.getElementById("ho_meta").textContent,
+    meta: document.getElementById("ho_meta").textContent + " " + (document.getElementById("ho_meta_ctx")?.textContent || ""),
     applyShown: !document.getElementById("ho_apply").classList.contains("hide"),
     revertShown: !document.getElementById("ho_revert").classList.contains("hide")
   }));
@@ -142,7 +142,7 @@ const ck = (n, want, got) => {
   await page.evaluate(() => document.getElementById("cf_ok").click());
   await page.waitForTimeout(600);
   const applied = await page.evaluate(() => ({
-    meta: document.getElementById("ho_meta").textContent,
+    meta: document.getElementById("ho_meta").textContent + " " + (document.getElementById("ho_meta_ctx")?.textContent || ""),
     applyShown: !document.getElementById("ho_apply").classList.contains("hide"),
     applyDisabled: document.getElementById("ho_apply").disabled,
     revertShown: !document.getElementById("ho_revert").classList.contains("hide")
@@ -156,7 +156,7 @@ const ck = (n, want, got) => {
   await page.evaluate(() => document.getElementById("cf_ok").click());
   await page.waitForTimeout(600);
   const reverted = await page.evaluate(() => ({
-    meta: document.getElementById("ho_meta").textContent,
+    meta: document.getElementById("ho_meta").textContent + " " + (document.getElementById("ho_meta_ctx")?.textContent || ""),
     revertShown: !document.getElementById("ho_revert").classList.contains("hide")
   }));
   ck("撤销后回到未应用", true, reverted.meta.includes("未应用"));
