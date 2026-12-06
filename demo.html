@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.6.7 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.6.8 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -1347,10 +1347,13 @@ td.num{font-variant-numeric:tabular-nums}
 /* 「可更新」列：徽标左对齐，各行起点一致；没有新版本时只留一个淡灰短横 */
 .upd-none{font-size:12px} /* 曾经 opacity:.75，把 12px 压到 3.9:1；正文要 4.5，"最新"这种不该靠变淡表达 */
 .upd-new{white-space:nowrap}
-/* 操作列：统一 26px 高、同一基线、间距 6px。
-   下拉原来比按钮高 2px（29 vs 27），一列看下来按钮不在一条基线上。 */
+/* 操作列：同一基线、间距 6px。base 的文件面板语言把行内动作定为 30，
+   与 base 主按钮同 token；HIG 20 / M3 32 / Ant 20 各按自家 kit，不跟着抬。
+   下拉与按钮同高，否则一列看下来不在一条基线上。 */
 .upd-acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
 .upd-acts .btn.sm,.upd-acts .sel-sm{height:26px;flex:none}
+html[data-skin="base"] .upd-acts .btn.sm,
+html[data-skin="base"] .upd-acts .sel-sm{height:30px}
 .upd-acts .sel-sm + .btn{margin-left:0}
 @media (max-width:760px){
   /* 六列在任何窄卡片里都放不下（组件名、徽标、按钮各自 nowrap），
