@@ -1,7 +1,7 @@
 # Triune Panel 界面自查台账
 
 - 项目：`triune-panel`
-- 版本：`v2.6.7` / HEAD `1dc9bc0`
+- 版本：`v2.6.8` / HEAD `015ab66`
 - 范围：9 视图、11 分段、4 皮肤、1440×900 与 390×844；生成页补 320
 - 规范：DPP-1.0 `1.9.1`（HEAD `da463df`，落后 0）
 - 建账：2026-12-06 10:33 CST
@@ -29,13 +29,14 @@
 - `wontfix`：0
 - 合计未关闭：0
 - 级别（未关闭）：P1 0 / P2 0 / P3 0
+- B 组：B-01 fixed / B-02 accepted；待确认 0
 
-## 待确认（不计缺陷）
+## B 组待确认（已拍板，不计缺陷）
 
 | ID | 事项 | 建议 | 状态 |
 |---|---|---|---|
-| B-01 | base 表格行内动作 26px，主按钮 30px | 先确认是否保留紧凑档；若要提升，先补到 base token 30，不直接套 32 | 待确认 |
-| B-02 | M3 桌面 112 顶栏、无品牌/搜索框、独立状态带 | 保留 M3 独立骨架，不动 112 规范值；先减内容层 | 待确认 |
+| B-01 | base 表格行内动作 26px，主按钮 30px | 补到 base token 30，不直接套 32；HIG/M3/Ant 保持各自 kit | fixed（v2.6.8） |
+| B-02 | M3 桌面 112 顶栏、无品牌/搜索框、独立状态带 | 保留 M3 独立骨架，不动 112 规范值；不为几像素压内容密度 | accepted（v2.6.8） |
 
 ## 已排除（本轮不立账）
 
@@ -65,3 +66,6 @@
 - 2026-12-06 13:04 CST｜任务：Triune Panel v2.6.6 发布｜预检 22/22 通过（26 个 e2e、4 项真内核启动判活全绿），构建四平台并创建 tag `v2.6.6` → `e743ee9`，Release 已发布：https://github.com/yunyu697/triune-panel/releases/tag/v2.6.6；`verify-release.sh` 19/19 通过（资产逐字节一致、匿名索引首条为 v2.6.6、工作区干净）。A-10、A-13 均转 fixed，台账未关闭 0 / 已修复 10；B-01/B-02 仍待确认。
 - 2026-12-06 13:16 CST｜任务：Triune Panel v2.6.7 补完 A-10｜v2.6.6 只搬走静态长段落，接口返回的三条 `#ob_notes` 仍在表前，390 表顶 345.4–369.6；本版把 `#ob_notes` 移到出站表之后，390 表顶 base 211.6 / HIG 207.4 / M3 228.4 / Ant 199.7，1440 为 183.4/151.2/282.2/183.5；注记与“为什么出站只读”仍在表后，内容未删。
 - 2026-12-06 13:16 CST｜任务：Triune Panel v2.6.7 发布｜预检 22/22 通过（26 个 e2e、4 项真内核启动判活全绿），tag `v2.6.7` → `1dc9bc0`，Release https://github.com/yunyu697/triune-panel/releases/tag/v2.6.7；`verify-release.sh` 19/19 通过。A-10 按 v2.6.7 实测收口，A-13 保持 v2.6.6 修复；台账未关闭 0 / 已修复 10。
+- 2026-12-06 13:38 CST｜任务：Triune Panel v2.6.8 B 组拍板｜B-01：`html[data-skin="base"] .upd-acts .btn.sm/.sel-sm` 补到 30（base 主按钮 token），HIG 20 / M3 32 / Ant 20 不动。1440 base 按钮与下拉均 30，行高 57.8/53/60.5/57.8（第二行 49→53，其余不变）；390 按钮 34、`docW=clientW=390`，无横向溢出。
+- 2026-12-06 13:38 CST｜任务：Triune Panel v2.6.8 B 组拍板｜B-02：保留 M3 独立骨架与 112 顶栏，不按 base/HIG/Ant 统一；1440 实测 base 52 / HIG 52 / M3 112 / Ant 56，M3 状态带 42，未改内容密度。
+- 2026-12-06 13:38 CST｜任务：Triune Panel v2.6.8 发布｜预检 22/22 通过（26 个 e2e、4 项真内核启动判活全绿），tag `v2.6.8` → `015ab66`，Release https://github.com/yunyu697/triune-panel/releases/tag/v2.6.8；`verify-release.sh` 19/19 通过。缺陷台账未关闭 0 / 已修复 10；B 组待确认 0。
