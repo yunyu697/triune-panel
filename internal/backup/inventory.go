@@ -219,21 +219,14 @@ func Scan(opts ScanOptions) (*Inventory, error) {
 }
 
 func hintFor(inv *Inventory) string {
-	var dataBytes int64
-	var dataCount int
-	for _, e := range inv.Entries {
-		if e.Category == string(CatData) {
-			dataBytes += e.Size
-			dataCount++
-		}
-	}
 	if inv.Summary.Count == 0 {
 		// 别承诺界面上没有的按钮：这一页只有刷新/策略/清理，没有「立即备份」。
 		// 想马上留一份快照得走安装目录里的 backup.sh。
 		return "暂未发现面板生成的备份文件。升级、切换内核与「应用配置」都会在这里留下旧版本；想立刻留一份快照，在终端执行安装目录下的 backup.sh。"
 	}
-	base := fmt.Sprintf("共 %d 份、占用 %s；数据归档 %d 份占 %s。归档会把 cores/ 下的内核二进制一起打包，份数越多越占空间。",
-		inv.Summary.Count, humanBytes(inv.Summary.TotalBytes), dataCount, humanBytes(dataBytes))
+	// 卡头已经给出总份数、总占用与分类占用，这里不再复述同一组数字；
+	// Hint 只保留「为什么占空间 / 怎么保留」这类解释。
+	base := "归档会把 cores/ 下的内核二进制一起打包，份数越多越占空间。"
 	if inv.Summary.DiskFree > 0 && inv.Summary.TotalBytes > inv.Summary.DiskFree/10 {
 		base += " 当前占用已超过磁盘可用空间的十分之一，建议设一个总容量上限。"
 	}

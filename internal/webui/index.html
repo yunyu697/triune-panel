@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.6.5 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.6.6 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -3710,16 +3710,20 @@ html[data-skin] .cmdbar{flex:0 0 auto}
           <button class="btn sm" data-act="loadOutbounds">刷新</button>
         </h3>
         <p class="muted" style="margin-bottom:12px">
-          面板是<b>服务端</b>：入站是给客户端连的，进来的流量只能从本机网卡出去，所以出站固定是
-          <code>direct</code>——这里没有「选出口」的余地。只有当你导入的路由里有 <code>block</code> 规则时，
-          面板才会补一条 <code>blackhole</code>，否则那条规则会因为找不到出站而让整份配置校验失败。
-          这一页只把<b>实际渲染出来的结果</b>摊开给人看，改不了任何东西。
+          服务端出站固定为 <code>direct</code>；只有导入的路由里含 <code>block</code> 规则时，面板才补一条 <code>blackhole</code>。
         </p>
         <div id="ob_notes" style="margin-bottom:10px"></div>
         <div class="tbl-wrap"><table>
           <thead><tr><th>tag</th><th>类型</th><th>来源</th><th>说明</th></tr></thead>
           <tbody id="obtbody"></tbody>
         </table></div>
+        <details class="hint-more" style="margin-top:12px">
+          <summary>为什么出站只读</summary>
+          <p class="muted" style="margin:0">
+            面板是<b>服务端</b>：入站是给客户端连的，进来的流量只能从本机网卡出去，所以这里没有「选出口」的余地。
+            这一页只把<b>实际渲染出来的结果</b>摊开给人看，改不了任何东西；否则那条 <code>block</code> 规则会因为找不到出站而让整份配置校验失败。
+          </p>
+        </details>
       </div>
       <div class="card">
         <h3>路由规则<span class="muted" style="font-weight:400">（按生效顺序，越靠前越优先）</span></h3>

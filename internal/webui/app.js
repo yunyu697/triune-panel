@@ -1680,7 +1680,7 @@ if (DEMO) {
       summary:{total_bytes:243451886,count:9,
         by_category:{data:146309120,panel:31402898,core:65734528,revision:16640},
         disk_free:12884901888,disk_total:21474836480,
-        hint:"共 9 份、占用 232.2 MB；数据归档 3 份占 139.5 MB。归档会把 cores/ 下的内核二进制一起打包，份数越多越占空间。每个分类至少保留最新一份，清理不会把回滚能力清空。",
+        hint:"归档会把 cores/ 下的内核二进制一起打包，份数越多越占空间。每个分类至少保留最新一份，清理不会把回滚能力清空。",
         roots:["/opt/triune-panel/data/backups","/opt/triune-panel/backups"]},
       policy:{keep_count:0,max_mb:0,max_days:0,auto_prune:false},planned:[]
     },
