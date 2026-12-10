@@ -426,3 +426,60 @@ func TestApplyPortBusyKeepsRunningConfig(t *testing.T) {
 		t.Fatal("端口预检失败后旧内核应仍在运行")
 	}
 }
+
+// 修订备份目录只增不删的话，一天调十次配置就是十份完整配置。
+func TestPruneRevisionBackupsKeepsNewest(t *testing.T) {
+	dir := t.TempDir()
+	names := []string{
+		"20260101-000000.yaml.bak",
+		"20260102-000000.yaml.bak",
+		"20260103-000000.yaml.bak",
+		"20260104-000000.yaml.bak",
+		"20260105-000000.yaml.bak",
+	}
+	for _, n := range names {
+		if err := os.WriteFile(filepath.Join(dir, n), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// 非 .bak 的同目录文件不许误删（比如用户自己丢进来的东西）
+	if err := os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("keep me"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if removed := pruneRevisionBackups(dir, 2); removed != 3 {
+		t.Fatalf("want 3 removed, got %d", removed)
+	}
+
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	left := map[string]bool{}
+	for _, e := range ents {
+		left[e.Name()] = true
+	}
+	for _, want := range []string{"20260104-000000.yaml.bak", "20260105-000000.yaml.bak", "notes.txt"} {
+		if !left[want] {
+			t.Fatalf("%s 不该被删，实际目录: %v", want, left)
+		}
+	}
+	if len(left) != 3 {
+		t.Fatalf("目录应只剩 3 个文件，实际: %v", left)
+	}
+}
+
+// 目录里本来就不超限时必须零删除，不能把仅有的备份也裁掉。
+func TestPruneRevisionBackupsNoopWhenUnderLimit(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "20260101-000000.yaml.bak"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if removed := pruneRevisionBackups(dir, 50); removed != 0 {
+		t.Fatalf("want 0 removed, got %d", removed)
+	}
+	// 目录不存在也不能报错
+	if removed := pruneRevisionBackups(filepath.Join(dir, "missing"), 50); removed != 0 {
+		t.Fatalf("missing dir: want 0 removed, got %d", removed)
+	}
+}

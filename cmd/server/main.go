@@ -28,6 +28,7 @@ import (
 	"triune/internal/ops"
 	"triune/internal/proc"
 	"triune/internal/store"
+	"triune/internal/update"
 	"triune/internal/webui"
 )
 
@@ -162,6 +163,14 @@ func serve(args []string) {
 	// 备份容量治理：默认只统计不删除，用户在设置里显式打开 auto_prune 并设了
 	// 上限才会在后台清理旧版本。启动后先等 10 分钟，留足回滚窗口。
 	srv.StartBackupJanitor()
+
+	// 更新下载目录是纯临时目录：正常路径末尾会自己删，但进程被杀或机器重启
+	// 会把整包（10–40 MB/次）留在 data/downloads 里，而且没有任何人再回头收它。
+	if n, freed, err := update.CleanDownloads(filepath.Join(*dataDir, "downloads")); err != nil {
+		log.Printf("[update] 清理下载残留失败: %v", err)
+	} else if n > 0 {
+		log.Printf("[update] 清理上次残留的下载临时文件 %d 个，释放 %s", n, humanMB(freed))
+	}
 
 	// ACME 证书管理器：API 查询与后台签发/续期循环必须使用同一实例，
 	// 否则 API 侧永远看不到后台签发的证书状态。
@@ -342,4 +351,15 @@ func applyBootstrapCreds(dataDir string, st *store.Store) {
 		return
 	}
 	log.Printf("已应用安装时生成的初始管理凭据（用户 %s），bootstrap.creds 已删除", user)
+}
+
+// humanMB 只用于启动日志里的释放量提示，整数 MB 足够，不追求 KB 级精度。
+func humanMB(n int64) string {
+	if n >= 1<<30 {
+		return fmt.Sprintf("%.1f GB", float64(n)/(1<<30))
+	}
+	if n >= 1<<20 {
+		return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
+	}
+	return fmt.Sprintf("%d KB", n/1024)
 }

@@ -363,9 +363,8 @@ func (a *Server) handleSelfUpdate(w http.ResponseWriter, r *http.Request) {
 	versionedDir := filepath.Join(a.DataDir, "backups", "panel")
 	_ = os.MkdirAll(versionedDir, 0o755)
 	versioned := filepath.Join(versionedDir, fmt.Sprintf("%s-%s.bak", Version, time.Now().Format("20060102-150405")))
-	if data, err := os.ReadFile(exe); err == nil {
-		_ = os.WriteFile(versioned, data, 0o755)
-	}
+	// 流式复制：面板二进制二三十兆，整份读进内存只是白白占一个峰值
+	_ = copyFileTo(exe, versioned)
 
 	// 4. 原子替换。新二进制必须先**落到安装目录**再 rename，见 stageReplace。
 	if err := stageReplace(newBin, exe); err != nil {

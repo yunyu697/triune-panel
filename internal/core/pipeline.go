@@ -17,6 +17,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -131,6 +132,40 @@ func (m *PipelineManager) backupDir(name string) string {
 	return filepath.Join(m.DataDir, "revisions", name)
 }
 
+// RevisionBackupKeep 每个内核在 data/revisions/<core> 下保留的旧配置份数。
+// 只增不删的话，一天调十次配置就是十份完整配置，且这份目录没人会自动清理。
+const RevisionBackupKeep = 50
+
+// pruneRevisionBackups 按文件名（时间戳）保留最近 keep 份，删掉更旧的。
+// 文件名形如 20261210-114532.yaml.bak，前缀可字典序比较；不按修改时间，
+// 因为恢复备份会刷新修改时间，按 mtime 排序会把最旧的当成最新。
+func pruneRevisionBackups(dir string, keep int) (removed int) {
+	if keep <= 0 {
+		keep = RevisionBackupKeep
+	}
+	ents, err := os.ReadDir(dir)
+	if err != nil || len(ents) <= keep {
+		return 0
+	}
+	names := make([]string, 0, len(ents))
+	for _, e := range ents {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".bak") {
+			continue
+		}
+		names = append(names, e.Name())
+	}
+	if len(names) <= keep {
+		return 0
+	}
+	sort.Sort(sort.Reverse(sort.StringSlice(names)))
+	for _, n := range names[keep:] {
+		if os.Remove(filepath.Join(dir, n)) == nil {
+			removed++
+		}
+	}
+	return removed
+}
+
 // ConfigPath 返回某内核的运行时配置文件路径。
 func (m *PipelineManager) ConfigPath(name string) (string, error) {
 	c, err := Get(name)
@@ -228,6 +263,9 @@ func (m *PipelineManager) Apply(name string, ins []InboundWithClients, note stri
 		bak := filepath.Join(m.backupDir(name), fmt.Sprintf("%s.%s.bak", time.Now().Format("20060102-150405"), c.Ext()))
 		_ = os.WriteFile(bak, b, 0o600)
 	}
+	// 备份目录只保留最近若干份。放在备份之后无条件执行：这样历史上已经堆起来的
+	// 旧文件，在下一次应用配置时也会被一并收掉。
+	pruneRevisionBackups(m.backupDir(name), RevisionBackupKeep)
 
 	// 2. 写临时文件
 	tmp := cfgPath + ".tmp"

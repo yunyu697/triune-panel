@@ -591,6 +591,17 @@ func (s *Store) UpdateExternalNode(n *model.ExternalNode) error {
 
 // ---- Revisions ----
 
+// 修订记录的保留口径。每一行都是一份**完整的渲染配置**（含用户 UUID、密码），
+// 只增不删的话，一个每天调几次配置的站点一年能堆出几十万行、几百 MB。
+const (
+	// RevisionKeepPerCore 每个内核保留的修订行数，超出按 id 从旧到新删。
+	// 200 份回滚点足够用：真正要回很久以前，应该用数据目录备份，不是修订表。
+	RevisionKeepPerCore = 200
+	// MaxRevisionList 单次查询最多返回的行数。没有上限时 ?limit=100000
+	// 会把全表连内容一起读进内存——和日志整文件读取是同一种失败方式。
+	MaxRevisionList = 200
+)
+
 func (s *Store) CreateRevision(r *model.ConfigRevision) error {
 	res, err := s.db.Exec(`INSERT INTO config_revisions(core,content,hash,status,note,detail) VALUES(?,?,?,?,?,?)`,
 		r.Core, r.Content, r.Hash, r.Status, r.Note, r.Detail)
@@ -598,7 +609,38 @@ func (s *Store) CreateRevision(r *model.ConfigRevision) error {
 		return err
 	}
 	r.ID, _ = res.LastInsertId()
+	// 写入即裁剪：放在这里而不是各个调用点，是因为写入入口有四个
+	// （应用、切换内核、回滚、自动禁用），漏掉一个就等于没有上限。
+	if _, err := s.PruneRevisions(r.Core, RevisionKeepPerCore); err != nil {
+		// 裁剪失败不影响这一次写入本身，但要让调用方看见
+		return err
+	}
 	return nil
+}
+
+// PruneRevisions 每个内核只保留最近 keep 行，返回删除条数。
+func (s *Store) PruneRevisions(core string, keep int) (int64, error) {
+	if keep <= 0 {
+		keep = RevisionKeepPerCore
+	}
+	q := `DELETE FROM config_revisions WHERE id NOT IN (
+		SELECT id FROM config_revisions`
+	var args []any
+	if core != "" {
+		q += ` WHERE core=?`
+		args = append(args, core)
+	}
+	q += ` ORDER BY id DESC LIMIT ?)`
+	args = append(args, keep)
+	if core != "" {
+		q += ` AND core=?`
+		args = append(args, core)
+	}
+	res, err := s.db.Exec(q, args...)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
 }
 
 func (s *Store) UpdateRevisionStatus(id int64, status, detail string) error {
@@ -624,6 +666,9 @@ func (s *Store) LastAppliedRevision(core string) (*model.ConfigRevision, error) 
 func (s *Store) ListRevisions(core string, limit int) ([]*model.ConfigRevision, error) {
 	if limit <= 0 {
 		limit = 50
+	}
+	if limit > MaxRevisionList {
+		limit = MaxRevisionList
 	}
 	q := `SELECT id,core,content,hash,status,note,detail,created_at FROM config_revisions`
 	var args []any

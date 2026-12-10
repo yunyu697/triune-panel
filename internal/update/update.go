@@ -635,6 +635,55 @@ func copyFile(src, dst string) error {
 	return writeFile(in, dst)
 }
 
+// CleanDownloads 清空更新下载目录，返回清理掉的文件数与释放的字节数。
+//
+// 这个目录只存「本次更新要用的压缩包、解出来的新二进制、校验临时文件」，
+// 正常路径末尾会 defer 删掉；但进程被杀、机器重启、更新中途报错退出都会
+// 留下整包（10–40 MB/次）。目录里没有任何需要跨重启保留的东西，
+// 所以启动时整个清掉是最省事的收口点。
+func CleanDownloads(dir string) (files int, freed int64, err error) {
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return 0, 0, nil
+		}
+		return 0, 0, err
+	}
+	for _, e := range ents {
+		p := filepath.Join(dir, e.Name())
+		if e.IsDir() {
+			freed += treeSize(p)
+			if rmErr := os.RemoveAll(p); rmErr != nil {
+				return files, freed, rmErr
+			}
+			files++
+			continue
+		}
+		if info, ierr := e.Info(); ierr == nil {
+			freed += info.Size()
+		}
+		if rmErr := os.Remove(p); rmErr != nil && !os.IsNotExist(rmErr) {
+			return files, freed, rmErr
+		}
+		files++
+	}
+	return files, freed, nil
+}
+
+// treeSize 递归统计目录占用；读不到的部分按 0 计，只影响提示数字。
+func treeSize(dir string) (n int64) {
+	_ = filepath.WalkDir(dir, func(_ string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		if info, ierr := d.Info(); ierr == nil {
+			n += info.Size()
+		}
+		return nil
+	})
+	return n
+}
+
 // VersionArgs 各组件的版本查询参数。
 var VersionArgs = map[string][]string{
 	"panel":   {"-version"},
