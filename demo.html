@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.7.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.7.2 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -8767,25 +8767,43 @@ const LEGACY_THEME = {
 };
 let themeMode = "light", themeScheme = "azure";
 
-// 预览色直接从 CSS 变量读：预览和真实主题共用同一份定义，
-// 不会出现「色块是这种蓝、应用后是那种蓝」。读不到（老浏览器）时给个兜底。
+/* 预览色直接从 CSS 变量读：预览和真实主题共用同一份定义，
+   不会出现「色块是这种蓝、应用后是那种蓝」。读不到（老浏览器）时给个兜底。
+ *
+ * 必须临时把 data-mode / data-scheme 挂到 <html> 上再读：令牌规则的选择器是
+ * `html[data-mode="…"][data-scheme="…"]`，只对根元素生效，不是「任意带这个
+ * 属性的元素」。之前的写法是插一个带这两个属性的探针 div，它一条规则都匹配
+ * 不到，getComputedStyle 读回来的全是继承自 <html> 的当前方案——于是七张卡
+ * 画的是同一套颜色，一换配色所有预览跟着变。
+ * 读完整份还原，同一任务内不产生绘制，肉眼看不到这次切换。
+ * 结果按「模式|方案」缓存：令牌是静态的，打开浮层不该反复逼样式重算。 */
+const schemeVarCache = new Map();
 function schemeVars(mode, scheme) {
-  const probe = document.createElement("div");
-  probe.setAttribute("data-mode", mode);
-  probe.setAttribute("data-scheme", scheme);
-  probe.style.cssText = "position:absolute;left:-9999px;top:0;width:0;height:0;pointer-events:none";
-  document.body.appendChild(probe);
-  const cs = getComputedStyle(probe);
-  const g = k => (cs.getPropertyValue(k) || "").trim();
-  const out = {
-    bg: g("--bg") || "#ffffff", side: g("--side") || "#ffffff", card: g("--card") || "#ffffff",
-    text: g("--text") || "#111111", line: g("--line") || "#dddddd",
-    acc: g("--acc") || "#3b82f6", acc2: g("--acc2") || "#8b5cf6",
-    muted: g("--muted") || "#888888", ok: g("--ok") || "#16a34a",
-    err: g("--err") || "#dc2626", chart: g("--chart-down") || "#22c55e",
-    code: g("--code-bg") || "#f1f4f9"
-  };
-  probe.remove();
+  const key = mode + "|" + scheme;
+  const cached = schemeVarCache.get(key);
+  if (cached) return cached;
+  const root = document.documentElement;
+  const prevMode = root.getAttribute("data-mode");
+  const prevScheme = root.getAttribute("data-scheme");
+  let out;
+  try {
+    root.setAttribute("data-mode", mode);
+    root.setAttribute("data-scheme", scheme);
+    const cs = getComputedStyle(root);
+    const g = k => (cs.getPropertyValue(k) || "").trim();
+    out = {
+      bg: g("--bg") || "#ffffff", side: g("--side") || "#ffffff", card: g("--card") || "#ffffff",
+      text: g("--text") || "#111111", line: g("--line") || "#dddddd",
+      acc: g("--acc") || "#3b82f6", acc2: g("--acc2") || "#8b5cf6",
+      muted: g("--muted") || "#888888", ok: g("--ok") || "#16a34a",
+      err: g("--err") || "#dc2626", chart: g("--chart-down") || "#22c55e",
+      code: g("--code-bg") || "#f1f4f9"
+    };
+  } finally {
+    if (prevMode === null) root.removeAttribute("data-mode"); else root.setAttribute("data-mode", prevMode);
+    if (prevScheme === null) root.removeAttribute("data-scheme"); else root.setAttribute("data-scheme", prevScheme);
+  }
+  schemeVarCache.set(key, out);
   return out;
 }
 /* 预览卡上每个色块对应哪个 CSS 变量、悬停时显示什么名字。
