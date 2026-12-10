@@ -155,7 +155,8 @@ func (m *PipelineManager) renderOpts() RenderOpts {
 	if secret == "" {
 		secret = "triune-stats"
 	}
-	return RenderOpts{StatsEnabled: en == "1", StatsSecret: secret}
+	lv, _ := m.Settings.Get("core_log_level")
+	return RenderOpts{StatsEnabled: en == "1", StatsSecret: secret, LogLevel: NormalizeLogLevel(lv)}
 }
 
 // DryRun 渲染并校验，但不落盘、不重启 —— 用于导入草稿预检。

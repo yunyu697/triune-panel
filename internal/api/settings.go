@@ -30,6 +30,13 @@ const ShowCompatCoreSetting = "show_compat_core"
 // externalInSubSetting 外部节点是否混入订阅输出（默认关）。
 const externalInSubSetting = "external_in_sub"
 
+// SettingCoreLogLevel 内核日志级别：warn（默认）/ info / debug / error。
+//
+// 默认 warn 是刻意的：info 级别下 sing-box 每条连接、每次 DNS 都写一行，
+// 而日志以前没有任何上限，能把宿主写到 14G。想看细节的人临时调到 info，
+// 用完调回去。
+const SettingCoreLogLevel = "core_log_level"
+
 // SettingRestartFailed 自更新「二进制换了但重启失败」的说明，空值表示没发生过。
 //
 // 只在 exec 失败时写入，进程下次成功启动时清掉（见 cmd/server/main.go）——
@@ -84,6 +91,8 @@ func (a *Server) getSettings(w http.ResponseWriter, r *http.Request) {
 		SettingPanelHTTPS,
 		// 备份容量治理策略（见 backups.go）
 		SettingBackupKeepCount, SettingBackupMaxMB, SettingBackupMaxDays, SettingBackupAutoPrune,
+		// 内核日志级别（见 SettingCoreLogLevel）
+		SettingCoreLogLevel,
 		// 命令工作台布局（见 workbench.go）：跨设备记住卡片顺序与折叠状态
 		SettingWorkbenchLayout} {
 		v, _ := a.Store.GetSetting(k)
@@ -174,6 +183,8 @@ func (a *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		// 备份容量治理：份数 / 总容量(MB) / 天数 / 是否允许后台自动清理（默认关）
 		SettingBackupKeepCount: true, SettingBackupMaxMB: true,
 		SettingBackupMaxDays: true, SettingBackupAutoPrune: true,
+		// 内核日志级别：只认四档，非法值在保存期就拒掉
+		SettingCoreLogLevel: true,
 		// 工作台布局只影响 UI，但一样要过白名单校验才落库
 		SettingWorkbenchLayout: true,
 	}
@@ -225,6 +236,16 @@ func (a *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		default:
 			m[SettingGHToken] = v
 		}
+	}
+	// 内核日志级别：只存四档之一。级别写错会让内核拒绝启动配置
+	// （sing-box 认 warn，mihomo / xray 认 warning），所以这里统一收敛。
+	if v, ok := m[SettingCoreLogLevel]; ok {
+		lv := core.NormalizeLogLevel(v)
+		if lv != strings.ToLower(strings.TrimSpace(v)) {
+			fail(w, 400, "内核日志级别只能是 warn / info / debug / error")
+			return
+		}
+		m[SettingCoreLogLevel] = lv
 	}
 	// 规则集下载源同学校验：库里只留合法值，否则生成页读到一个已下线的
 	// 镜像 ID 时会静默退回官方，用户却以为自己在走镜像。

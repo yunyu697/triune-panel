@@ -64,7 +64,7 @@ func (m *Mihomo) Render(ins []core.InboundWithClients, opts core.RenderOpts) ([]
 	doc := map[string]any{
 		"allow-lan":    true,
 		"mode":         "rule",
-		"log-level":    "info",
+		"log-level":    core.LogLevelFor(m.Name(), opts.LogLevel),
 		"bind-address": "*",
 	}
 	if opts.StatsEnabled {

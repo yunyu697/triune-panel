@@ -486,3 +486,20 @@ func TestRenderTLSWithoutCert(t *testing.T) {
 		t.Errorf("内联 PEM 应能渲染: %v", err)
 	}
 }
+
+// TestRenderLogLevel xray 认 warning 而不是 warn。
+func TestRenderLogLevel(t *testing.T) {
+	x := &Xray{}
+	raw, err := x.Render(nil, core.RenderOpts{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	logSec, _ := doc["log"].(map[string]any)
+	if got := logSec["loglevel"]; got != "warning" {
+		t.Fatalf("默认 loglevel=%v，want warning", got)
+	}
+}

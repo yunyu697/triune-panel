@@ -25,7 +25,7 @@ func (x *Xray) ValidateCmd(bin, cfg string) *exec.Cmd {
 
 func (x *Xray) Render(ins []core.InboundWithClients, opts core.RenderOpts) ([]byte, error) {
 	doc := map[string]any{
-		"log": map[string]any{"loglevel": "warning"},
+		"log": map[string]any{"loglevel": core.LogLevelFor(x.Name(), opts.LogLevel)},
 	}
 	if opts.StatsEnabled {
 		// 本地 dokodemo-door API 入站 + StatsService：

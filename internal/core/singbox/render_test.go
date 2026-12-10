@@ -519,3 +519,23 @@ func TestHysteria2PreflightTLS(t *testing.T) {
 		t.Errorf("tls 段不完整: %v", tls)
 	}
 }
+
+// TestRenderLogLevel 默认 warn（info 会按连接刷屏，v2.6.9 的 14G 事故），
+// 显式给 info 时按设置走。
+func TestRenderLogLevel(t *testing.T) {
+	s := &SingBox{}
+	for _, c := range []struct{ in, want string }{{"", "warn"}, {"warn", "warn"}, {"info", "info"}, {"debug", "debug"}} {
+		raw, err := s.Render(nil, core.RenderOpts{LogLevel: c.in})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc map[string]any
+		if err := json.Unmarshal(raw, &doc); err != nil {
+			t.Fatal(err)
+		}
+		logSec, _ := doc["log"].(map[string]any)
+		if got := logSec["level"]; got != c.want {
+			t.Errorf("LogLevel=%q 时 level=%v，want %q", c.in, got, c.want)
+		}
+	}
+}

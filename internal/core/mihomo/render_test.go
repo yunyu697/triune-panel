@@ -102,3 +102,17 @@ func TestRenderNoDefaultMixedPort(t *testing.T) {
 		t.Errorf("不应再写 mixed-port:\n%s", out)
 	}
 }
+
+// TestRenderLogLevel mihomo 收 log-level，且认 warning 而不是 warn。
+func TestRenderLogLevel(t *testing.T) {
+	m := &Mihomo{}
+	for _, c := range []struct{ in, want string }{{"", "warning"}, {"warn", "warning"}, {"info", "info"}} {
+		raw, err := m.Render(nil, core.RenderOpts{LogLevel: c.in})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(raw), "log-level: "+c.want) {
+			t.Errorf("LogLevel=%q 时应写 log-level: %s，实际输出:\n%s", c.in, c.want, raw)
+		}
+	}
+}

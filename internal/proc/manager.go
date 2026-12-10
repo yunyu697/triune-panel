@@ -17,6 +17,7 @@ type procInfo struct {
 	cmd     *exec.Cmd
 	logFile *os.File
 	logBuf  []string
+	workDir string
 	started time.Time
 	// exited 由 Wait goroutine 在回收后置位。只用 Signal(0) 判活不够：
 	// 进程刚死、还没被 Wait 回收时是僵尸，Signal(0) 照样返回 nil，
@@ -31,7 +32,35 @@ type Manager struct {
 }
 
 func NewManager() *Manager {
-	return &Manager{procs: map[string]*procInfo{}}
+	m := &Manager{procs: map[string]*procInfo{}}
+	go m.watchLogs()
+	return m
+}
+
+// watchLogs 每 5 分钟检查一次在管内核的日志体积。
+//
+// 只在 Start 时检查不够：内核连续跑一个月、中间没人点「应用配置」，日志
+// 照样能涨到几个 G。轮转本身对运行中的进程安全（O_APPEND 句柄 + 清零）。
+func (m *Manager) watchLogs() {
+	t := time.NewTicker(5 * time.Minute)
+	defer t.Stop()
+	for range t.C {
+		m.mu.Lock()
+		dirs := make([]string, 0, len(m.procs))
+		for _, p := range m.procs {
+			p.mu.Lock()
+			running := p.workDir != "" && !p.exited
+			dir := p.workDir
+			p.mu.Unlock()
+			if running {
+				dirs = append(dirs, dir)
+			}
+		}
+		m.mu.Unlock()
+		for _, d := range dirs {
+			_, _ = rotateLog(d)
+		}
+	}
 }
 
 // Start 启动内核进程（若已在运行则先停止）。
@@ -57,7 +86,10 @@ func (m *Manager) Start(name, binPath, cfgPath, workDir string) error {
 	}
 	_ = os.MkdirAll(workDir, 0o755)
 
-	logPath := workDir + "/core.log"
+	logPath := logPathOf(workDir)
+	// 上次运行留下的日志可能已经很大（重启不清空、一直追加）。开新进程前
+	// 先收敛一次，失败不阻断启动——限制日志不该阻止内核跑起来。
+	_, _ = rotateLog(workDir)
 	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
@@ -70,7 +102,7 @@ func (m *Manager) Start(name, binPath, cfgPath, workDir string) error {
 		logFile.Close()
 		return fmt.Errorf("start %s: %w", name, err)
 	}
-	p := &procInfo{cmd: cmd, logFile: logFile, started: time.Now()}
+	p := &procInfo{cmd: cmd, logFile: logFile, workDir: workDir, started: time.Now()}
 	go func() {
 		_ = cmd.Wait() // 进程退出后保留信息供状态查询
 		p.mu.Lock()
@@ -171,35 +203,18 @@ func (m *Manager) RunningCores() []string {
 	return out
 }
 
-// Logs 返回某内核最近的运行日志（从 core.log 文件尾部读取）。
+// Logs 返回某内核最近的运行日志。
+//
+// 只读文件尾部 tailReadBytes 字节。这里原来是 os.ReadFile 整文件读取，
+// 文件涨到 14G 后点一次「刷新日志」就等于把 14G 塞进内存再切行，
+// 面板直接卡死或 OOM。
 func (m *Manager) Logs(name, workDir string, lines int) []string {
 	if lines <= 0 {
 		lines = 100
 	}
-	data, err := os.ReadFile(workDir + "/core.log")
+	out, err := readTailLines(logPathOf(workDir), TailReadBytes, lines)
 	if err != nil {
 		return nil
-	}
-	all := splitLines(string(data))
-	if len(all) > lines {
-		all = all[len(all)-lines:]
-	}
-	return all
-}
-
-func splitLines(s string) []string {
-	var out []string
-	cur := ""
-	for _, r := range s {
-		if r == '\n' {
-			out = append(out, cur)
-			cur = ""
-		} else {
-			cur += string(r)
-		}
-	}
-	if cur != "" {
-		out = append(out, cur)
 	}
 	return out
 }

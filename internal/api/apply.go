@@ -10,6 +10,7 @@ import (
 	"triune/internal/core"
 	"triune/internal/link"
 	"triune/internal/model"
+	"triune/internal/proc"
 )
 
 // ---- import ----
@@ -226,7 +227,63 @@ func (a *Server) listRevisions(w http.ResponseWriter, r *http.Request) {
 
 func (a *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
 	coreName := r.URL.Query().Get("core")
+	if _, err := core.Get(coreName); err != nil {
+		// 内核名来自查询串，不校验就等于让人拿它去读任意路径的文件
+		fail(w, 400, "内核无效："+err.Error())
+		return
+	}
 	lines := atoiDefault(r.URL.Query().Get("lines"), 100)
 	dir := filepath.Join(a.DataDir, "cores", coreName)
-	writeJSON(w, 200, map[string]any{"logs": a.ProcMgr.Logs(coreName, dir, lines)})
+	size, rotated := proc.LogSizes(dir)
+	writeJSON(w, 200, map[string]any{
+		"logs":       a.ProcMgr.Logs(coreName, dir, lines),
+		"size":       size,
+		"size_human": humanBytes(size),
+		"rotated":    rotated,
+		"max_bytes":  proc.MaxLogBytes,
+		"keep_lines": proc.KeepLogLines,
+		"read_limit": proc.TailReadBytes,
+	})
+}
+
+// handleClearLogs 清空某个内核的运行日志（含上一份轮转快照）。
+//
+// 日志是只增不删的东西，一旦出事（内核刷屏、被扫端口刷出几百万行），
+// 光靠轮转只能压到 20MB，用户还是想立刻把占用归零，所以给一个显式动作。
+func (a *Server) handleClearLogs(w http.ResponseWriter, r *http.Request) {
+	coreName := r.URL.Query().Get("core")
+	if _, err := core.Get(coreName); err != nil {
+		fail(w, 400, "内核无效："+err.Error())
+		return
+	}
+	dir := filepath.Join(a.DataDir, "cores", coreName)
+	cur, rotated := proc.LogSizes(dir)
+	before := cur + rotated
+	if err := proc.ClearLog(dir); err != nil {
+		fail(w, 500, "清空日志失败："+err.Error())
+		return
+	}
+	size, _ := proc.LogSizes(dir)
+	freed := before - size
+	if freed < 0 {
+		freed = 0
+	}
+	a.auditOK(r, "清空内核日志", coreName, "释放 "+humanBytes(freed))
+	writeJSON(w, 200, map[string]any{
+		"ok": true, "size": size, "size_human": humanBytes(size), "freed": freed,
+	})
+}
+
+// humanBytes 只做展示，精度不重要。
+func humanBytes(n int64) string {
+	const unit = 1024
+	if n < unit {
+		return fmt.Sprintf("%d B", n)
+	}
+	div, exp := int64(unit), 0
+	for x := n / unit; x >= unit; x /= unit {
+		div *= unit
+		exp++
+	}
+	return fmt.Sprintf("%.1f %cB", float64(n)/float64(div), "KMGTPE"[exp])
 }

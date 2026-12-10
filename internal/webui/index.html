@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.6.8 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.6.9 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -4641,11 +4641,22 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         </table></div>
       </div>
       <div class="card">
-        <h3>内核运行日志</h3>
-        <div style="display:flex;gap:10px;margin-bottom:10px">
-          <select id="lg_core" class="input" style="width:140px"><option>singbox</option><option>xray</option><option>mihomo</option></select>
+        <h3>内核运行日志<span class="spacer"></span><span class="muted" id="lgsize" style="font-size:12px">—</span></h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+          <select id="lg_core" class="sel-sm" style="max-width:120px" data-act="loadLogs"><option>singbox</option><option>xray</option><option>mihomo</option></select>
           <button class="btn sm" data-act="loadLogs">刷新日志</button>
+          <select id="lg_level" class="sel-sm" style="max-width:150px" data-act="saveLogLevel" title="内核日志级别">
+            <option value="warn">日志：只记警告</option>
+            <option value="info">日志：常规（排查用）</option>
+            <option value="debug">日志：调试（很吵）</option>
+            <option value="error">日志：只记错误</option>
+          </select>
+          <button class="btn sm danger" data-act="clearLogs">清空日志</button>
         </div>
+        <p class="muted" style="font-size:12.5px;margin:-2px 0 10px">
+          单份日志上限 20 MB，超过自动保留最近 2000 行到 <code>core.log.1</code> 再清零，不需要手动处理。
+          改级别后要点一次「应用配置」才生效；排查完记得调回「只记警告」。
+        </p>
         <pre class="log" id="lgout">（暂无日志）</pre>
       </div>
     </section>

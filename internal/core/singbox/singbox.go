@@ -25,7 +25,12 @@ func (s *SingBox) ValidateCmd(bin, cfg string) *exec.Cmd {
 
 func (s *SingBox) Render(ins []core.InboundWithClients, opts core.RenderOpts) ([]byte, error) {
 	doc := map[string]any{
-		"log": map[string]any{"level": "info", "timestamp": true},
+		// 级别由设置注入，默认 warn：info 下每条连接、每次 DNS 一行，
+		// 无上限写盘能把宿主写满（v2.6.9 起因）。
+		"log": map[string]any{
+			"level":     core.LogLevelFor(s.Name(), opts.LogLevel),
+			"timestamp": true,
+		},
 	}
 	if opts.StatsEnabled {
 		// clash_api 的 /connections 含每连接上下行计数与 inboundUser，

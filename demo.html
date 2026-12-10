@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.6.8 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.6.9 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -4803,11 +4803,22 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         </table></div>
       </div>
       <div class="card">
-        <h3>内核运行日志</h3>
-        <div style="display:flex;gap:10px;margin-bottom:10px">
-          <select id="lg_core" class="input" style="width:140px"><option>singbox</option><option>xray</option><option>mihomo</option></select>
+        <h3>内核运行日志<span class="spacer"></span><span class="muted" id="lgsize" style="font-size:12px">—</span></h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+          <select id="lg_core" class="sel-sm" style="max-width:120px" data-act="loadLogs"><option>singbox</option><option>xray</option><option>mihomo</option></select>
           <button class="btn sm" data-act="loadLogs">刷新日志</button>
+          <select id="lg_level" class="sel-sm" style="max-width:150px" data-act="saveLogLevel" title="内核日志级别">
+            <option value="warn">日志：只记警告</option>
+            <option value="info">日志：常规（排查用）</option>
+            <option value="debug">日志：调试（很吵）</option>
+            <option value="error">日志：只记错误</option>
+          </select>
+          <button class="btn sm danger" data-act="clearLogs">清空日志</button>
         </div>
+        <p class="muted" style="font-size:12.5px;margin:-2px 0 10px">
+          单份日志上限 20 MB，超过自动保留最近 2000 行到 <code>core.log.1</code> 再清零，不需要手动处理。
+          改级别后要点一次「应用配置」才生效；排查完记得调回「只记警告」。
+        </p>
         <pre class="log" id="lgout">（暂无日志）</pre>
       </div>
     </section>
@@ -9533,7 +9544,9 @@ async function mockRoute(path, opts) {
   if (api === "traffic" && rest.startsWith("/daily")) { const n=+q.days||30; return MDB.daily.slice(-n); }
   if (api === "traffic" && rest.startsWith("/live")) return {up_bps:Math.round(2.1e5+Math.random()*9e4), down_bps:Math.round(1.9e6+Math.random()*8e5), interval:30, updated_at:new Date().toISOString().slice(0,19)};
   if (api === "revisions") return MDB.revisions;
-  if (api === "logs") return {logs:["2026-10-31 03:40:11 INFO sing-box started (1.9.7)","2026-10-31 03:40:11 INFO inbound/hk-01-reality: tcp://:443 started","2026-10-31 03:40:12 INFO inbound/jp-01-ws: ws://:8443 started"]};
+  if (api === "logs" && rest === "/clear") return {ok:true, freed: 21495808, size:0, size_human:"0 B"};
+  if (api === "logs") return {logs:["2026-10-31 03:40:11 INFO sing-box started (1.9.7)","2026-10-31 03:40:11 INFO inbound/hk-01-reality: tcp://:443 started","2026-10-31 03:40:12 INFO inbound/jp-01-ws: ws://:8443 started"],
+    size: 3145728, size_human:"3.0 MB", rotated:0, max_bytes:20971520, keep_lines:2000};
   if (api === "notify" && rest.includes("/test")) {
     const ch = [];
     if ((MDB.settings.notify_email || "").trim()) ch.push("邮件 → " + MDB.settings.notify_email);
@@ -10255,9 +10268,9 @@ async function loadAll() {
   if (ibq && !ibq.value && INB_Q) ibq.value = INB_Q;
   const jobs = [loadStatus(), loadInbounds(), loadClients(), loadTraffic(), loadRevisions(),
                 loadVersion(), loadCerts(), loadComponents(), loadLive(), loadExternal(),
-                loadOverview(), loadSessions(), loadLoginHistory(), loadMe()];
+                loadOverview(), loadSessions(), loadLoginHistory(), loadMe(), loadLogs()];
   if (roleKnown) {
-    if (!isViewer()) jobs.push(loadSettings(), loadGen(), loadAuth2FA());
+    if (!isViewer()) jobs.push(loadSettings(), loadGen(), loadAuth2FA(), loadLogLevel());
     if (isOwner()) jobs.push(loadAdmins());
   }
   await Promise.allSettled(jobs);
@@ -16901,10 +16914,52 @@ async function viewRevision(id) {
   } catch(e){}
 }
 async function loadLogs() {
-  try { const j = await req("/api/logs?core=" + $("lg_core").value + "&lines=80");
+  const core = $("lg_core").value;
+  try {
+    const j = await req("/api/logs?core=" + core + "&lines=80");
     $("lgout").textContent = (j.logs||[]).join("\n") || "（暂无日志）";
     $("lgout").scrollTop = $("lgout").scrollHeight;
+    // 占用写在卡片右上角：出过 14G 那种事之后，「日志现在多大」得一眼看到，
+    // 而不是逼用户去终端 ls。
+    const rot = j.rotated ? " · 上一份 " + fmtBytes(j.rotated) : "";
+    $("lgsize").textContent = "当前 " + fmtBytes(j.size||0) + rot +
+      (j.max_bytes ? " · 上限 " + fmtBytes(j.max_bytes) : "");
   } catch (e) { $("lgout").textContent = e.message; }
+}
+
+/* 日志级别：落库后要点一次「应用配置」才写进内核配置文件。
+   默认 warn——info 下 sing-box 每条连接一行，曾经把宿主写到 14G。 */
+async function saveLogLevel() {
+  const v = $("lg_level").value;
+  try {
+    await req("/api/settings", { method:"PUT", body:{ core_log_level: v } });
+    toast(v === "warn" || v === "error"
+      ? "已改为「" + $("lg_level").selectedOptions[0].textContent.replace("日志：","") + "」，点一次「应用配置」后生效"
+      : "已临时放开日志，点一次「应用配置」后生效；排查完记得调回「只记警告」");
+  } catch (e) {
+    toast(e.message, "err");
+    loadLogLevel();   // 写失败时把下拉退回去，别让人以为已经生效
+  }
+}
+
+async function loadLogLevel() {
+  try {
+    const j = await req("/api/settings");
+    $("lg_level").value = j.core_log_level || "warn";
+  } catch (_) {}
+}
+
+async function clearLogs() {
+  const core = $("lg_core").value;
+  if (!(await ask("清空内核日志",
+    "将清空「" + core + "」的 core.log 与 core.log.1，磁盘占用立即释放。" +
+    "只影响日志文件，配置与运行中的内核不受影响，但日志清掉后不可恢复。继续？"))) return;
+  try {
+    const j = await req("/api/logs/clear?core=" + core, { method:"POST" });
+    toast("已清空 · 释放 " + fmtBytes(j.freed||0));
+    $("lgout").textContent = "（暂无日志）";
+    loadLogs();
+  } catch (e) { toast(e.message, "err"); }
 }
 
 /* ---- 设置 ---- */

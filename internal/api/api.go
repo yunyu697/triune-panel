@@ -135,6 +135,8 @@ func (a *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/external-nodes", a.auth(a.listExternal))
 	mux.HandleFunc("GET /api/revisions", a.auth(a.listRevisions))
 	mux.HandleFunc("GET /api/logs", a.auth(a.handleLogs))
+	// 清空内核日志：真正把磁盘还回去（含 core.log.1），按 write 档
+	mux.HandleFunc("POST /api/logs/clear", a.write(a.handleClearLogs))
 	mux.HandleFunc("GET /api/traffic", a.auth(a.handleTraffic))
 	mux.HandleFunc("GET /api/traffic/daily", a.auth(a.handleTrafficDaily))
 	mux.HandleFunc("GET /api/traffic/live", a.auth(a.handleTrafficLive))

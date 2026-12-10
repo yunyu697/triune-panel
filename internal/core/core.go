@@ -9,6 +9,7 @@ package core
 import (
 	"fmt"
 	"os/exec"
+	"strings"
 
 	"triune/internal/model"
 )
@@ -27,6 +28,35 @@ type RenderOpts struct {
 	// 空字符串表示没有导入过，渲染时保持面板默认（不写 dns / route）。
 	DNSJSON   string
 	RouteJSON string
+	// LogLevel 是内核日志级别：debug / info / warn / error，空值按 warn。
+	// 只暴露这四档：内核的 trace 之类会把日志放大一个数量级，不该作为选项。
+	LogLevel string
+}
+
+// NormalizeLogLevel 把设置里的原始值收敛到四档，认不出来的按 warn。
+func NormalizeLogLevel(s string) string {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "debug":
+		return "debug"
+	case "info":
+		return "info"
+	case "error":
+		return "error"
+	default:
+		return "warn"
+	}
+}
+
+// LogLevelFor 把统一级别翻译成各内核的写法。
+//
+// 三家对 warn 的拼法不同：sing-box 是 warn，mihomo 与 xray 是 warning。
+// 写错了内核会拒绝启动配置，所以这层映射不能省。
+func LogLevelFor(coreName, level string) string {
+	lv := NormalizeLogLevel(level)
+	if lv == "warn" && (coreName == model.CoreMihomo || coreName == model.CoreXray) {
+		return "warning"
+	}
+	return lv
 }
 
 // Core 内核适配器接口。
