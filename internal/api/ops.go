@@ -365,6 +365,8 @@ func (a *Server) handleSelfUpdate(w http.ResponseWriter, r *http.Request) {
 	versioned := filepath.Join(versionedDir, fmt.Sprintf("%s-%s.bak", Version, time.Now().Format("20060102-150405")))
 	// 流式复制：面板二进制二三十兆，整份读进内存只是白白占一个峰值
 	_ = copyFileTo(exe, versioned)
+	// 自更新走的是这里的备份，不经过 update.Replace，所以保留口径也要在这里套一遍
+	update.PruneBinaryBackups(versionedDir, update.BinaryBackupKeep)
 
 	// 4. 原子替换。新二进制必须先**落到安装目录**再 rename，见 stageReplace。
 	if err := stageReplace(newBin, exe); err != nil {

@@ -172,6 +172,13 @@ func serve(args []string) {
 		log.Printf("[update] 清理上次残留的下载临时文件 %d 个，释放 %s", n, humanMB(freed))
 	}
 
+	// 二进制更新备份每个组件只留最近 3 份。这份备份是更新流程自己产生的
+	// （每次更新一整份二进制，几十兆），不跟随用户的 backup_auto_prune 开关；
+	// 启动时先收一次，历史上已经堆起来的旧版本不必等到下次更新。
+	if n, freed := update.PruneBinaryBackupTree(*dataDir, update.BinaryBackupKeep); n > 0 {
+		log.Printf("[update] 旧二进制备份保留最近 %d 份，清理 %d 份，释放 %s", update.BinaryBackupKeep, n, humanMB(freed))
+	}
+
 	// ACME 证书管理器：API 查询与后台签发/续期循环必须使用同一实例，
 	// 否则 API 侧永远看不到后台签发的证书状态。
 	certMgr := certmgr.New(*dataDir, st)

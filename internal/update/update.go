@@ -21,6 +21,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strconv"
@@ -684,6 +685,86 @@ func treeSize(dir string) (n int64) {
 	return n
 }
 
+// BinaryBackupKeep 每个组件保留的二进制备份份数。
+//
+// 与「数据目录备份」的 7 份是两个口径：这里每一份都是三十到八十兆的整份
+// 二进制，留多了纯占盘；回滚真正需要的是「上一版」，留 3 份已经覆盖
+// 「升上去发现不对、退回上一版、再退一版」的实际路径。
+// 这个口径**不跟随** backup_auto_prune：那是用户对自己备份的策略开关，
+// 而这份备份是更新流程自己产生的副产物，默认就该有上限。
+const BinaryBackupKeep = 3
+
+// backupStampRe 匹配备份文件名尾部的 YYYYMMDD-HHMMSS。
+//
+// 目录里会同时存在两种命名：内核与 CLI 更新是 `<ts>.bak`，面板自更新是
+// `<版本>-<ts>.bak`。按整个文件名排序会把 `v2.6.9-…` 与 `20261210-…`
+// 混在一起比字典序（`v` > 数字），裁出来的「最新三份」是错的。
+var backupStampRe = regexp.MustCompile(`(\d{8}-\d{6})\.bak$`)
+
+// PruneBinaryBackups 保留目录内时间戳最新的 keep 份 .bak，返回删除数与释放字节数。
+// 名字里读不出时间戳的文件一律不动：不是本流程产生的，不替用户决定去留。
+func PruneBinaryBackups(dir string, keep int) (removed int, freed int64) {
+	if keep <= 0 {
+		keep = BinaryBackupKeep
+	}
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		return 0, 0
+	}
+	type item struct {
+		name string
+		ts   string
+		size int64
+	}
+	var items []item
+	for _, e := range ents {
+		if e.IsDir() {
+			continue
+		}
+		m := backupStampRe.FindStringSubmatch(e.Name())
+		if m == nil {
+			continue
+		}
+		var size int64
+		if info, ierr := e.Info(); ierr == nil {
+			size = info.Size()
+		}
+		items = append(items, item{name: e.Name(), ts: m[1], size: size})
+	}
+	if len(items) <= keep {
+		return 0, 0
+	}
+	// 时间戳定宽，字典序即时间序
+	sort.Slice(items, func(i, j int) bool { return items[i].ts > items[j].ts })
+	for _, it := range items[keep:] {
+		if os.Remove(filepath.Join(dir, it.name)) == nil {
+			removed++
+			freed += it.size
+		}
+	}
+	return removed, freed
+}
+
+// PruneBinaryBackupTree 对 <data>/backups/cores/<core>/ 与 <data>/backups/panel/
+// 逐个目录套用保留口径。启动时跑一次，把历史堆积收掉——否则新旧口径交替期间
+// 已经存在的几十份备份要等到下一次更新才动。
+func PruneBinaryBackupTree(dataDir string, keep int) (removed int, freed int64) {
+	dirs := []string{filepath.Join(dataDir, "backups", "panel")}
+	if cores, err := os.ReadDir(filepath.Join(dataDir, "backups", "cores")); err == nil {
+		for _, e := range cores {
+			if e.IsDir() {
+				dirs = append(dirs, filepath.Join(dataDir, "backups", "cores", e.Name()))
+			}
+		}
+	}
+	for _, d := range dirs {
+		n, f := PruneBinaryBackups(d, keep)
+		removed += n
+		freed += f
+	}
+	return removed, freed
+}
+
 // VersionArgs 各组件的版本查询参数。
 var VersionArgs = map[string][]string{
 	"panel":   {"-version"},
@@ -760,6 +841,8 @@ func Replace(newBin, target, backupDir string) (string, error) {
 		os.Remove(staged)
 		return backup, fmt.Errorf("原子替换失败: %w", err)
 	}
+	// 替换成功后才裁剪：失败路径上一份都不能少，否则「回滚目标」跟着丢了
+	PruneBinaryBackups(backupDir, BinaryBackupKeep)
 	return backup, nil
 }
 
