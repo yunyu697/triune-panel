@@ -31,14 +31,20 @@ END = "/* THEME:END */"
 # 色板、阴影染色、焦点环都跟着这套色走，整体才是一套配色而不是几个按钮。
 SCHEMES = [
     dict(id="azure", name="蔚蓝",
-         light=dict(bg="#f4f6fa", side="#ffffff", card="#ffffff", text="#141a22",
-                    muted="#68727f", line="#e5eaf1", hover="#f1f4f9",
-                    acc="#3b82f6", acc2="#8b5cf6", acc_text="#2563eb", on_acc="#ffffff",
-                    ok="#15803d", err="#dc2626", warn="#b45309",
+         # 2026-12-16 起这套亮色改为 Triune v3 设计稿的取值（DPP 1.33.3 §7.10 K11）：
+         # 墨色三档、线三档、主色 #1b6de0 与其深色 #0f4fa8；状态三色按「小字配自己的浅底」
+         # 实测 ≥4.5（ok 4.83 / warn 4.97 / err 5.1）。旧值 acc #3b82f6 是 UI 蓝，不是这套稿的蓝。
+         light=dict(bg="#f6f7f9", side="#ffffff", card="#ffffff", text="#1a1f27",
+                    muted="#5c6470", line="#e8ebf0", hover="#f2f4f7",
+                    acc="#1b6de0", acc2="#0f4fa8", acc_text="#0f4fa8", on_acc="#ffffff",
+                    ok="#0f7a58", err="#c0273f", warn="#9c5a00",
                     chart_3="#0d9488", chart_down="#22c55e", chart_4="#f59e0b"),
+         # 暗色同步 v3：二级色原来是紫（#a78bfa），在深底上和蓝主色一起出现就成了
+         # 「蓝紫双主色」——而二级色只出现在渐变与次要点缀里，不该自带一个色相。
+         # 换成同色相更深一档的蓝，靠明度拉开层次。
          dark=dict(bg="#0d1016", side="#11151c", card="#151a22", text="#e6eaf0",
                    muted="#8b94a3", line="#232a34", hover="#1b222c",
-                   acc="#5b9cf8", acc2="#a78bfa", acc_text="#7cabf9", on_acc="#0b1017",
+                   acc="#5b9cf8", acc2="#2f6fd0", acc_text="#7cabf9", on_acc="#0b1017",
                    ok="#2fca7f", err="#f06a6a", warn="#eab308",
                    chart_3="#2dd4bf", chart_down="#2fca7f", chart_4="#fbbf24")),
     dict(id="indigo", name="靛夜",

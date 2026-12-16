@@ -1330,7 +1330,7 @@ function setRadius(v) {
 /* 皮肤是第三根轴：只改形状与材质，配色仍由 mode/scheme 决定。
    与密度/圆角一样只存本机，且首帧已由 boot.js 写过 data-skin。 */
 const SKINS = ["base", "hig", "m3", "ant"];
-const SKIN_NAME = { base: "原版", hig: "Apple HIG", m3: "Material 3", ant: "Ant Design" };
+const SKIN_NAME = { base: "默认", hig: "Apple HIG", m3: "Material 3", ant: "Ant Design" };
 let themeSkin = "base";
 function paintSkin(persist = true) {
   markThemeSwitch();
@@ -1342,7 +1342,7 @@ function paintSkin(persist = true) {
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
   const now = $("skinNow");
-  if (now) now.textContent = SKIN_NAME[themeSkin] || "原版";
+  if (now) now.textContent = SKIN_NAME[themeSkin] || "默认";
   paintThemeHead();   // 切换皮肤后头部那行也要跟着变
   composeSkin();      // 三套骨架的节点归属不同，见 composeSkin
   setTimeout(() => { if (typeof redrawCharts === "function") redrawCharts(); }, 60);

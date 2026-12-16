@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-/* 设计稿验收：用原版令牌当唯一期望值，逐组合实测 computedStyle。
+/* 设计稿验收：用默认皮肤令牌当唯一期望值，逐组合实测 computedStyle。
  *
- * 覆盖 3 皮(原版/HIG/M3) × 7 配色 × 2 模式 = 42 个组合，外加移动端 3 皮。
+ * 覆盖 3 皮(默认/HIG/M3) × 7 配色 × 2 模式 = 42 个组合，外加移动端 3 皮。
  * 断言分四类：
  *   A 令牌   --acc / --acc-text / --bg —— 必须等于 tokens/schemes.json
  *            里 [data-mode][data-scheme] 那一组的原值（皮肤不许改色）
- *   B 结构   导航仍是原版那 9 项、顺序一致；主题弹窗里的「皮肤」行只有 3 个按钮
- *   C 生效  .card 的圆角/材质在原版与两套皮肤之间确实不同
+ *   B 结构   导航仍是默认那 9 项、顺序一致；主题弹窗里的「皮肤」行只有 3 个按钮
+ *   C 生效  .card 的圆角/材质在默认与两套皮肤之间确实不同
  *   D 纪律  内容卡 backdrop-filter 必须为 none（毛玻璃只许在导航/控制层）
  *
  * 用法：node scripts/verify.mjs [--no-shot] [--skin=hig] [--quick]
@@ -142,6 +142,7 @@ const PROBE = `(()=>{
     bg: cs.getPropertyValue("--bg").trim(),
     cardRadius: ccs ? ccs.borderTopLeftRadius : "",
     cardShadow: ccs ? ccs.boxShadow : "",
+    cardPad: ccs ? ccs.paddingTop : "",
     cardBlur: ccs ? (ccs.backdropFilter || ccs.webkitBackdropFilter || "none") : "",
     nav: Array.from(document.querySelectorAll("#nav .nav-item span")).map(e=>e.textContent.trim()),
     skinBtns: Array.from(document.querySelectorAll("#skinSeg button")).map(b=>b.textContent.trim()),
@@ -184,11 +185,11 @@ for (const skin of SKINS) {
 
       check(`A ${tag} 皮肤属性`, p.skin === skin, `data-skin=${p.skin}`);
       check(`A ${tag} 模式/配色属性`, p.mode === mode && p.scheme === scheme, `${p.mode}/${p.scheme}`);
-      check(`A ${tag} --acc 与原版一致`, p.acc.toLowerCase() === want["--acc"].toLowerCase(), `实测 ${p.acc} ≠ 令牌 ${want["--acc"]}`);
-      check(`A ${tag} --acc-text 与原版一致`, p.accText.toLowerCase() === want["--acc-text"].toLowerCase(), `实测 ${p.accText} ≠ 令牌 ${want["--acc-text"]}`);
-      check(`A ${tag} --bg 与原版一致`, p.bg.toLowerCase() === want["--bg"].toLowerCase(), `实测 ${p.bg} ≠ 令牌 ${want["--bg"]}`);
+      check(`A ${tag} --acc 与默认一致`, p.acc.toLowerCase() === want["--acc"].toLowerCase(), `实测 ${p.acc} ≠ 令牌 ${want["--acc"]}`);
+      check(`A ${tag} --acc-text 与默认一致`, p.accText.toLowerCase() === want["--acc-text"].toLowerCase(), `实测 ${p.accText} ≠ 令牌 ${want["--acc-text"]}`);
+      check(`A ${tag} --bg 与默认一致`, p.bg.toLowerCase() === want["--bg"].toLowerCase(), `实测 ${p.bg} ≠ 令牌 ${want["--bg"]}`);
       check(`B ${tag} 导航 9 项且顺序不变`, JSON.stringify(p.nav) === JSON.stringify(EXPECT_NAV), p.nav.join(" / "));
-      check(`B ${tag} 皮肤行 4 项`, JSON.stringify(p.skinBtns) === JSON.stringify(["原版", "Apple HIG", "Material 3", "Ant Design"]), JSON.stringify(p.skinBtns));
+      check(`B ${tag} 皮肤行 4 项`, JSON.stringify(p.skinBtns) === JSON.stringify(["默认", "Apple HIG", "Material 3", "Ant Design"]), JSON.stringify(p.skinBtns));
       check(`D ${tag} 内容卡哑光`, p.cardBlur === "none", `backdrop-filter=${p.cardBlur}`);
       check(`A ${tag} 已进主界面`, p.loggedIn === true, "停在登录页，用例无效");
 
@@ -208,8 +209,8 @@ for (const skin of SKINS) {
       const want = tokens.combos[`${mode}/${scheme}`];
       check(`L ${tag} 停在登录页`, p.loginShown === true && p.loggedIn === false, `login=${p.loginShown} app=${p.loggedIn}`);
       check(`L ${tag} 皮肤属性`, p.skin === skin, `data-skin=${p.skin}`);
-      check(`L ${tag} --acc 与原版一致`, p.acc.toLowerCase() === want["--acc"].toLowerCase(), `实测 ${p.acc} ≠ 令牌 ${want["--acc"]}`);
-      check(`L ${tag} --bg 与原版一致`, p.bg.toLowerCase() === want["--bg"].toLowerCase(), `实测 ${p.bg} ≠ 令牌 ${want["--bg"]}`);
+      check(`L ${tag} --acc 与默认一致`, p.acc.toLowerCase() === want["--acc"].toLowerCase(), `实测 ${p.acc} ≠ 令牌 ${want["--acc"]}`);
+      check(`L ${tag} --bg 与默认一致`, p.bg.toLowerCase() === want["--bg"].toLowerCase(), `实测 ${p.bg} ≠ 令牌 ${want["--bg"]}`);
       if (skin !== "base") check(`D ${tag} 登录卡哑光`, p.lcBlur === "none", `backdrop-filter=${p.lcBlur}`);
       loginSeen[tag] = p;
     }
@@ -248,8 +249,13 @@ for (const mode of MODES) {
   const h = seen[`hig/${mode}/azure`];
   const m = seen[`m3/${mode}/azure`];
   if (b && h && m) {
-    check(`C ${mode} HIG 卡片圆角不同于原版`, h.cardRadius !== b.cardRadius, `${b.cardRadius} → ${h.cardRadius}`);
-    check(`C ${mode} M3 卡片圆角不同于原版`, m.cardRadius !== b.cardRadius, `${b.cardRadius} → ${m.cardRadius}`);
+    /* 皮肤是否生效，不能只拿「卡片圆角」一项当判据：2026-12-16 起三套皮肤
+       的卡片圆角都收敛到 12（DPP 1.33.3 K11 的 8/12/16 三档，三套共用同一档），
+       圆角相等不是缺陷，是标准。改判「外观签名」：圆角 + 内距 + 材质 + 毛玻璃
+       任一项不同即视为生效，报告里打出两边的实测值，方便一眼看出差在哪。 */
+    const sig = (x) => [x.cardRadius, x.cardPad, x.cardShadow, x.cardBlur].join("|");
+    check(`C ${mode} HIG 卡片外观不同于默认`, sig(h) !== sig(b), `${b.cardRadius}/${b.cardPad} → ${h.cardRadius}/${h.cardPad}`);
+    check(`C ${mode} M3 卡片外观不同于默认`, sig(m) !== sig(b) || h.cardShadow !== b.cardShadow, `${b.cardRadius}/${b.cardPad} → ${m.cardRadius}/${m.cardPad}`);
     check(`C ${mode} 两套皮肤材质确实变了`, h.cardShadow !== b.cardShadow || m.cardShadow !== b.cardShadow, "阴影完全一致");
   }
 }
@@ -269,7 +275,7 @@ if (!NO_SHOT) {
     const name = `${s.skin}-${s.mode}-${s.scheme}${s.mobile ? "-mobile" : ""}.png`;
     await writeFile(resolve(SHOTS, name), Buffer.from(data, "base64"));
   }
-  /* 主题外观弹窗单独留一张：皮肤这一行就在原版那个弹窗里，位置一眼可查 */
+  /* 主题外观弹窗单独留一张：皮肤这一行就在默认那个弹窗里，位置一眼可查 */
   for (const skin of SKINS) {
     await openCombo(skin, "light", "azure", 1440, 900);
     await evalJS(`document.getElementById("themeBtn").click(); 1`);

@@ -26,7 +26,7 @@
   },
   "icons": {
     "base": {
-      "name": "原版",
+      "name": "默认",
       "style": "描边式（现状）",
       "tokens": {
         "--ico-sw": "2",
@@ -84,7 +84,7 @@
   },
   "charts": {
     "base": {
-      "name": "原版",
+      "name": "默认",
       "tokens": {
         "--chart-lw": "2",
         "--chart-spark-lw": "1.6",
