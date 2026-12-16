@@ -68,7 +68,7 @@ func TestFirstPaintTheme(t *testing.T) {
 	// 4) 入场动画只能由 goto() 加 .enter 触发；挂在 .view.active 上会让
 	//    HTML 写死的首页在刷新时从 opacity:0 淡入。
 	for _, s := range []string{
-		`.view.active{display:block}`,
+		`.view.active{display:flex;flex-direction:column;gap:var(--sh-gap-card,20px)`,
 		`.view.active.enter{animation:fadeUp`,
 		`@media (max-width:960px){.view.active.enter{animation:none}}`,
 		`html[data-boot] .view{animation:none!important}`,

@@ -175,8 +175,13 @@ func TestSectionTabsHaveNoShell(t *testing.T) {
 	css := stripCSSComments(string(indexHTML))
 
 	tabs := cssRule(t, css, ".set-tabs")
-	if !strings.Contains(tabs, "margin:0 0 18px") {
-		t.Error(".set-tabs 的上下节奏必须是 margin:0 0 18px：与 .card 的下边距同一档，标签和首张卡片的间距才跟卡片之间一样")
+	// 下距不再由标签自己给：块间距统一由 .view 的 gap（= 皮肤的 --sh-gap-card）管，
+	// 自己再带一份就是「标签到卡 18、卡到卡 20」这种一页两距离。
+	if strings.Contains(tabs, "margin:0 0") {
+		t.Errorf(".set-tabs 又自带下距了：%q（应由 .view 的 gap 统一给）", tabs)
+	}
+	if !strings.Contains(cssRule(t, css, ".view.active"), "gap:var(--sh-gap-card,20px)") {
+		t.Error(".view.active 没有给列间距：没有 .view-inner 的页会退回各自 margin")
 	}
 	if strings.Contains(tabs, "border:1px") || strings.Contains(tabs, "box-shadow:") ||
 		strings.Contains(tabs, "border-radius:") || strings.Contains(tabs, "position:sticky") {
