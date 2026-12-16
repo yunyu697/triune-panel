@@ -42,8 +42,10 @@ func TestFirstPaintSettingsSection(t *testing.T) {
 			t.Errorf("boot.js 缺少 %q：设置页分组不会在首帧生效", s)
 		}
 	}
-	if !strings.Contains(boot, `sect = "common"`) {
-		t.Error("boot.js 的分组默认值不是 common：没存过偏好/值非法时首帧会三组全显示")
+	// 默认段：不写死组名，取白名单第一项——段导航从三组变四组时，写死
+	// "common" 的断言会变成一条永远为假的噪音，而不是发现真问题。
+	if len(bootSects) == 0 || !strings.Contains(boot, `sect = "`+bootSects[0]+`"`) {
+		t.Errorf("boot.js 的分组默认值不是 %q：没存过偏好/值非法时首帧会全显示", bootSects[0])
 	}
 
 	// 3) 首帧 CSS：只藏非目标组（不用 !important 强行显示目标组，那会盖掉
@@ -52,7 +54,7 @@ func TestFirstPaintSettingsSection(t *testing.T) {
 	//    硬编码旧组名会在下一次重排时静默失去覆盖。每组都要有藏卡片与高亮两条规则。
 	for _, s := range appSects {
 		card := `html[data-boot-sect="` + s + `"] #v-settings .card[data-sect]:not([data-sect="` + s + `"])`
-		btn := `html[data-boot-sect="` + s + `"] #set_sect_seg button[data-sect="` + s + `"]`
+		btn := `html[data-boot-sect="` + s + `"] #set_sect_seg .nv[data-sect="` + s + `"]`
 		if !strings.Contains(html, card) {
 			t.Errorf("index.html 缺少 %s 组的首屏藏卡片规则 %q", s, card)
 		}
@@ -61,15 +63,15 @@ func TestFirstPaintSettingsSection(t *testing.T) {
 		}
 	}
 	for _, rule := range []string{
-		`html[data-boot-sect] #set_sect_seg button.on{background:none;color:var(--muted);box-shadow:none}`,
+		`html[data-boot-sect] #set_sect_seg .nv.on{background:none;color:var(--muted);font-weight:400}`,
 	} {
 		if !strings.Contains(html, rule) {
 			t.Errorf("index.html 缺少首屏分组规则 %q", rule)
 		}
 	}
 	// 复位规则必须写在目标高亮之前：两条同权重，调换后目标组不高亮。
-	ri := strings.Index(html, `html[data-boot-sect] #set_sect_seg button.on`)
-	ti := strings.Index(html, `html[data-boot-sect="common"] #set_sect_seg button[data-sect="common"]`)
+	ri := strings.Index(html, `html[data-boot-sect] #set_sect_seg .nv.on`)
+	ti := strings.Index(html, `html[data-boot-sect="`+bootSects[0]+`"] #set_sect_seg .nv[data-sect="`+bootSects[0]+`"]`)
 	if ri < 0 || ti < 0 || ri > ti {
 		t.Error("index.html 的 .on 复位规则必须排在目标组高亮规则之前（同权重靠源序）")
 	}

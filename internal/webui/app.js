@@ -257,8 +257,10 @@ function setVSect(view, name, persist = false) {
   // 只读账号能进合并页，但页内某些段依赖 403 的接口；按段再滤一次。
   const allowed = isViewer() && VIEWER_VSECTS[view] ? VIEWER_VSECTS[view] : conf.order;
   const pick = allowed.includes(name) ? name : conf.def;
-  el.querySelectorAll(".card[data-vsect]").forEach(c => { c.hidden = c.dataset.vsect !== pick; });
-  el.querySelectorAll(".seg button[data-vsec-go]").forEach(b => {
+  // 段成员不只有卡片：工具条也带 data-vsect（列表型的筛选条属于那一段）。
+  // 只收 .card 时，入站段的工具条会跟着用户段一起露出来，页面上并排两条筛选条。
+  el.querySelectorAll("[data-vsect]").forEach(c => { c.hidden = c.dataset.vsect !== pick; });
+  el.querySelectorAll("button[data-vsec-go]").forEach(b => {
     const can = allowed.includes(b.dataset.vsecGo);
     b.hidden = !can;
     const on = can && b.dataset.vsecGo === pick;
@@ -1944,6 +1946,14 @@ async function mockRoute(path, opts) {
   if (api === "traffic" && rest.startsWith("/daily")) { const n=+q.days||30; return MDB.daily.slice(-n); }
   if (api === "traffic" && rest.startsWith("/live")) return {up_bps:Math.round(2.1e5+Math.random()*9e4), down_bps:Math.round(1.9e6+Math.random()*8e5), interval:30, updated_at:new Date().toISOString().slice(0,19)};
   if (api === "revisions") return MDB.revisions;
+  // 概览的提示条读 /api/drift：演示里给一个「有改动未应用」的内核，
+  // 否则离线 demo 上这条件永远不出现，等于演示不到这条最该被看见的提示。
+  if (api === "drift") return { cores: [{ core: "singbox", dirty: true, reason: "dirty" }] };
+  if (api === "backups" && rest === "/create") {
+    // 演示不写盘：只回一份看得懂的结果，让「新建备份」这条路能走通
+    return { path: "backups/triune-data-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + ".tar.gz",
+      size: 48234496, removed: [], wal_bytes: 0, demo: true };
+  }
   if (api === "logs" && rest === "/clear") return {ok:true, freed: 21495808, size:0, size_human:"0 B"};
   if (api === "logs") return {logs:["2026-10-31 03:40:11 INFO sing-box started (1.9.7)","2026-10-31 03:40:11 INFO inbound/hk-01-reality: tcp://:443 started","2026-10-31 03:40:12 INFO inbound/jp-01-ws: ws://:8443 started"],
     size: 3145728, size_human:"3.0 MB", rotated:0, max_bytes:20971520, keep_lines:2000};
@@ -3382,6 +3392,8 @@ async function loadClients() {
   try {
     const j0 = await clientsJob();
     CLIENT_N = j0.length;
+    // 页签上的「用户」计数：与入站同一个口径，数量未知时写「—」而不是 0
+    const cn = $("clTabN"); if (cn) cn.textContent = CLIENT_N ? String(CLIENT_N) : "—";
     // 只读账号拿到的凭据与订阅令牌是空的（服务端置空 + masked 标记）。
     // 这里不能渲染成「没配凭据」——要明确说是权限问题。
     CL_MASKED = !!(j0[0] && j0[0].masked);
@@ -3412,11 +3424,13 @@ function renderClients() {
   const q = CL_Q;
   const base = CL_INB == null ? CL_ALL : CL_ALL.filter(x => (x.inbound_ids || []).includes(CL_INB));
   const j = q ? base.filter(x => clMatch(x, q)) : base;
-  const tools = $("clTools"), qn = $("clQN");
-  /* 有存活筛选词时必须露出输入框：人数掉到 6 以下还把框藏了，用户会对着
-     一张被筛过的短表找原因，且没有地方清词。 */
-  if (tools) tools.hidden = CL_ALL.length < 6 && !q && !CL_TOUCHED;
-  if (qn) { qn.textContent = q ? `${j.length} / ${base.length}` : ""; qn.classList.toggle("on", !!q); }
+  const qn = $("clQN");
+  // 工具条常驻，不再按条数显隐（列表型的工具条是页面结构，不是提示）
+  if (qn) { qn.textContent = q ? `${j.length}/${base.length}` : ""; qn.classList.toggle("on", !!q); }
+  const foot = $("clFoot");
+  if (foot) foot.textContent = (q || CL_INB != null)
+    ? `筛选出 ${j.length} 条 · 共 ${CL_ALL.length} 条`
+    : `共 ${CL_ALL.length} 条`;
   box.innerHTML = j.map(x => { const c = x.client, m = !!x.masked;
     const cred = m
       ? '<span class="muted" title="只读账号看不到凭据">—</span>'
@@ -3462,14 +3476,19 @@ let INB_Q = (() => { try { return (localStorage.getItem(IB_Q_KEY) || "").trim().
 /* 这次进来动过筛选框没有。条数不足 6 条时，框本来不该出现；但用户一旦用过它，
    清空后当场把框抽走等于抢焦点，保留到刷新为止。 */
 let IB_TOUCHED = !!INB_Q;
+/* 两个筛选下拉：协议与状态。都只在前端筛，同一份 INB_ROWS。 */
+let IB_PROTO = "";
+let IB_STATE = "";
 /* 排序也用「记住上次」：运维常按端口对账，每次进来重选一遍很烦。 */
-let INB_SORT = (() => { try { return localStorage.getItem("triune_ibsort") || "id"; } catch (e) { return "id"; } })();
+/* 排序记忆存成「键:方向」：表头点两下是换个方向，下次进来还得记得方向，
+   只存键会让「刚才是倒着看的」这件事每次刷新都丢。 */
+let INB_SORT = (() => { try { return (localStorage.getItem("triune_ibsort") || "id:asc").split(":")[0] || "id"; } catch (e) { return "id"; } })();
+let INB_DIR = (() => { try { return (localStorage.getItem("triune_ibsort") || "id:asc").split(":")[1] === "desc" ? "desc" : "asc"; } catch (e) { return "asc"; } })();
 /* 批量模式与勾选：只在内存里，刷新即退出（批量操作不该「回来还在等着」）。 */
-let IB_SEL = false;
 const IB_PICK = new Set();
 let IB_VIS = [];         // 当前筛选+排序下看得见的 id（全选只作用于看得见的）
 async function loadInbounds() {
-  syncIbSort();
+  syncIbProto();
   try {
     const j = await req("/api/inbounds");
     await ensureCoreStatus();
@@ -3477,7 +3496,17 @@ async function loadInbounds() {
        inbound_ids，直接在本地数，不新增后端接口；loadClients 先跑过就共用同一跳。 */
     let cls = [];
     try { cls = await clientsJob(); } catch(e) { cls = []; }
-    INB_ROWS = j.map(i => ({ ...i, users: (cls || []).filter(c => (c.inbound_ids || []).includes(i.id)).length }));
+    /* 「下行」这一列：后端只按用户记累计流量，没有按入站分桶。
+       入站与用户是多对多，这里把「绑定到这条入站的用户」的累计下行加起来——
+       口径写在表头 title 里，不假装是近 24 小时。 */
+    let tr = [];
+    try { tr = await req("/api/traffic"); } catch (e) { tr = []; }
+    const downOf = new Map((tr || []).map(t => [t.id, t.down || 0]));
+    INB_ROWS = j.map(i => {
+      const mine = (cls || []).filter(c => (c.inbound_ids || []).includes(i.id));
+      return { ...i, users: mine.length,
+        down: mine.reduce((a, c) => a + (downOf.get(c.client.id) || 0), 0) };
+    });
     INB_N = INB_ROWS.length;
     const stInb = $("st_inb"); if (stInb) stInb.textContent = INB_ROWS.length;
     renderInbounds();
@@ -3522,44 +3551,79 @@ async function cloneInbound(id) {
 
 function ibSortRows(rows) {
   const r = rows.slice();
-  if (INB_SORT === "name") r.sort((a, b) => a.name.localeCompare(b.name, "zh"));
-  else if (INB_SORT === "port") r.sort((a, b) => a.port - b.port || a.name.localeCompare(b.name, "zh"));
-  else if (INB_SORT === "users") r.sort((a, b) => b.users - a.users || a.name.localeCompare(b.name, "zh"));
+  const byName = (a, b) => a.name.localeCompare(b.name, "zh");
+  if (INB_SORT === "name") r.sort(byName);
+  else if (INB_SORT === "proto") r.sort((a, b) => a.protocol.localeCompare(b.protocol) || byName(a, b));
+  else if (INB_SORT === "port") r.sort((a, b) => a.port - b.port || byName(a, b));
+  else if (INB_SORT === "users") r.sort((a, b) => b.users - a.users || byName(a, b));
+  if (INB_DIR === "desc") r.reverse();
   return r;
+}
+
+/* 状态口径只在这里算一次：草稿 > 未启用 > 已启用。
+   「内核未装」不是状态，是运行态的事实，单独一枚徽章跟在后面。 */
+function ibStateOf(i) { return i.draft ? "draft" : (i.enabled ? "on" : "off"); }
+
+function ibSortBy(key) {
+  if (INB_SORT === key) INB_DIR = INB_DIR === "asc" ? "desc" : "asc";
+  else { INB_SORT = key; INB_DIR = "asc"; }
+  try { localStorage.setItem("triune_ibsort", INB_SORT + ":" + INB_DIR); } catch (e) {}
+  renderInbounds();
+}
+
+/* 协议下拉的选项跟着数据长：写死一份协议清单，新协议进来就筛不到。 */
+function syncIbProto() {
+  const sel = $("ibProto");
+  if (!sel) return;
+  const have = [...new Set(INB_ROWS.map(i => i.protocol).filter(Boolean))].sort();
+  const want = '<option value="">全部协议</option>' +
+    have.map(p => `<option value="${escHtml(p)}">${escHtml(p.toUpperCase())}</option>`).join("");
+  if (sel.dataset.built !== have.join(",")) { sel.innerHTML = want; sel.dataset.built = have.join(","); }
+  sel.value = have.includes(IB_PROTO) ? IB_PROTO : "";
+  if (!have.includes(IB_PROTO)) IB_PROTO = "";
 }
 
 function renderInbounds() {
   const box = $("ibtbody"); if (!box) return;
   const q = INB_Q;
-  const rows = ibSortRows(INB_ROWS.filter(i => ibMatch(i, q)));
+  const rows = ibSortRows(INB_ROWS.filter(i =>
+    ibMatch(i, q) && (!IB_PROTO || i.protocol === IB_PROTO) && (!IB_STATE || ibStateOf(i) === IB_STATE)));
   IB_VIS = rows.map(r => r.id);
-  const tools = $("ibTools"), qn = $("ibQN");
-  /* 有存活筛选词时必须露出输入框：条数掉到 6 以下还把框藏了，用户会对着
-     一张被筛过的短表找「入站怎么少了」，也没地方清词。动过框之后同理——清空
-     最后一个字就把控件抽走，焦点和光标一起丢，等于不让人改词。 */
-  if (tools) tools.hidden = INB_ROWS.length < 6 && !q && !IB_TOUCHED;
-  if (qn) { qn.textContent = q ? `${rows.length} / ${INB_ROWS.length}` : ""; qn.classList.toggle("on", !!q); }
+  const qn = $("ibQN");
+  const filtered = !!(q || IB_PROTO || IB_STATE);
+  if (qn) { qn.textContent = filtered ? `${rows.length}/${INB_ROWS.length}` : ""; qn.classList.toggle("on", filtered); }
+  // 页签计数与页脚：数量未知时写「—」，不写 0（稿 366「共 — 条」）
+  const tn = $("ibTabN"); if (tn) tn.textContent = INB_ROWS.length ? String(INB_ROWS.length) : "—";
+  const foot = $("ibFoot");
+  if (foot) foot.textContent = filtered
+    ? `筛选出 ${rows.length} 条 · 共 ${INB_ROWS.length} 条`
+    : `共 ${INB_ROWS.length} 条 · 每页 50 条`;
+  // 表头排序态
+  const conf = { name: "name", proto: "proto", port: "port", users: "users" };
+  document.querySelectorAll("#v-inbounds .th-sort").forEach(b => {
+    const k = (b.dataset.args || "").replace(/[^a-z]/g, "");
+    const on = k === INB_SORT || (INB_SORT === "protocol" && k === "proto");
+    b.classList.toggle("on", on);
+    b.classList.toggle("asc", on && INB_DIR === "asc");
+  });
   const tlsLabel = t => ({ none: "", tls: "TLS", self: "自签", reality: "Reality" }[t] ?? t);
   box.innerHTML = rows.map(i => {
     const coreOk = coreInstalled(i.core);
-    const healthy = i.enabled && !i.draft && coreOk;
-    // 「已启用」说的是配置，「内核未装」说的是运行态；不加前缀时两枚徽标并排
-    // 像互相打脸。拆成「配置：… / 运行：…」，同一事实只在一处说清楚。
-    const st = i.draft ? '<span class="badge b-warn">草稿</span>'
-      : (i.enabled ? '<span class="badge b-ok" title="配置已启用；是否真的在跑看「运行」">配置：已启用</span>'
-                   : '<span class="badge b-warn" title="配置未启用：端口不会监听，导出的链接连不上">配置：未启用</span>')
-        + (coreOk ? "" : ` <span class="badge b-err" title="运行态：${i.core} 还没有安装，这条入站现在无法应用">运行：内核未装</span>`);
+    const st = i.draft
+      ? '<span class="badge b-warn">草稿</span>'
+      : (i.enabled ? '<span class="badge b-idle">启用</span>' : '<span class="badge b-idle">停用</span>');
     return `<tr>
       <td class="ib-sel"><input type="checkbox" data-act="ibPick" data-args="${escJson([i.id])}" data-el="checked"
         ${IB_PICK.has(i.id) ? "checked" : ""} aria-label="选择 ${escHtml(i.name)}"></td>
-      <td class="ib-name"><b>${escHtml(i.name)}</b>${i.node_host ? `<span class="muted ib-addr" title="客户端连接地址（导出的链接用这个）">→ ${escHtml(i.node_host)}</span>` : ""}</td>
-      <td class="ib-st${healthy ? " ok" : ""}">${st}</td>
-      <td class="ib-meta"><span class="badge b-acc">${escHtml(i.core)}</span><span class="ib-m">${[i.protocol, ":" + i.port, i.transport !== "tcp" ? i.transport : "", tlsLabel(i.tls)].filter(Boolean).map(escHtml).join(" · ")}</span><button class="ib-u ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
-        title="看绑定到这条入站的用户">${i.users} 用户</button></td>
-      <td class="num ib-users"><button class="ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
-        title="看绑定到这条入站的用户">${i.users}</button></td>
-      <td class="ib-sw"><label class="sw"><input type="checkbox" ${i.enabled?"checked":""} data-act="toggleInbound" data-args="${escJson([i.id])}" data-el="checked"><i></i></label></td>
-      <td class="ta-r ib-acts"><button class="btn sm" data-act="openInboundModal" data-args="${escJson([i.id])}">编辑</button>
+      <td class="ib-name" data-col="name"><b>${escHtml(i.name)}</b></td>
+      <td class="num mid" data-col="addr">${i.node_host ? escHtml(i.node_host) : '<span class="muted" title="客户端连接地址跟随设置里的节点公开地址">—</span>'}</td>
+      <td class="mid" data-col="proto" data-port=":${i.port}">${escHtml(i.protocol.toUpperCase())}${i.transport && i.transport !== "tcp" ? ` <span class="muted">${escHtml(i.transport)}</span>` : ""}${tlsLabel(i.tls) ? ` <span class="muted">${escHtml(tlsLabel(i.tls))}</span>` : ""}</td>
+      <td class="num mid" data-col="listen">:${i.port}${i.listen && i.listen !== "::" && i.listen !== "0.0.0.0" ? ` <span class="muted">${escHtml(i.listen)}</span>` : ""}</td>
+      <td class="ta-r num" data-col="users">${i.users ? `<button class="ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
+        title="看绑定到这条入站的用户">${i.users}</button>` : '<span class="muted">—</span>'}</td>
+      <td class="ta-r num" data-col="down">${i.down ? escHtml(fmtBytes(i.down)) : '<span class="muted">—</span>'}</td>
+      <td data-col="st">${st}${coreOk ? "" : ` <span class="badge b-warn" title="运行态：${escHtml(i.core)} 还没安装，这条入站现在无法应用">内核未装</span>`}</td>
+      <td class="ta-r ib-acts" data-col="acts"><button class="btn sm" data-act="openInboundModal" data-args="${escJson([i.id])}">编辑</button>
         <details class="ib-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="ib-more-list">
         <button class="btn sm" data-act="openCheckModal" data-args="${escJson([i.id])}" title="检测进程/端口/TLS/防火墙">自检</button>
         ${i.enabled && !i.draft ? `<button class="btn sm" data-act="openSwitchModal" data-args="${escJson([i.id])}">切换内核</button>` : ""}
@@ -3567,14 +3631,13 @@ function renderInbounds() {
         <button class="btn sm" data-act="cloneInbound" data-args="${escJson([i.id])}" title="同协议换个端口再建一条，TLS/传输设置一并带过去">复制</button>
         <button class="btn sm" data-act="openExportModal" data-args="${escJson([i.id])}">导出</button>
         <button class="btn sm danger" data-act="delInbound" data-args="${escJson([i.id])}">删除</button></div></details></td></tr>`;
-  }).join("") || (q
-    ? `<tr class="ib-empty-tr"><td colspan="7" class="empty">没有匹配「${escHtml(q)}」的入站，换个词或清空筛选</td></tr>`
-    : `<tr class="ib-empty-tr"><td colspan="7" class="empty">暂无入站，点击右上角「+ 新增入站」创建</td></tr>`);
-  const bar = $("ibBatch"), bn = $("ibBatchN"), sbtn = $("ibSelBtn");
-  document.body.classList.toggle("ib-selmode", IB_SEL);
-  if (bar) bar.hidden = !IB_SEL;
+  }).join("") || (filtered
+    ? `<tr class="ib-empty-tr"><td colspan="9" class="empty">没有符合条件的入站，换个词或把筛选清空</td></tr>`
+    : `<tr class="ib-empty-tr"><td colspan="9" class="empty">还没有入站，点右上角「新建入站」建一条</td></tr>`);
+  // 批量条只在勾选后浮出：没有选择时不占位，也不留一排看不懂能不能点的按钮
+  const bar = $("ibBatch"), bn = $("ibBatchN");
+  if (bar) bar.hidden = IB_PICK.size === 0;
   if (bn) bn.textContent = `已选 ${IB_PICK.size} 条`;
-  if (sbtn) sbtn.setAttribute("aria-pressed", IB_SEL ? "true" : "false");
 }
 
 /* 筛选输入：委托到 document，省得在初始化顺序上再挂一个一次性监听。 */
@@ -3598,17 +3661,17 @@ document.addEventListener("input", e => {
 });
 
 document.addEventListener("change", e => {
-  if (e.target && e.target.id === "ibSort") {
-    INB_SORT = e.target.value || "id";
-    try { localStorage.setItem("triune_ibsort", INB_SORT); } catch (err) {}
+  if (e.target && e.target.id === "ibProto") {
+    IB_PROTO = e.target.value || "";
+    IB_PICK.clear();
+    renderInbounds();
+  }
+  if (e.target && e.target.id === "ibState") {
+    IB_STATE = e.target.value || "";
     IB_PICK.clear();
     renderInbounds();
   }
 });
-function syncIbSort() {
-  const sel = $("ibSort");
-  if (sel) sel.value = INB_SORT;
-}
 
 /* 入站行里的用户数：跳到同页「用户」段，并预置只看这条入站的用户。
    setVSect 必须在同一个任务里切完，切完再拉客户端（loadVSect 会拉一次，
@@ -3631,13 +3694,7 @@ function clearClFilter() {
    勾选态只放内存：刷新后回到普通列表，避免几天后再点进来发现还挂着选择。
    后端没有批量接口，逐条 PUT；端口冲突等失败只影响那一条，其余照常生效，
    最后用一条 toast 交代「几条成功、哪条先失败」。 */
-function toggleIbSelect() {
-  IB_SEL = !IB_SEL;
-  IB_PICK.clear();
-  renderInbounds();
-}
 function ibPick(id, on) {
-  if (!IB_SEL) return;
   if (on) IB_PICK.add(id); else IB_PICK.delete(id);
   const bn = $("ibBatchN");
   if (bn) bn.textContent = `已选 ${IB_PICK.size} 条`;
@@ -3647,7 +3704,7 @@ function ibBatchAll() {
   IB_VIS.forEach(id => allOn ? IB_PICK.delete(id) : IB_PICK.add(id));
   renderInbounds();
 }
-function ibBatchExit() { IB_SEL = false; IB_PICK.clear(); renderInbounds(); }
+function ibBatchExit() { IB_PICK.clear(); renderInbounds(); }
 function ibBatchEnable() { ibBatchSet(true); }
 function ibBatchDel() {
   if (!IB_PICK.size) { toast("先勾选要删除的入站", "warn"); return; }
@@ -3665,7 +3722,7 @@ function ibBatchDel() {
       try { await req("/api/inbounds/" + id, { method:"DELETE" }); ok++; }
       catch (e) { const r = rows.find(x => x.id === id); bad.push(`${r ? r.name : "#" + id}：${e.message}`); }
     }
-    IB_PICK.clear(); IB_SEL = false;
+    IB_PICK.clear();
     await loadInbounds(); if (users) loadClients();
     const head = `已删除 ${ok} 条` + (users ? `，${users} 个用户解除绑定` : "");
     if (bad.length) toast(`${head}；${bad.length} 条失败：${bad.slice(0, 2).join("；")}${bad.length > 2 ? " 等" : ""}`, "warn",
@@ -8580,8 +8637,17 @@ function drawFlowChart(cv, points, tipEl) {
   const empty = !points || !points.length || points.every(p => !p.up && !p.down);
   const card = cv.closest(".wb-card");
   if (card) card.classList.toggle("is-empty", empty);
-  const s = chartSetup(cv, cv.id === "ov_chart" ? (empty ? 84 : 268) : 236); if (!s) return;
-  const { ctx, W, H } = s;
+  // 概览首卡：画布吃掉卡里的剩余高度（稿要求这张卡吸收剩余高度）。
+  // 高度从 .ov-cb 量，不从画布自己的父层量——父层高度由画布撑开，量它就成了循环。
+  let ovH = 0;
+  if (cv.id === "ov_chart" && !empty) {
+    const cb = cv.closest(".ov-cb"), stats = cb && cb.querySelector(".ov-stats");
+    if (cb) ovH = cb.clientHeight - (stats ? stats.offsetHeight : 0) - 14;
+    if (ovH < 160) ovH = 0;
+  }
+  const s = chartSetup(cv, ovH || (cv.id === "ov_chart" ? (empty ? 84 : 268) : 236)); if (!s) return;
+  const { ctx, W } = s;
+  const H = s.H;
   if (!points || !points.length) return;
   const maxV = Math.max(1, ...points.map(p => p.up + p.down));
   // 全 0 时不画坐标轴：niceCeil(1) 会造出 0 B / 0.25 B / 0.5 B 这类
@@ -8999,12 +9065,133 @@ function renderMiniStats() {
     <div><div class="ms-l">峰值日${peak.day ? " · " + String(peak.day).slice(5) : ""}</div><div class="ms-v">${fmtBytes(peak.v || 0)}</div></div>`;
 }
 
+/* ================= 概览型：四个快捷动作（稿 248–253） =================
+   这四个都必须在「这一屏」里把事推进一步，不能只是跳页的别名。
+   能力边界照实来：应用/重启合成一条真实链路（apply = 渲染→校验→替换→重启），
+   测速走逐入站真握手，新建备份与 CLI `backup` 同一条打包路径。 */
+function ovApplyAll() { openApply(); }
+
+async function ovRestartCore() {
+  if (isViewer()) { toast("当前账号为只读角色，无权重启内核", "err"); return; }
+  const cores = (OV.cores || []).filter(c => c.running);
+  if (!cores.length) { toast("没有运行中的内核可重启", "warn"); return; }
+  const core = cores.length === 1 ? cores[0].core : (cores.find(c => c.core === OV.core) || cores[0]).core;
+  if (!(await ask("重启内核", `将重新渲染并校验「${core}」的当前配置，通过后原子替换并重启内核。校验失败时运行中的配置不受影响。继续？`))) return;
+  try {
+    const j = await req("/api/apply", { method:"POST", body:{ core, note:"overview restart" } });
+    toast(`已重启 · 修订 #${j.revision_id} · 校验${j.validated ? "通过" : "跳过"}`);
+    loadStatus({ quiet:true }); loadOverview();
+  } catch (e) { toast(e.message, "err"); }
+}
+
+async function ovSpeedTest() {
+  /* 「测速」在这里是逐入站真握手（GET /api/inbounds/{id}/check），
+     不是拿一个数字糊人：每个入站到底能不能连、握手多久，是这台机器最常被问的事。 */
+  if (!INB.length) { toast("还没有入站可测", "info"); return; }
+  toast(`正在逐个握手 ${INB.length} 个入站…`, "info");
+  const rows = [];
+  for (const ib of INB) {
+    const t0 = performance.now();
+    try {
+      await req(`/api/inbounds/${ib.id}/check`);
+      rows.push({ name: ib.name || ("#" + ib.id), ok: true, ms: Math.round(performance.now() - t0) });
+    } catch (e) {
+      rows.push({ name: ib.name || ("#" + ib.id), ok: false, ms: 0 });
+    }
+  }
+  const okN = rows.filter(r => r.ok).length;
+  const avg = okN ? Math.round(rows.filter(r => r.ok).reduce((a, r) => a + r.ms, 0) / okN) : 0;
+  toast(`测速完成：${okN}/${rows.length} 个可达` + (okN ? ` · 平均 ${avg} ms` : ""), okN === rows.length ? "ok" : "warn");
+  const bad = rows.filter(r => !r.ok);
+  if (bad.length) toast("不可达：" + bad.map(r => r.name).join("、"), "err");
+}
+
+async function ovNewBackup() {
+  if (!(await ask("新建备份", "将把数据目录打包成一份归档（含密码哈希与订阅令牌），并按保留策略轮转旧归档。继续？"))) return;
+  try {
+    const j = await req("/api/backups/create", { method:"POST", body:{} });
+    toast(`备份完成 · ${fmtBytes(j.size || 0)}` + ((j.removed || []).length ? ` · 轮转删除 ${j.removed.length} 份` : ""));
+    loadBackupInventory().catch(() => {});
+  } catch (e) { toast("备份失败：" + e.message, "err"); }
+}
+
+/* 「稍后」只是把这条提示收起这一次，不改任何状态：待办还在，下次进页面还看得见。 */
+function ovAlertLater() {
+  const el = $("ov_alert");
+  if (el) el.hidden = true;
+}
+
+let OV_DAYS = 14;
+/* 区间切换只换询问的天数，不换图：图表与三格统计都从同一份 daily 渲染，
+   所以切完必须两处一起重画，否则会出现「图是 7 天、下面的合计还是 14 天」。 */
+async function ovRange(days) {
+  OV_DAYS = days;
+  document.querySelectorAll("#ov_range_seg button").forEach(b => {
+    const on = String(b.dataset.args || "").indexOf(String(days)) >= 0;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const lbl = $("ov_range");
+  if (lbl) lbl.textContent = `近 ${days} 天 · 上行 / 下行`;
+  try { OV.daily = (await req(`/api/traffic/daily?days=${days}`)) || []; } catch (e) { /* 保留上一次的序列 */ }
+  drawOverviewChart(); renderMiniStats();
+}
+
 function drawOverviewChart() {
   const cv = $("ov_chart"); if (!cv) return;
   drawFlowChart(cv, OV.daily, $("ov_tip"));
   const total = OV.daily.reduce((s, p) => s + p.up + p.down, 0);
   const el = $("ov_total");
   if (el) el.textContent = "区间合计 " + fmtBytes(total) + " · 日均 " + fmtBytes(OV.daily.length ? total / OV.daily.length : 0);
+}
+
+/* 内核卡七行：只写「这台机器确实有数」的字段。
+   运行时长、活动连接、DNS 查询率需要内核 telemetry，当前后端没有采集入口，
+   这里就不摆一排「—」占位——没数的一行比少一行更让人怀疑整页都在糊。 */
+function renderOvKv() {
+  const box = $("kvlist");
+  if (!box) return;
+  const cores = OV.cores || [];
+  const run = cores.filter(c => c.running).length;
+  const stop = cores.filter(c => !c.running && c.bin_set).length;
+  const main = cores.find(c => c.core === OV.core) || cores.find(c => c.running) || cores[0] || {};
+  const name = $("kv_core_name");
+  if (name) name.textContent = main.version ? String(main.version).split(" ").slice(0, 2).join(" ") : (main.core || "—");
+  const bd = $("kv_cores_bd");
+  if (bd) {
+    bd.innerHTML = [
+      run ? `<span class="badge b-ok">${run} 运行中</span>` : "",
+      stop ? `<span class="badge b-idle">${stop} 已停止</span>` : "",
+    ].filter(Boolean).join(" ") || `<span class="badge b-idle">未配置</span>`;
+  }
+  const driftDirty = (OV.driftDirty || []).length;
+  const rows = [
+    ["运行状态", `${run} 运行中 · ${stop} 已停止`, "num"],
+    ["当前配置", driftDirty ? `${driftDirty} 个内核有改动待应用` : "已应用 · 与当前配置一致", ""],
+    ["入站", `${INB_N}`, "num"],
+    ["用户", `${CLIENT_N}`, "num"],
+  ];
+  // 备份与证书是「这台机器还健康吗」的另一半，和运行状态同属一眼看板；
+  // 取不到时写清状态（还没有备份 / 没有证书），不留空行也不摆占位符。
+  if (OV.backupRow) rows.push(OV.backupRow);
+  if (OV.certRow) rows.push(OV.certRow);
+  box.innerHTML = rows.map(([k, v, cls]) =>
+    `<div class="kv"><span class="k">${escHtml(k)}</span><span class="v ${cls}">${escHtml(String(v))}</span></div>`).join("");
+}
+
+/* 提示条：一行说清「有几件要处理、最早一件什么时候」，没有就整条不出现。
+   数据只来自 /api/drift（哪个内核有未应用的改动），不编造修订条数。 */
+function renderOvAlert() {
+  const box = $("ov_alert"), txt = $("ov_alert_text");
+  if (!box || !txt) return;
+  const dirty = OV.driftDirty || [];
+  if (!dirty.length) { box.hidden = true; return; }
+  const names = dirty.map(d => d.core).join("、");
+  const never = dirty.every(d => d.reason === "never_applied");
+  txt.textContent = never
+    ? `「${names}」还没有应用过配置：端口与用户数要应用后才真正生效`
+    : `「${names}」有改动尚未应用：内核里跑的仍是上一份配置`;
+  box.hidden = false;
 }
 
 async function loadOverview() {
@@ -9017,9 +9204,38 @@ async function loadOverview() {
     OV.traffic = traffic || [];
     // 内核状态只走 loadStatus 这一个入口：它同时更新顶栏、STATUS_KNOWN 和 OV.cores。
     // 以前这里再单独请求一次 /api/status，两个请求一成一败时，顶栏和环卡会各说一套。
-    await loadStatus({ quiet: true });
+    try {
+      const d = await req("/api/drift");
+      OV.driftDirty = ((d && d.cores) || []).filter(c => c.dirty);
+    } catch (e) { OV.driftDirty = []; }
+    // 提示条与内核卡先画：它们只依赖 drift 与缓存计数。
+    // 原来放在 loadStatus 后面，status 一失败整段被外层 catch 吞掉，
+    // 表现是「提示条永远不出现」——一条真正该被看见的提示，输在一个静默的 catch 上。
+    renderOvKv(); renderOvAlert();
+    // 备份/证书与 status 并行取：它们只补内核卡两行，失败就少两行，不影响主信息。
+    const [bk, ct] = await Promise.all([
+      req("/api/backups/inventory").catch(() => null),
+      req("/api/certs").catch(() => null),
+    ]);
+    if (bk) {
+      const list = (bk.archives || bk.entries || []).slice();
+      const when = a => String(a.mod_time || a.created_at || "");
+      list.sort((a, b) => when(b).localeCompare(when(a)));
+      const a = list[0];
+      OV.backupRow = a
+        ? ["最近备份", `${fmtBytes(a.size || a.bytes || 0)} · ${when(a).replace("T", " ").slice(5, 16)}`, "num"]
+        : ["备份", "还没有备份", ""];
+    }
+    if (Array.isArray(ct)) {
+      const ds = ct.map(c => certDaysLeft(c.not_after)).filter(d => d !== null);
+      const d = ds.length ? Math.min(...ds) : null;
+      OV.certRow = ["证书", !ct.length ? "没有证书" : (d === null ? "到期时间未知" : (d < 0 ? `已过期 ${-d} 天` : `最近一张剩余 ${d} 天`)), "num"];
+    }
+    renderOvKv();
+    await loadStatus({ quiet: true }).catch(e => console.warn("status", e));
+    renderOvKv(); renderOvAlert();
     renderKpis(); drawOverviewChart(); renderMiniStats(); renderRings(); renderDonut(); renderRank();
-  } catch (e) {}
+  } catch (e) { console.warn("overview", e); }
 }
 
 function redrawCharts() {
@@ -10328,6 +10544,13 @@ async function loadAuth2FA() {
     const j = await req("/api/auth2fa");
     const names = { off:"未开启", totp:"TOTP 动态口令", email:"邮箱验证码" };
     $("fa_mode").textContent = names[j.mode] || ("状态：" + (j.mode || "off"));
+    /* 账号条上的「两步验证」与这张卡是同一个事实，用同一份状态渲染，
+       免得条上写「已开启」、卡里写「未开启」。 */
+    const abFa = $("ab_fa");
+    if (abFa) {
+      const on = !!j.mode && j.mode !== "off";
+      abFa.innerHTML = `<span class="badge ${on ? "b-idle" : "b-warn"}">${on ? "已开启" : "未开启"}</span>`;
+    }
     $("fa_off").classList.toggle("hide", !j.mode || j.mode === "off");
     if (!faMethodTouched) faShowMethod(j.mode === "email" ? "email" : "totp");
     syncEmailMoreDefault();
@@ -10899,13 +11122,18 @@ if (window.ResizeObserver) {
 
 /* 设置页只剩两段：运维（ACME / 面板自更新 / 组件更新）已经拆成独立页，
    它原来在这里当第三个标签，等于把高频动作藏在两次点击之后。 */
+/* 四段按「改动影响谁」分（稿 790）：谁能进来（账号与安全）／我看到什么（偏好）／
+   什么时候找我（通知）／出问题怎么查（排障）。不按功能罗列——「安全」和「管理员」
+   拆成两段时，人要在两段之间来回对照同一件事，等于多一层操作却没多一个答案。 */
 const SET_SECTS = {
-  common:   "内核路径、节点公开地址、统计与通知",
-  security: "账号密码、二次验证、登录设备与管理员",
+  security: "账号、二次验证、登录设备与管理员",
+  prefs:    "连接地址与访问控制",
+  notify:   "变更通知与推送通道",
+  debug:    "诊断摘要与规则体检",
 };
-const SECT_LABEL = { common: "偏好", security: "安全" };
-const SET_SECT_ORDER = ["common", "security"];
-let setSectCur = "common";   // 当前分组，角色变化后要按新权限重算一遍
+const SECT_LABEL = { security: "账号与安全", prefs: "偏好", notify: "通知", debug: "排障" };
+const SET_SECT_ORDER = ["security", "prefs", "notify", "debug"];
+let setSectCur = "security";   // 当前分段，角色变化后要按新权限重算一遍
 
 /* 当前角色下，每组还剩几张能显示的卡片。
    先把卡片全显出来再量 offsetParent：.need-admin / .need-owner 是用
@@ -10931,7 +11159,7 @@ function setSect(name, persist = true) {
   const usable = setSectUsable(cards);
   // 上次存的那组在这个角色下可能是空的（只读账号没有「常用」「运维」），
   // 退回第一个有内容的组，否则进设置页会是白板。
-  let pick = SET_SECTS[name] ? name : "common";
+  let pick = SET_SECTS[name] ? name : "security";
   if (!usable.has(pick)) pick = SET_SECT_ORDER.find(s => usable.has(s)) || pick;
   setSectCur = pick;
   cards.forEach(el => { el.hidden = el.dataset.sect !== pick; });
@@ -10944,8 +11172,8 @@ function setSect(name, persist = true) {
     b.disabled = !ok;
     b.title = ok ? "" : "当前角色没有可修改的项";
   });
-  // 只剩一组时分组条没意义（只读账号只看得到「安全」），整条收起来
-  const tabs = document.querySelector("#v-settings .set-tabs");
+  // 只剩一段时段导航没意义（只读账号只看得到「账号与安全」），整条收起来
+  const tabs = document.querySelector("#set_sect_seg");
   if (tabs) tabs.hidden = usable.size <= 1;
 
   const hint = $("set_sect_hint");
@@ -10958,8 +11186,8 @@ function setSect(name, persist = true) {
 }
 /* 按记住的分组显示，不写回存储 */
 function setSectSaved() {
-  let want = "common";
-  try { want = localStorage.getItem("triune_settings_sect") || "common"; } catch (e) { /* 隐私模式 */ }
+  let want = "security";
+  try { want = localStorage.getItem("triune_settings_sect") || "security"; } catch (e) { /* 隐私模式 */ }
   setSect(want, false);
 }
 const setSectSeg = $("set_sect_seg");
@@ -10984,6 +11212,11 @@ const SET_SAVE_CARDS = ["set_card_basic", "set_card_notify", "set_card_cert", "s
 const SET_DIRTY = new Set();
 function markDirty(id, on) {
   if (on) SET_DIRTY.add(id); else SET_DIRTY.delete(id);
+  /* 保存条是临时件：只有这张卡真的有草稿时才让它出现（稿 792）。
+     干净态里页面不该挂着一条「保存」——那会让人以为随时有待存的改动。 */
+  document.querySelectorAll("[data-savebar]").forEach(bar => {
+    bar.hidden = !SET_DIRTY.has(bar.dataset.savebar);
+  });
   const sects = new Set(), vsecs = new Set();
   for (const cid of SET_DIRTY) {
     const el = $(cid);
@@ -11015,6 +11248,16 @@ function markDirty(id, on) {
   });
 });
 
+/* 账号条上的「修改密码」不重复一套表单，只把视线带到改密卡那一行：
+   同一个动作两个入口各有一套输入框，最后两个都会成为「过期的那一个」。 */
+function focusPwd() {
+  const card = $("set_card_pwd");
+  if (!card) return;
+  card.scrollIntoView({ block: "center", behavior: "smooth" });
+  const el = $("me_old");
+  if (el) setTimeout(() => el.focus({ preventScroll: true }), 220);
+}
+
 /* ---- 我的账号：改自己的密码（需原密码，首次设密码时留空） ---- */
 async function changeMyPassword() {
   const oldP = $("me_old").value, newP = $("me_new").value;
@@ -11044,6 +11287,12 @@ async function loadMeOnce() {
     applyRole();
     $("me_user").value = j.user || "";
     $("me_last").value = j.last_ip ? `${j.last_ip}${j.last_login ? " · " + j.last_login : ""}` : "—";
+    /* 账号条：跨段常驻的五个只读字段（稿 735–739）。这里只填「事实」，
+       要不要显示两步验证的徽章由 2FA 加载结果决定，先按角色给个保守值。 */
+    const abU = $("ab_user"); if (abU) abU.textContent = j.user || "—";
+    const abAv = $("ab_av"); if (abAv) abAv.textContent = (j.user || "—").slice(0, 2).toUpperCase();
+    const abLast = $("ab_last");
+    if (abLast) abLast.textContent = j.last_login ? String(j.last_login).slice(0, 11) : "—";
     // 概览页展示最近一次登录（按人记录，便于发现异常访问）
     if (j.last_ip) {
       const el = $("last_login_line");
@@ -11074,7 +11323,7 @@ async function loadAdmins() {
   try {
     const list = await req("/api/admins");
     const tb = $("admbody");
-    if (!list.length) { tb.innerHTML = '<tr><td colspan="5" class="muted">暂无账号</td></tr>'; return; }
+    if (!list.length) { tb.innerHTML = '<tr><td colspan="6" class="muted">暂无账号</td></tr>'; return; }
     tb.innerHTML = list.map(a => {
       const roleTxt = ROLE_LABEL[a.role] || a.role;
       const self = a.username === ME.user;
@@ -11086,11 +11335,15 @@ async function loadAdmins() {
       } else {
         ops.push('<span class="muted" style="font-size:12px">受保护</span>');
       }
+      /* 6 列（稿 750）：账号 / 角色 / 状态 / 两步验证 / 上次登录 / 操作。
+         状态与「两步验证」都走中性徽章，只有「未开启」上琥珀——8 行里让人抬眼的
+         只该是那一处。 */
       return `<tr>
-        <td><b>${escHtml(a.username)}</b>${self ? ' <span class="muted" style="font-size:11px">（我）</span>' : ""}${a.has_totp ? ' <span class="badge b-ok" style="font-size:10px">TOTP</span>' : ""}</td>
+        <td class="num"><b>${escHtml(a.username)}</b>${self ? ' <span class="muted" style="font-size:11px">（我）</span>' : ""}</td>
         <td>${roleTxt}</td>
-        <td>${a.enabled ? '<span class="badge b-ok">启用</span>' : '<span class="badge b-idle">停用</span>'}</td>
-        <td class="muted" style="font-size:12px">${a.last_login ? escHtml(a.last_ip) + " · " + escHtml(a.last_login) : "—"}</td>
+        <td>${a.enabled ? '<span class="badge b-idle">正常</span>' : '<span class="badge b-idle">已禁用</span>'}</td>
+        <td>${a.has_totp ? '<span class="badge b-idle">已开启</span>' : '<span class="badge b-warn"><i></i>未开启</span>'}</td>
+        <td class="muted ta-r" style="font-size:12px">${a.last_login ? escHtml(a.last_login) : "—"}</td>
         <td class="ta-r">${ops.join(" ")}</td></tr>`;
     }).join("");
   } catch (e) { toast(e.message, "err"); }
@@ -11165,6 +11418,8 @@ async function loadSessions() {
     const list = await req("/api/sessions");
     SESS = Array.isArray(list) ? list : [];
     $("sess_count").textContent = SESS.length ? SESS.length + " 个在线会话" : "";
+    const abSess = $("ab_sess");
+    if (abSess) abSess.textContent = SESS.length ? SESS.length + " 个" : "—";
     if (!SESS.length) {
       tb.innerHTML = '<tr><td colspan="6" class="muted">暂无在线会话</td></tr>';
       return;

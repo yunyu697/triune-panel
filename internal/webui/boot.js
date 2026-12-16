@@ -79,7 +79,7 @@ var BOOT_LEGACY_THEME = {
  * 「运维」已经拆成独立页（ops），不再是这里的一段。
  * 角色相关的纠正（只读账号只能看「安全」）不在这里复制一份白名单：
  * app.js 的 setSect() 已经在同一个 JS 任务里同步算完，浏览器不会绘制中间态。 */
-var BOOT_SECTS = ["common", "security"];
+var BOOT_SECTS = ["security", "prefs", "notify", "debug"];
 
 /* 密度与圆角也要在首帧恢复：它们改的是卡片内距、字号与圆角，等 app.js
    跑起来才改会让整页在刷新后「先松后紧」跳一下。白名单与 app.js 的
@@ -88,7 +88,7 @@ var BOOT_DENSITIES = ["compact", "comfortable"];
 var BOOT_RADII = ["sharp", "normal", "soft"];
 
 (function () {
-  var boot = "guest", view = "", mode = "light", scheme = "azure", sect = "common", vsect = "";
+  var boot = "guest", view = "", mode = "light", scheme = "azure", sect = "security", vsect = "";
   var skin = "base";
   var density = "comfortable", radius = "normal";
   try {
@@ -106,7 +106,7 @@ var BOOT_RADII = ["sharp", "normal", "soft"];
         vsect = vconf.order.indexOf(savedVs) >= 0 ? savedVs : vconf.def;
       }
 
-      var savedSect = localStorage.getItem("triune_settings_sect") || "common";
+      var savedSect = localStorage.getItem("triune_settings_sect") || "security";
       if (BOOT_SECTS.indexOf(savedSect) >= 0) sect = savedSect;
 
       var m = localStorage.getItem("triune_mode");

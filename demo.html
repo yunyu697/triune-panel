@@ -87,7 +87,7 @@ var BOOT_LEGACY_THEME = {
  * 「运维」已经拆成独立页（ops），不再是这里的一段。
  * 角色相关的纠正（只读账号只能看「安全」）不在这里复制一份白名单：
  * app.js 的 setSect() 已经在同一个 JS 任务里同步算完，浏览器不会绘制中间态。 */
-var BOOT_SECTS = ["common", "security"];
+var BOOT_SECTS = ["security", "prefs", "notify", "debug"];
 
 /* 密度与圆角也要在首帧恢复：它们改的是卡片内距、字号与圆角，等 app.js
    跑起来才改会让整页在刷新后「先松后紧」跳一下。白名单与 app.js 的
@@ -96,7 +96,7 @@ var BOOT_DENSITIES = ["compact", "comfortable"];
 var BOOT_RADII = ["sharp", "normal", "soft"];
 
 (function () {
-  var boot = "guest", view = "", mode = "light", scheme = "azure", sect = "common", vsect = "";
+  var boot = "guest", view = "", mode = "light", scheme = "azure", sect = "security", vsect = "";
   var skin = "base";
   var density = "comfortable", radius = "normal";
   try {
@@ -114,7 +114,7 @@ var BOOT_RADII = ["sharp", "normal", "soft"];
         vsect = vconf.order.indexOf(savedVs) >= 0 ? savedVs : vconf.def;
       }
 
-      var savedSect = localStorage.getItem("triune_settings_sect") || "common";
+      var savedSect = localStorage.getItem("triune_settings_sect") || "security";
       if (BOOT_SECTS.indexOf(savedSect) >= 0) sect = savedSect;
 
       var m = localStorage.getItem("triune_mode");
@@ -337,18 +337,21 @@ html[data-boot-view="apply"] #v-apply{display:block!important}
    这里在首帧只留目标组；setSect() 一接手就撤掉属性，恢复由 [hidden] 控制。
    必须撤：setSectUsable() 要临时展开所有卡片量 offsetParent，被 !important
    压住的话会误判成「只有当前这一组有内容」。 */
-html[data-boot-sect="common"] #v-settings .card[data-sect]:not([data-sect="common"]),
-html[data-boot-sect="security"] #v-settings .card[data-sect]:not([data-sect="security"]){display:none!important}
+html[data-boot-sect="security"] #v-settings .card[data-sect]:not([data-sect="security"]),
+html[data-boot-sect="prefs"] #v-settings .card[data-sect]:not([data-sect="prefs"]),
+html[data-boot-sect="notify"] #v-settings .card[data-sect]:not([data-sect="notify"]),
+html[data-boot-sect="debug"] #v-settings .card[data-sect]:not([data-sect="debug"]){display:none!important}
 /* 分组包裹层在整组卡片都收走后一起收掉，避免留下 0 高的空块 */
-#v-settings > .need-admin:not(:has(.card[data-sect]:not([hidden]))),
-#v-settings > .need-owner:not(:has(.card[data-sect]:not([hidden]))){display:none!important}
+.set-body > .need-admin:not(:has(.card[data-sect]:not([hidden]))),
+.set-body > .need-owner:not(:has(.card[data-sect]:not([hidden]))){display:none!important}
 /* 按钮高亮：先把 HTML 写死的「常用 .on」还原成未选中，再给目标组套上
    .seg-lg button.on 的同一套观感。两条同权重，靠源序决定，别调换。 */
-html[data-boot-sect] #set_sect_seg button.on{background:none;color:var(--muted);box-shadow:none}
-html[data-boot-sect="common"] #set_sect_seg button[data-sect="common"],
-html[data-boot-sect="security"] #set_sect_seg button[data-sect="security"]{
-  background:var(--acc-soft);color:var(--acc-text);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 42%,transparent)}
+html[data-boot-sect] #set_sect_seg .nv.on{background:none;color:var(--muted);font-weight:400}
+html[data-boot-sect="security"] #set_sect_seg .nv[data-sect="security"],
+html[data-boot-sect="prefs"] #set_sect_seg .nv[data-sect="prefs"],
+html[data-boot-sect="notify"] #set_sect_seg .nv[data-sect="notify"],
+html[data-boot-sect="debug"] #set_sect_seg .nv[data-sect="debug"]{
+  background:var(--acc-soft);color:var(--acc-text);font-weight:600}
 /* 合并页的页内分段（配合 boot.js 的 data-boot-vsec="视图:分段"）。
    和设置页同一个道理：不在这里钉住，刷新会先画一帧「几段一起摊开」，
    然后才收成一段——那是比不做分段更糟的闪。
@@ -569,7 +572,21 @@ body[data-role="admin"] .need-owner{display:none!important}
 .pulse.warn{background:var(--warn);animation:none;box-shadow:none}
 .top-pill.stale{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
-.content{padding:24px 28px calc(48px + env(safe-area-inset-bottom));max-width:1240px;width:100%;margin:0 auto}
+.content{padding:24px 28px calc(48px + env(safe-area-inset-bottom));max-width:1240px;width:100%;margin:0 auto;
+  flex:1;min-height:0;display:flex;flex-direction:column}
+/* ============ 页型宽度档（稿 319/360/720） ============
+   每一页的宽度由「这一页放什么」决定，不是全站一个 1240：
+   概览 1280 放双卡，列表页 ≤1000 让表行不散，设置页吃满留给段导航 + 内容。
+   用 :has 挂在当前页上，切页就换宽度，别再多一层包裹。 */
+body:has(#v-overview.active) .content{max-width:1336px}
+body:has(#v-inbounds.active) .content,body:has(#v-traffic.active) .content{max-width:1056px}
+/* 设置型与概览型同为 1280：段导航 180 + 列表段吃满（稿 720）。1240 会让正文右侧
+   比导航多缩 40，页心左右不再对称。 */
+body:has(#v-settings.active) .content{max-width:1336px}
+/* 吃满高度的页：内容区最后一块吃掉剩余高度，余量落在卡里，不落在页面背景上 */
+.view[data-fill]{display:none}
+.view[data-fill].active{display:flex;flex-direction:column;flex:1;min-height:0}
+.view-inner{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
 @media (max-width:960px){
   /* ---- 手机上不用「固定高度外壳 + 内部滚动」----
      Android 上（Edge / 系统浏览器 / Chrome 都一样）这套结构有两个顽固问题：
@@ -661,6 +678,103 @@ body[data-role="admin"] .need-owner{display:none!important}
 .set-tabs[hidden]{display:none}
 /* 说明文字靠右，与命令条右侧状态胶囊同一条视觉基线 */
 .set-tabs-hint{font-size:13px;line-height:1.5;margin-left:auto;text-align:right;min-width:200px}
+
+/* ============ 列表型：页签一层 + 工具条 + 表卡吃满（稿 324、326–334、359–366） ============
+   这一型的层级只有一层：页签换页，工具条筛同一张表，不再往卡片里塞第二排按钮。
+   宽度由页型规则给（≤1000），名称列吃剩余宽度，数字列右对齐——表是用来竖着
+   对账的，列宽不稳就没有「账本」的观感。 */
+.vsec-tabs{display:flex;align-items:center;gap:2px;flex:none;border-bottom:1px solid var(--line);margin-bottom:2px}
+.vsec-tabs button{appearance:none;border:none;background:none;color:var(--muted);
+  font:inherit;font-size:13.5px;line-height:1.4;padding:8px 12px 10px;cursor:pointer;
+  border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;align-items:center;gap:6px;
+  border-radius:var(--r) var(--r) 0 0;transition:color var(--t),background var(--t),border-color var(--t)}
+.vsec-tabs button:hover{color:var(--text);background:var(--hover)}
+.vsec-tabs button.on{color:var(--text);font-weight:600;border-bottom-color:var(--acc-btn)}
+.vsec-tabs .c{font-size:11.5px;line-height:1;padding:2px 6px;border-radius:99px;
+  background:var(--hover);color:var(--muted);font-variant-numeric:tabular-nums}
+.vsec-tabs button.on .c{background:var(--acc-soft);color:var(--acc-text)}
+
+/* 显式补 hidden：作者样式的 display:flex 会盖住 [hidden] 的 UA display:none，
+   于是「藏起来的工具条」照样占 44px 高——页面上看不出东西，但表格永远差一截。 */
+.list-toolbar[hidden]{display:none}
+.list-toolbar{display:flex;align-items:center;gap:8px;flex:none;padding:2px 0 10px;flex-wrap:wrap}
+.list-toolbar .lt-q{position:relative;display:flex;align-items:center;width:240px;flex:none}
+.list-toolbar .lt-qi{position:absolute;left:9px;color:var(--muted);pointer-events:none;width:14px;height:14px}
+.list-toolbar input[type=search]{width:100%;height:32px;padding:0 10px 0 30px;border-radius:var(--r);
+  border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:13px}
+.list-toolbar input[type=search]:focus{outline:none;border-color:var(--acc-btn);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--acc-btn) 18%,transparent)}
+.list-toolbar .lt-n{position:absolute;right:8px;font-size:11.5px;color:var(--acc-text);pointer-events:none}
+.list-toolbar .lt-sel select{height:32px;padding:0 26px 0 10px;border-radius:var(--r);
+  border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.list-toolbar .lt-acts{margin-left:auto;display:flex;align-items:center;gap:8px}
+
+/* 表卡：自己吃满剩余高度，行少时余量留在表内，不落在页面背景上（稿 362） */
+.card.list-card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.card.list-card>.drift{margin:12px 16px 0}
+.card.list-card>.drift+.drift{margin-top:8px}
+.card.list-card>.ib-batch{margin:12px 16px 0}
+.card.list-card .tbl-wrap{flex:1 1 auto;min-height:0;overflow:auto}
+.card.list-card table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.card.list-card thead th{position:sticky;top:0;z-index:2;background:var(--card);
+  height:40px;font-size:12px;font-weight:500;color:var(--muted);text-align:left;
+  padding:0 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.card.list-card thead th:first-of-type{padding-left:16px}
+.card.list-card thead th:last-of-type{padding-right:16px}
+.card.list-card tbody td{height:44px;padding:0 10px;border-bottom:1px solid var(--line);
+  font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card.list-card tbody tr:last-child td{border-bottom:none}
+.card.list-card tbody td:first-of-type{padding-left:16px}
+.card.list-card tbody td:last-of-type{padding-right:16px}
+.card.list-card tbody tr:hover td{background:var(--hover)}
+.list-foot[hidden]{display:none}
+.list-foot{flex:none;display:flex;align-items:center;gap:8px;padding:10px 4px 0;
+  font-size:12px;color:var(--muted)}
+/* 表头排序：只有名称 / 协议 / 监听 / 用户能排，其余列是读数不是账本 */
+.th-sort{appearance:none;border:none;background:none;padding:0;font:inherit;font-size:12px;
+  color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.th-sort:hover{color:var(--text)}
+.th-sort.rt{flex-direction:row-reverse}
+.th-i{width:0;height:0;border:4px solid transparent;border-top-color:var(--muted);margin-top:3px;opacity:.35}
+.th-sort.on{color:var(--text)}
+.th-sort.on .th-i{opacity:1}
+.th-sort.on.asc .th-i{border-top-color:transparent;border-bottom-color:var(--text);margin-top:-3px}
+
+/* ============ 设置型：段导航 180 + 内容吃满（稿 720、724、789–795） ============
+   横向页签换成左侧段导航。差别不只是朝向：页签是「同一层里再切一层」，
+   段导航是「换区」——四段各有自己的保存与危险度排序，横着排会让人以为
+   它们是一屏里的四块内容。选中一段，页内只留这一段，不跨段拼凑。 */
+.set-wrap{display:flex;align-items:flex-start;gap:24px}
+.subnav{width:180px;flex:none;display:flex;flex-direction:column;gap:2px;position:sticky;top:8px}
+.subnav .nv{display:block;width:100%;text-align:left;padding:8px 12px;border-radius:var(--r);
+  border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:13px;
+  line-height:1.5;cursor:pointer;transition:background var(--t),color var(--t)}
+.subnav .nv:hover{background:var(--hover);color:var(--text)}
+.subnav .nv.on{background:var(--acc-soft);color:var(--acc-text);font-weight:600}
+.subnav .nv[disabled]{opacity:.45;cursor:not-allowed}
+.set-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:20px}
+/* 段内卡片自己不再带下距：间距统一由 .set-body 的 20 给，否则「20 + 18」叠成 38 */
+.set-body>.card,.set-body>.need-admin>.card,.set-body>.need-owner>.card{margin-bottom:0}
+@media (max-width:880px){
+  .set-wrap{flex-direction:column;gap:16px}
+  .subnav{width:100%;flex-direction:row;flex-wrap:wrap;position:static;gap:6px}
+  .subnav .nv{width:auto}
+}
+/* 账号条：跨段常驻，它是「我」的锚点（稿 790）。只回答五个问题，不放可编辑字段。 */
+.acct-bar{display:flex;align-items:center;gap:32px;padding:14px 20px;flex-wrap:wrap}
+.acct-bar .av{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;
+  background:var(--acc-soft);color:var(--acc-text);font-weight:650;font-size:13px;letter-spacing:.4px}
+.mc{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mc .lb{font-size:11.5px;color:var(--muted);line-height:1.4}
+.mc .vl{font-size:13px;color:var(--text);display:flex;align-items:center;gap:6px;line-height:1.5}
+.acct-bar .bar-ops{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* 底部三条策略卡按 24 三等分（稿 777–782）：它们回答同一类问题，横排便于一起扫。 */
+.policy-row{display:flex;gap:24px}
+.policy-row>*{flex:1;min-width:0;margin-bottom:0}
+/* 保存条是临时件：干净态根本不渲染出来（稿 792）。以前四张卡各挂一条常驻的
+   「保存设置」，用户永远看不到这页干净的样子。 */
+.savebar[hidden]{display:none}
+@media (max-width:760px){.policy-row{flex-direction:column;gap:16px}}
 .card[hidden]{display:none}
 /* 卡片底部操作条：把「保存」这类按钮和上方的说明文字隔开 */
 .card-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;
@@ -778,6 +892,9 @@ body[data-role="admin"] .need-owner{display:none!important}
 .wb-card.is-empty .chart-wrap{margin-top:2px}
 .wb-card.is-empty .mini-stats{display:none}
 .chart-wrap canvas{width:100%;max-width:100%;display:block}
+/* data-fill：画布吃掉容器剩余高度（概览首卡）。高度由 flex 决定，不由画布决定，
+   否则「画布 268 → 卡片 268+ → 再按卡片算画布」会越画越高。 */
+.chart-wrap[data-fill] canvas{height:100%}
 .chart-tip{position:absolute;pointer-events:none;z-index:5;background:var(--card);border:1px solid var(--line);
   border-radius:var(--r-lg);box-shadow:var(--shadow-lg);padding:9px 12px;font-size:12px;min-width:132px;
   opacity:0;transform:translate(-50%,-112%);transition:opacity .14s ease}
@@ -1064,10 +1181,8 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
   background-position:calc(100% - 14px) 14px,calc(100% - 9px) 14px;
   background-size:5px 5px,5px 5px;background-repeat:no-repeat}
 .ib-sort:focus-visible{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
-/* 批量选择：只在「批量」模式下露出勾选列，平时不加宽表格。 */
-.ib-selbtn[aria-pressed="true"]{border-color:var(--acc);color:var(--acc);background:var(--acc-soft)}
-.ib-selcol,.ib-sel{display:none}
-body.ib-selmode .ib-selcol,body.ib-selmode .ib-sel{display:table-cell}
+/* 勾选列常驻（稿 336 首列就是复选框）：勾一下就浮出批量条，
+   不再有「先点批量模式才能勾」那道多余的层——那一层只让人多点一次。 */
 .ib-selcol{width:34px}
 .ib-sel{padding-left:2px!important}
 .ib-sel input{width:16px;height:16px;accent-color:var(--acc);cursor:pointer}
@@ -1161,70 +1276,42 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
 @media (max-width:760px){
   /* 只作用于「入站」这张卡：同一页的「用户」是 7 列另一套语义（启用在第 6 列），
      套同一组 nth-child 会把凭据/订阅/配额全藏了。 */
+  /* 手机：一条对象一张卡，标签与值同一行、能省的列都省掉（稿 366）。
+     次要列先藏：地址、用户、下行——手机上它们只在排障时有用，而排障一半会去详情。
+     列用 data-col 认，不用 nth-child：列的增删不该改一次 CSS。 */
   #v-inbounds [data-vsect="inbound"] .tbl-wrap{overflow:visible;margin:0}
   #v-inbounds [data-vsect="inbound"] table,
-  #v-inbounds [data-vsect="inbound"] tbody{display:block}
-  #v-inbounds [data-vsect="inbound"] thead{display:none}
+  #v-inbounds [data-vsect="inbound"] tbody{display:block;width:100%}
+  #v-inbounds [data-vsect="inbound"] thead,
+  #v-inbounds [data-vsect="inbound"] colgroup{display:none}
   #v-inbounds [data-vsect="inbound"] tbody tr{display:grid;
     grid-template-columns:auto minmax(0,1fr) auto;
-    grid-template-areas:"sel name sw" "sel st st" "sel meta meta" "sel acts acts";gap:8px 10px;align-items:start;
-    padding:12px 2px;border-bottom:1px solid var(--line);white-space:normal}
+    grid-template-areas:"sel name st" "sel meta meta" "acts acts acts";
+    gap:6px 10px;align-items:start;padding:12px 14px;
+    border-bottom:1px solid var(--line);white-space:normal}
   #v-inbounds [data-vsect="inbound"] tbody tr:hover{background:transparent}
-  #v-inbounds [data-vsect="inbound"] tbody td{display:none;padding:0;border:0;white-space:normal}
-  #v-inbounds [data-vsect="inbound"] .ib-name{display:block;grid-area:name}
-  #v-inbounds [data-vsect="inbound"] .ib-st{display:block;grid-area:st}
-  /* 手机上空一行的代价太大：状态正常（已启用 + 内核在位）时这一行没有信息量，
-     不占位；未启用 / 草稿 / 内核未装才显示。开关本身就是「启用」的指示。 */
-  #v-inbounds [data-vsect="inbound"] .ib-st.ok{display:none}
-  #v-inbounds [data-vsect="inbound"] .ib-meta{display:block;grid-area:meta;white-space:normal}
-  #v-inbounds .ib-meta .ib-u-btn{display:inline-flex;align-items:center;height:32px;margin:-8px -2px}
-  /* 用户卡头挤了三样东西：标题、筛选条、新增按钮。手机上让筛选条独占一行，
-     标题和按钮留在第一行，否则「新增用户」会被挤到第二行左边、看着像错位。 */
-  #v-inbounds .card[data-vsect="user"] h3{row-gap:8px}
-  /* 入站卡头四样东西（标题、排序、批量、新增）在 390px 里挤成两三行，
-     四套皮肤的行高与换行点各不相同。固定成两行：标题/批量/新增，排序单独一行。 */
-  #v-inbounds [data-vsect="inbound"] > h3{
-    display:grid;grid-template-columns:minmax(0,1fr) auto auto;
-    grid-template-rows:44px 32px;
-    grid-template-areas:"title batch add" "sort sort sort";
-    align-items:center;gap:8px;margin-bottom:12px}
-  #v-inbounds [data-vsect="inbound"] > h3 .ib-title{
-    grid-area:title;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #v-inbounds [data-vsect="inbound"] > h3 .spacer{display:none}
-  #v-inbounds [data-vsect="inbound"] > h3 .ib-sort-wrap{grid-area:sort;justify-self:start;margin:0}
-  #v-inbounds [data-vsect="inbound"] > h3 .ib-selbtn{grid-area:batch}
-  #v-inbounds [data-vsect="inbound"] > h3 [data-act="openInboundModal"]{grid-area:add}
-  #v-inbounds .card[data-vsect="user"] h3 .cl-chip{order:3;flex:1 1 100%;justify-content:space-between}
-  #v-inbounds [data-vsect="inbound"] .ib-users{display:none}
-  #v-inbounds [data-vsect="inbound"] .ib-sw{display:block;grid-area:sw;justify-self:end;padding-top:2px}
-  /* 勾选框竖着跨四行，和名称顶端对齐；不进入批量模式时整格不占位。 */
-  #v-inbounds [data-vsect="inbound"] .ib-sel{display:none;grid-area:sel;align-items:flex-start;padding:2px 6px 0 0}
-  body.ib-selmode #v-inbounds [data-vsect="inbound"] .ib-sel{display:flex}
-  .ib-selbtn .txt{display:none}
-  /* 空态/无匹配是一行 colspan 说明，没有任何 .ib-* 类；不单独放行就会被上面的
-     td{display:none} 一起藏掉，手机只剩一张空白卡。 */
+  #v-inbounds [data-vsect="inbound"] tbody td{display:block;height:auto;padding:0;border:0;
+    white-space:normal;overflow:visible;text-overflow:clip}
+  #v-inbounds [data-vsect="inbound"] [data-col="addr"],
+  #v-inbounds [data-vsect="inbound"] [data-col="users"],
+  #v-inbounds [data-vsect="inbound"] [data-col="down"],
+  #v-inbounds [data-vsect="inbound"] .ib-selcol{display:none}
+  #v-inbounds [data-vsect="inbound"] [data-col="name"]{grid-area:name;font-size:14px;min-width:0;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #v-inbounds [data-vsect="inbound"] [data-col="st"]{grid-area:st;justify-self:end;display:flex;gap:6px;flex-wrap:wrap}
+  /* 协议与监听并成一行：「VLESS Reality · :443」读起来是一个事实，不是两列 */
+  #v-inbounds [data-vsect="inbound"] [data-col="proto"]{grid-area:meta;font-size:12.5px;color:var(--muted)}
+  #v-inbounds [data-vsect="inbound"] [data-col="listen"]{display:none}
+  #v-inbounds [data-vsect="inbound"] [data-col="proto"]::after{
+    content:" · " attr(data-port);color:var(--muted)}
+  #v-inbounds [data-vsect="inbound"] .ib-sel{grid-area:sel;align-items:start;padding:2px 4px 0 0!important}
+  #v-inbounds [data-vsect="inbound"] [data-col="acts"]{display:flex;grid-area:acts;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+  #v-inbounds [data-vsect="inbound"] [data-col="acts"]>.btn{flex:0 0 auto}
   #v-inbounds [data-vsect="inbound"] tbody tr.ib-empty-tr{display:block;padding:0;border-bottom:0}
   #v-inbounds [data-vsect="inbound"] tbody td.empty{display:block;padding:16px 0 18px;text-align:center}
-  #v-inbounds [data-vsect="inbound"] .ib-acts{display:flex;grid-area:acts;flex-wrap:wrap;gap:6px}
-  #v-inbounds [data-vsect="inbound"] .ib-acts>.btn{flex:1 1 calc(50% - 3px)}
-  #v-inbounds [data-vsect="inbound"] .ib-more{flex:1 1 calc(50% - 3px)}
-  #v-inbounds [data-vsect="inbound"] .ib-more>summary{width:100%;justify-content:center}
-  #v-inbounds [data-vsect="inbound"] .ib-more[open]{flex:1 1 100%}
-  #v-inbounds [data-vsect="inbound"] details.ib-more[open] > .ib-more-list{display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));position:static;gap:6px;margin:6px 0 0;
-    width:auto;min-width:0;padding:0;background:none;border:0;box-shadow:none}
-  #v-inbounds [data-vsect="inbound"] .ib-more-list .btn{width:100%}
-  #v-inbounds .ib-addr{display:block;margin-top:2px}
-  #v-inbounds .ib-m{display:inline;margin:0 0 0 6px;white-space:normal}
-  /* 「用户」列在手机卡片里是隐藏的，数字并进 meta 行，否则这一列白加。 */
-  #v-inbounds .ib-u{display:inline}
-  #v-inbounds span.ib-u::before{content:" · "}
-  /* 桌面上筛选框右对齐只占 300px；手机上让它吃满整宽，拇指好点。 */
-  #v-inbounds .ib-tools{justify-content:stretch;position:relative}
-  #v-inbounds .ib-q{flex:1 1 auto}
-  /* 手机上不占位显示计数，但保留给读屏：一眼看片更干净，列表里本来就数得清。 */
-  #v-inbounds .ib-q-n{position:absolute;min-width:0;width:1px;height:1px;overflow:hidden;
-    clip-path:inset(50%);pointer-events:none}
+  /* 页脚在卡外，.content 已经按 --nav-h 留过底边距，这里只补一点呼吸；
+     再叠一次 nav-h 会把页脚顶到半屏之外。 */
+  #v-inbounds .list-foot{padding-bottom:4px}
   #v-inbounds [data-vsect="inbound"] tbody tr:last-child td{border-bottom:none}
   /* 用户表同款：≤760px 不再让 1040px 的 7 列表格横滑，改成一列卡片。
      名称 + 开关一行，凭据/订阅各一行，配额与到期并排，动作两列。 */
@@ -1715,7 +1802,45 @@ canvas{display:block;width:100%}
 .wb-card:hover{box-shadow:var(--elev-2);border-color:var(--acc-soft)}
 /* 首屏只留四张主卡：KPI / 占比 / 排行收进「更多数据」。
    折叠区是独立 section，不参与瀑布流与卡片排序，隐藏卡不会被算进 span。 */
-.wb-more-sec{margin-top:var(--dens-gap)}
+.wb-more-sec{margin-top:20px}
+/* ============ 概览型（稿 244–319） ============ */
+/* 提示条：一行一句话 + 两个动作。它不是卡片——卡片是内容块，这是「有事要你看」 */
+.ov-alert{display:flex;align-items:center;gap:12px;padding:10px 16px;margin-bottom:20px;
+  border:1px solid color-mix(in srgb,var(--warn) 38%,var(--line));border-radius:var(--r-lg);
+  background:color-mix(in srgb,var(--warn) 9%,var(--card));font-size:13px}
+.ov-alert[hidden]{display:none}
+.ov-alert .oa-t{flex:1;min-width:0}
+.ov-alert .oa-ops{display:flex;gap:14px;flex:none}
+.ov-alert .lnk{border:0;background:none;padding:0;color:var(--acc-text);font:inherit;font-size:13px;cursor:pointer}
+.ov-alert .lnk.q{color:var(--muted)}
+/* 四个动作等分一行，高度 40：它们是同一档的「推进一步」，不该有大有小 */
+.ov-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.ov-acts .btn{height:40px;justify-content:center}
+/* 双卡 1:1 且等高：flex:1 1 0 让两卡分同一份宽度，height 由同一行决定 */
+.ov-pair{display:flex;gap:24px;flex:1;min-height:0}
+.ov-pair>.ov-card{flex:1 1 0;min-width:0;margin-bottom:0;display:flex;flex-direction:column;min-height:0}
+.ov-ch{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.ov-ch b{font-size:15px;font-weight:650;letter-spacing:.2px}
+.ov-ch .muted{font-size:11.5px}
+.ov-ch .ov-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.ov-cb{display:flex;flex-direction:column;flex:1;min-height:0}
+.ov-stats{display:flex;gap:24px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.ov-stats .ms-l{font-size:11.5px;color:var(--muted);line-height:1.4}
+.ov-stats .ms-v{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+/* 内核卡与流量卡等高（稿：双卡 1:1 吸收剩余高度）。行按等距摊开，
+   而不是把整块空白堆在「证书」与页脚之间——空白有节奏才像表格，堆一处像没画完。 */
+.kvlist{display:flex;flex-direction:column;flex:1;justify-content:space-between}
+.kv{display:flex;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--muted);font-size:12.5px}
+.kv .v{margin-left:auto;font-size:13px;font-weight:500}
+.ov-foot{display:flex;align-items:center;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.ov-foot .dotline{margin-left:auto;font-size:11.5px;color:var(--muted)}
+@media (max-width:880px){
+  .ov-acts{grid-template-columns:1fr 1fr}
+  .ov-pair{flex-direction:column}
+  .ov-pair>.ov-card{min-height:220px}
+}
 .wb-more-btn{display:flex;align-items:center;gap:10px;width:100%;cursor:pointer;
   text-align:left;color:var(--text);font:inherit;
   transition:border-color var(--t),background var(--t)}
@@ -2163,11 +2288,18 @@ html[data-skin="base"] tbody td{height:44px;padding:0 12px}
     height:var(--st-bar-h);border:none;border-bottom:1px solid var(--line);
     border-radius:0;background:var(--card);box-shadow:none;flex-wrap:nowrap;
   }
-  html[data-skin="base"] .content{max-width:none;margin:0;padding:24px 44px 28px 28px}
+  /* 默认皮肤不再覆盖内容区宽度与左右内边距：
+     原来这里 max-width:none + padding 右 44 / 左 28，一是不对称（左右各多 16px，
+     页心就偏左），二是把页面宽度档全废掉（列表页 1056、概览 1336 都被它压平）。
+     宽度档归 .content 的页型规则管，皮肤只换色与描边。 */
+  html[data-skin="base"] .content{padding-top:24px;padding-bottom:28px}
 
   html[data-skin="base"] .wb-card{padding:var(--dens-pad) calc(var(--dens-pad) + 4px)}
   html[data-skin="base"] .wb-head{margin-bottom:12px}
-  html[data-skin="base"] .side-apply{margin-top:12px;height:36px;border-radius:var(--sh-btn)}
+  /* 默认皮肤按 v3 稿：侧栏只回答「你在哪」，不挂主操作（稿 235）。
+     应用配置的入口在概览第一动作与命令面板（Ctrl K），不再是侧栏那条实心大按钮。
+     其它皮肤保留原位置，HIG 自己会把它搬进工具栏。 */
+  html[data-skin="base"] .side-apply{display:none}
 }
 
 /* 窄屏底栏：桌面 32 是鼠标行高，触屏按 44 才够按；沿用 32 会把 11px 标签压成 5px，
@@ -3734,53 +3866,53 @@ html[data-skin] .cmdbar{flex:0 0 auto}
 
     <!-- 概览：命令工作台。卡片可折叠 / 置顶 / 排序，布局存后端设置；
          瀑布流只在桌面启用，DOM 顺序始终等于视觉与 Tab 顺序。 -->
-    <section id="v-overview" class="view active">
-      <!-- 方案 B 设计稿：命令条下面直接进工作台，不做占满首屏的 Hero。
-           原来的品牌大卡把第一屏全吃掉，四张卡片要滚动才看得见；
-           现在保留同样信息但不占位。上次登录时间降级成一行脚注。 -->
+    <section id="v-overview" class="view active" data-fill>
+      <div class="view-inner" data-ov-inner>
+      <!-- 概览型（稿 241、244–253、254–319）：待办在最上，快捷动作第二，
+           两张卡吸收剩余高度后等高；不做 KPI 大屏——进来先看「要处理什么」，
+           数字往下沉，视线才有起点。 -->
       <p id="last_login_line" class="hide" style="font-size:11.5px;margin:0 2px 9px"></p>
 
-      <div id="workbench">
-        <div class="wb-card" data-wb="todo" data-title="今天要处理" data-hint="汇总待办，点一下直达">
-          <div class="wb-head"></div>
-          <div class="wb-body"><div class="todo-list" id="wbTodo"></div></div>
-        </div>
+      <!-- 修订提示条：常驻件，只在真有要处理的事时出现（干净态不占位）。
+           一行说清「有几件、最早一件什么时候」，两个动作是「去看」和「先记着」。 -->
+      <div class="ov-alert" data-ov-alert id="ov_alert" hidden>
+        <span class="oa-t" id="ov_alert_text">—</span>
+        <span class="oa-ops">
+          <button class="lnk" data-act="goto" data-args='["ops"]'>查看修订</button>
+          <button class="lnk q" data-act="ovAlertLater">稍后</button>
+        </span>
+      </div>
 
-        <div class="wb-card" data-wb="trend" data-title="流量趋势" data-hint="近 14 天 · 上行 / 下行">
-          <div class="wb-head"></div>
-          <div class="wb-body">
-            <div class="legend" style="margin-bottom:8px"><span class="li"><i style="background:var(--chart-down)"></i>下行</span>
-              <span class="li"><i style="background:var(--chart-up)"></i>上行</span></div>
-            <div class="chart-wrap"><canvas id="ov_chart"></canvas><div class="chart-tip" id="ov_tip"></div></div>
-            <div class="mini-stats" id="ov_stats"></div>
+      <!-- 四个快捷动作一行：都在这一屏里能把事推进一步，不跳页完成 -->
+      <div class="ov-acts">
+        <button class="btn" data-ov-act data-act="ovApplyAll">应用全部修订</button>
+        <button class="btn" data-ov-act data-act="ovRestartCore">重启内核</button>
+        <button class="btn" data-ov-act data-act="ovSpeedTest">测速</button>
+        <button class="btn" data-ov-act data-act="ovNewBackup">新建备份</button>
+      </div>
+
+      <div class="ov-pair">
+        <div class="card ov-card" data-ov-card>
+          <div class="ov-ch"><b>入站流量</b><span class="muted" id="ov_range">近 14 天 · 上行 / 下行</span>
+            <span class="ov-r"><span class="seg sm" id="ov_range_seg" role="group" aria-label="时间区间">
+              <button class="on" data-act="ovRange" data-args='[14]' aria-pressed="true">14d</button>
+              <button data-act="ovRange" data-args='[7]' aria-pressed="false">7d</button>
+              <button data-act="ovRange" data-args='[30]' aria-pressed="false">30d</button>
+            </span></span></div>
+          <div class="ov-cb">
+            <div class="chart-wrap" data-fill style="flex:1;min-height:0"><canvas id="ov_chart"></canvas><div class="chart-tip" id="ov_tip"></div></div>
+            <div class="ov-stats" id="ov_stats"></div>
           </div>
         </div>
 
-        <div class="wb-card" data-wb="cores" data-title="内核状态" data-hint="运行状态与实时速率">
-          <div class="wb-head"></div>
-          <div class="wb-body">
-            <div class="rings" id="ov_rings"></div>
-            <h3 style="margin-top:20px;font-size:14px;font-weight:650">实时速率
-              <span class="muted" id="live_at" style="font-weight:400;font-size:11.5px">每 5 秒采样</span></h3>
-            <div class="chart-wrap"><canvas id="ov_live"></canvas></div>
-            <div style="display:flex;gap:22px;margin-top:10px;flex-wrap:wrap">
-              <span class="muted">↑ 上行 <b class="mono" id="liveUp" style="color:var(--text)">—</b></span>
-              <span class="muted">↓ 下行 <b class="mono" id="liveDown" style="color:var(--text)">—</b></span>
-            </div>
-            <button class="btn sm" data-act="loadStatus" style="margin-top:12px">刷新状态</button>
-          </div>
-        </div>
-
-        <div class="wb-card" data-wb="quick" data-title="快捷操作" data-hint="常用动作一步到位">
-          <div class="wb-head"></div>
-          <div class="wb-body">
-            <div class="quick-grid">
-              <button class="quick" data-act="openInboundModal"><span class="qi"><svg class="i" data-ms="dns" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M300-720q-25 0-42.5 17.5T240-660q0 25 17.5 42.5T300-600q25 0 42.5-17.5T360-660q0-25-17.5-42.5T300-720Zm0 400q-25 0-42.5 17.5T240-260q0 25 17.5 42.5T300-200q25 0 42.5-17.5T360-260q0-25-17.5-42.5T300-320ZM160-840h640q17 0 28.5 11.5T840-800v280q0 17-11.5 28.5T800-480H160q-17 0-28.5-11.5T120-520v-280q0-17 11.5-28.5T160-840Zm0 400h640q17 0 28.5 11.5T840-400v280q0 17-11.5 28.5T800-80H160q-17 0-28.5-11.5T120-120v-280q0-17 11.5-28.5T160-440Z"/></g></svg></span>新增入站</button>
-              <button class="quick" data-act="openClientModal"><span class="qi"><svg class="i" data-ms="person_add" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M720-520h-80q-17 0-28.5-11.5T600-560q0-17 11.5-28.5T640-600h80v-80q0-17 11.5-28.5T760-720q17 0 28.5 11.5T800-680v80h80q17 0 28.5 11.5T920-560q0 17-11.5 28.5T880-520h-80v80q0 17-11.5 28.5T760-400q-17 0-28.5-11.5T720-440v-80Zm-473-7q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47ZM40-240v-32q0-34 17.5-62.5T104-378q62-31 126-46.5T360-440q66 0 130 15.5T616-378q29 15 46.5 43.5T680-272v32q0 33-23.5 56.5T600-160H120q-33 0-56.5-23.5T40-240Z"/></g></svg></span>新增用户</button>
-              <button class="quick" data-act="goto" data-args='["import"]'><span class="qi"><svg class="i" data-ms="link" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M280-280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h120q17 0 28.5 11.5T440-640q0 17-11.5 28.5T400-600H280q-50 0-85 35t-35 85q0 50 35 85t85 35h120q17 0 28.5 11.5T440-320q0 17-11.5 28.5T400-280H280Zm80-160q-17 0-28.5-11.5T320-480q0-17 11.5-28.5T360-520h240q17 0 28.5 11.5T640-480q0 17-11.5 28.5T600-440H360Zm200 160q-17 0-28.5-11.5T520-320q0-17 11.5-28.5T560-360h120q50 0 85-35t35-85q0-50-35-85t-85-35H560q-17 0-28.5-11.5T520-640q0-17 11.5-28.5T560-680h120q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H560Z"/></g></svg></span>外部节点</button>
-              <button class="quick" data-act="goto" data-args='["gen"]'><span class="qi"><svg class="i" data-ms="tune" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M451.5-131.5Q440-143 440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5ZM160-200q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm131.5-171.5Q280-383 280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360q-17 0-28.5-11.5ZM480-440q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm131.5-171.5Q600-623 600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600q-17 0-28.5-11.5ZM160-680q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z"/></g></svg></span>生成配置</button>
-              <button class="quick need-admin" data-act="openApply"><span class="qi"><svg class="i" data-ms="check" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path d="M20 6L9 17l-5-5"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="m382-354 339-339q12-12 28-12t28 12q12 12 12 28.5T777-636L410-268q-12 12-28 12t-28-12L182-440q-12-12-11.5-28.5T183-497q12-12 28.5-12t28.5 12l142 143Z"/></g></svg></span>应用配置</button>
-              <button class="quick" data-act="goto" data-args='["settings"]'><span class="qi"><svg class="i" data-ms="settings" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 .33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M433-80q-27 0-46.5-18T363-142l-9-66q-13-5-24.5-12T307-235l-62 26q-25 11-50 2t-39-32l-47-82q-14-23-8-49t27-43l53-40q-1-7-1-13.5v-27q0-6.5 1-13.5l-53-40q-21-17-27-43t8-49l47-82q14-23 39-32t50 2l62 26q11-8 23-15t24-12l9-66q4-26 23.5-44t46.5-18h94q27 0 46.5 18t23.5 44l9 66q13 5 24.5 12t22.5 15l62-26q25-11 50-2t39 32l47 82q14 23 8 49t-27 43l-53 40q1 7 1 13.5v27q0 6.5-2 13.5l53 40q21 17 27 43t-8 49l-48 82q-14 23-39 32t-50-2l-60-26q-11 8-23 15t-24 12l-9 66q-4 26-23.5 44T527-80h-94Zm49-260q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Z"/></g></svg></span>系统设置</button>
+        <div class="card ov-card" data-ov-card>
+          <div class="ov-ch"><b>内核</b><span class="muted" id="kv_core_name">—</span>
+            <span class="ov-r" id="kv_cores_bd"></span></div>
+          <div class="ov-cb">
+            <div class="kvlist" id="kvlist"></div>
+            <div class="ov-foot">
+              <button class="lnk" data-act="goto" data-args='["hostopt"]'>查看主机状态</button>
+              <span class="dotline">每 5 秒刷新</span>
             </div>
           </div>
         </div>
@@ -3804,12 +3936,26 @@ html[data-skin] .cmdbar{flex:0 0 auto}
               <div class="legend" id="ov_legend" style="flex:1;min-width:180px"></div>
             </div>
           </div>
+          <div class="card wb-more-card" data-wb="live">
+            <h3>实时速率 <span class="muted" id="live_at" style="font-weight:400;font-size:11.5px">每 5 秒采样</span></h3>
+            <div class="chart-wrap"><canvas id="ov_live"></canvas></div>
+            <div style="display:flex;gap:22px;margin-top:10px;flex-wrap:wrap">
+              <span class="muted">↑ 上行 <b class="mono" id="liveUp" style="color:var(--text)">—</b></span>
+              <span class="muted">↓ 下行 <b class="mono" id="liveDown" style="color:var(--text)">—</b></span>
+            </div>
+            <button class="btn sm" data-act="loadStatus" style="margin-top:12px">刷新状态</button>
+          </div>
+          <div class="card wb-more-card" data-wb="todo">
+            <h3>待处理事项 <span class="muted" style="font-weight:400;font-size:12px">汇总，点一下直达</span></h3>
+            <div class="todo-list" id="wbTodo"></div>
+          </div>
           <div class="card wb-more-card" data-wb="rank">
             <h3>流量排行 <span class="muted" style="font-weight:400">按用户合计</span></h3>
             <div class="rank" id="ov_rank"></div>
           </div>
         </div>
       </section>
+      </div><!-- /view-inner -->
     </section>
 
 
@@ -4022,39 +4168,45 @@ html[data-skin] .cmdbar{flex:0 0 auto}
     <!-- 入站与用户：新增入站会自动建一个用户，改端口就得连着看订阅——分成
          两页时改完一个必须再点一次侧栏才能看到另一个。页内两段，切段只动
          hidden，不重新请求。 -->
-    <section id="v-inbounds" class="view">
-      <div class="set-tabs">
-        <div class="seg seg-lg vsec-seg" role="tablist" aria-label="入站与用户">
-          <button type="button" role="tab" aria-selected="true" data-vsec-go="inbound" class="on">
-            <svg class="i" data-ms="dns" data-sz="head" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M300-720q-25 0-42.5 17.5T240-660q0 25 17.5 42.5T300-600q25 0 42.5-17.5T360-660q0-25-17.5-42.5T300-720Zm0 400q-25 0-42.5 17.5T240-260q0 25 17.5 42.5T300-200q25 0 42.5-17.5T360-260q0-25-17.5-42.5T300-320ZM160-840h640q17 0 28.5 11.5T840-800v280q0 17-11.5 28.5T800-480H160q-17 0-28.5-11.5T120-520v-280q0-17 11.5-28.5T160-840Zm0 400h640q17 0 28.5 11.5T840-400v280q0 17-11.5 28.5T800-80H160q-17 0-28.5-11.5T120-120v-280q0-17 11.5-28.5T160-440Z"/></g></svg>
-            <span>入站</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" data-vsec-go="user">
-            <svg class="i" data-ms="group" data-sz="head" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M40-272q0-34 17.5-62.5T104-378q62-31 126-46.5T360-440q66 0 130 15.5T616-378q29 15 46.5 43.5T680-272v32q0 33-23.5 56.5T600-160H120q-33 0-56.5-23.5T40-240v-32Zm698 112q11-18 16.5-38.5T760-240v-40q0-44-24.5-84.5T666-434q51 6 96 20.5t84 35.5q36 20 55 44.5t19 53.5v40q0 33-23.5 56.5T840-160H738ZM247-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47Zm466 0q-47 47-113 47-11 0-28-2.5t-28-5.5q27-32 41.5-71t14.5-81q0-42-14.5-81T544-792q14-5 28-6.5t28-1.5q66 0 113 47t47 113q0 66-47 113Z"/></g></svg>
-            <span>用户</span>
-          </button>
-        </div>
+    <section id="v-inbounds" class="view" data-fill>
+      <div class="view-inner" data-list-inner>
+      <!-- 列表型（稿 324、326–334、336–358、359–366）：页签一层换页（带计数），
+           工具条紧跟（搜索 + 协议 + 状态 + 右侧两个动作），表格吃满剩余高度，
+           页脚写条数。批量条只在勾选后浮出，不长期占位。 -->
+      <div class="tabs vsec-tabs" role="tablist" aria-label="入站与用户">
+        <button type="button" role="tab" aria-selected="true" data-vsec-go="inbound" class="on">
+          入站<span class="c" id="ibTabN">—</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-vsec-go="user">
+          用户<span class="c" id="clTabN">—</span>
+        </button>
       </div>
-      <div class="card" data-vsect="inbound">
-        <h3><span class="ib-title">入站列表</span><span class="spacer"></span>
-          <label class="ib-sort-wrap">
-            <select class="ib-sort" id="ibSort" aria-label="入站排序">
-              <option value="id">默认顺序</option>
-              <option value="name">按名称</option>
-              <option value="port">按端口</option>
-              <option value="users">按用户数</option>
-            </select></label>
-          <button class="btn sm need-admin ib-selbtn" id="ibSelBtn" data-act="toggleIbSelect"
-                  aria-pressed="false" title="批量启用、停用或删除"><svg width="14" height="14" viewBox="0 0 24 24"
-                  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="txt">批量</span></button>
-          <button class="btn primary sm" data-act="openInboundModal">+ 新增入站</button></h3>
+
+      <div class="list-toolbar" data-list-toolbar data-vsect="inbound">
+        <span class="lt-q">
+          <svg class="i lt-qi" data-ms="search" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></svg>
+          <input id="ibQ" type="search" autocomplete="off" aria-label="筛选入站"
+                 placeholder="搜索名称或端口">
+          <span class="lt-n" id="ibQN" aria-live="polite"></span>
+        </span>
+        <label class="lt-sel"><select id="ibProto" aria-label="按协议筛选"><option value="">全部协议</option></select></label>
+        <label class="lt-sel"><select id="ibState" aria-label="按状态筛选">
+          <option value="">全部状态</option>
+          <option value="on">启用</option>
+          <option value="off">停用</option>
+          <option value="draft">草稿</option>
+        </select></label>
+        <span class="lt-acts">
+          <button class="btn sm" data-act="openExportModal" title="导出全部入站为分享链接">导出</button>
+          <button class="btn primary sm need-admin" data-act="openInboundModal">新建入站</button>
+        </span>
+      </div>
+
+      <div class="card list-card" data-vsect="inbound">
+        <!-- 提示条：改完配置没应用、或内核没跑，都在这两行里说，不占工具条 -->
         <div class="drift" id="ibDrift" hidden><i class="drift-dot" aria-hidden="true"></i><span id="ibDriftText"></span><button class="btn sm" data-act="openApply">去应用</button></div>
         <div class="drift" id="ibRun" hidden><i class="drift-dot" aria-hidden="true"></i><span id="ibRunText"></span><button class="btn sm" data-act="openApply">去应用</button></div>
-        <div class="ib-tools" id="ibTools" hidden>
-          <span class="ib-q-n" id="ibQN" aria-live="polite"></span>
-          <input class="ib-q" id="ibQ" type="search" autocomplete="off" aria-label="筛选入站"
-                 placeholder="筛选：名称 / 端口 / 协议 / 内核">
-        </div>
+        <!-- 批量条：勾选后才浮出（稿 365「勾选后浮出批量条，不长期占位」） -->
         <div class="ib-batch" id="ibBatch" hidden>
           <span class="ib-batch-n" id="ibBatchN">已选 0 条</span>
           <button class="btn sm" data-act="ibBatchAll">全选</button>
@@ -4064,26 +4216,49 @@ html[data-skin] .cmdbar{flex:0 0 auto}
           <button class="btn sm" data-act="ibBatchExit">取消</button>
         </div>
         <div class="tbl-wrap"><table>
-          <thead><tr><th class="ib-selcol" aria-label="选择" title="勾选这一行用于批量操作"></th><th>名称</th><th>状态</th><th>协议 / 端口</th><th class="num" title="绑定到这条入站的用户数">用户</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
+          <!-- 9 列（稿 336–355）：勾选 / 名称 / 地址 / 协议 / 监听 / 用户 / 下行 / 状态 / 操作。
+               名称吃剩余宽度，其余定宽；数字列右对齐等宽，扫一眼就能竖着对账。
+               排序挂在表头上（稿的工具条只放筛选），点一下换个账本，不额外占一个下拉。 -->
+          <colgroup><col style="width:34px"><col><col style="width:150px"><col style="width:144px"><col style="width:100px"><col style="width:64px"><col style="width:100px"><col style="width:84px"><col style="width:104px"></colgroup>
+          <thead><tr>
+            <th class="ib-selcol" aria-label="选择" title="勾选这一行用于批量操作"></th>
+            <th><button class="th-sort" data-act="ibSortBy" data-args='["name"]' aria-label="按名称排序">名称<i class="th-i" aria-hidden="true"></i></button></th>
+            <th>地址</th>
+            <th><button class="th-sort" data-act="ibSortBy" data-args='["proto"]' aria-label="按协议排序">协议<i class="th-i" aria-hidden="true"></i></button></th>
+            <th><button class="th-sort" data-act="ibSortBy" data-args='["port"]' aria-label="按监听端口排序">监听<i class="th-i" aria-hidden="true"></i></button></th>
+            <th class="ta-r"><button class="th-sort rt" data-act="ibSortBy" data-args='["users"]' aria-label="按用户数排序">用户<i class="th-i" aria-hidden="true"></i></button></th>
+            <th class="ta-r" title="这条入站绑定用户的累计下行">下行</th>
+            <th>状态</th>
+            <th class="ta-r">操作</th>
+          </tr></thead>
           <tbody id="ibtbody"></tbody>
         </table></div>
       </div>
-      <div class="card" data-vsect="user">
-        <h3>用户<span class="spacer"></span>
-          <button class="cl-chip" id="clChip" hidden data-act="clearClFilter"
-                  title="清除入站筛选"><span id="clChipTxt"></span><span class="x" aria-hidden="true">×</span></button>
-          <button class="btn primary sm need-admin" data-act="openClientModal">+ 新增用户</button></h3>
-        <!-- 复用入站筛选条的排版（.ib-tools/.ib-q），用户多起来才出现。 -->
-        <div class="ib-tools" id="clTools" hidden>
-          <span class="ib-q-n" id="clQN" aria-live="polite"></span>
-          <input class="ib-q" id="clQ" type="search" autocomplete="off" aria-label="筛选用户"
-                 placeholder="筛选：名称 / 凭据 / 订阅令牌">
-        </div>
+      <!-- 页脚在卡片之外：它是这一页的读数，不是卡里的内容（稿 356–358）。 -->
+      <div class="list-foot" data-vsect="inbound" id="ibFoot" data-list-foot>共 — 条 · 每页 50 条</div>
+      <!-- 用户段与入站段同型：同一条工具条语法、同一张表卡吃满。
+           两个页签是同一页的两种对象，长得不像会让人以为换了个页面。 -->
+      <div class="list-toolbar" data-list-toolbar data-vsect="user">
+        <span class="lt-q">
+          <svg class="i lt-qi" data-ms="search" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></svg>
+          <input id="clQ" type="search" autocomplete="off" aria-label="筛选用户"
+                 placeholder="搜索名称或凭据">
+          <span class="lt-n" id="clQN" aria-live="polite"></span>
+        </span>
+        <button class="cl-chip" id="clChip" hidden data-act="clearClFilter"
+                title="清除入站筛选"><span id="clChipTxt"></span><span class="x" aria-hidden="true">×</span></button>
+        <span class="lt-acts">
+          <button class="btn primary sm need-admin" data-act="openClientModal">新建用户</button>
+        </span>
+      </div>
+      <div class="card list-card" data-vsect="user">
         <div class="tbl-wrap"><table>
+          <colgroup><col><col style="width:150px"><col style="width:190px"><col style="width:96px"><col style="width:96px"><col style="width:64px"><col style="width:132px"></colgroup>
           <thead><tr><th>名称</th><th>凭据</th><th>订阅链接</th><th>配额</th><th>到期</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="cltbody"></tbody>
         </table></div>
       </div>
+      <div class="list-foot" data-vsect="user" id="clFoot">共 — 条</div>
     </section>
 
 
@@ -4512,29 +4687,42 @@ html[data-skin] .cmdbar{flex:0 0 auto}
            它是高频动作，不该在这里当第三个标签。
            这条钉在顶栏下面不跟着滚——滚到哪张卡都还能切组。
            选中的分组记在 localStorage。 -->
-      <div class="set-tabs">
-        <div class="seg seg-lg" id="set_sect_seg" role="tablist" aria-label="设置分组">
-          <button type="button" role="tab" aria-selected="true" data-sect="common" class="on">
-            <svg class="i" data-ms="tune" data-sz="head" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M451.5-131.5Q440-143 440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5ZM160-200q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm131.5-171.5Q280-383 280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360q-17 0-28.5-11.5ZM480-440q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm131.5-171.5Q600-623 600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600q-17 0-28.5-11.5ZM160-680q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z"/></g></svg>
-            <span>偏好</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" data-sect="security">
-            <svg class="i" data-ms="verified_user" data-sz="head" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m8.5 11.5 2.5 2.5 4.5-4.5"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="m438-452-56-56q-12-12-28-12t-28 12q-12 12-12 28.5t12 28.5l84 85q12 12 28 12t28-12l170-170q12-12 12-28.5T636-593q-12-12-28.5-12T579-593L438-452Zm29 367q-6-1-12-3-135-45-215-166.5T160-516v-189q0-25 14.5-45t37.5-29l240-90q14-5 28-5t28 5l240 90q23 9 37.5 29t14.5 45v189q0 140-80 261.5T505-88q-6 2-12 3t-13 1q-7 0-13-1Z"/></g></svg>
-            <span>安全</span>
-          </button>
-        </div>
-        <span class="muted set-tabs-hint" id="set_sect_hint" aria-live="polite"></span>
-      </div>
+      <div class="set-wrap">
+        <!-- 段导航只做一件事：换区。选中哪一段，页内就只有那一段的内容（稿 789）。 -->
+        <nav class="subnav" id="set_sect_seg" role="tablist" aria-label="设置分段" aria-orientation="vertical">
+          <button type="button" role="tab" aria-selected="true" data-sect="security" class="nv on">账号与安全</button>
+          <button type="button" role="tab" aria-selected="false" data-sect="prefs" class="nv">偏好</button>
+          <button type="button" role="tab" aria-selected="false" data-sect="notify" class="nv">通知</button>
+          <button type="button" role="tab" aria-selected="false" data-sect="debug" class="nv">排障</button>
+        </nav>
+        <div class="set-body" id="set_body">
+
+          <!-- 账号条：跨段常驻，是「我」的锚点（稿 733–741）。五个字段只读，
+               两个动作都即时生效——它上面不该出现「保存」。 -->
+          <div class="card acct-bar" data-sect="security" data-accountbar>
+            <span class="av" id="ab_av">—</span>
+            <div class="mc" data-kv="当前账号"><span class="lb">当前账号</span><span class="vl num" id="ab_user">—</span></div>
+            <div class="mc" data-kv="角色"><span class="lb">角色</span><span class="vl"><span class="badge b-idle" id="me_role_badge">—</span></span></div>
+            <div class="mc" data-kv="两步验证"><span class="lb">两步验证</span><span class="vl" id="ab_fa">—</span></div>
+            <div class="mc" data-kv="活跃会话"><span class="lb">活跃会话</span><span class="vl num" id="ab_sess">—</span></div>
+            <div class="mc" data-kv="上次登录"><span class="lb">上次登录</span><span class="vl num" id="ab_last">—</span></div>
+            <span class="bar-ops">
+              <button class="btn sm" data-act="focusPwd">修改密码</button>
+              <button class="btn sm" data-act="revokeOtherDevices">退出其它会话</button>
+            </span>
+          </div>
+
       <!-- 我的账号：所有角色都能看（只读账号进设置页只会看到这一张卡） -->
-      <div class="card" data-sect="security">
-        <h3>我的账号<span class="spacer"></span><span class="badge b-idle" id="me_role_badge">—</span></h3>
+      <!-- 账号与安全 · 改密。用户名与上次登录已经在账号条上，这里不再重复：
+           同一屏里同一事实出现两次，两处稍微不一致就成了「到底信哪个」。 -->
+      <div class="card" data-sect="security" id="set_card_pwd">
+        <h3>修改密码<span class="spacer"></span><span class="hint">改完本账号的在线会话全部失效</span></h3>
         <div class="frm">
-          <div><label>用户名</label><input id="me_user" class="input" disabled></div>
-          <div><label>上次登录</label><input id="me_last" class="input" disabled placeholder="—"></div>
           <div><label>原密码<span class="muted" style="font-weight:400">（首次登录设密码时可留空）</span></label>
             <input id="me_old" class="input" type="password" autocomplete="current-password" placeholder="当前密码"></div>
           <div><label>新密码</label><input id="me_new" class="input" type="password" autocomplete="new-password" placeholder="至少 8 位"></div>
         </div>
+        <input type="hidden" id="me_user"><input type="hidden" id="me_last">
         <p class="muted" style="margin:0">改密后<b>本账号</b>的在线会话全部失效（其他管理员不受影响），需要用新密码重新登录。</p>
         <div style="margin-top:14px"><button class="btn primary" data-act="changeMyPassword">修改密码</button></div>
       </div>
@@ -4687,7 +4875,7 @@ html[data-skin] .cmdbar{flex:0 0 auto}
       </div>
 
       <div class="need-admin">
-      <div class="card" id="set_card_basic" data-sect="common">
+      <div class="card" id="set_card_basic" data-sect="prefs">
         <h3>基础设置<span class="spacer"></span><span class="hint">连接地址与访问控制</span></h3>
         <div class="frm">
           <div><label>节点公开地址（订阅生成用）</label><input id="s_host" class="input" placeholder="如 vps.example.com"></div>
@@ -4744,9 +4932,10 @@ html[data-skin] .cmdbar{flex:0 0 auto}
             <p class="muted">mihomo 支持的协议 sing-box <b>全都支持</b>，而且缺少 vless / reality —— 它在面板里的意义只有「接管机器上已经在跑的 mihomo」，选它不是另一种选择、而是纯降级。所以默认不提供，避免新建入站时选到一个能力更弱的内核还不知道。<b>已存在的 mihomo 入站不受这个开关影响</b>，照常渲染与运行。</p>
           </details>
         </details>
-        <div class="card-actions"><button class="btn primary" data-act="saveSettings">保存设置</button><span class="hint">基础项与高级项一起保存</span></div>
+        <div class="card-actions savebar" data-savebar="set_card_basic" hidden>
+          <button class="btn primary" data-act="saveSettings">保存设置</button><span class="hint">基础项与高级项一起保存</span></div>
       </div>
-      <div class="card" id="set_card_notify" data-sect="common">
+      <div class="card" id="set_card_notify" data-sect="notify">
         <h3>变更通知<span class="spacer"></span><span class="muted" style="font-weight:400;font-size:12px" id="nt_state"></span></h3>
         <p class="muted" style="margin:0 0 12px">改配置时推一条摘要：谁、何时、改了什么；设置项带<b>字段级 diff</b>，敏感值只写「已变更」。</p>
         <div class="frm">
@@ -4761,15 +4950,15 @@ html[data-skin] .cmdbar{flex:0 0 auto}
           <summary>通知通道、脱敏与测试说明</summary>
           <p class="muted">邮件复用下方「登录二次验证」里的 SMTP 通道；Webhook 是 POST 一个 JSON。敏感值（密码 / 密钥 / 令牌）只写「已变更」，不推明文；「发送测试」只验证当前配置，不会保存。</p>
         </details>
-        <div class="card-actions">
-          <button class="btn" data-act="saveNotify" aria-label="保存「变更通知」设置">保存通知设置</button>
+        <div class="card-actions savebar" data-savebar="set_card_notify" hidden>
+          <button class="btn primary" data-act="saveNotify" aria-label="保存「变更通知」设置">保存通知设置</button>
           <button class="btn" data-act="testNotify">发送测试</button>
           <span class="muted" id="nt_msg"></span>
         </div>
       </div>
 
       
-      <div class="card" id="set_card_diag" data-sect="common">
+      <div class="card" id="set_card_diag" data-sect="debug">
         <h3>排障：诊断摘要与规则体检<span class="spacer"></span>
           <button class="btn sm primary" data-act="copyDiagSummary">复制诊断摘要</button>
         </h3>
@@ -4797,8 +4986,8 @@ html[data-skin] .cmdbar{flex:0 0 auto}
           <b>管理员</b>能改配置但不能管账号；<b>只读</b>只能看状态、入站与流量。
         </p>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>用户名</th><th>角色</th><th>状态</th><th>上次登录</th><th class="ta-r">操作</th></tr></thead>
-          <tbody id="admbody"><tr><td colspan="5" class="muted">加载中…</td></tr></tbody>
+          <thead><tr><th>账号</th><th style="width:120px">角色</th><th style="width:96px">状态</th><th style="width:96px">两步验证</th><th style="width:150px" class="ta-r">上次登录</th><th style="width:88px" class="ta-r">操作</th></tr></thead>
+          <tbody id="admbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
         </table></div>
         <div class="frm" style="margin-top:14px">
           <div><label>新管理员用户名</label><input id="adm_user" class="input" placeholder="2~32 位字母数字或 . _ -"></div>
@@ -4813,6 +5002,17 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         <button class="btn primary" data-act="createAdmin">新建管理员</button>
       </div>
       </div><!-- /need-admin -->
+
+          <!-- 底部三条安全策略卡按 24 三等分（稿 777–782）：它们回答同一类问题
+               ——「这台机器守得多严」，横排便于一起扫；值只读，改在对应卡片里。 -->
+          <div class="policy-row" data-sect="security">
+            <div class="card"><div class="mc" style="gap:4px"><span class="lb">登录失败锁定</span><span class="vl num" id="pol_lock">—</span></div></div>
+            <div class="card"><div class="mc" style="gap:4px"><span class="lb">空闲超时</span><span class="vl num" id="pol_idle">—</span></div></div>
+            <div class="card"><div class="mc" style="gap:4px"><span class="lb">IP 白名单</span><span class="vl"><span class="badge b-idle" id="pol_ipwl_bd">—</span><span class="muted" id="pol_ipwl_n" style="font-size:12px"></span></span></div></div>
+          </div>
+
+        </div><!-- /set-body -->
+      </div><!-- /set-wrap -->
     </section>
 
 
@@ -7908,8 +8108,10 @@ function setVSect(view, name, persist = false) {
   // 只读账号能进合并页，但页内某些段依赖 403 的接口；按段再滤一次。
   const allowed = isViewer() && VIEWER_VSECTS[view] ? VIEWER_VSECTS[view] : conf.order;
   const pick = allowed.includes(name) ? name : conf.def;
-  el.querySelectorAll(".card[data-vsect]").forEach(c => { c.hidden = c.dataset.vsect !== pick; });
-  el.querySelectorAll(".seg button[data-vsec-go]").forEach(b => {
+  // 段成员不只有卡片：工具条也带 data-vsect（列表型的筛选条属于那一段）。
+  // 只收 .card 时，入站段的工具条会跟着用户段一起露出来，页面上并排两条筛选条。
+  el.querySelectorAll("[data-vsect]").forEach(c => { c.hidden = c.dataset.vsect !== pick; });
+  el.querySelectorAll("button[data-vsec-go]").forEach(b => {
     const can = allowed.includes(b.dataset.vsecGo);
     b.hidden = !can;
     const on = can && b.dataset.vsecGo === pick;
@@ -9595,6 +9797,14 @@ async function mockRoute(path, opts) {
   if (api === "traffic" && rest.startsWith("/daily")) { const n=+q.days||30; return MDB.daily.slice(-n); }
   if (api === "traffic" && rest.startsWith("/live")) return {up_bps:Math.round(2.1e5+Math.random()*9e4), down_bps:Math.round(1.9e6+Math.random()*8e5), interval:30, updated_at:new Date().toISOString().slice(0,19)};
   if (api === "revisions") return MDB.revisions;
+  // 概览的提示条读 /api/drift：演示里给一个「有改动未应用」的内核，
+  // 否则离线 demo 上这条件永远不出现，等于演示不到这条最该被看见的提示。
+  if (api === "drift") return { cores: [{ core: "singbox", dirty: true, reason: "dirty" }] };
+  if (api === "backups" && rest === "/create") {
+    // 演示不写盘：只回一份看得懂的结果，让「新建备份」这条路能走通
+    return { path: "backups/triune-data-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + ".tar.gz",
+      size: 48234496, removed: [], wal_bytes: 0, demo: true };
+  }
   if (api === "logs" && rest === "/clear") return {ok:true, freed: 21495808, size:0, size_human:"0 B"};
   if (api === "logs") return {logs:["2026-10-31 03:40:11 INFO sing-box started (1.9.7)","2026-10-31 03:40:11 INFO inbound/hk-01-reality: tcp://:443 started","2026-10-31 03:40:12 INFO inbound/jp-01-ws: ws://:8443 started"],
     size: 3145728, size_human:"3.0 MB", rotated:0, max_bytes:20971520, keep_lines:2000};
@@ -11033,6 +11243,8 @@ async function loadClients() {
   try {
     const j0 = await clientsJob();
     CLIENT_N = j0.length;
+    // 页签上的「用户」计数：与入站同一个口径，数量未知时写「—」而不是 0
+    const cn = $("clTabN"); if (cn) cn.textContent = CLIENT_N ? String(CLIENT_N) : "—";
     // 只读账号拿到的凭据与订阅令牌是空的（服务端置空 + masked 标记）。
     // 这里不能渲染成「没配凭据」——要明确说是权限问题。
     CL_MASKED = !!(j0[0] && j0[0].masked);
@@ -11063,11 +11275,13 @@ function renderClients() {
   const q = CL_Q;
   const base = CL_INB == null ? CL_ALL : CL_ALL.filter(x => (x.inbound_ids || []).includes(CL_INB));
   const j = q ? base.filter(x => clMatch(x, q)) : base;
-  const tools = $("clTools"), qn = $("clQN");
-  /* 有存活筛选词时必须露出输入框：人数掉到 6 以下还把框藏了，用户会对着
-     一张被筛过的短表找原因，且没有地方清词。 */
-  if (tools) tools.hidden = CL_ALL.length < 6 && !q && !CL_TOUCHED;
-  if (qn) { qn.textContent = q ? `${j.length} / ${base.length}` : ""; qn.classList.toggle("on", !!q); }
+  const qn = $("clQN");
+  // 工具条常驻，不再按条数显隐（列表型的工具条是页面结构，不是提示）
+  if (qn) { qn.textContent = q ? `${j.length}/${base.length}` : ""; qn.classList.toggle("on", !!q); }
+  const foot = $("clFoot");
+  if (foot) foot.textContent = (q || CL_INB != null)
+    ? `筛选出 ${j.length} 条 · 共 ${CL_ALL.length} 条`
+    : `共 ${CL_ALL.length} 条`;
   box.innerHTML = j.map(x => { const c = x.client, m = !!x.masked;
     const cred = m
       ? '<span class="muted" title="只读账号看不到凭据">—</span>'
@@ -11113,14 +11327,19 @@ let INB_Q = (() => { try { return (localStorage.getItem(IB_Q_KEY) || "").trim().
 /* 这次进来动过筛选框没有。条数不足 6 条时，框本来不该出现；但用户一旦用过它，
    清空后当场把框抽走等于抢焦点，保留到刷新为止。 */
 let IB_TOUCHED = !!INB_Q;
+/* 两个筛选下拉：协议与状态。都只在前端筛，同一份 INB_ROWS。 */
+let IB_PROTO = "";
+let IB_STATE = "";
 /* 排序也用「记住上次」：运维常按端口对账，每次进来重选一遍很烦。 */
-let INB_SORT = (() => { try { return localStorage.getItem("triune_ibsort") || "id"; } catch (e) { return "id"; } })();
+/* 排序记忆存成「键:方向」：表头点两下是换个方向，下次进来还得记得方向，
+   只存键会让「刚才是倒着看的」这件事每次刷新都丢。 */
+let INB_SORT = (() => { try { return (localStorage.getItem("triune_ibsort") || "id:asc").split(":")[0] || "id"; } catch (e) { return "id"; } })();
+let INB_DIR = (() => { try { return (localStorage.getItem("triune_ibsort") || "id:asc").split(":")[1] === "desc" ? "desc" : "asc"; } catch (e) { return "asc"; } })();
 /* 批量模式与勾选：只在内存里，刷新即退出（批量操作不该「回来还在等着」）。 */
-let IB_SEL = false;
 const IB_PICK = new Set();
 let IB_VIS = [];         // 当前筛选+排序下看得见的 id（全选只作用于看得见的）
 async function loadInbounds() {
-  syncIbSort();
+  syncIbProto();
   try {
     const j = await req("/api/inbounds");
     await ensureCoreStatus();
@@ -11128,7 +11347,17 @@ async function loadInbounds() {
        inbound_ids，直接在本地数，不新增后端接口；loadClients 先跑过就共用同一跳。 */
     let cls = [];
     try { cls = await clientsJob(); } catch(e) { cls = []; }
-    INB_ROWS = j.map(i => ({ ...i, users: (cls || []).filter(c => (c.inbound_ids || []).includes(i.id)).length }));
+    /* 「下行」这一列：后端只按用户记累计流量，没有按入站分桶。
+       入站与用户是多对多，这里把「绑定到这条入站的用户」的累计下行加起来——
+       口径写在表头 title 里，不假装是近 24 小时。 */
+    let tr = [];
+    try { tr = await req("/api/traffic"); } catch (e) { tr = []; }
+    const downOf = new Map((tr || []).map(t => [t.id, t.down || 0]));
+    INB_ROWS = j.map(i => {
+      const mine = (cls || []).filter(c => (c.inbound_ids || []).includes(i.id));
+      return { ...i, users: mine.length,
+        down: mine.reduce((a, c) => a + (downOf.get(c.client.id) || 0), 0) };
+    });
     INB_N = INB_ROWS.length;
     const stInb = $("st_inb"); if (stInb) stInb.textContent = INB_ROWS.length;
     renderInbounds();
@@ -11173,44 +11402,79 @@ async function cloneInbound(id) {
 
 function ibSortRows(rows) {
   const r = rows.slice();
-  if (INB_SORT === "name") r.sort((a, b) => a.name.localeCompare(b.name, "zh"));
-  else if (INB_SORT === "port") r.sort((a, b) => a.port - b.port || a.name.localeCompare(b.name, "zh"));
-  else if (INB_SORT === "users") r.sort((a, b) => b.users - a.users || a.name.localeCompare(b.name, "zh"));
+  const byName = (a, b) => a.name.localeCompare(b.name, "zh");
+  if (INB_SORT === "name") r.sort(byName);
+  else if (INB_SORT === "proto") r.sort((a, b) => a.protocol.localeCompare(b.protocol) || byName(a, b));
+  else if (INB_SORT === "port") r.sort((a, b) => a.port - b.port || byName(a, b));
+  else if (INB_SORT === "users") r.sort((a, b) => b.users - a.users || byName(a, b));
+  if (INB_DIR === "desc") r.reverse();
   return r;
+}
+
+/* 状态口径只在这里算一次：草稿 > 未启用 > 已启用。
+   「内核未装」不是状态，是运行态的事实，单独一枚徽章跟在后面。 */
+function ibStateOf(i) { return i.draft ? "draft" : (i.enabled ? "on" : "off"); }
+
+function ibSortBy(key) {
+  if (INB_SORT === key) INB_DIR = INB_DIR === "asc" ? "desc" : "asc";
+  else { INB_SORT = key; INB_DIR = "asc"; }
+  try { localStorage.setItem("triune_ibsort", INB_SORT + ":" + INB_DIR); } catch (e) {}
+  renderInbounds();
+}
+
+/* 协议下拉的选项跟着数据长：写死一份协议清单，新协议进来就筛不到。 */
+function syncIbProto() {
+  const sel = $("ibProto");
+  if (!sel) return;
+  const have = [...new Set(INB_ROWS.map(i => i.protocol).filter(Boolean))].sort();
+  const want = '<option value="">全部协议</option>' +
+    have.map(p => `<option value="${escHtml(p)}">${escHtml(p.toUpperCase())}</option>`).join("");
+  if (sel.dataset.built !== have.join(",")) { sel.innerHTML = want; sel.dataset.built = have.join(","); }
+  sel.value = have.includes(IB_PROTO) ? IB_PROTO : "";
+  if (!have.includes(IB_PROTO)) IB_PROTO = "";
 }
 
 function renderInbounds() {
   const box = $("ibtbody"); if (!box) return;
   const q = INB_Q;
-  const rows = ibSortRows(INB_ROWS.filter(i => ibMatch(i, q)));
+  const rows = ibSortRows(INB_ROWS.filter(i =>
+    ibMatch(i, q) && (!IB_PROTO || i.protocol === IB_PROTO) && (!IB_STATE || ibStateOf(i) === IB_STATE)));
   IB_VIS = rows.map(r => r.id);
-  const tools = $("ibTools"), qn = $("ibQN");
-  /* 有存活筛选词时必须露出输入框：条数掉到 6 以下还把框藏了，用户会对着
-     一张被筛过的短表找「入站怎么少了」，也没地方清词。动过框之后同理——清空
-     最后一个字就把控件抽走，焦点和光标一起丢，等于不让人改词。 */
-  if (tools) tools.hidden = INB_ROWS.length < 6 && !q && !IB_TOUCHED;
-  if (qn) { qn.textContent = q ? `${rows.length} / ${INB_ROWS.length}` : ""; qn.classList.toggle("on", !!q); }
+  const qn = $("ibQN");
+  const filtered = !!(q || IB_PROTO || IB_STATE);
+  if (qn) { qn.textContent = filtered ? `${rows.length}/${INB_ROWS.length}` : ""; qn.classList.toggle("on", filtered); }
+  // 页签计数与页脚：数量未知时写「—」，不写 0（稿 366「共 — 条」）
+  const tn = $("ibTabN"); if (tn) tn.textContent = INB_ROWS.length ? String(INB_ROWS.length) : "—";
+  const foot = $("ibFoot");
+  if (foot) foot.textContent = filtered
+    ? `筛选出 ${rows.length} 条 · 共 ${INB_ROWS.length} 条`
+    : `共 ${INB_ROWS.length} 条 · 每页 50 条`;
+  // 表头排序态
+  const conf = { name: "name", proto: "proto", port: "port", users: "users" };
+  document.querySelectorAll("#v-inbounds .th-sort").forEach(b => {
+    const k = (b.dataset.args || "").replace(/[^a-z]/g, "");
+    const on = k === INB_SORT || (INB_SORT === "protocol" && k === "proto");
+    b.classList.toggle("on", on);
+    b.classList.toggle("asc", on && INB_DIR === "asc");
+  });
   const tlsLabel = t => ({ none: "", tls: "TLS", self: "自签", reality: "Reality" }[t] ?? t);
   box.innerHTML = rows.map(i => {
     const coreOk = coreInstalled(i.core);
-    const healthy = i.enabled && !i.draft && coreOk;
-    // 「已启用」说的是配置，「内核未装」说的是运行态；不加前缀时两枚徽标并排
-    // 像互相打脸。拆成「配置：… / 运行：…」，同一事实只在一处说清楚。
-    const st = i.draft ? '<span class="badge b-warn">草稿</span>'
-      : (i.enabled ? '<span class="badge b-ok" title="配置已启用；是否真的在跑看「运行」">配置：已启用</span>'
-                   : '<span class="badge b-warn" title="配置未启用：端口不会监听，导出的链接连不上">配置：未启用</span>')
-        + (coreOk ? "" : ` <span class="badge b-err" title="运行态：${i.core} 还没有安装，这条入站现在无法应用">运行：内核未装</span>`);
+    const st = i.draft
+      ? '<span class="badge b-warn">草稿</span>'
+      : (i.enabled ? '<span class="badge b-idle">启用</span>' : '<span class="badge b-idle">停用</span>');
     return `<tr>
       <td class="ib-sel"><input type="checkbox" data-act="ibPick" data-args="${escJson([i.id])}" data-el="checked"
         ${IB_PICK.has(i.id) ? "checked" : ""} aria-label="选择 ${escHtml(i.name)}"></td>
-      <td class="ib-name"><b>${escHtml(i.name)}</b>${i.node_host ? `<span class="muted ib-addr" title="客户端连接地址（导出的链接用这个）">→ ${escHtml(i.node_host)}</span>` : ""}</td>
-      <td class="ib-st${healthy ? " ok" : ""}">${st}</td>
-      <td class="ib-meta"><span class="badge b-acc">${escHtml(i.core)}</span><span class="ib-m">${[i.protocol, ":" + i.port, i.transport !== "tcp" ? i.transport : "", tlsLabel(i.tls)].filter(Boolean).map(escHtml).join(" · ")}</span><button class="ib-u ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
-        title="看绑定到这条入站的用户">${i.users} 用户</button></td>
-      <td class="num ib-users"><button class="ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
-        title="看绑定到这条入站的用户">${i.users}</button></td>
-      <td class="ib-sw"><label class="sw"><input type="checkbox" ${i.enabled?"checked":""} data-act="toggleInbound" data-args="${escJson([i.id])}" data-el="checked"><i></i></label></td>
-      <td class="ta-r ib-acts"><button class="btn sm" data-act="openInboundModal" data-args="${escJson([i.id])}">编辑</button>
+      <td class="ib-name" data-col="name"><b>${escHtml(i.name)}</b></td>
+      <td class="num mid" data-col="addr">${i.node_host ? escHtml(i.node_host) : '<span class="muted" title="客户端连接地址跟随设置里的节点公开地址">—</span>'}</td>
+      <td class="mid" data-col="proto" data-port=":${i.port}">${escHtml(i.protocol.toUpperCase())}${i.transport && i.transport !== "tcp" ? ` <span class="muted">${escHtml(i.transport)}</span>` : ""}${tlsLabel(i.tls) ? ` <span class="muted">${escHtml(tlsLabel(i.tls))}</span>` : ""}</td>
+      <td class="num mid" data-col="listen">:${i.port}${i.listen && i.listen !== "::" && i.listen !== "0.0.0.0" ? ` <span class="muted">${escHtml(i.listen)}</span>` : ""}</td>
+      <td class="ta-r num" data-col="users">${i.users ? `<button class="ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
+        title="看绑定到这条入站的用户">${i.users}</button>` : '<span class="muted">—</span>'}</td>
+      <td class="ta-r num" data-col="down">${i.down ? escHtml(fmtBytes(i.down)) : '<span class="muted">—</span>'}</td>
+      <td data-col="st">${st}${coreOk ? "" : ` <span class="badge b-warn" title="运行态：${escHtml(i.core)} 还没安装，这条入站现在无法应用">内核未装</span>`}</td>
+      <td class="ta-r ib-acts" data-col="acts"><button class="btn sm" data-act="openInboundModal" data-args="${escJson([i.id])}">编辑</button>
         <details class="ib-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="ib-more-list">
         <button class="btn sm" data-act="openCheckModal" data-args="${escJson([i.id])}" title="检测进程/端口/TLS/防火墙">自检</button>
         ${i.enabled && !i.draft ? `<button class="btn sm" data-act="openSwitchModal" data-args="${escJson([i.id])}">切换内核</button>` : ""}
@@ -11218,14 +11482,13 @@ function renderInbounds() {
         <button class="btn sm" data-act="cloneInbound" data-args="${escJson([i.id])}" title="同协议换个端口再建一条，TLS/传输设置一并带过去">复制</button>
         <button class="btn sm" data-act="openExportModal" data-args="${escJson([i.id])}">导出</button>
         <button class="btn sm danger" data-act="delInbound" data-args="${escJson([i.id])}">删除</button></div></details></td></tr>`;
-  }).join("") || (q
-    ? `<tr class="ib-empty-tr"><td colspan="7" class="empty">没有匹配「${escHtml(q)}」的入站，换个词或清空筛选</td></tr>`
-    : `<tr class="ib-empty-tr"><td colspan="7" class="empty">暂无入站，点击右上角「+ 新增入站」创建</td></tr>`);
-  const bar = $("ibBatch"), bn = $("ibBatchN"), sbtn = $("ibSelBtn");
-  document.body.classList.toggle("ib-selmode", IB_SEL);
-  if (bar) bar.hidden = !IB_SEL;
+  }).join("") || (filtered
+    ? `<tr class="ib-empty-tr"><td colspan="9" class="empty">没有符合条件的入站，换个词或把筛选清空</td></tr>`
+    : `<tr class="ib-empty-tr"><td colspan="9" class="empty">还没有入站，点右上角「新建入站」建一条</td></tr>`);
+  // 批量条只在勾选后浮出：没有选择时不占位，也不留一排看不懂能不能点的按钮
+  const bar = $("ibBatch"), bn = $("ibBatchN");
+  if (bar) bar.hidden = IB_PICK.size === 0;
   if (bn) bn.textContent = `已选 ${IB_PICK.size} 条`;
-  if (sbtn) sbtn.setAttribute("aria-pressed", IB_SEL ? "true" : "false");
 }
 
 /* 筛选输入：委托到 document，省得在初始化顺序上再挂一个一次性监听。 */
@@ -11249,17 +11512,17 @@ document.addEventListener("input", e => {
 });
 
 document.addEventListener("change", e => {
-  if (e.target && e.target.id === "ibSort") {
-    INB_SORT = e.target.value || "id";
-    try { localStorage.setItem("triune_ibsort", INB_SORT); } catch (err) {}
+  if (e.target && e.target.id === "ibProto") {
+    IB_PROTO = e.target.value || "";
+    IB_PICK.clear();
+    renderInbounds();
+  }
+  if (e.target && e.target.id === "ibState") {
+    IB_STATE = e.target.value || "";
     IB_PICK.clear();
     renderInbounds();
   }
 });
-function syncIbSort() {
-  const sel = $("ibSort");
-  if (sel) sel.value = INB_SORT;
-}
 
 /* 入站行里的用户数：跳到同页「用户」段，并预置只看这条入站的用户。
    setVSect 必须在同一个任务里切完，切完再拉客户端（loadVSect 会拉一次，
@@ -11282,13 +11545,7 @@ function clearClFilter() {
    勾选态只放内存：刷新后回到普通列表，避免几天后再点进来发现还挂着选择。
    后端没有批量接口，逐条 PUT；端口冲突等失败只影响那一条，其余照常生效，
    最后用一条 toast 交代「几条成功、哪条先失败」。 */
-function toggleIbSelect() {
-  IB_SEL = !IB_SEL;
-  IB_PICK.clear();
-  renderInbounds();
-}
 function ibPick(id, on) {
-  if (!IB_SEL) return;
   if (on) IB_PICK.add(id); else IB_PICK.delete(id);
   const bn = $("ibBatchN");
   if (bn) bn.textContent = `已选 ${IB_PICK.size} 条`;
@@ -11298,7 +11555,7 @@ function ibBatchAll() {
   IB_VIS.forEach(id => allOn ? IB_PICK.delete(id) : IB_PICK.add(id));
   renderInbounds();
 }
-function ibBatchExit() { IB_SEL = false; IB_PICK.clear(); renderInbounds(); }
+function ibBatchExit() { IB_PICK.clear(); renderInbounds(); }
 function ibBatchEnable() { ibBatchSet(true); }
 function ibBatchDel() {
   if (!IB_PICK.size) { toast("先勾选要删除的入站", "warn"); return; }
@@ -11316,7 +11573,7 @@ function ibBatchDel() {
       try { await req("/api/inbounds/" + id, { method:"DELETE" }); ok++; }
       catch (e) { const r = rows.find(x => x.id === id); bad.push(`${r ? r.name : "#" + id}：${e.message}`); }
     }
-    IB_PICK.clear(); IB_SEL = false;
+    IB_PICK.clear();
     await loadInbounds(); if (users) loadClients();
     const head = `已删除 ${ok} 条` + (users ? `，${users} 个用户解除绑定` : "");
     if (bad.length) toast(`${head}；${bad.length} 条失败：${bad.slice(0, 2).join("；")}${bad.length > 2 ? " 等" : ""}`, "warn",
@@ -16231,8 +16488,17 @@ function drawFlowChart(cv, points, tipEl) {
   const empty = !points || !points.length || points.every(p => !p.up && !p.down);
   const card = cv.closest(".wb-card");
   if (card) card.classList.toggle("is-empty", empty);
-  const s = chartSetup(cv, cv.id === "ov_chart" ? (empty ? 84 : 268) : 236); if (!s) return;
-  const { ctx, W, H } = s;
+  // 概览首卡：画布吃掉卡里的剩余高度（稿要求这张卡吸收剩余高度）。
+  // 高度从 .ov-cb 量，不从画布自己的父层量——父层高度由画布撑开，量它就成了循环。
+  let ovH = 0;
+  if (cv.id === "ov_chart" && !empty) {
+    const cb = cv.closest(".ov-cb"), stats = cb && cb.querySelector(".ov-stats");
+    if (cb) ovH = cb.clientHeight - (stats ? stats.offsetHeight : 0) - 14;
+    if (ovH < 160) ovH = 0;
+  }
+  const s = chartSetup(cv, ovH || (cv.id === "ov_chart" ? (empty ? 84 : 268) : 236)); if (!s) return;
+  const { ctx, W } = s;
+  const H = s.H;
   if (!points || !points.length) return;
   const maxV = Math.max(1, ...points.map(p => p.up + p.down));
   // 全 0 时不画坐标轴：niceCeil(1) 会造出 0 B / 0.25 B / 0.5 B 这类
@@ -16650,12 +16916,133 @@ function renderMiniStats() {
     <div><div class="ms-l">峰值日${peak.day ? " · " + String(peak.day).slice(5) : ""}</div><div class="ms-v">${fmtBytes(peak.v || 0)}</div></div>`;
 }
 
+/* ================= 概览型：四个快捷动作（稿 248–253） =================
+   这四个都必须在「这一屏」里把事推进一步，不能只是跳页的别名。
+   能力边界照实来：应用/重启合成一条真实链路（apply = 渲染→校验→替换→重启），
+   测速走逐入站真握手，新建备份与 CLI `backup` 同一条打包路径。 */
+function ovApplyAll() { openApply(); }
+
+async function ovRestartCore() {
+  if (isViewer()) { toast("当前账号为只读角色，无权重启内核", "err"); return; }
+  const cores = (OV.cores || []).filter(c => c.running);
+  if (!cores.length) { toast("没有运行中的内核可重启", "warn"); return; }
+  const core = cores.length === 1 ? cores[0].core : (cores.find(c => c.core === OV.core) || cores[0]).core;
+  if (!(await ask("重启内核", `将重新渲染并校验「${core}」的当前配置，通过后原子替换并重启内核。校验失败时运行中的配置不受影响。继续？`))) return;
+  try {
+    const j = await req("/api/apply", { method:"POST", body:{ core, note:"overview restart" } });
+    toast(`已重启 · 修订 #${j.revision_id} · 校验${j.validated ? "通过" : "跳过"}`);
+    loadStatus({ quiet:true }); loadOverview();
+  } catch (e) { toast(e.message, "err"); }
+}
+
+async function ovSpeedTest() {
+  /* 「测速」在这里是逐入站真握手（GET /api/inbounds/{id}/check），
+     不是拿一个数字糊人：每个入站到底能不能连、握手多久，是这台机器最常被问的事。 */
+  if (!INB.length) { toast("还没有入站可测", "info"); return; }
+  toast(`正在逐个握手 ${INB.length} 个入站…`, "info");
+  const rows = [];
+  for (const ib of INB) {
+    const t0 = performance.now();
+    try {
+      await req(`/api/inbounds/${ib.id}/check`);
+      rows.push({ name: ib.name || ("#" + ib.id), ok: true, ms: Math.round(performance.now() - t0) });
+    } catch (e) {
+      rows.push({ name: ib.name || ("#" + ib.id), ok: false, ms: 0 });
+    }
+  }
+  const okN = rows.filter(r => r.ok).length;
+  const avg = okN ? Math.round(rows.filter(r => r.ok).reduce((a, r) => a + r.ms, 0) / okN) : 0;
+  toast(`测速完成：${okN}/${rows.length} 个可达` + (okN ? ` · 平均 ${avg} ms` : ""), okN === rows.length ? "ok" : "warn");
+  const bad = rows.filter(r => !r.ok);
+  if (bad.length) toast("不可达：" + bad.map(r => r.name).join("、"), "err");
+}
+
+async function ovNewBackup() {
+  if (!(await ask("新建备份", "将把数据目录打包成一份归档（含密码哈希与订阅令牌），并按保留策略轮转旧归档。继续？"))) return;
+  try {
+    const j = await req("/api/backups/create", { method:"POST", body:{} });
+    toast(`备份完成 · ${fmtBytes(j.size || 0)}` + ((j.removed || []).length ? ` · 轮转删除 ${j.removed.length} 份` : ""));
+    loadBackupInventory().catch(() => {});
+  } catch (e) { toast("备份失败：" + e.message, "err"); }
+}
+
+/* 「稍后」只是把这条提示收起这一次，不改任何状态：待办还在，下次进页面还看得见。 */
+function ovAlertLater() {
+  const el = $("ov_alert");
+  if (el) el.hidden = true;
+}
+
+let OV_DAYS = 14;
+/* 区间切换只换询问的天数，不换图：图表与三格统计都从同一份 daily 渲染，
+   所以切完必须两处一起重画，否则会出现「图是 7 天、下面的合计还是 14 天」。 */
+async function ovRange(days) {
+  OV_DAYS = days;
+  document.querySelectorAll("#ov_range_seg button").forEach(b => {
+    const on = String(b.dataset.args || "").indexOf(String(days)) >= 0;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const lbl = $("ov_range");
+  if (lbl) lbl.textContent = `近 ${days} 天 · 上行 / 下行`;
+  try { OV.daily = (await req(`/api/traffic/daily?days=${days}`)) || []; } catch (e) { /* 保留上一次的序列 */ }
+  drawOverviewChart(); renderMiniStats();
+}
+
 function drawOverviewChart() {
   const cv = $("ov_chart"); if (!cv) return;
   drawFlowChart(cv, OV.daily, $("ov_tip"));
   const total = OV.daily.reduce((s, p) => s + p.up + p.down, 0);
   const el = $("ov_total");
   if (el) el.textContent = "区间合计 " + fmtBytes(total) + " · 日均 " + fmtBytes(OV.daily.length ? total / OV.daily.length : 0);
+}
+
+/* 内核卡七行：只写「这台机器确实有数」的字段。
+   运行时长、活动连接、DNS 查询率需要内核 telemetry，当前后端没有采集入口，
+   这里就不摆一排「—」占位——没数的一行比少一行更让人怀疑整页都在糊。 */
+function renderOvKv() {
+  const box = $("kvlist");
+  if (!box) return;
+  const cores = OV.cores || [];
+  const run = cores.filter(c => c.running).length;
+  const stop = cores.filter(c => !c.running && c.bin_set).length;
+  const main = cores.find(c => c.core === OV.core) || cores.find(c => c.running) || cores[0] || {};
+  const name = $("kv_core_name");
+  if (name) name.textContent = main.version ? String(main.version).split(" ").slice(0, 2).join(" ") : (main.core || "—");
+  const bd = $("kv_cores_bd");
+  if (bd) {
+    bd.innerHTML = [
+      run ? `<span class="badge b-ok">${run} 运行中</span>` : "",
+      stop ? `<span class="badge b-idle">${stop} 已停止</span>` : "",
+    ].filter(Boolean).join(" ") || `<span class="badge b-idle">未配置</span>`;
+  }
+  const driftDirty = (OV.driftDirty || []).length;
+  const rows = [
+    ["运行状态", `${run} 运行中 · ${stop} 已停止`, "num"],
+    ["当前配置", driftDirty ? `${driftDirty} 个内核有改动待应用` : "已应用 · 与当前配置一致", ""],
+    ["入站", `${INB_N}`, "num"],
+    ["用户", `${CLIENT_N}`, "num"],
+  ];
+  // 备份与证书是「这台机器还健康吗」的另一半，和运行状态同属一眼看板；
+  // 取不到时写清状态（还没有备份 / 没有证书），不留空行也不摆占位符。
+  if (OV.backupRow) rows.push(OV.backupRow);
+  if (OV.certRow) rows.push(OV.certRow);
+  box.innerHTML = rows.map(([k, v, cls]) =>
+    `<div class="kv"><span class="k">${escHtml(k)}</span><span class="v ${cls}">${escHtml(String(v))}</span></div>`).join("");
+}
+
+/* 提示条：一行说清「有几件要处理、最早一件什么时候」，没有就整条不出现。
+   数据只来自 /api/drift（哪个内核有未应用的改动），不编造修订条数。 */
+function renderOvAlert() {
+  const box = $("ov_alert"), txt = $("ov_alert_text");
+  if (!box || !txt) return;
+  const dirty = OV.driftDirty || [];
+  if (!dirty.length) { box.hidden = true; return; }
+  const names = dirty.map(d => d.core).join("、");
+  const never = dirty.every(d => d.reason === "never_applied");
+  txt.textContent = never
+    ? `「${names}」还没有应用过配置：端口与用户数要应用后才真正生效`
+    : `「${names}」有改动尚未应用：内核里跑的仍是上一份配置`;
+  box.hidden = false;
 }
 
 async function loadOverview() {
@@ -16668,9 +17055,38 @@ async function loadOverview() {
     OV.traffic = traffic || [];
     // 内核状态只走 loadStatus 这一个入口：它同时更新顶栏、STATUS_KNOWN 和 OV.cores。
     // 以前这里再单独请求一次 /api/status，两个请求一成一败时，顶栏和环卡会各说一套。
-    await loadStatus({ quiet: true });
+    try {
+      const d = await req("/api/drift");
+      OV.driftDirty = ((d && d.cores) || []).filter(c => c.dirty);
+    } catch (e) { OV.driftDirty = []; }
+    // 提示条与内核卡先画：它们只依赖 drift 与缓存计数。
+    // 原来放在 loadStatus 后面，status 一失败整段被外层 catch 吞掉，
+    // 表现是「提示条永远不出现」——一条真正该被看见的提示，输在一个静默的 catch 上。
+    renderOvKv(); renderOvAlert();
+    // 备份/证书与 status 并行取：它们只补内核卡两行，失败就少两行，不影响主信息。
+    const [bk, ct] = await Promise.all([
+      req("/api/backups/inventory").catch(() => null),
+      req("/api/certs").catch(() => null),
+    ]);
+    if (bk) {
+      const list = (bk.archives || bk.entries || []).slice();
+      const when = a => String(a.mod_time || a.created_at || "");
+      list.sort((a, b) => when(b).localeCompare(when(a)));
+      const a = list[0];
+      OV.backupRow = a
+        ? ["最近备份", `${fmtBytes(a.size || a.bytes || 0)} · ${when(a).replace("T", " ").slice(5, 16)}`, "num"]
+        : ["备份", "还没有备份", ""];
+    }
+    if (Array.isArray(ct)) {
+      const ds = ct.map(c => certDaysLeft(c.not_after)).filter(d => d !== null);
+      const d = ds.length ? Math.min(...ds) : null;
+      OV.certRow = ["证书", !ct.length ? "没有证书" : (d === null ? "到期时间未知" : (d < 0 ? `已过期 ${-d} 天` : `最近一张剩余 ${d} 天`)), "num"];
+    }
+    renderOvKv();
+    await loadStatus({ quiet: true }).catch(e => console.warn("status", e));
+    renderOvKv(); renderOvAlert();
     renderKpis(); drawOverviewChart(); renderMiniStats(); renderRings(); renderDonut(); renderRank();
-  } catch (e) {}
+  } catch (e) { console.warn("overview", e); }
 }
 
 function redrawCharts() {
@@ -17979,6 +18395,13 @@ async function loadAuth2FA() {
     const j = await req("/api/auth2fa");
     const names = { off:"未开启", totp:"TOTP 动态口令", email:"邮箱验证码" };
     $("fa_mode").textContent = names[j.mode] || ("状态：" + (j.mode || "off"));
+    /* 账号条上的「两步验证」与这张卡是同一个事实，用同一份状态渲染，
+       免得条上写「已开启」、卡里写「未开启」。 */
+    const abFa = $("ab_fa");
+    if (abFa) {
+      const on = !!j.mode && j.mode !== "off";
+      abFa.innerHTML = `<span class="badge ${on ? "b-idle" : "b-warn"}">${on ? "已开启" : "未开启"}</span>`;
+    }
     $("fa_off").classList.toggle("hide", !j.mode || j.mode === "off");
     if (!faMethodTouched) faShowMethod(j.mode === "email" ? "email" : "totp");
     syncEmailMoreDefault();
@@ -18550,13 +18973,18 @@ if (window.ResizeObserver) {
 
 /* 设置页只剩两段：运维（ACME / 面板自更新 / 组件更新）已经拆成独立页，
    它原来在这里当第三个标签，等于把高频动作藏在两次点击之后。 */
+/* 四段按「改动影响谁」分（稿 790）：谁能进来（账号与安全）／我看到什么（偏好）／
+   什么时候找我（通知）／出问题怎么查（排障）。不按功能罗列——「安全」和「管理员」
+   拆成两段时，人要在两段之间来回对照同一件事，等于多一层操作却没多一个答案。 */
 const SET_SECTS = {
-  common:   "内核路径、节点公开地址、统计与通知",
-  security: "账号密码、二次验证、登录设备与管理员",
+  security: "账号、二次验证、登录设备与管理员",
+  prefs:    "连接地址与访问控制",
+  notify:   "变更通知与推送通道",
+  debug:    "诊断摘要与规则体检",
 };
-const SECT_LABEL = { common: "偏好", security: "安全" };
-const SET_SECT_ORDER = ["common", "security"];
-let setSectCur = "common";   // 当前分组，角色变化后要按新权限重算一遍
+const SECT_LABEL = { security: "账号与安全", prefs: "偏好", notify: "通知", debug: "排障" };
+const SET_SECT_ORDER = ["security", "prefs", "notify", "debug"];
+let setSectCur = "security";   // 当前分段，角色变化后要按新权限重算一遍
 
 /* 当前角色下，每组还剩几张能显示的卡片。
    先把卡片全显出来再量 offsetParent：.need-admin / .need-owner 是用
@@ -18582,7 +19010,7 @@ function setSect(name, persist = true) {
   const usable = setSectUsable(cards);
   // 上次存的那组在这个角色下可能是空的（只读账号没有「常用」「运维」），
   // 退回第一个有内容的组，否则进设置页会是白板。
-  let pick = SET_SECTS[name] ? name : "common";
+  let pick = SET_SECTS[name] ? name : "security";
   if (!usable.has(pick)) pick = SET_SECT_ORDER.find(s => usable.has(s)) || pick;
   setSectCur = pick;
   cards.forEach(el => { el.hidden = el.dataset.sect !== pick; });
@@ -18595,8 +19023,8 @@ function setSect(name, persist = true) {
     b.disabled = !ok;
     b.title = ok ? "" : "当前角色没有可修改的项";
   });
-  // 只剩一组时分组条没意义（只读账号只看得到「安全」），整条收起来
-  const tabs = document.querySelector("#v-settings .set-tabs");
+  // 只剩一段时段导航没意义（只读账号只看得到「账号与安全」），整条收起来
+  const tabs = document.querySelector("#set_sect_seg");
   if (tabs) tabs.hidden = usable.size <= 1;
 
   const hint = $("set_sect_hint");
@@ -18609,8 +19037,8 @@ function setSect(name, persist = true) {
 }
 /* 按记住的分组显示，不写回存储 */
 function setSectSaved() {
-  let want = "common";
-  try { want = localStorage.getItem("triune_settings_sect") || "common"; } catch (e) { /* 隐私模式 */ }
+  let want = "security";
+  try { want = localStorage.getItem("triune_settings_sect") || "security"; } catch (e) { /* 隐私模式 */ }
   setSect(want, false);
 }
 const setSectSeg = $("set_sect_seg");
@@ -18635,6 +19063,11 @@ const SET_SAVE_CARDS = ["set_card_basic", "set_card_notify", "set_card_cert", "s
 const SET_DIRTY = new Set();
 function markDirty(id, on) {
   if (on) SET_DIRTY.add(id); else SET_DIRTY.delete(id);
+  /* 保存条是临时件：只有这张卡真的有草稿时才让它出现（稿 792）。
+     干净态里页面不该挂着一条「保存」——那会让人以为随时有待存的改动。 */
+  document.querySelectorAll("[data-savebar]").forEach(bar => {
+    bar.hidden = !SET_DIRTY.has(bar.dataset.savebar);
+  });
   const sects = new Set(), vsecs = new Set();
   for (const cid of SET_DIRTY) {
     const el = $(cid);
@@ -18666,6 +19099,16 @@ function markDirty(id, on) {
   });
 });
 
+/* 账号条上的「修改密码」不重复一套表单，只把视线带到改密卡那一行：
+   同一个动作两个入口各有一套输入框，最后两个都会成为「过期的那一个」。 */
+function focusPwd() {
+  const card = $("set_card_pwd");
+  if (!card) return;
+  card.scrollIntoView({ block: "center", behavior: "smooth" });
+  const el = $("me_old");
+  if (el) setTimeout(() => el.focus({ preventScroll: true }), 220);
+}
+
 /* ---- 我的账号：改自己的密码（需原密码，首次设密码时留空） ---- */
 async function changeMyPassword() {
   const oldP = $("me_old").value, newP = $("me_new").value;
@@ -18695,6 +19138,12 @@ async function loadMeOnce() {
     applyRole();
     $("me_user").value = j.user || "";
     $("me_last").value = j.last_ip ? `${j.last_ip}${j.last_login ? " · " + j.last_login : ""}` : "—";
+    /* 账号条：跨段常驻的五个只读字段（稿 735–739）。这里只填「事实」，
+       要不要显示两步验证的徽章由 2FA 加载结果决定，先按角色给个保守值。 */
+    const abU = $("ab_user"); if (abU) abU.textContent = j.user || "—";
+    const abAv = $("ab_av"); if (abAv) abAv.textContent = (j.user || "—").slice(0, 2).toUpperCase();
+    const abLast = $("ab_last");
+    if (abLast) abLast.textContent = j.last_login ? String(j.last_login).slice(0, 11) : "—";
     // 概览页展示最近一次登录（按人记录，便于发现异常访问）
     if (j.last_ip) {
       const el = $("last_login_line");
@@ -18725,7 +19174,7 @@ async function loadAdmins() {
   try {
     const list = await req("/api/admins");
     const tb = $("admbody");
-    if (!list.length) { tb.innerHTML = '<tr><td colspan="5" class="muted">暂无账号</td></tr>'; return; }
+    if (!list.length) { tb.innerHTML = '<tr><td colspan="6" class="muted">暂无账号</td></tr>'; return; }
     tb.innerHTML = list.map(a => {
       const roleTxt = ROLE_LABEL[a.role] || a.role;
       const self = a.username === ME.user;
@@ -18737,11 +19186,15 @@ async function loadAdmins() {
       } else {
         ops.push('<span class="muted" style="font-size:12px">受保护</span>');
       }
+      /* 6 列（稿 750）：账号 / 角色 / 状态 / 两步验证 / 上次登录 / 操作。
+         状态与「两步验证」都走中性徽章，只有「未开启」上琥珀——8 行里让人抬眼的
+         只该是那一处。 */
       return `<tr>
-        <td><b>${escHtml(a.username)}</b>${self ? ' <span class="muted" style="font-size:11px">（我）</span>' : ""}${a.has_totp ? ' <span class="badge b-ok" style="font-size:10px">TOTP</span>' : ""}</td>
+        <td class="num"><b>${escHtml(a.username)}</b>${self ? ' <span class="muted" style="font-size:11px">（我）</span>' : ""}</td>
         <td>${roleTxt}</td>
-        <td>${a.enabled ? '<span class="badge b-ok">启用</span>' : '<span class="badge b-idle">停用</span>'}</td>
-        <td class="muted" style="font-size:12px">${a.last_login ? escHtml(a.last_ip) + " · " + escHtml(a.last_login) : "—"}</td>
+        <td>${a.enabled ? '<span class="badge b-idle">正常</span>' : '<span class="badge b-idle">已禁用</span>'}</td>
+        <td>${a.has_totp ? '<span class="badge b-idle">已开启</span>' : '<span class="badge b-warn"><i></i>未开启</span>'}</td>
+        <td class="muted ta-r" style="font-size:12px">${a.last_login ? escHtml(a.last_login) : "—"}</td>
         <td class="ta-r">${ops.join(" ")}</td></tr>`;
     }).join("");
   } catch (e) { toast(e.message, "err"); }
@@ -18816,6 +19269,8 @@ async function loadSessions() {
     const list = await req("/api/sessions");
     SESS = Array.isArray(list) ? list : [];
     $("sess_count").textContent = SESS.length ? SESS.length + " 个在线会话" : "";
+    const abSess = $("ab_sess");
+    if (abSess) abSess.textContent = SESS.length ? SESS.length + " 个" : "—";
     if (!SESS.length) {
       tb.innerHTML = '<tr><td colspan="6" class="muted">暂无在线会话</td></tr>';
       return;
