@@ -284,7 +284,7 @@ function applyVSectSaved(view) {
    什么都不发生——首次浏览器实测才暴露。view 从按钮所在页面反推，不写死
    进 data-args：同一套按钮加到第三张合并页时无需再改这里。 */
 document.addEventListener("click", e => {
-  const b = e.target.closest(".vsec-seg button[data-vsec-go]");
+  const b = e.target.closest(".vsec-seg button[data-vsec-go], .vsec-tabs button[data-vsec-go]");
   if (!b) return;
   const el = b.closest(".view[id^=v-]");
   if (!el) return;
@@ -554,7 +554,7 @@ function cmdItems() {
     const allowed = isViewer() && VIEWER_VSECTS[v[0]] ? VIEWER_VSECTS[v[0]] : conf.order;
     for (const sec of conf.order) {
       if (!allowed.includes(sec)) continue;
-      const btn = document.querySelector('#v-' + v[0] + ' .vsec-seg button[data-vsec-go="' + sec + '"]');
+      const btn = document.querySelector('#v-' + v[0] + ' button[data-vsec-go="' + sec + '"]');
       if (!btn) continue;
       sects.push({view:v[0], sect:sec, title:btn.textContent.trim(),
                   group:v[2] + ' · 分段', hint:'', icon:v[0]});

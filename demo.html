@@ -761,7 +761,9 @@ body:has(#v-settings.active) .content{max-width:1336px}
 /* 段内卡片自己不再带下距：间距统一由 .set-body 的 20 给，否则「20 + 18」叠成 38 */
 .set-body>.card,.set-body>.need-admin>.card,.set-body>.need-owner>.card{margin-bottom:0}
 @media (max-width:880px){
-  .set-wrap{flex-direction:column;gap:16px}
+  /* 竖排时父级还是 align-items:flex-start（桌面要让左栏保持 180），
+     换成 column 后子项按内容宽度收缩，内容区会被最长一行撑到 834px 横向溢出。 */
+  .set-wrap{flex-direction:column;gap:16px;align-items:stretch}
   .subnav{width:100%;flex-direction:row;flex-wrap:wrap;position:static;gap:6px}
   .subnav .nv{width:auto}
 }
@@ -8148,7 +8150,7 @@ function applyVSectSaved(view) {
    什么都不发生——首次浏览器实测才暴露。view 从按钮所在页面反推，不写死
    进 data-args：同一套按钮加到第三张合并页时无需再改这里。 */
 document.addEventListener("click", e => {
-  const b = e.target.closest(".vsec-seg button[data-vsec-go]");
+  const b = e.target.closest(".vsec-seg button[data-vsec-go], .vsec-tabs button[data-vsec-go]");
   if (!b) return;
   const el = b.closest(".view[id^=v-]");
   if (!el) return;
@@ -8418,7 +8420,7 @@ function cmdItems() {
     const allowed = isViewer() && VIEWER_VSECTS[v[0]] ? VIEWER_VSECTS[v[0]] : conf.order;
     for (const sec of conf.order) {
       if (!allowed.includes(sec)) continue;
-      const btn = document.querySelector('#v-' + v[0] + ' .vsec-seg button[data-vsec-go="' + sec + '"]');
+      const btn = document.querySelector('#v-' + v[0] + ' button[data-vsec-go="' + sec + '"]');
       if (!btn) continue;
       sects.push({view:v[0], sect:sec, title:btn.textContent.trim(),
                   group:v[2] + ' · 分段', hint:'', icon:v[0]});

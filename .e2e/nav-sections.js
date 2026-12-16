@@ -21,15 +21,15 @@ const ck = (n, want, got) => { const ok = String(want) === String(got); ok ? pas
   await page.evaluate(() => window.goto("inbounds"));
   await page.waitForTimeout(300);
   let v = await page.evaluate(() => ({
-    seg: [...document.querySelectorAll("#v-inbounds .vsec-seg button")].filter(b => b.classList.contains("on")).map(b => b.dataset.vsecGo),
+    seg: [...document.querySelectorAll("#v-inbounds [data-vsec-go]")].filter(b => b.classList.contains("on")).map(b => b.dataset.vsecGo),
     shown: [...document.querySelectorAll("#v-inbounds .card[data-vsect]")].filter(c => !c.hidden).map(c => c.dataset.vsect),
   }));
   ck("入站页默认段", "inbound", v.seg.join(","));
   ck("入站页默认只显示入站段卡片", "inbound", [...new Set(v.shown)].join(","));
-  await page.click('#v-inbounds .vsec-seg button[data-vsec-go="user"]');
+  await page.click('#v-inbounds [data-vsec-go="user"]');
   await page.waitForTimeout(200);
   v = await page.evaluate(() => ({
-    seg: [...document.querySelectorAll("#v-inbounds .vsec-seg button")].filter(b => b.classList.contains("on")).map(b => b.dataset.vsecGo),
+    seg: [...document.querySelectorAll("#v-inbounds [data-vsec-go]")].filter(b => b.classList.contains("on")).map(b => b.dataset.vsecGo),
     shown: [...document.querySelectorAll("#v-inbounds .card[data-vsect]")].filter(c => !c.hidden).map(c => c.dataset.vsect),
     saved: localStorage.getItem("triune_vsect_inbounds"),
   }));

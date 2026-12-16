@@ -93,11 +93,11 @@ const ck = (n, want, got) => {
   // ---- 3. 没有偏好 / 非法值 → 安静退回概览，不能白屏 ----
   r = await reloadWith("demo-token", null);
   ck("无偏好时不打标记", "null", String(r.first.view));
-  ck("无偏好时首帧概览可见", "block", r.first.overview);
+  ck("无偏好时首帧概览可见", "flex", r.first.overview);
   ck("无偏好时最终在概览", "v-overview", r.now.active);
   r = await reloadWith("demo-token", "not-a-view");
   ck("非法值不打标记", "null", String(r.first.view));
-  ck("非法值首帧概览可见", "block", r.first.overview);
+  ck("非法值首帧概览可见", "flex", r.first.overview);
   ck("非法值最终在概览", "v-overview", r.now.active);
 
   // ---- 4. 未登录：首屏不纠偏，登录页照常显示 ----

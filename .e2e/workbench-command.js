@@ -71,40 +71,52 @@ const ck = (n, want, got) => {
   ck("Esc 关闭命令面板", false,
     await evalStable(page, () => document.getElementById("cmdOverlay").classList.contains("show")));
 
-  // ---- 3. 回到工作台：卡片与工具 ----
+  // ---- 3. 回到概览：待办 → 四动作 → 双卡 → 更多数据 ----
+  // v2.7.3 起概览不是可折叠/可置顶的卡片墙（稿 241–319）：进来先看「要处理什么」，
+  // 四个动作把事推进一步，两张卡吸收剩余高度，数字全部沉到「更多数据」里。
   await evalStable(page, () => goto("overview"));
   await page.waitForTimeout(700);
-  const wb = await evalStable(page, () => ({
-    cards: [...document.querySelectorAll("#workbench .wb-card")].map(c => c.dataset.wb),
-    tools: [...document.querySelectorAll('#workbench .wb-card[data-wb="todo"] .wb-tool')].map(b => b.dataset.act || "drag"),
-    todos: document.querySelectorAll("#wbTodo .todo-row").length,
-    spans: [...document.querySelectorAll("#workbench .wb-card")].filter(c => c.style.gridRowEnd).length,
-    moreCards: [...document.querySelectorAll("#wbMoreBody .card")].map(c => c.dataset.wb),
-    moreHidden: document.getElementById("wbMoreBody").hidden,
-    moreExpanded: document.getElementById("wbMoreBtn").getAttribute("aria-expanded")
-  }));
-  // 顺序 = WB_KEYS = index.html 里的卡片排列：待办 → 趋势 → 内核 → 快捷动作。
-  // KPI / 占比 / 排行在「更多数据」里，默认不占首屏；DOM 与 WB_KEYS 必须一致，
-  // 否则首帧会先按旧顺序画一遍再被 wbApply 重排，卡片看起来「跳」了一下。
-  ck("首屏只留四张主卡", "todo,trend,cores,quick", wb.cards.join(","));
-  ck("卡片头有折叠置顶上移下移拖拽", "wbToggle,wbPin,wbUp,wbDown,drag", wb.tools.join(","));
-  ck("今天要处理有内容", true, wb.todos >= 1);
-  ck("桌面瀑布流只算四张主卡", 4, wb.spans);
-  ck("更多数据含关键指标占比排行", "kpis,users,rank", wb.moreCards.join(","));
-  ck("更多数据默认收起", true, wb.moreHidden);
-  ck("更多数据默认 aria-expanded=false", "false", wb.moreExpanded);
+  const ov = await evalStable(page, () => {
+    const h = e => e ? Math.round(e.getBoundingClientRect().height) : 0;
+    const pair = [...document.querySelectorAll(".ov-pair > .ov-card")];
+    const blocks = [...document.querySelectorAll("#v-overview .view-inner > *")]
+      .filter(e => !e.hidden && e.getBoundingClientRect().height > 0)
+      .map(e => e.id || e.className.split(" ")[0]);
+    return {
+      blocks,
+      alertShown: !document.getElementById("ov_alert").hidden,
+      alertText: (document.getElementById("ov_alert_text").textContent || "").trim(),
+      acts: [...document.querySelectorAll(".ov-acts [data-ov-act]")].map(b => b.dataset.act),
+      pairH: pair.map(h),
+      canvasH: h(document.getElementById("ov_chart")),
+      kv: [...document.querySelectorAll("#kvlist .kv")].map(r => (r.textContent || "").trim().slice(0, 6)),
+      moreCards: [...document.querySelectorAll("#wbMoreBody .card")].map(c => c.dataset.wb),
+      moreHidden: document.getElementById("wbMoreBody").hidden,
+      moreExpanded: document.getElementById("wbMoreBtn").getAttribute("aria-expanded")
+    };
+  });
+  // 区块顺序 = 稿 241：待办 → 动作 → 双卡 → 更多数据
+  ck("概览区块顺序（待办→动作→双卡→更多）", "last_login_line,ov_alert,ov-acts,ov-pair,wbMore",
+    ov.blocks.join(","));
+  ck("有修订时提示条出现且有文案", true, ov.alertShown && ov.alertText.length > 0);
+  ck("四个动作一行且顺序固定", "ovApplyAll,ovRestartCore,ovSpeedTest,ovNewBackup", ov.acts.join(","));
+  ck("两张主卡等高（一起把剩余高度吃掉）", 1, new Set(ov.pairH).size);
+  ck("流量图在双卡里画出了实际高度", true, ov.canvasH > 120);
+  ck("内核卡至少六行（运行/配置/入站/用户/备份/证书）", true, ov.kv.length >= 6);
+  ck("更多数据含五组", "kpis,users,live,todo,rank", ov.moreCards.join(","));
+  ck("更多数据默认收起", true, ov.moreHidden);
+  ck("更多数据默认 aria-expanded=false", "false", ov.moreExpanded);
 
   // ---- 4. DOM 顺序 = 视觉顺序（Tab 顺序的前提） ----
   const orderOK = await evalStable(page, () => {
-    const cs = [...document.querySelectorAll("#workbench .wb-card")];
+    const cs = [...document.querySelectorAll("#v-overview .view-inner > *")].filter(e => !e.hidden);
     const tops = cs.map(c => c.getBoundingClientRect().top);
-    // 两列布局允许同行两张卡 top 相同，但绝不允许后出现的前一张更靠上
     for (let i = 1; i < tops.length; i++) if (tops[i] < tops[i - 1] - 2) return false;
     return true;
   });
   ck("视觉顺序没有倒挂", true, orderOK);
 
-  // ---- 4b. 更多数据：展开后三张卡可见，占比环按可见宽度重画 ----
+  // ---- 4b. 更多数据：展开后五张卡可见，占比环按可见宽度重画 ----
   await page.click("#wbMoreBtn");
   await page.waitForTimeout(300);
   const moreOpen = await evalStable(page, () => ({
@@ -124,42 +136,25 @@ const ck = (n, want, got) => {
   ck("收起状态写入本机缓存", "0",
     await evalStable(page, () => localStorage.getItem("triune_wb_more")));
 
-  // ---- 5. 折叠 / 置顶 / 排序，并确认写进设置 ----
-  await evalStable(page, () => wbToggle("quick"));
-  await page.waitForTimeout(150);
-  ck("折叠生效", true,
-    await evalStable(page, () => document.querySelector('[data-wb="quick"]').classList.contains("collapsed")));
-  await evalStable(page, () => wbPin("todo"));
-  await page.waitForTimeout(200);
-  const pinned = await evalStable(page, () => ({
-    first: document.querySelector("#workbench .wb-card").dataset.wb,
-    cls: document.querySelector('[data-wb="todo"]').classList.contains("pinned")
-  }));
-  ck("置顶后待办排第一", "todo", pinned.first);
-  ck("置顶标记存在", true, pinned.cls);
-  const before = await evalStable(page, () => [...document.querySelectorAll("#workbench .wb-card")].map(c => c.dataset.wb).join(","));
-  await evalStable(page, () => wbDown("trend"));
-  await page.waitForTimeout(200);
-  const after = await evalStable(page, () => [...document.querySelectorAll("#workbench .wb-card")].map(c => c.dataset.wb).join(","));
-  ck("下移改变卡片顺序", true, before !== after);
-  const saved = await evalStable(page, () => ({
-    ls: localStorage.getItem("triune_wb_layout") || "",
-    srv: (typeof MDB !== "undefined" ? MDB.settings.wb_layout : "") || ""
-  }));
-  ck("布局写入本机缓存", true, saved.ls.includes("pinned"));
-  ck("布局同步写入服务端设置", true, saved.srv.includes("pinned"));
+  // ---- 5. 四动作是真入口：每个动作都能点到（不切页、不在首屏塞弹窗） ----
+  const actOK = await evalStable(page, () => {
+    const btns = [...document.querySelectorAll(".ov-acts [data-ov-act]")];
+    return btns.every(b => typeof b.dataset.act === "string" && b.getBoundingClientRect().width > 40);
+  });
+  ck("四个动作都是可点实体（宽度>40）", true, actOK);
+  // 「新建备份」必须真的打后端路由，缺路由时真机 404；这里只钉「按钮绑的是 ovNewBackup」。
+  ck("新建备份动作绑在 ovNewBackup", true,
+    await evalStable(page, () => !!document.querySelector('[data-ov-act][data-act="ovNewBackup"]')));
 
-  // ---- 6. 刷新后恢复布局 ----
+  // ---- 6. 刷新后更多数据保持收起 ----
   await page.reload();
   await page.waitForTimeout(900);
   const restored = await evalStable(page, () => ({
-    folded: document.querySelector('[data-wb="quick"]').classList.contains("collapsed"),
-    pinned: document.querySelector('[data-wb="todo"]').classList.contains("pinned"),
-    moreHidden: document.getElementById("wbMoreBody").hidden
+    moreHidden: document.getElementById("wbMoreBody").hidden,
+    moreExpanded: document.getElementById("wbMoreBtn").getAttribute("aria-expanded")
   }));
-  ck("刷新后折叠状态保留", true, restored.folded);
-  ck("刷新后置顶状态保留", true, restored.pinned);
   ck("刷新后更多数据保持收起", true, restored.moreHidden);
+  ck("刷新后 aria-expanded 仍为 false", "false", restored.moreExpanded);
 
   // ---- 7. 14 组主题：每组的四层令牌都齐全且真的跟着配色变 ----
   const themes = await evalStable(page, () => {
@@ -209,20 +204,21 @@ const ck = (n, want, got) => {
     await p.waitForTimeout(850);
     const m = await p.evaluate(() => {
       const nav = [...document.querySelectorAll("#navMobile .mnav-item")].map(b => b.textContent.trim());
-      const cards = [...document.querySelectorAll("#workbench .wb-card")];
+      const cards = [...document.querySelectorAll(".view.active .card")];
       window.scrollTo(0, document.documentElement.scrollHeight);
       const last = cards[cards.length - 1].getBoundingClientRect();
       return {
         nav, navShown: getComputedStyle(document.getElementById("navMobile")).display !== "none",
         deskNavHidden: getComputedStyle(document.getElementById("nav")).display === "none",
-        spans: cards.filter(c => c.style.gridRowEnd).length,
+        spans: document.querySelectorAll('.view.active [style*="grid-row-end"]').length,
         over: document.documentElement.scrollWidth - innerWidth,
         lastBottom: Math.round(last.bottom - innerHeight)
       };
     });
     ck(`${w}px 底部五个入口`, "概览,入站,应用,设置,更多", m.nav.join(","));
     ck(`${w}px 底部条可见且桌面导航隐藏`, true, m.navShown && m.deskNavHidden);
-    ck(`${w}px 工作台退回单列`, 0, m.spans);
+    // 概览已经没有瀑布流卡片墙，跨行内联样式应当一个都不剩（手机端更不能有）
+    ck(`${w}px 内容区没有瀑布流跨行`, 0, m.spans);
     ck(`${w}px 无横向溢出`, true, m.over <= 1);
     ck(`${w}px 能滚到最后一张卡片`, true, m.lastBottom <= 1);
     await p.evaluate(() => openMoreSheet());

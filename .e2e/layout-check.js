@@ -32,6 +32,7 @@ const ck = (n, want, got) => {
       const b1 = btn.getBoundingClientRect();
       const foot = document.querySelector(".side-foot").getBoundingClientRect();
       return {
+        skin: document.documentElement.dataset.skin,
         scrollable,
         beforeOver: Math.round(before - innerHeight),
         afterVisible: after <= innerHeight + 1,
@@ -48,32 +49,53 @@ const ck = (n, want, got) => {
     if (h === 900) {
       ck("正常高度不需要滚动", false, r.scrollable);
       ck("最后一个入口本就在视口内", true, r.beforeOver <= 1);
-      // 点常驻按钮开弹窗，不切页
-      const mv = await page.evaluate(() => {
-        const before = document.body.dataset.view || "";
-        document.getElementById("sideApply").click();
-        const shown = document.getElementById("mApply").classList.contains("show");
-        const after = document.body.dataset.view || "";
-        closeModal("mApply");
-        return { before, after, shown };
-      });
-      ck("点「应用配置」开弹窗而不是切页", true, mv.shown && mv.before === mv.after);
+      // 点常驻按钮开弹窗，不切页。默认皮肤没有这个常驻按钮（稿 235），
+      // 入口改由命令面板和概览第一动作承担，弹窗本身还在。
+      if (r.skin === "base") {
+        ck("默认皮肤的命令面板仍能搜到「应用配置」", true,
+          await page.evaluate(() => cmdItems().some(c => c.title === "应用配置")));
+        const mv = await page.evaluate(() => {
+          const before = document.body.dataset.view || "";
+          openApply();
+          const shown = document.getElementById("mApply").classList.contains("show");
+          const after = document.body.dataset.view || "";
+          closeModal("mApply");
+          return { before, after, shown };
+        });
+        ck("应用弹窗仍能打开且不切页", true, mv.shown && mv.before === mv.after);
+      } else {
+        const mv = await page.evaluate(() => {
+          const before = document.body.dataset.view || "";
+          document.getElementById("sideApply").click();
+          const shown = document.getElementById("mApply").classList.contains("show");
+          const after = document.body.dataset.view || "";
+          closeModal("mApply");
+          return { before, after, shown };
+        });
+        ck("点「应用配置」开弹窗而不是切页", true, mv.shown && mv.before === mv.after);
+      }
     } else {
       ck("窗口不够高时导航可滚动", true, r.scrollable);
       ck("未滚动时最后一个入口在视口外（确实需要滚）", true, r.beforeOver > 1);
       ck("滚到底后最后一个入口可见", true, r.afterVisible);
     }
     ck("底部账号/主题/退出区完整可见", true, r.footVisible);
-    ck("「应用」按钮在 PC 上也常驻显示", true, r.applyShown);
-    ck("「应用」按钮是侧栏里的一条整宽按钮", true, r.applyWide);
-    ck("导航滚动时「应用」按钮不动（只有 #nav 自己滚）", true, r.applyPinned);
-    ck("「应用」按钮在视口内、位于账号区上方", true, r.applyInView && r.applyAboveFoot);
+    if (r.skin === "base") {
+      // 默认皮肤把主操作收回概览与命令面板，侧栏只留导航（稿 235）。
+      ck("默认皮肤侧栏不再挂「应用配置」主按钮", "false", String(r.applyShown));
+    } else {
+      ck("「应用」按钮在 PC 上也常驻显示", true, r.applyShown);
+      ck("「应用」按钮是侧栏里的一条整宽按钮", true, r.applyWide);
+      ck("导航滚动时「应用」按钮不动（只有 #nav 自己滚）", true, r.applyPinned);
+      ck("「应用」按钮在视口内、位于账号区上方", true, r.applyInView && r.applyAboveFoot);
+    }
     await page.close();
   }
 
-  // ---- 1.5 设置页：命令条 / 分组条 / 内容卡片必须等宽对齐 ----
+  // ---- 1.5 设置页：左栏段导航 + 内容区必须一套几何 ----
   // 分组条曾经是「左右 padding 为 0 的实色带」，玻璃层一开就成了一条通栏白带，
-  // 里面再嵌一个灰底胶囊，看着像另一个系统的顶栏。这里量真实坐标钉死。
+  // 里面再嵌一个灰底胶囊，看着像另一个系统的顶栏。v2.7.3 起改成左侧段导航
+  // （稿 789）：左栏 180 + 24 间距 + 内容区，卡片只在内容区里排，左右缘一律对齐。
   {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.goto(URL);
@@ -81,33 +103,43 @@ const ck = (n, want, got) => {
     await page.evaluate(() => window.goto("settings"));
     await page.waitForTimeout(500);
     const r = await page.evaluate(() => {
-      const box = s => {
-        const e = document.querySelector(s), b = e.getBoundingClientRect(), c = getComputedStyle(e);
+      const box = e => {
+        if (!e) return null;
+        const b = e.getBoundingClientRect(), c = getComputedStyle(e);
         return {
-          left: Math.round(b.left), right: Math.round(b.right), w: Math.round(b.width),
-          radius: parseFloat(c.borderTopLeftRadius), padL: parseFloat(c.paddingLeft),
-          border: parseFloat(c.borderTopWidth) || 0, shadow: c.boxShadow,
+          left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top),
+          w: Math.round(b.width), radius: parseFloat(c.borderTopLeftRadius),
+          padL: parseFloat(c.paddingLeft), border: parseFloat(c.borderTopWidth) || 0,
+          shadow: c.boxShadow,
         };
       };
+      const body = document.getElementById("set_body");
       return {
-        // 合并页（入站与用户 / 节点与配置）也用 .set-tabs，且在 DOM 里排在
-        // 设置页之前。不限定到 #v-settings 会量到隐藏的那一条（宽度 0）。
-        bar: box(".cmdbar"), tabs: box("#v-settings > .set-tabs"),
-        card: box("#v-settings .card:not([hidden])"), seg: box("#v-settings .seg-lg"),
+        wrap: box(document.querySelector("#v-settings .set-wrap")),
+        rail: box(document.getElementById("set_sect_seg")),
+        body: box(body),
+        card: box(document.getElementById("set_card_pwd")),
+        // 内容区里所有可见卡片的左右缘必须收敛成一组
+        cardEdges: [...new Set([...body.querySelectorAll(".card")]
+          .filter(c => !c.hidden && c.getBoundingClientRect().width > 0)
+          .map(c => { const b = c.getBoundingClientRect(); return Math.round(b.left) + "-" + Math.round(b.right); }))],
+        railPad: getComputedStyle(document.getElementById("set_sect_seg")).paddingLeft,
       };
     });
     console.log("\n-- 设置页 1440x900 --");
-    ck("分组条与命令条等宽对齐", true,
-      r.tabs.left === r.bar.left && r.tabs.right === r.bar.right);
-    ck(`分组条与内容卡片等宽对齐（条 ${r.tabs.w}px / 卡 ${r.card.w}px）`, true,
-      r.tabs.left === r.card.left && r.tabs.right === r.card.right);
-    // 分段条只是一行标签：不许有描边、圆角、阴影、内边距（那套是玻璃卡片外壳，
-    // 在满页圆角卡片中间像另一个系统的顶栏）。几何上它必须与卡片同左缘同宽度。
-    ck("分组条没有外壳（描边/圆角/阴影/内边距都为 0）", true,
-      r.tabs.radius === 0 && r.tabs.padL === 0 && r.tabs.border === 0 &&
-      (r.tabs.shadow === "none" || r.tabs.shadow === ""));
-    ck("标签与首张卡片同左缘", true, r.seg.left === r.card.left);
-    ck("标签组不再套灰底胶囊壳", true, r.seg.padL === 0 && r.seg.w < r.tabs.w);
+    ck("左栏宽 180（稿 789）", 180, r.rail.w);
+    ck("左栏与内容区间距 24", 24, r.body.left - r.rail.right);
+    ck("左栏与内容区同顶", true, Math.abs(r.rail.top - r.body.top) <= 1);
+    ck("内容区吃满剩余宽度（左栏+间距+内容=整块）", true,
+      r.rail.w + (r.body.left - r.rail.right) + r.body.w === r.wrap.w);
+    ck("首张卡与内容区同左缘同宽", true,
+      r.card.left === r.body.left && r.card.right === r.body.right);
+    // 一行三列那种内部栅格卡不算：它们本来就该窄。这里只钉「整宽卡」。
+    ck(`内容区整宽卡左右缘一致（${r.cardEdges.join(",")}）`, 1,
+      r.cardEdges.filter(e => e === r.body.left + "-" + r.body.right).length);
+    ck("左栏不是胶囊壳（无描边、无圆角外壳、无内距）", true,
+      r.rail.radius === 0 && r.rail.padL === 0 && r.rail.border === 0 &&
+      (r.rail.shadow === "none" || r.rail.shadow === ""));
     await page.close();
   }
 

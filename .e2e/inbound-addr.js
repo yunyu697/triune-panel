@@ -20,17 +20,19 @@ const ck = (n, want, got) => {
   await page.waitForTimeout(900);
 
   // ---- 1. 列表里能看出每条入站连的是哪个地址 ----
+  // v2.7.3 起入站表是九列，「地址」独立成一列（data-col="addr"，稿 340）。
+  // 地址不再塞在名字下面当副行，所以这里读列本身，不读 .ib-addr。
   const rows = await page.evaluate(() => {
     const trs = [...document.querySelectorAll("#ibtbody tr")];
     return trs.map(tr => ({
       name: tr.querySelector("b")?.textContent || "",
-      addr: tr.querySelector(".ib-addr")?.textContent.trim() || ""
+      addr: (tr.querySelector('[data-col="addr"]')?.textContent || "").trim()
     }));
   });
   ck("列表有 3 条演示入站", 3, rows.length);
-  ck("REALITY 入站标出 IP", "→ 203.0.113.10", rows[0].addr);
-  ck("CDN 入站标出域名", "→ cdn.example.com", rows[1].addr);
-  ck("未指定的入站不显示地址", "", rows[2].addr);
+  ck("REALITY 入站标出 IP", "203.0.113.10", rows[0].addr);
+  ck("CDN 入站标出域名", "cdn.example.com", rows[1].addr);
+  ck("未指定的入站不冒充地址（跟随面板就是一条横线）", "—", rows[2].addr);
 
   // ---- 2. 新增入站：默认「跟随面板设置」 ----
   await page.evaluate(() => openInboundModal());
@@ -101,14 +103,14 @@ const ck = (n, want, got) => {
       count: trs.length,
       last: trs.length ? {
         name: trs[trs.length - 1].querySelector("b")?.textContent || "",
-        addr: trs[trs.length - 1].querySelector(".ib-addr")?.textContent.trim() || ""
+        addr: (trs[trs.length - 1].querySelector('[data-col="addr"]')?.textContent || "").trim()
       } : null
     };
   });
   ck("保存后弹窗关闭", true, after.closed);
   ck("列表多了一条", 4, after.count);
   ck("新行名字正确", "new-node", after.last && after.last.name);
-  ck("新行标出手填的地址", "→ 198.51.100.42", after.last && after.last.addr);
+  ck("新行标出手填的地址", "198.51.100.42", after.last && after.last.addr);
 
   // ---- 7. 再打开编辑：模式与值必须回填（否则一编辑就被重置） ----
   await page.evaluate(() => {
