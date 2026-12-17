@@ -881,8 +881,9 @@ func TestDiagInstructionsStayFolded(t *testing.T) {
 	if i < 0 {
 		t.Fatal("偏好页缺少排障卡 #set_card_diag")
 	}
-	// 锚点用「三条安全策略卡」的注释：管理员卡会随按稿排序移动，不能拿它当边界。
-	end := strings.Index(html[i:], `<!-- 底部三条安全策略卡`)
+	// 锚点用 need-admin 块的收尾注释：管理员卡会随按稿排序移动，不能拿它当边界；
+	// 三条空壳安全策略卡已删（无数据源，值恒为「—」），原来那句注释不再存在。
+	end := strings.Index(html[i:], `<!-- /need-admin -->`)
 	if end < 0 {
 		t.Fatal("找不到排障卡结束位置")
 	}

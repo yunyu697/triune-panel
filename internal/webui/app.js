@@ -3689,9 +3689,12 @@ function renderClients() {
     ? `筛选出 ${j.length} 条 · 共 ${CL_ALL.length} 条`
     : `共 ${CL_ALL.length} 条`;
   box.innerHTML = j.map(x => { const c = x.client, m = !!x.masked;
+    /* 凭据是 UUID 一类的长串，列宽永远不够一次放全；截断可以，但截断后必须能
+       一键拿走完整值——和订阅列同一形态（值 + 复制），不用去「更多」里找。 */
     const cred = m
       ? '<span class="muted" title="只读账号看不到凭据">—</span>'
-      : `<span class="mono" title="${c.credential}">${c.credential.slice(0,14)}…</span>`;
+      : `<span class="cell-copy"><span class="mono" title="${escHtml(c.credential)}">${escHtml(c.credential.slice(0,14))}…</span>
+      <button class="btn sm" title="复制完整凭据（UUID / 密码）" data-act="copyCred" data-args="${escJson([c.credential])}">复制</button></span>`;
     /* 订阅列只留「链接 + 复制」这一个高频动作；完整凭据、二维码、重置、删除
        收进「更多」，桌面上操作列也从三颗按钮变回「编辑 + 更多」，手机才有位置做卡片。 */
     const sub = m
@@ -3864,6 +3867,10 @@ function renderInbounds() {
     b.classList.toggle("asc", on && INB_DIR === "asc");
   });
   const tlsLabel = t => ({ none: "", tls: "TLS", self: "自签", reality: "Reality" }[t] ?? t);
+  // 「地址」列画的是客户端连接地址（节点公开地址），不是监听地址——监听地址已经在「协议 · :端口」
+  // 那一列里。一条都没配节点地址时整列都是「—」，那就把这一列收掉，不留一列空账。
+  const hasAddr = rows.some(i => i.node_host);
+  const tbl = box.closest("table"); if (tbl) tbl.classList.toggle("no-addr", !hasAddr);
   box.innerHTML = rows.map(i => {
     const coreOk = coreInstalled(i.core);
     const st = i.draft
@@ -3875,7 +3882,7 @@ function renderInbounds() {
       <td class="ib-name" data-col="name"><b>${escHtml(i.name)}</b></td>
       <td class="num mid" data-col="addr">${i.node_host ? escHtml(i.node_host) : '<span class="muted" title="客户端连接地址跟随设置里的节点公开地址">—</span>'}</td>
       <td class="mid" data-col="proto" data-port=":${i.port}">${escHtml(i.protocol.toUpperCase())}${i.transport && i.transport !== "tcp" ? ` <span class="muted">${escHtml(i.transport)}</span>` : ""}${tlsLabel(i.tls) ? ` <span class="muted">${escHtml(tlsLabel(i.tls))}</span>` : ""}</td>
-      <td class="num mid" data-col="listen">:${i.port}${i.listen && i.listen !== "::" && i.listen !== "0.0.0.0" ? ` <span class="muted">${escHtml(i.listen)}</span>` : ""}</td>
+      <td class="num mid" data-col="listen" title="监听 ${escHtml((i.listen && i.listen !== "::" ? i.listen : "*") + ":" + i.port)}${i.transport && i.transport !== "tcp" ? " / " + escHtml(i.transport) : ""}">:${i.port}${i.listen && i.listen !== "::" && i.listen !== "0.0.0.0" ? ` <span class="muted">${escHtml(i.listen)}</span>` : ""}</td>
       <td class="ta-r num" data-col="users">${i.users ? `<button class="ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
         title="看绑定到这条入站的用户">${i.users}</button>` : '<span class="muted">—</span>'}</td>
       <td class="ta-r num" data-col="down">${i.down ? escHtml(fmtBytes(i.down)) : '<span class="muted">—</span>'}</td>

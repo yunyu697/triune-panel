@@ -610,6 +610,14 @@ body:has(#v-settings.active) .content{max-width:1336px}
 .view-inner{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;gap:var(--sh-gap-card,20px)}
 /* 子块之间只认这一层的 gap（稿 74：.ct gap:20）。子元素自己再带 margin 就会
    叠成 20+18=38——这是「间距各种各样」的根源之一，卡片不要自己管间距。 */
+/* 落在 .view-inner 里的卡片一律不吃自己的 margin-bottom：间距的唯一出处是上面这条 gap。
+   base 皮肤给 .card 写过 margin-bottom:var(--sh-gap-card)，与 gap 同时生效就是 40；
+   backups 实测 36（gap 20 + 上一版残留的 16），窄屏换 grid 后更叠成 44。 */
+.view-inner>.card{margin-bottom:0}
+/* base 皮肤给 .card 写过 margin-bottom:var(--sh-gap-card)，特异性与上面这条相同、
+   位置更靠后，会把它整条盖回去（backups 实测 36）。这里按皮肤提一档，确保
+   「落进 .view-inner 的卡片不吃自己的下距」在各皮肤都成立。 */
+html[data-skin="base"] .view-inner>.card{margin-bottom:0}
 
 @media (max-width:960px){
   /* ---- 手机上不用「固定高度外壳 + 内部滚动」----
@@ -622,6 +630,11 @@ body:has(#v-settings.active) .content{max-width:1336px}
   html,body{height:auto}
   .shell{flex-direction:column;height:auto;min-height:0;overflow:visible}
   .main{overflow:visible;min-height:0}
+  /* 吃满高度的页（概览 / 列表）在窄屏不能再 flex:1 分高度：视口 844 时两卡被压到
+     220 的 min-height 以下，卡内内容溢出到卡外，「更多数据」条与页脚就压在卡片身上
+     （390 概览实测相交 78×16，盖掉内核卡最后两行）。960 以下本来就是文档滚动，
+     高度交回内容，卡与卡之间仍由 .view-inner 的 gap 负责。 */
+  .view[data-fill].active{display:block}
   /* 导航条放到底部：单手握手机时拇指在下方，顶部导航每次都要把手挪上去。
      position:fixed 之后它脱离文档流，内容底部必须留出它的高度（--nav-h，JS 量的），
      否则最后一张卡片会被压在导航条下面。 */
@@ -744,14 +757,14 @@ body:has(#v-settings.active) .content{max-width:1336px}
 .card.list-card table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}
 .card.list-card thead th{position:sticky;top:0;z-index:2;background:var(--card);
   height:40px;font-size:12px;font-weight:500;color:var(--muted);text-align:left;
-  padding:0 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-.card.list-card thead th:first-of-type{padding-left:16px}
-.card.list-card thead th:last-of-type{padding-right:16px}
-.card.list-card tbody td{height:44px;padding:0 10px;border-bottom:1px solid var(--line);
+  padding:0 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.card.list-card thead th:first-of-type{padding-left:14px}
+.card.list-card thead th:last-of-type{padding-right:14px}
+.card.list-card tbody td{height:44px;padding:0 14px;border-bottom:1px solid var(--line);
   font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card.list-card tbody tr:last-child td{border-bottom:none}
-.card.list-card tbody td:first-of-type{padding-left:16px}
-.card.list-card tbody td:last-of-type{padding-right:16px}
+.card.list-card tbody td:first-of-type{padding-left:14px}
+.card.list-card tbody td:last-of-type{padding-right:14px}
 .card.list-card tbody tr:hover td{background:var(--hover)}
 .list-foot[hidden]{display:none}
 .list-foot{flex:none;display:flex;align-items:center;gap:8px;padding:0 4px;
@@ -771,7 +784,11 @@ body:has(#v-settings.active) .content{max-width:1336px}
    段导航是「换区」——四段各有自己的保存与危险度排序，横着排会让人以为
    它们是一屏里的四块内容。选中一段，页内只留这一段，不跨段拼凑。 */
 .set-wrap{display:flex;align-items:flex-start;gap:24px}
-.subnav{width:180px;flex:none;display:flex;flex-direction:column;gap:2px;position:sticky;top:8px}
+/* 吸顶的段导航要让开顶栏：桌面 .cmdbar 是 sticky top:0、base 高 56，原来写 top:8
+   等于把段导航塞进顶栏底下——设置页滚到底时，当前段按钮被顶栏压住、滚出屏幕，
+   用户失去「我在哪一段」的定位。用 --bar-h 表达各皮肤顶栏高度，缺省 56。 */
+.subnav{width:180px;flex:none;display:flex;flex-direction:column;gap:2px;position:sticky;
+  top:calc(var(--st-bar-h,56px) + 8px)}
 .subnav .nv{display:block;width:100%;text-align:left;padding:8px 12px;border-radius:var(--r);
   border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:13px;
   line-height:1.5;cursor:pointer;transition:background var(--t),color var(--t)}
@@ -796,13 +813,9 @@ body:has(#v-settings.active) .content{max-width:1336px}
 .mc .lb{font-size:11.5px;color:var(--muted);line-height:1.4}
 .mc .vl{font-size:13px;color:var(--text);display:flex;align-items:center;gap:6px;line-height:1.5}
 .acct-bar .bar-ops{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-/* 底部三条策略卡按 24 三等分（稿 777–782）：它们回答同一类问题，横排便于一起扫。 */
-.policy-row{display:flex;gap:24px}
-.policy-row>*{flex:1;min-width:0;margin-bottom:0}
 /* 保存条是临时件：干净态根本不渲染出来（稿 792）。以前四张卡各挂一条常驻的
    「保存设置」，用户永远看不到这页干净的样子。 */
 .savebar[hidden]{display:none}
-@media (max-width:760px){.policy-row{flex-direction:column;gap:16px}}
 .card[hidden]{display:none}
 /* 卡片底部操作条：把「保存」这类按钮和上方的说明文字隔开 */
 .card-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;
@@ -1211,8 +1224,10 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
 .ib-sort:focus-visible{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
 /* 勾选列常驻（稿 336 首列就是复选框）：勾一下就浮出批量条，
    不再有「先点批量模式才能勾」那道多余的层——那一层只让人多点一次。 */
-.ib-selcol{width:34px}
-.ib-sel{padding-left:2px!important}
+.ib-selcol{width:44px}
+/* 首列勾选框也守 0 14：贴左 2px 会让整张表的左边线看起来缺一口，而它旁边的
+   名称列是从 14 起的。列宽给到 44 = 14 + 16 + 14。 */
+.ib-sel{padding-left:14px!important}
 .ib-sel input{width:16px;height:16px;accent-color:var(--acc);cursor:pointer}
 .ib-batch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;
   padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--acc-soft)}
@@ -1841,6 +1856,15 @@ canvas{display:block;width:100%}
 .radio-row input{width:16px;height:16px;accent-color:var(--acc)}
 .sub-token{display:inline-flex;align-items:center;gap:6px;max-width:300px;flex-wrap:wrap}
 .sub-token a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 值 + 复制 这一对是列表里所有「放不全的长串」的统一形态：凭据、订阅链接都用它。
+   值自己截断，复制按钮永远在，宽度不够时先挤值不挤按钮。 */
+.cell-copy{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0}
+.cell-copy>.mono{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cell-copy>.btn{flex:0 0 auto}
+/* 地址列整列为空时收掉：空列不占位，也不留一整列「—」。
+   只在没有一条入站配了节点地址时触发（renderInbounds 打 no-addr），配了就自动回来。 */
+#v-inbounds table.no-addr .col-addr{display:none}
+#v-inbounds table.no-addr col.col-addr{visibility:collapse}
 /* 入站列表里那行「→ 1.2.3.4」：长域名必须能断行，否则 320px 下会把
    整张表撑出横向滚动条（见 memory：固定宽 table 的老坑）。 */
 .ib-addr{display:block;font-size:11.5px;font-weight:400;margin-top:2px;overflow-wrap:anywhere}
@@ -1976,7 +2000,11 @@ canvas{display:block;width:100%}
 @media (max-width:880px){
   .ov-acts{grid-template-columns:1fr 1fr}
   .ov-pair{flex-direction:column}
-  .ov-pair>.ov-card{min-height:220px}
+  /* 竖排后卡片不能再让 flex 缩：父级是 column 容器，卡默认 flex-shrink:1，
+     会被压到 min-height:220 以下，卡里的 6 行 KV 与页脚溢出到卡外，
+     「更多数据」条与「查看主机状态」就在卡身上相交（390 实测 78×16）。
+     窄屏高度交回内容，220 只是下限。 */
+  .ov-pair>.ov-card{flex:0 0 auto;min-height:220px}
 }
 .wb-more-btn{display:flex;align-items:center;gap:10px;width:100%;cursor:pointer;
   text-align:left;color:var(--text);font:inherit;
@@ -2403,7 +2431,7 @@ html[data-skin="base"] table{font-size:13px}
 /* 表头不填灰底：v3 里「表头」由 11px 小字 + 一条下分隔线表达，填色会和
    数据行的斑马纹抢层级。sticky 仍需要不透明底，所以给 --card 而不是 --hover。 */
 html[data-skin="base"] th{height:36px;padding:0 12px;font-size:11px;font-weight:600;color:var(--muted);background:var(--card)}
-html[data-skin="base"] tbody td{height:44px;padding:0 12px}
+html[data-skin="base"] tbody td{height:44px;padding:0 14px}
 
 /* ==========================================================================
    骨架（默认 · 顶栏贴顶 + 文字侧栏 + 卡片）
@@ -2454,20 +2482,47 @@ html[data-skin="base"] tbody td{height:44px;padding:0 12px}
 /* 窄屏底栏：桌面 32 是鼠标行高，触屏按 44 才够按；沿用 32 会把 11px 标签压成 5px，
    标签被裁掉只剩半个字，底栏看起来像没对齐。 */
 @media (max-width:960px){
-  html[data-skin="base"] .mnav-item{height:44px;padding:4px 1px}
-  /* 窄屏同样是「外壳贴边」：页头不浮、底栏不浮。手机上屏幕只有几百像素宽，
-     再给外壳留 8–12px 外边距 + 圆角 + 投影，等于把内容挤窄一档，还多出两块
-     「浮在半空」的灰边。 */
+  html[data-skin="base"] .mnav-item{height:44px;padding:4px 1px;border-radius:10px}
+  /* 命令条：稿是浮在内容之上的一张浅底卡（x16 / y12 / 圆角 14，底色取页面底，
+     压一条描边），不是通栏白条。通栏白条在 390 上会与下面的卡片连成一片，
+     读不出「这是壳层，不是内容」。高度 52 + 上下 12/6 让 .content 落在 y70。 */
   html[data-skin="base"] .cmdbar{
-    width:auto;margin:0;max-width:none;border-radius:0;border:none;
-    border-bottom:1px solid var(--line);background:var(--card);box-shadow:none;
-    padding:calc(8px + env(safe-area-inset-top)) 14px 8px;
+    width:auto;max-width:none;margin:12px 16px 6px;border-radius:14px;
+    border:1px solid var(--line);background:var(--bg);box-shadow:none;
+    padding:calc(6px + env(safe-area-inset-top)) 14px 6px;
+    height:auto;min-height:52px;
   }
+  /* 底栏必须吃满屏宽：base 皮肤在 3696 行给 .side 钉了 width:240px / flex:0 0 240px
+     （桌面侧栏宽度），特异性 (0,2,1) 压过上面 .side 的 width:100%，于是 390 上底栏
+     只剩 240，右侧 150px 空着；.side-foot 的账号行与主题入口在 240 里排不下，
+     就溢出到底栏外面，看着像三个漂浮件压在正文上。fixed + left/right:0 之后
+     width:auto 才是「撑满」，再写 100% 会与 left/right 打架。 */
   html[data-skin="base"] .side{
-    border-radius:0;box-shadow:none;background:var(--card);
+    width:auto;flex:1 1 auto;
+    /* 底栏高度与圆角按稿：61 高（8 + 44 项 + 8 + 1 描边）、上圆角 20。
+       高度写 min-height 而不是 height：底部安全区（iPhone home 条）要能把它撑高，
+       写死 61 会把最后一排图标压在 home 条下。 */
+    height:auto;min-height:61px;
+    border-radius:20px 20px 0 0;box-shadow:none;background:var(--card);
+    border-top:1px solid var(--line);
+    padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
   }
+  /* 账号行与「AD」徽章只在桌面侧栏底部有意义；窄屏位置让给 5 个入口，
+     退出登录已收进「更多」。base 的 .whoami 是 (0,2,1)，这里要抬到 (0,3,1) 才压得住。 */
+  html[data-skin="base"] .side-foot .whoami{display:none}
   html[data-skin="base"] .content{
     padding:16px 16px calc(28px + var(--nav-h,60px));
+  }
+}
+
+/* 手机页头只回答「这是哪一页」：标题 + 搜索。副标题由 3760 那条的媒体包裹挡在桌面，
+   这里再补一层，保证页名不被同排元素压成省略号。 */
+@media (max-width:640px){
+  html[data-skin="base"] .cmdbar{flex-wrap:nowrap}
+  html[data-skin="base"] #pageSub{display:none!important}
+  html[data-skin="base"] .cmd-page{flex:1 1 auto;min-width:0}
+  html[data-skin="base"] .cmd-page h2{
+    max-width:none;overflow:hidden;text-overflow:ellipsis;
   }
 }
 
@@ -3856,9 +3911,16 @@ html[data-skin] .set-body>*{margin-bottom:0}
    + 两个 28 图标。顶栏 56，左标题 16 + 副标 12，右搜索 236×32，最右两个等宽状态点。
    内容区左右留白不对称：左 28、右 44（右侧给滚动条让位），所以这里不能用 28/28。
    只作用于默认皮肤：其余三套仍按各自规范，不跟着改。 */
-html[data-skin="base"] .side{
-  width:240px;flex:0 0 240px;margin:0;border:0;border-right:1px solid var(--line);
-  border-radius:0;box-shadow:none;background:var(--side);padding:0 12px}
+/* 侧栏这一条只属于桌面。原来不限媒体，特异性 (0,2,1) 压过 960 断点里的窄屏规则：
+   390 上先把宽度钉成 240（右边空 150、账号行溢出），后来又把 padding 0 与
+   border-radius 0 钉回去（底栏贴底、无圆角、内容贴边）。窄屏的壳层归 960 断点，
+   桌面归这里——一条规则只有一个作用域。 */
+@media (min-width:961px){
+  html[data-skin="base"] .side{
+    margin:0;border:0;border-right:1px solid var(--line);
+    border-radius:0;box-shadow:none;background:var(--side);padding:0 12px;
+    width:240px;flex:0 0 240px}
+}
 html[data-skin="base"] .side::after{display:none}
 html[data-skin="base"] .logo{height:56px;padding:0 8px;gap:8px}
 html[data-skin="base"] .logo .mark{width:20px;height:20px;border-radius:0;background:none;box-shadow:none;color:var(--acc)}
@@ -3878,7 +3940,14 @@ html[data-skin="base"] .side-tools .theme-btn{width:28px;height:28px;padding:0;j
 html[data-skin="base"] .side-tools .theme-btn span{display:none}
 html[data-skin="base"] .cmdbar{height:56px;flex:0 0 56px;padding:0 28px;gap:12px;background:var(--side);border-bottom:1px solid var(--line-2)}
 html[data-skin="base"] .cmdbar .cmd-page h2{font-size:16px;font-weight:600;letter-spacing:-.01em}
-html[data-skin="base"] .cmdbar .cmd-page .sub{display:inline!important;font-size:12px;color:var(--text-2)}
+/* 副标题只在桌面出现。这条原来是全站生效的 display:inline!important —— 它的特异性
+   高于 .hide{display:none!important}，于是在 390 上把本该藏起来的「监听端口、协议、
+   传输与 TLS；对应的账号…」也顶了出来：56px 高的命令条里这段折成三行（实测 58px），
+   溢出到 y=56 以下，压住 .vsec-tabs(y=72) 与搜索框，页名被挤到 38px 只剩「入站与…」。
+   窄屏页头只回答「这是哪一页」，副标题在手机上本来也没有阅读价值。 */
+@media (min-width:961px){
+  html[data-skin="base"] .cmdbar .cmd-page .sub{display:inline!important;font-size:12px;color:var(--text-2)}
+}
 html[data-skin="base"] .cmdbar .cmd-trigger{width:236px;height:32px;margin-left:auto;border-radius:8px;padding:0 10px;font-size:12.5px}
 html[data-skin="base"] .cmdbar .cmd-status{gap:12px;margin-left:0;font:600 11.5px/1 var(--mono);color:var(--text-2)}
 html[data-skin="base"] .cmdbar .cmd-status #verinfo{display:none}
@@ -3903,7 +3972,9 @@ html[data-skin="base"] .bk-q{position:relative;display:inline-flex;align-items:c
 html[data-skin="base"] .bk-q .i{position:absolute;left:9px;width:14px;height:14px;color:var(--text-2);pointer-events:none}
 html[data-skin="base"] .bk-q .input{height:32px;padding-left:28px;font-size:12.5px}
 html[data-skin="base"] .bk-bar-r{margin-left:auto;display:flex;gap:8px}
-html[data-skin="base"] .bk-card{padding:0;margin-bottom:16px}
+html[data-skin="base"] .bk-card{padding:0}
+/* 备份页两张卡原来各带 16 / 12 的下距，与视图层的 gap 20 叠成 36 与 32（稿只允许 20）。
+   卡不属于自己管间距，下距统一交给父级的 gap。 */
 html[data-skin="base"] .bk-card .tbl-wrap{max-height:none;overflow:visible}
 html[data-skin="base"] .bk-card table{width:100%}
 html[data-skin="base"] .bk-card th{font-size:11.5px;font-weight:500;color:var(--text-2);
@@ -3917,7 +3988,7 @@ html[data-skin="base"] .bk-card td .lnk+.lnk{margin-left:10px}
 html[data-skin="base"] .bk-card td .lnk.dim{color:var(--text-2)}
 html[data-skin="base"] .bk-card td .lnk.dim:hover{color:var(--err)}
 html[data-skin="base"] .bk-sub{font-size:11px;color:var(--text-2);margin-top:2px}
-html[data-skin="base"] .bk-policy{margin-bottom:12px;padding:0}
+html[data-skin="base"] .bk-policy{padding:0}
 html[data-skin="base"] .bk-policy-h{display:flex;align-items:center;gap:10px;padding:12px 20px;min-height:46px}
 html[data-skin="base"] .bk-policy-h b{font-size:13px;font-weight:600;flex:0 0 auto}
 html[data-skin="base"] .bk-policy-h .muted{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3925,6 +3996,16 @@ html[data-skin="base"] .bk-policy-h .lnk{margin-left:auto;flex:0 0 auto;font-siz
 html[data-skin="base"] .bk-policy-body{padding:0 20px 16px;border-top:1px solid var(--line-2)}
 html[data-skin="base"] .bk-policy-body[hidden]{display:none}
 html[data-skin="base"] .bk-policy-body>p{margin:12px 0;font-size:12px;line-height:1.7}
+/* 保留策略那条读数原本一行到底 + 省略号，390 上只露得出「未设上限，全部保留；后台自动…」的一半，
+   而它恰恰是全页最需要看全的一句。窄屏让它自己成行、允许多行——先挤标题不挤读数。 */
+@media (max-width:640px){
+  html[data-skin="base"] .bk-policy-h{flex-wrap:wrap;padding:12px 14px;row-gap:2px}
+  html[data-skin="base"] .bk-policy-h .muted{
+    flex:1 1 100%;order:3;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.6;
+  }
+  html[data-skin="base"] .bk-policy-h .lnk{margin-left:auto;order:2}
+  html[data-skin="base"] .bk-policy-body{padding:0 14px 16px}
+}
 html[data-skin="base"] .bk-policy-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
 html[data-skin="base"] .bk-foot{font-size:12px;padding:0 2px}
 
@@ -4070,6 +4151,27 @@ html[data-skin="base"] .ob-kv .v{margin-left:auto;font-family:var(--mono);font-s
 html[data-skin="base"] .ob-hits{margin-bottom:0}
 @media (max-width:1100px){
   html[data-skin="base"] .ob-row{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ---- 窄屏壳层：最终口径，必须排在全部皮肤规则之后 ----
+   桌面壳层（侧栏 240 贴边、命令条 56 通栏、logo 56、导航行 36）写在 base 段里，
+   其中好几条不限媒体；同特异性下顺序在后，会把 960 断点里的窄屏值一条条钉回桌面值
+   ——实际表现就是「改了窄屏没反应」。这里只重述窄屏该是什么，口径来自
+   design-contract.json 的 mobile.base：命令条 x16 y12 r14 浅底、底栏 h61 r20、
+   导航项 r10；其余三套皮肤各自已达标，不在这里改。 */
+@media (max-width:960px){
+  html[data-skin="base"] .cmdbar{
+    margin:12px 16px 2px;padding:6px 14px;align-items:center;
+    border:1px solid var(--line);border-radius:14px;background:var(--bg);
+    box-shadow:none;height:auto;min-height:52px;
+  }
+  html[data-skin="base"] .side{
+    height:auto;min-height:61px;padding:8px max(8px,env(safe-area-inset-right))
+      calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+    border:0;border-top:1px solid var(--line);
+    border-radius:20px 20px 0 0;background:var(--card);box-shadow:none;
+  }
+  html[data-skin="base"] .mnav-item{border-radius:10px}
 }
 </style>
 </head>
@@ -4673,11 +4775,11 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
           <!-- 9 列（稿 336–355）：勾选 / 名称 / 地址 / 协议 / 监听 / 用户 / 下行 / 状态 / 操作。
                名称吃剩余宽度，其余定宽；数字列右对齐等宽，扫一眼就能竖着对账。
                排序挂在表头上（稿的工具条只放筛选），点一下换个账本，不额外占一个下拉。 -->
-          <colgroup><col style="width:34px"><col style="width:190px"><col><col style="width:150px"><col style="width:104px"><col style="width:72px"><col style="width:116px"><col style="width:84px"><col style="width:120px"></colgroup>
+          <colgroup><col style="width:44px"><col><col class="col-addr" style="width:190px"><col style="width:150px"><col style="width:116px"><col style="width:72px"><col style="width:104px"><col style="width:84px"><col style="width:120px"></colgroup>
           <thead><tr>
             <th class="ib-selcol" aria-label="选择" title="勾选这一行用于批量操作"></th>
             <th><button class="th-sort" data-act="ibSortBy" data-args='["name"]' aria-label="按名称排序">名称<i class="th-i" aria-hidden="true"></i></button></th>
-            <th>地址</th>
+            <th class="col-addr" data-col="addr">地址</th>
             <th><button class="th-sort" data-act="ibSortBy" data-args='["proto"]' aria-label="按协议排序">协议<i class="th-i" aria-hidden="true"></i></button></th>
             <th><button class="th-sort" data-act="ibSortBy" data-args='["port"]' aria-label="按监听端口排序">监听<i class="th-i" aria-hidden="true"></i></button></th>
             <th class="ta-r"><button class="th-sort rt" data-act="ibSortBy" data-args='["users"]' aria-label="按用户数排序">用户<i class="th-i" aria-hidden="true"></i></button></th>
@@ -5523,14 +5625,6 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
       </div>
 
       </div><!-- /need-admin -->
-
-          <!-- 底部三条安全策略卡按 24 三等分（稿 777–782）：它们回答同一类问题
-               ——「这台机器守得多严」，横排便于一起扫；值只读，改在对应卡片里。 -->
-          <div class="policy-row" data-sect="security">
-            <div class="card"><div class="mc" style="gap:4px"><span class="lb">登录失败锁定</span><span class="vl num" id="pol_lock">—</span></div></div>
-            <div class="card"><div class="mc" style="gap:4px"><span class="lb">空闲超时</span><span class="vl num" id="pol_idle">—</span></div></div>
-            <div class="card"><div class="mc" style="gap:4px"><span class="lb">IP 白名单</span><span class="vl"><span class="badge b-idle" id="pol_ipwl_bd">—</span><span class="muted" id="pol_ipwl_n" style="font-size:12px"></span></span></div></div>
-          </div>
 
         </div><!-- /set-body -->
       </div><!-- /set-wrap -->
@@ -12066,9 +12160,12 @@ function renderClients() {
     ? `筛选出 ${j.length} 条 · 共 ${CL_ALL.length} 条`
     : `共 ${CL_ALL.length} 条`;
   box.innerHTML = j.map(x => { const c = x.client, m = !!x.masked;
+    /* 凭据是 UUID 一类的长串，列宽永远不够一次放全；截断可以，但截断后必须能
+       一键拿走完整值——和订阅列同一形态（值 + 复制），不用去「更多」里找。 */
     const cred = m
       ? '<span class="muted" title="只读账号看不到凭据">—</span>'
-      : `<span class="mono" title="${c.credential}">${c.credential.slice(0,14)}…</span>`;
+      : `<span class="cell-copy"><span class="mono" title="${escHtml(c.credential)}">${escHtml(c.credential.slice(0,14))}…</span>
+      <button class="btn sm" title="复制完整凭据（UUID / 密码）" data-act="copyCred" data-args="${escJson([c.credential])}">复制</button></span>`;
     /* 订阅列只留「链接 + 复制」这一个高频动作；完整凭据、二维码、重置、删除
        收进「更多」，桌面上操作列也从三颗按钮变回「编辑 + 更多」，手机才有位置做卡片。 */
     const sub = m
@@ -12241,6 +12338,10 @@ function renderInbounds() {
     b.classList.toggle("asc", on && INB_DIR === "asc");
   });
   const tlsLabel = t => ({ none: "", tls: "TLS", self: "自签", reality: "Reality" }[t] ?? t);
+  // 「地址」列画的是客户端连接地址（节点公开地址），不是监听地址——监听地址已经在「协议 · :端口」
+  // 那一列里。一条都没配节点地址时整列都是「—」，那就把这一列收掉，不留一列空账。
+  const hasAddr = rows.some(i => i.node_host);
+  const tbl = box.closest("table"); if (tbl) tbl.classList.toggle("no-addr", !hasAddr);
   box.innerHTML = rows.map(i => {
     const coreOk = coreInstalled(i.core);
     const st = i.draft
@@ -12252,7 +12353,7 @@ function renderInbounds() {
       <td class="ib-name" data-col="name"><b>${escHtml(i.name)}</b></td>
       <td class="num mid" data-col="addr">${i.node_host ? escHtml(i.node_host) : '<span class="muted" title="客户端连接地址跟随设置里的节点公开地址">—</span>'}</td>
       <td class="mid" data-col="proto" data-port=":${i.port}">${escHtml(i.protocol.toUpperCase())}${i.transport && i.transport !== "tcp" ? ` <span class="muted">${escHtml(i.transport)}</span>` : ""}${tlsLabel(i.tls) ? ` <span class="muted">${escHtml(tlsLabel(i.tls))}</span>` : ""}</td>
-      <td class="num mid" data-col="listen">:${i.port}${i.listen && i.listen !== "::" && i.listen !== "0.0.0.0" ? ` <span class="muted">${escHtml(i.listen)}</span>` : ""}</td>
+      <td class="num mid" data-col="listen" title="监听 ${escHtml((i.listen && i.listen !== "::" ? i.listen : "*") + ":" + i.port)}${i.transport && i.transport !== "tcp" ? " / " + escHtml(i.transport) : ""}">:${i.port}${i.listen && i.listen !== "::" && i.listen !== "0.0.0.0" ? ` <span class="muted">${escHtml(i.listen)}</span>` : ""}</td>
       <td class="ta-r num" data-col="users">${i.users ? `<button class="ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
         title="看绑定到这条入站的用户">${i.users}</button>` : '<span class="muted">—</span>'}</td>
       <td class="ta-r num" data-col="down">${i.down ? escHtml(fmtBytes(i.down)) : '<span class="muted">—</span>'}</td>
