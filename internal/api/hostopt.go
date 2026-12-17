@@ -18,6 +18,12 @@ func (a *Server) handleHostOpt(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, hostopt.Detect(a.DataDir))
 }
 
+// GET /api/host/stats —— 主机状态快照（CPU/内存/磁盘/负载/进程）。
+// 与 /api/host-opt 的分工：那边回答「要不要调」，这边回答「此刻什么状态」。
+func (a *Server) handleHostStats(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, 200, hostopt.LiveStats(a.DataDir))
+}
+
 type hostOptReq struct {
 	Confirm string        `json:"confirm"`
 	Tune    *hostopt.Tune `json:"tune"`

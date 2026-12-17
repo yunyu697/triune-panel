@@ -195,7 +195,7 @@ const VIEWS = [
   ["outbounds","出站与路由","查看","数据从哪来、走哪条路、落到哪"],
   // 主机体检以「看」为主：多数时候是来确认自己是不是 bbr，只有少数时候
   // 才顺手点修复。所以它在查看组，不叫「优化」——「优化」暗示这是一组操作。
-  ["hostopt","主机状态","查看","BBR 与拥塞控制体检，需要时可就地修复"],
+  ["hostopt","主机状态","查看","这台机器还撑得住吗"],
   ["inbounds","入站与用户","配置","监听端口、协议、传输与 TLS；对应的账号、配额与到期"],
   // 一条链的三步：外部节点进来 → 生成配置 → 存下来随时下载。
   // 拆成三个侧栏项时，同一个任务的每一步都要跳一次页。
@@ -234,6 +234,7 @@ const VSECTS = {
   inbounds: { order: ["inbound", "user"], def: "inbound" },
   gen: { order: ["nodes", "generate", "saved"], def: "generate" },
   ops: { order: ["update", "cert"], def: "update" },
+  hostopt: { order: ["status", "tune"], def: "status" },
 };
 
 /* 有些段有独立接口，切到它要单独拉一次；不写进 goto 的 if 链，否则
@@ -241,6 +242,7 @@ const VSECTS = {
    和 data-act 同一套协议；新增段只在这里加一行表项。 */
 const VSECT_LOAD = {
   traffic: { traffic: "loadDaily", audit: "loadAudit" },
+  hostopt: { status: "loadHostStats" },
 };
 function loadVSect(view, sec) {
   const fn = (VSECT_LOAD[view] || {})[sec];
@@ -1837,6 +1839,24 @@ async function mockRoute(path, opts) {
   // 这类死分支曾真实存在五条，现由 .e2e/panel-update.js 与
   // deploy/check-mock-routes.py 一起盯着。
   const q = Object.fromEntries(new URLSearchParams(path.split("?")[1] || ""));
+  if (api === "host" && rest.startsWith("/stats")) {
+    // 演示用的主机快照：数值固定，避免每次刷新 KPI 乱跳导致对稿时几何不稳。
+    return {
+      available: true, cpu_percent: 18, uptime_sec: 31 * 86400 + 4 * 3600,
+      distro: "Debian GNU/Linux 12 (bookworm)", kernel: "6.1.0-28-amd64",
+      ipv4: "203.0.113.24", ipv6_ok: false, clock: "synced",
+      system: { load: [0.82, 0.71, 0.66], cpu_count: 4,
+        mem_total: 8589934592, mem_avail: 4939212390,
+        disk_total: 107374182400, disk_free: 41875931136, ipv6: false, mtu: 1500, mtu_if: "eth0" },
+      procs: [
+        { name: "sing-box", cpu_pct: 12.4, rss: 192937984, uptime_sec: 532800 },
+        { name: "triune-panel", cpu_pct: 1.8, rss: 65011712, uptime_sec: 532800 },
+        { name: "caddy", cpu_pct: 0.4, rss: 39845888, uptime_sec: 1047600 },
+        { name: "systemd-journald", cpu_pct: 0.1, rss: 25165824, uptime_sec: 2678400 },
+        { name: "sshd", cpu_pct: 0.0, rss: 12582912, uptime_sec: 2678400 }
+      ]
+    };
+  }
   if (api === "login") {
     // 演示 TOTP 两步登录：任意账密 → 返回 need_2fa，输入 123456 放行
     if (!opts.body?.code) return { need_2fa: "totp" };
@@ -3012,6 +3032,97 @@ const HO_REVERT_CONFIRM = "REVERT NET";
 // 前者改时钟开关 / 资源上限 / 连接跟踪表，后者改网络栈性能。
 const HO_FIX_CONFIRM = "APPLY FIX";
 const HO_FIX_REVERT_CONFIRM = "REVERT FIX";
+
+/* 05 状态段：只读快照。每 10 秒刷一次（页面可见时才刷），
+   离开页面就停——后台一直读 /proc 是白烧 CPU。 */
+let HO_LIVE = null, HO_TIMER = null;
+
+async function loadHostStats() {
+  try { HO_LIVE = await req("/api/host/stats"); }
+  catch (e) { HO_LIVE = { available: false, reason: e.message }; }
+  renderHostStats();
+  if (!HO_TIMER) {
+    HO_TIMER = setInterval(() => {
+      if (document.body.dataset.view === "hostopt" && !document.hidden) loadHostStats();
+    }, 10000);
+  }
+}
+
+function fmtDur(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+  if (d) return h ? `${d}d ${h}h` : `${d}d`;
+  if (h) return m ? `${h}h ${m}m` : `${h}h`;
+  return `${m}m`;
+}
+
+function renderHostStats() {
+  const L = HO_LIVE || {}, S = L.system || {};
+  const gb = n => (n || 0) / 1073741824;
+  const dash = v => (v === undefined || v === null || v === "" ? "—" : v);
+  const setKpi = (id, val, bid, pct, cls) => {
+    const v = $(id); if (v) v.innerHTML = val;
+    const bar = $(bid);
+    if (bar) {
+      const p = Math.max(0, Math.min(100, +pct || 0));
+      bar.style.width = p ? p + "%" : "0";
+      bar.className = cls || "";
+    }
+  };
+  const ok = L.available !== false;
+
+  setKpi("ho_cpu", ok ? `${(L.cpu_percent || 0).toFixed(0)}<small>%</small>` : "—", "ho_cpu_bar", L.cpu_percent);
+  const memUsed = gb((S.mem_total || 0) - (S.mem_avail || 0));
+  const memPct = S.mem_total ? memUsed / gb(S.mem_total) * 100 : 0;
+  setKpi("ho_mem", S.mem_total ? `${memUsed.toFixed(1)}<small> / ${Math.round(gb(S.mem_total))} GB</small>` : "—", "ho_mem_bar", memPct);
+  const diskUsed = gb((S.disk_total || 0) - (S.disk_free || 0));
+  const diskPct = S.disk_total ? diskUsed / gb(S.disk_total) * 100 : 0;
+  // 磁盘条固定用 warn 色（稿 `.track i.w`）：磁盘满不是「趋势」，是已经要动手的事，
+  // 与 CPU/内存/负载同色会被当成同一个量级。
+  setKpi("ho_disk", S.disk_total ? `${diskPct.toFixed(0)}<small>%</small>` : "—", "ho_disk_bar", diskPct, "w");
+  const load1 = (S.load || [])[0];
+  setKpi("ho_load", load1 === undefined ? "—" : load1.toFixed(2), "ho_load_bar",
+    S.cpu_count ? load1 / S.cpu_count * 100 : 0);
+
+  if ($("ho_distro")) $("ho_distro").textContent = dash(L.distro);
+  if ($("ho_kernel")) $("ho_kernel").textContent = dash(L.kernel);
+  if ($("ho_uptime")) $("ho_uptime").textContent = L.uptime_sec ? fmtDur(L.uptime_sec) : "—";
+  if ($("ho_clock")) {
+    const c = L.clock;
+    $("ho_clock").innerHTML = c === "synced" ? '<span class="chip ok">正常</span>'
+      : c === "unsynced" ? '<span class="chip warn">未同步</span>'
+      : '<span class="chip">未检测</span>';
+  }
+  if ($("ho_ipv4")) $("ho_ipv4").textContent = dash(L.ipv4);
+  if ($("ho_ipv6")) $("ho_ipv6").innerHTML = L.ipv6_ok === undefined
+    ? "—" : (L.ipv6_ok ? '<span class="chip ok">已启用</span>' : '<span class="chip">未启用</span>');
+  if ($("ho_rate")) {
+    // 速率不在 /api/host/stats 里：那份快照只管机器，速率由内核统计给。
+    // 单独拉一次实时接口，失败就留「—」，不拖累整页。
+    req("/api/traffic/live").then(j => {
+      const up = j && j.up_bps, dn = j && j.down_bps;
+      if ($("ho_rate")) $("ho_rate").textContent = (up || dn)
+        ? `↑ ${fmtBytes(up || 0)}/s  ↓ ${fmtBytes(dn || 0)}/s` : "—";
+    }).catch(() => { if ($("ho_rate")) $("ho_rate").textContent = "—"; });
+  }
+
+  const procs = L.procs || [];
+  const tb = $("ho_procs");
+  if (tb) {
+    tb.innerHTML = procs.map(p => `<tr>
+      <td class="num">${escHtml(p.name)}</td>
+      <td class="ta-r num">${p.cpu_pct.toFixed(1)}%</td>
+      <td class="ta-r num">${fmtBytes(p.rss)}</td>
+      <td class="ta-r num">${fmtDur(p.uptime_sec)}</td></tr>`).join("")
+      || `<tr class="empty-row"><td colspan="4" class="empty">${ok
+        ? "没有可显示的进程（内核线程不占内存，已跳过）。"
+        : escHtml(L.reason || "这台机器的指标读不到。")}</td></tr>`;
+  }
+  const foot = $("ho_foot");
+  if (foot) foot.textContent = ok
+    ? `每 10 秒采样 · 来源 /proc · ${S.cpu_count || "—"} 核 · 进程按内存排序取前 12`
+    : (L.reason || "这台机器的指标读不到。");
+}
 
 async function loadHostOpt() {
   try {

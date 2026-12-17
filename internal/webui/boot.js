@@ -53,7 +53,8 @@ var BOOT_VIEW_SECTS = {
   traffic: { order: ["traffic", "audit"], def: "traffic" },
   inbounds: { order: ["inbound", "user"], def: "inbound" },
   gen: { order: ["nodes", "generate", "saved"], def: "generate" },
-  ops: { order: ["update", "cert"], def: "update" }
+  ops: { order: ["update", "cert"], def: "update" },
+  hostopt: { order: ["status", "tune"], def: "status" }
 };
 
 /* 主题白名单与旧版迁移表必须与 app.js 的 MODE_NAME / SCHEMES / LEGACY_THEME

@@ -208,6 +208,21 @@ html[data-boot-vsec="gen:generate"] #v-gen .card[data-vsect]:not([data-vsect="ge
 html[data-boot-vsec="gen:saved"] #v-gen .card[data-vsect]:not([data-vsect="saved"]){display:none!important}
 /* 按钮高亮：先把 HTML 里写死的默认 .on 还原，再给目标段套上。 */
 html[data-boot-vsec] .vsec-seg button.on{background:none;color:var(--muted);box-shadow:none}
+/* 参数与结局是 .ap-tabs（03/05），不吃上面这条复位：不补的话，存的是「审计日志」
+   时首帧会先亮「流量明细」，切过去再跳回来，肉眼就是闪一下。 */
+html[data-boot-vsec] .ap-tabs button.on{color:var(--muted);font-weight:400;border-bottom-color:transparent}
+html[data-boot-vsec="traffic:traffic"] #v-traffic .ap-tabs button[data-vsec-go="traffic"],
+html[data-boot-vsec="traffic:audit"] #v-traffic .ap-tabs button[data-vsec-go="audit"],
+html[data-boot-vsec="hostopt:status"] #v-hostopt .ap-tabs button[data-vsec-go="status"],
+html[data-boot-vsec="hostopt:tune"] #v-hostopt .ap-tabs button[data-vsec-go="tune"]{
+  color:var(--text);font-weight:600;border-bottom-color:var(--acc)}
+/* 段里不只有 .card：工具条与页脚也带 data-vsect，只藏卡片会让它们首帧露在错段上。 */
+html[data-boot-vsec="hostopt:status"] #v-hostopt [data-vsect]:not([data-vsect="status"]),
+html[data-boot-vsec="hostopt:tune"] #v-hostopt [data-vsect]:not([data-vsect="tune"]){display:none!important}
+html[data-boot-vsec="hostopt:status"] #v-hostopt .card[data-vsect]:not([data-vsect="status"]),
+html[data-boot-vsec="hostopt:tune"] #v-hostopt .card[data-vsect]:not([data-vsect="tune"]),
+html[data-boot-vsec="hostopt:status"] .vsec-seg button[data-vsec-go="status"],
+html[data-boot-vsec="hostopt:tune"] .vsec-seg button[data-vsec-go="tune"]{display:none!important}
 html[data-boot-vsec="traffic:traffic"] .vsec-seg button[data-vsec-go="traffic"],
 html[data-boot-vsec="traffic:audit"] .vsec-seg button[data-vsec-go="audit"],
 html[data-boot-vsec="ops:update"] .vsec-seg button[data-vsec-go="update"],
@@ -3698,6 +3713,44 @@ html[data-skin="base"] .ap-log-h .muted{font-size:11.5px}
 html[data-skin="base"] .ap-log{margin:0;padding:12px 20px 16px;border:none;background:none;
   font:400 11.5px/1.7 var(--mono);max-height:360px}
 html[data-skin="base"] .ap-foot{font-size:12px;line-height:1.7;margin:0;padding:0 2px}
+
+/* 稿 05：四个指标卡（值 + 一条 4px 细进度条）→ 左进程表 + 右侧 340 两卡。
+   进度条表达「离上限多远」，不做环形图：环形图占地相当于三行字，读不出比例。 */
+html[data-skin="base"] .ho-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+html[data-skin="base"] .ho-k{background:var(--card);border:1px solid var(--line);border-radius:var(--shape-card);
+  padding:14px 16px 12px}
+html[data-skin="base"] .ho-k .t{font-size:11.5px;font-weight:600;color:var(--text-2);letter-spacing:.02em}
+html[data-skin="base"] .ho-k .v{margin-top:6px;font:600 20px/1.2 var(--mono);font-variant-numeric:tabular-nums}
+html[data-skin="base"] .ho-k .v small{font-size:11.5px;font-weight:500;color:var(--text-2);margin-left:2px}
+html[data-skin="base"] .ho-k .track{margin-top:10px;height:4px;border-radius:2px;background:var(--hover);overflow:hidden}
+html[data-skin="base"] .ho-k .track i{display:block;height:100%;background:var(--acc);border-radius:2px;
+  transition:width .4s ease}
+html[data-skin="base"] .ho-k .track i.w{background:var(--warn)}
+/* 右侧两卡定宽 340（稿 inline flex:0 0 340px）；1100 以下并成一列，
+   340 在窄屏会把进程表的「名称」列压到只剩 6 个字。 */
+/* flex:none 是关键：.view 是定高 flex 列，默认 flex-shrink:1 会把这一块
+   压到 81px，进程表与右侧两卡直接压到页脚上（表格 315 高、容器 81 高）。
+   高度由内容决定，超出就整页滚。 */
+html[data-skin="base"] .ho-split{display:flex;gap:24px;align-items:flex-start;flex:none}
+/* 进程表 4 列：480 是「名称 190 + 88 + 104 + 104」的底线。
+   套 .tr-tbl 会继承流量页那张 8 列表的 900 底线与移动卡片规则，4 列用不上。 */
+html[data-skin="base"] .ho-tbl{table-layout:fixed;min-width:480px}
+html[data-skin="base"] .ho-proc{flex:1;min-width:0}
+html[data-skin="base"] .ho-side{flex:0 0 340px;display:flex;flex-direction:column;gap:20px}
+html[data-skin="base"] .ho-kv{padding:6px 20px 12px}
+html[data-skin="base"] .ho-kv .kv{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  height:38px;border-bottom:1px solid var(--line-2);font-size:12.5px}
+html[data-skin="base"] .ho-kv .kv:last-child{border-bottom:none}
+html[data-skin="base"] .ho-kv .k{color:var(--text-2)}
+html[data-skin="base"] .ho-kv .v{font-weight:500;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1100px){
+  html[data-skin="base"] .ho-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* 单列时改成 stretch：align-items:flex-start 下，子项按内容宽（900 的表）定宽，
+     卡片右边直接顶出视口——560 实测溢出 362px。 */
+  html[data-skin="base"] .ho-split{flex-direction:column;align-items:stretch}
+  html[data-skin="base"] .ho-side{flex:none;width:100%}
+  html[data-skin="base"] .ho-proc{width:100%}
+}
 html[data-skin="base"] .ap-log .lg-ts{color:var(--text-2)}
 html[data-skin="base"] .ap-log .lg-warn{color:var(--warn);font-weight:600}
 html[data-skin="base"] .ap-log .lg-error{color:var(--err);font-weight:600}
@@ -4036,7 +4089,7 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
       </div>
       <div class="card ap-card" data-vsect="traffic">
         <div class="ap-log-h"><b>每日流量趋势</b><span class="muted" id="tr_range_note">近 30 天</span>
-          <span class="spacer"></span><span class="muted" id="tr_total"></span></div>
+          <span class="muted" id="tr_src" title="官方 sing-box 的 clash API 不输出 user 字段，每用户流量按入站归属统计：仅当入站只关联一个用户时准确，存活不足一个采样周期的极短连接可能漏计。xray 内核使用累计计数，无此问题。">· 按入站归属统计</span><span class="spacer"></span><span class="muted" id="tr_total"></span></div>
         <div class="chart-wrap"><canvas id="tr_chart"></canvas><div class="chart-tip" id="tr_tip"></div></div>
         <div style="display:flex;gap:18px;margin-top:10px">
           <span class="muted"><span style="display:inline-block;width:10px;height:10px;background:var(--chart-up);border-radius:3px"></span> 上行</span>
@@ -4044,8 +4097,6 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
         </div>
       </div>
       <p class="ap-foot muted" id="tr_foot" data-vsect="traffic">—</p>
-      <p class="ap-foot muted" id="tr_src" data-vsect="traffic"
-         title="官方 sing-box 的 clash API 不输出 user 字段，每用户流量按入站归属统计：仅当入站只关联一个用户时准确，存活不足一个采样周期的极短连接可能漏计。xray 内核使用累计计数，无此问题。">按入站归属统计 · sing-box 不含 user 字段，细口径见悬停说明</p>
 
       <div class="card ap-card" data-vsect="audit">
         <div class="ap-log-h"><b>操作审计</b><span class="muted" id="au_foot">—</span><span class="spacer"></span>
@@ -4147,7 +4198,59 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
 
     <!-- 主机状态：BBR 体检为主 + 显式确认后才写系统配置 -->
     <section id="v-hostopt" class="view">
-      <div class="grid-2">
+      <!-- 05 稿只有「看」：四个指标 + 进程 + 系统/网络。产品另有「改」
+           （sysctl 调优 + 体检修复），读写混在一屏时，读的人是来找数字的、
+           写的人是来动配置的，层次不同。拆成两个页签是必要的一层：
+           侧栏仍是一步进页，页内只多一次点击，换来的是改配置不会误触。 -->
+      <div class="ap-tabs" role="tablist" aria-label="主机">
+        <button type="button" role="tab" aria-selected="true" class="on" data-vsec-go="status">状态</button>
+        <button type="button" role="tab" aria-selected="false" data-vsec-go="tune">调优</button>
+      </div>
+
+      <div class="ho-kpi" data-vsect="status">
+        <div class="ho-k"><div class="t">CPU</div><div class="v" id="ho_cpu">—</div>
+          <div class="track"><i id="ho_cpu_bar" style="width:0"></i></div></div>
+        <div class="ho-k"><div class="t">内存</div><div class="v" id="ho_mem">—</div>
+          <div class="track"><i id="ho_mem_bar" style="width:0"></i></div></div>
+        <div class="ho-k"><div class="t">磁盘</div><div class="v" id="ho_disk">—</div>
+          <div class="track"><i class="w" id="ho_disk_bar" style="width:0"></i></div></div>
+        <div class="ho-k"><div class="t">负载 1 分钟</div><div class="v" id="ho_load">—</div>
+          <div class="track"><i id="ho_load_bar" style="width:0"></i></div></div>
+      </div>
+
+      <div class="ho-split" data-vsect="status">
+        <div class="card ap-card ho-proc">
+          <div class="ap-log-h"><b>进程</b><span class="muted">按内存排序 · 前 12 个</span>
+            <span class="spacer"></span><span class="muted">CPU 为运行以来均值</span></div>
+          <div class="tbl-wrap"><table class="ho-tbl">
+            <thead><tr><th>名称</th><th class="ta-r" style="width:88px">CPU</th>
+              <th class="ta-r" style="width:104px">内存</th><th class="ta-r" style="width:104px">运行时长</th></tr></thead>
+            <tbody id="ho_procs"></tbody>
+          </table></div>
+        </div>
+        <div class="ho-side">
+          <div class="card ap-card">
+            <div class="ap-log-h"><b>系统</b></div>
+            <div class="ho-kv">
+              <div class="kv"><span class="k">发行版</span><span class="v num" id="ho_distro">—</span></div>
+              <div class="kv"><span class="k">内核</span><span class="v num" id="ho_kernel">—</span></div>
+              <div class="kv"><span class="k">持续运行</span><span class="v num" id="ho_uptime">—</span></div>
+              <div class="kv"><span class="k">时间同步</span><span class="v" id="ho_clock">—</span></div>
+            </div>
+          </div>
+          <div class="card ap-card">
+            <div class="ap-log-h"><b>网络</b></div>
+            <div class="ho-kv">
+              <div class="kv"><span class="k">本机地址</span><span class="v num" id="ho_ipv4">—</span></div>
+              <div class="kv"><span class="k">IPv6</span><span class="v" id="ho_ipv6">—</span></div>
+              <div class="kv"><span class="k">当前速率</span><span class="v num" id="ho_rate">—</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="ap-foot muted" data-vsect="status" id="ho_foot">—</p>
+
+      <div class="grid-2" data-vsect="tune">
         <div class="card">
           <!-- 同一动作不摆两枚按钮：系统概览与网络体检同属一次检测，按钮只留在下面那张卡 -->
           <h3>系统概览<span class="spacer"></span></h3>
@@ -4194,7 +4297,7 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" data-vsect="tune">
         <h3>主机网络体检<span class="spacer"></span>
           <button class="btn sm" data-act="loadHostOpt">重新检测</button>
         </h3>
@@ -4212,7 +4315,7 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
         <div id="ho_fixes" style="margin-top:14px"></div>
       </div>
 
-      <div class="card">
+      <div class="card" data-vsect="tune">
         <h3>手动执行 / 验证命令</h3>
         <p class="muted" style="margin-bottom:10px">不放心让面板写系统配置时，复制下列命令自己执行即可；效果与面板的应用完全一致。</p>
         <pre id="ho_cmds" style="white-space:pre-wrap;word-break:break-all"></pre>

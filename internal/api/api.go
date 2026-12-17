@@ -249,6 +249,8 @@ func (a *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/backups/prune", a.write(a.handleBackupPrune))
 	// 主机网络优化体检（BBR）：报告只读，管理员可见；应用/撤销见下面 ownerOnly。
 	mux.HandleFunc("GET /api/host-opt", a.write(a.handleHostOpt))
+	// 05 主机状态的实时快照：纯只读、无副作用，管理员与只读账号都可看。
+	mux.HandleFunc("GET /api/host/stats", a.write(a.handleHostStats))
 	// 面板自身 HTTPS：没有域名时用自签证书（见 paneltls.go 的诚实边界）
 	mux.HandleFunc("GET /api/panel/tls", a.write(a.handlePanelTLS))
 	mux.HandleFunc("GET /api/panel/tls/cert", a.write(a.handlePanelCertDownload))
