@@ -81,17 +81,17 @@ const ck = (n, want, got) => { const ok = String(want) === String(got); ok ? pas
   await page.evaluate(() => window.goto("ops"));
   await page.waitForTimeout(250);
   v = await page.evaluate(() => ({
-    seg: [...document.querySelectorAll("#v-ops .vsec-seg button")].filter(b => b.classList.contains("on")).map(b => b.dataset.vsecGo),
+    seg: [...document.querySelectorAll("#v-ops [data-vsec-go]")].filter(b => b.classList.contains("on")).map(b => b.dataset.vsecGo),
     shown: [...new Set([...document.querySelectorAll("#v-ops .card[data-vsect]")].filter(c => !c.hidden).map(c => c.dataset.vsect))].join(","),
     first: document.querySelector("#v-ops .card[data-vsect] h3")?.textContent.trim(),
   }));
   ck("更新与证书默认段", "update", v.seg.join(","));
   ck("更新与证书默认只显示更新段卡片", "update", v.shown);
   ck("组件更新表排在最上面", "组件更新与版本管理", v.first);
-  await page.click('#v-ops .vsec-seg button[data-vsec-go="cert"]');
+  await page.click('#v-ops .ap-tabs button[data-vsec-go="cert"]');
   await page.waitForTimeout(200);
   v = await page.evaluate(() => ({
-    seg: [...document.querySelectorAll("#v-ops .vsec-seg button")].filter(b => b.classList.contains("on")).map(b => b.dataset.vsecGo),
+    seg: [...document.querySelectorAll("#v-ops [data-vsec-go]")].filter(b => b.classList.contains("on")).map(b => b.dataset.vsecGo),
     shown: [...new Set([...document.querySelectorAll("#v-ops .card[data-vsect]")].filter(c => !c.hidden).map(c => c.dataset.vsect))].join(","),
     saved: localStorage.getItem("triune_vsect_ops"),
   }));

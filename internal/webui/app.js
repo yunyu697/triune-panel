@@ -10170,57 +10170,113 @@ function certDaysLeft(notAfter) {
 async function loadCerts() {
   try {
     const j = await req("/api/certs");
-    const el = $("certinfo"), badge = $("cert_badge");
+    const tb = $("certbody"), badge = $("cert_badge"), sum = $("cert_sum"), n = $("cert_n");
+    if (n) n.textContent = j.length ? String(j.length) : "—";
     if (!j.length) {
-      el.classList.add("hide"); el.innerHTML = "";
+      tb.innerHTML = `<tr><td colspan="6" class="muted">还没有证书：点右上「申请证书」签一张，或用「导入」填已有的证书与私钥路径。</td></tr>`;
+      if (sum) sum.textContent = "到期前 14 天提醒";
       badge.classList.add("hide");
+      $("cert_alert").classList.add("hide");
       return;
     }
-    el.classList.remove("hide");
-    let worst = 0; // 0 正常 / 1 即将到期 / 2 需要处理
-    el.innerHTML = j.map(c => {
+    /* 稿 07 的清单：域名 / 签发 / 到期 / 剩余 / 状态 / 操作。
+       「签发」用真实 issuer（ACME 回来的是 CA 名，自签写「自签」），
+       不写「Let's Encrypt」冒充——用户可能是 ZeroSSL，也可能是本地自签。 */
+    let worst = 0, soon = [];   // 0 正常 / 1 即将到期 / 2 需要处理
+    tb.innerHTML = j.map(c => {
       const self = c.kind === "self-signed";
       const names = (c.domains && c.domains.length) ? c.domains.join(", ") : (c.domain || "?");
-      const dom = escHtml(names);
-      let body, tail;
+      const dom = `<span class="mono" title="${escHtml(names)}">${escHtml(names)}</span>`;
+      const issuerCell = self ? "自签" : (c.issuer ? escHtml(displayCA(c.issuer)) : (c.challenge === "dns" ? "ACME · DNS-01" : "ACME"));
+      let acc = "—", leftCell = "—", stateCell = `<span class="badge b-idle">未知</span>`;
+      let errTip = "";
       if (c.error) {
-        worst = 2;
-        body = `✕ ${dom}：签发 / 续期失败 — ${escHtml(c.error)}`;
+        worst = 2; errTip = String(c.error);
+        stateCell = `<span class="badge b-err">失败</span>`;
+        leftCell = `<span style="color:var(--err)">—</span>`;
+        soon.push({ dom: names, d: null, err: errTip });
       } else {
         const d = certDaysLeft(c.not_after);
-        const until = String(c.not_after || "").replace("T", " ").slice(0, 16);
+        const until = String(c.not_after || "").replace("T", " ").slice(0, 10);
+        acc = until || "—";
         if (d === null) {
           worst = Math.max(worst, 1);
-          tail = `<span style="color:var(--warn)">到期时间未知</span>`;
+          leftCell = `<span style="color:var(--warn)">未知</span>`;
+          stateCell = `<span class="badge b-warn">待确认</span>`;
         } else if (d < 0) {
           worst = 2;
-          tail = `<span style="color:var(--err)">已过期 ${-d} 天</span>`;
+          leftCell = `<span style="color:var(--err)">已过期</span>`;
+          stateCell = `<span class="badge b-err">已过期</span>`;
+          soon.push({ dom: names, d, err: "" });
         } else if (!self && d <= 14) {
           worst = 2;
-          tail = `<span style="color:var(--err)">仅剩 ${d} 天 · 自动续期可能已失败</span>`;
+          leftCell = `<span style="color:var(--err)">${d} 天</span>`;
+          stateCell = `<span class="badge b-err">将到期</span>`;
+          soon.push({ dom: names, d, err: "" });
         } else if (!self && d <= 30) {
           worst = Math.max(worst, 1);
-          tail = `<span style="color:var(--warn)">剩余 ${d} 天</span>`;
+          leftCell = `<span style="color:var(--warn)">${d} 天</span>`;
+          stateCell = `<span class="badge b-warn">将到期</span>`;
+          soon.push({ dom: names, d, err: "" });
         } else {
-          tail = `<span style="color:var(--ok)">剩余 ${d} 天</span>`;
+          leftCell = `<span style="color:var(--ok)">${d} 天</span>`;
+          stateCell = `<span class="badge b-ok">有效</span>`;
         }
-        // 把「用哪种方式签的」和两个文件的完整路径一起写出来：用户下一步就是
-        // 把路径填进入站的 TLS 设置，让他自己拼 data/certs/<domain>/... 容易漏一层。
-        const via = self ? "自签 · 不会自动续期" : (c.challenge ? (c.provider ? `DNS-01 · ${c.provider}` : "HTTP-01") : "");
-        const cp = certPathsOf(c);
-        body = `✓ ${dom}：有效期至 ${escHtml(until)} · ${tail}` + (via ? ` · ${escHtml(via)}` : "") +
-          (cp.cert ? `\n   证书 ${escHtml(cp.cert)}\n   私钥 ${escHtml(cp.key)}` : "");
       }
-      const del = self && isAdminish()
-        ? `<button class="btn sm" title="删除这张自签证书（文件一并删掉）" data-act="delSelfSigned" data-args='${escJson([c.name])}'>删除</button>`
-        : "";
-      return `<div class="certrow"><div class="certtxt">${body}</div>${del}</div>`;
+      /* 操作列：ACME 签的给「续期」（走同一个签发检查），自签给「删除」。
+         自签不会自动续期，所以续期按钮对它没有意义，宁可不放。 */
+      const act = self
+        ? (isAdminish() ? `<button class="lnk" data-act="delSelfSigned" data-args='${escJson([c.name])}' title="删除这张自签证书（文件一并删掉）">删除</button>` : "")
+        : `<button class="lnk" data-act="issueCert" title="立即触发一次签发 / 续期检查">续期</button>`;
+      const pathTip = (certPathsOf(c).cert ? `证书 ${certPathsOf(c).cert}\n私钥 ${certPathsOf(c).key}` : "");
+      return `<tr>
+        <td title="${escHtml(names + (pathTip ? "\n" + pathTip : ""))}">${dom}</td>
+        <td>${issuerCell}</td>
+        <td class="ta-r mono">${escHtml(acc)}</td>
+        <td class="ta-r mono">${leftCell}</td>
+        <td>${stateCell}</td>
+        <td class="ta-r">${act}</td></tr>`;
     }).join("");
+
+    if (sum) sum.textContent = j.length + " 张 · 到期前 14 天提醒";
     badge.classList.remove("hide", "b-ok", "b-warn", "b-err", "b-idle");
     if (worst === 2) { badge.classList.add("b-err"); badge.textContent = "证书需要处理"; }
     else if (worst === 1) { badge.classList.add("b-warn"); badge.textContent = "证书即将到期"; }
     else { badge.classList.add("b-ok"); badge.textContent = "证书正常"; }
+
+    /* 将到期提示条：稿要求「要处置的东西永远在最后一条提示里点得到」。
+       只列 14 天内到期 / 已过期 / 签发失败的，正常的不进提示条。 */
+    const al = $("cert_alert"), txt = $("cert_alert_txt");
+    if (soon.length) {
+      const one = soon[0];
+      const more = soon.length > 1 ? `（另有 ${soon.length - 1} 张）` : "";
+      txt.textContent = one.err
+        ? `${one.dom} 签发 / 续期失败：${one.err}${more}`
+        : one.d < 0
+          ? `${one.dom} 已过期 ${-one.d} 天，HTTP-01 续期需域名解析到本机${more}`
+          : `${one.dom} 将在 ${one.d} 天后到期，自动续期可能已失败${more}`;
+      al.classList.remove("hide");
+    } else {
+      al.classList.add("hide");
+    }
   } catch(e){}
+}
+/* 「签发」列怎么显示：后端给的是证书的真实 issuer，但 CA 常只报中间证书名
+   （R11 / E5 这类代号），单看这四个字符用户认不出是谁签的。所以：
+   长名（Let's Encrypt、ZeroSSL）原样显示；短代号补一个 ACME 前缀，
+   既不猜 CA 也不让格子变成一串无意义的字母。 */
+function displayCA(s) {
+  const t = String(s || "").replace(/^CN=/, "").trim();
+  if (!t) return "ACME";
+  return t.length <= 6 && !/\s/.test(t) ? "ACME · " + t : t;
+}
+/* 提示条的「查看原因」：ACME 的失败原因就在下面的设置卡里（certmsg 会写），
+   这里滚过去并把焦点交给「立即签发」，不弹一个只有一句话的空窗。 */
+function certAlertGo() {
+  const card = $("set_card_cert");
+  if (card && card.scrollIntoView) card.scrollIntoView({ block: "start", behavior: "smooth" });
+  const b = document.querySelector('#set_card_cert button[data-act="issueCert"]');
+  if (b) b.focus();
 }
 function isAdminish() { return !isViewer(); }
 async function delSelfSigned(name) {

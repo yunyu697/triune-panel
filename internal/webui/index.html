@@ -1428,6 +1428,20 @@ html[data-skin="base"] .upd-acts .sel-sm{height:30px}
 /* 应用弹窗：预检 / 对比的结果就地展开在同一层，不再叠第二层遮罩。
    手机上两层弹窗会互相压住，关掉上层之后下层的手势也容易串。 */
 .ap-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+/* 07 更新与证书：标题行 + 到期清单表 + 一条将到期提示（稿 618–675）。
+   列宽直接取稿：签发 120 / 到期 150 / 剩余 110 / 状态 96 / 操作 96。 */
+.op-certbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.op-certbar-t{font-size:13px;font-weight:600;color:var(--text)}
+.cert-tbl{width:100%;border-collapse:collapse;table-layout:fixed}
+.cert-tbl th{height:40px;padding:0 14px;text-align:left;font-size:12px;font-weight:500;
+  color:var(--muted);border-bottom:1px solid var(--line);white-space:nowrap}
+.cert-tbl th:first-child,.cert-tbl td:first-child{padding-left:20px}
+.cert-tbl th:last-child,.cert-tbl td:last-child{padding-right:20px}
+.cert-tbl td{height:44px;padding:0 14px;font-size:13px;border-bottom:1px solid var(--line-2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cert-tbl tr:last-child td{border-bottom:0}
+.cert-tbl .mono{font-family:var(--mono);font-size:12px}
+
 /* 06 节点流程（稿 p6）：三步条 + 左 640 表单 + 右校验栏，两者必须同屏。
    步骤圆点与连线数值直接取稿 .steps/.step/.bar（137–145 行）：
    高 32、圆点 16、连线 34×1、gap 由 .bar 的左右 12 给。 */
@@ -4762,17 +4776,10 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
     <!-- 更新与证书：ACME、面板自更新、内核版本管理。原来挂在「设置 → 运维」，
          每次维护都要点两次；窗口矮的时候还得先滚到分组条才能看见它。 -->
     <section id="v-ops" class="view">
-      <div class="set-tabs">
-        <div class="seg seg-lg vsec-seg" role="tablist" aria-label="更新与证书">
-          <button type="button" role="tab" aria-selected="true" data-vsec-go="update" class="on">
-            <svg class="i" data-ms="restart_alt" data-sz="head" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M393-132q-103-29-168-113.5T160-440q0-57 19-108.5t54-94.5q11-12 27-12.5t29 12.5q11 11 11.5 27T290-586q-24 31-37 68t-13 78q0 81 47.5 144.5T410-209q13 4 21.5 15t8.5 24q0 20-14 31.5t-33 6.5Zm174 0q-19 5-33-7t-14-32q0-12 8.5-23t21.5-15q75-24 122.5-87T720-440q0-100-70-170t-170-70h-3l16 16q11 11 11 28t-11 28q-11 11-28 11t-28-11l-84-84q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l84-84q11-11 28-11t28 11q11 11 11 28t-11 28l-16 16h3q134 0 227 93t93 227q0 109-65 194T567-132Z"/></g></svg>
-            <span>更新</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" data-vsec-go="cert">
-            <svg class="i" data-ms="verified_user" data-sz="head" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="m438-452-56-56q-12-12-28-12t-28 12q-12 12-12 28.5t12 28.5l84 85q12 12 28 12t28-12l170-170q12-12 12-28.5T636-593q-12-12-28.5-12T579-593L438-452Zm29 367q-6-1-12-3-135-45-215-166.5T160-516v-189q0-25 14.5-45t37.5-29l240-90q14-5 28-5t28 5l240 90q23 9 37.5 29t14.5 45v189q0 140-80 261.5T505-88q-6 2-12 3t-13 1q-7 0-13-1Z"/></g></svg>
-            <span>证书</span>
-          </button>
-        </div>
+      <div class="ap-tabs" role="tablist" aria-label="更新与证书">
+        <button type="button" role="tab" aria-selected="true" class="on" data-vsec-go="update">更新</button>
+        <button type="button" role="tab" aria-selected="false" data-vsec-go="cert">
+          证书<span class="c" id="cert_n">—</span></button>
       </div>
       <div class="card" data-vsect="update" id="set_card_update">
         <h3>组件更新与版本管理</h3>
@@ -4836,7 +4843,25 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
         <span class="spacer"></span>
         <button class="btn" data-act="loadPanelBackups">查看历史备份</button>
       </div>
-<div class="card" data-vsect="cert" id="set_card_cert">
+      <div class="op-certbar" data-vsect="cert">
+        <span class="op-certbar-t">证书</span>
+        <span class="muted" id="cert_sum">到期前 14 天提醒</span>
+        <span class="spacer"></span>
+        <button class="btn sm" data-act="openHttpsModal">导入</button>
+        <button class="btn primary sm" data-act="issueCert">申请证书</button>
+      </div>
+      <div class="card ap-card" data-vsect="cert" id="cert_list_card">
+        <div class="tbl-wrap"><table class="cert-tbl">
+          <thead><tr><th>域名</th><th style="width:120px">签发</th><th style="width:150px" class="ta-r">到期</th>
+            <th style="width:110px" class="ta-r">剩余</th><th style="width:96px">状态</th><th style="width:96px" class="ta-r">操作</th></tr></thead>
+          <tbody id="certbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
+        </table></div>
+      </div>
+      <div class="al w hide" id="cert_alert" data-vsect="cert">
+        <span id="cert_alert_txt"></span>
+        <span class="r"><a class="lnk" data-act="certAlertGo">查看原因</a></span>
+      </div>
+      <div class="card" data-vsect="cert" id="set_card_cert">
         <h3>ACME 证书（Let's Encrypt）<span class="spacer"></span><span class="badge b-idle hide" id="cert_badge"></span></h3>
         <div class="frm">
           <div><label>域名</label><input id="s_acme_domain" class="input" placeholder="example.com, *.example.com"></div>
@@ -4861,7 +4886,6 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
           <button class="btn sm" data-act="issueCert">立即签发 / 续期检查</button>
           <span class="muted" id="certmsg"></span>
         </div>
-        <div class="certlist hide" id="certinfo"></div>
       </div>
     </section>
 
