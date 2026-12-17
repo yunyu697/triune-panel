@@ -31,7 +31,8 @@ const ck = (n, want, got) => {
   // 跨页快捷动作也已撤出命令条，创建入口留在各自页面里。
   ck("命令条不再放跨页快捷动作", "", shell.acts.join(","));
   ck("命令条不再出现第二枚应用配置", false, shell.acts.includes("openApply"));
-  ck("导航四段分组（设置独立成组）", "查看,配置,维护,设置", shell.secs.join(","));
+  // 分组名照 v3 定稿壳层：状态 / 用户与流量 / 网络与配置 / 系统
+  ck("导航四段分组（设置独立成组）", "状态,用户与流量,网络与配置,系统", shell.secs.join(","));
   ck("导航标签不含斜杠", false, shell.labels.concat(shell.moreSecs).some(s => s.includes("/")));
   ck("更多抽屉同样按四段分组（账号独立成组）", "查看,配置,维护,设置,账号", shell.moreSecs.join(","));
 
@@ -95,8 +96,9 @@ const ck = (n, want, got) => {
       moreExpanded: document.getElementById("wbMoreBtn").getAttribute("aria-expanded")
     };
   });
-  // 区块顺序 = 稿 241：待办 → 动作 → 双卡 → 更多数据
-  ck("概览区块顺序（待办→动作→双卡→更多）", "last_login_line,ov_alert,ov-acts,ov-pair,wbMore",
+  // 区块顺序 = 稿 241：提示条 → 动作 → 双卡 → 更多数据。
+  // 「上次登录」那行稿里没有，已从区块序列里去掉（登录信息仍在顶栏账号区）。
+  ck("概览区块顺序（提示→动作→双卡→更多）", "ov_alert,ov-acts,ov-pair,wbMore",
     ov.blocks.join(","));
   ck("有修订时提示条出现且有文案", true, ov.alertShown && ov.alertText.length > 0);
   ck("四个动作一行且顺序固定", "ovApplyAll,ovRestartCore,ovSpeedTest,ovNewBackup", ov.acts.join(","));

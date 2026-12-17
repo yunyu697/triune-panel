@@ -10,7 +10,8 @@ const ck = (n, want, got) => { const ok = String(want) === String(got); ok ? pas
   await page.goto(URL); await page.waitForTimeout(800);
   // 侧栏分组与顺序
   const nav = await page.evaluate(() => [...document.querySelectorAll("#nav .nav-sec")].map(e => e.textContent.trim()));
-  ck("侧栏四组", "查看,配置,维护,设置", nav.join(","));
+  // 分组名按 v3 定稿壳层：状态 / 用户与流量 / 网络与配置 / 系统
+  ck("侧栏四组", "状态,用户与流量,网络与配置,系统", nav.join(","));
   const labels = await page.evaluate(() => [...document.querySelectorAll("#nav .nav-item")].map(e => e.textContent.trim()));
   ck("主机状态名称", true, labels.includes("主机状态"));
   ck("入站与用户名称", true, labels.includes("入站与用户"));

@@ -2083,6 +2083,12 @@ html[data-skin="base"] .tpop{
 html[data-skin="base"] .cmdbar{
   border-radius:var(--sh-card);padding:9px calc(var(--sh-pad-card) - 4px);
 }
+/* 顶栏标题：稿是「16px 标题 + 12px 一句话副标 + 12px 间距」。
+   原来 .cmd-page 是 inline-flex 但没给 gap，标题和副标直接粘成「修订与日志配置修订历史…」，
+   读起来像一串乱码——加 gap 比加省略号更治本。 */
+html[data-skin="base"] .cmd-page{gap:12px;align-items:baseline}
+html[data-skin="base"] .cmd-page h2{font-size:16px;font-weight:600;letter-spacing:-.01em;max-width:280px}
+html[data-skin="base"] .cmd-page .sub{font-size:12px;color:var(--text-2)}
 
 /* ---------------- 徽标 / 筛选计数 / 筛选 chip / toast 动作 ----------------
    尺寸、内距、字号、圆角属于皮肤外观，四套各写一份，共用层只留 display /
@@ -3621,6 +3627,66 @@ html[data-skin="base"] .bk-policy-body[hidden]{display:none}
 html[data-skin="base"] .bk-policy-body>p{margin:12px 0;font-size:12px;line-height:1.7}
 html[data-skin="base"] .bk-policy-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
 html[data-skin="base"] .bk-foot{font-size:12px;padding:0 2px}
+
+/* 稿 10 修订与日志：页签（带计数）→ 工具条 → 表卡 → 一行页脚说明。
+   页签与工具条之间 16、工具条与表卡 16、表卡与页脚 12，与 08 同构，
+   两页都是「列表型」，间距不该各写一套。 */
+/* 页签下面不要再留 margin：.view 本身是 flex + gap 20（与稿 .ct 的 gap 一致），
+   再叠一个 margin 就变成 40，页签与工具条被拉开一倍。 */
+html[data-skin="base"] .ap-tabs{display:flex;gap:26px;margin-bottom:0;border-bottom:1px solid var(--line-2)}
+html[data-skin="base"] .ap-tabs button{border:none;background:none;font:inherit;font-size:13px;color:var(--text-2);
+  height:34px;padding:0;margin-bottom:-1px;border-bottom:2px solid transparent;cursor:pointer;
+  display:inline-flex;align-items:center}
+html[data-skin="base"] .ap-tabs button:hover{color:var(--text)}
+html[data-skin="base"] .ap-tabs button.on{color:var(--text);font-weight:600;border-bottom-color:var(--acc)}
+/* 计数是「读的数字」不是徽标：稿里是 11px 等宽字，不着底色，靠 6px 间距挂在标题后面。
+   做成胶囊就变成一行三个色块，把页签压成了标签栏。 */
+html[data-skin="base"] .ap-tabs .c{font:500 11px/1 var(--mono);color:var(--text-2);margin-left:6px}
+html[data-skin="base"] .ap-tabs button.on .c{color:var(--text-2)}
+html[data-skin="base"] .ap-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+html[data-skin="base"] .ap-bar .input{height:32px;font-size:12.5px}
+html[data-skin="base"] .ap-q{width:220px}
+html[data-skin="base"] .ap-sel{width:112px}
+html[data-skin="base"] .ap-note{margin-left:auto;font-size:12px}
+/* 状态标记统一成稿的 .bd：5px 圆角、20 高、11px/600，不再用胶囊。
+   P08 的可用/不可用、P09 的角色标记都吃这一条，避免同一语义两种形状。 */
+html[data-skin="base"] .chip{border-radius:5px;height:20px;padding:0 7px;font-size:11px;font-weight:600}
+/* 待应用/失败/回滚前面加 5px 圆点（稿 .bd.wn 带 i）：一眼能分出「正常」与「要看」，
+   但颜色不单独承载语义——文字仍在，色盲也能读。 */
+html[data-skin="base"] .chip.warn::before,
+html[data-skin="base"] .chip.err::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+
+/* 窄屏：宽表在卡内横向滚动，页面本身绝不横溢。
+   桌面不给内滚（表长高、走页面滚动，避免双滚），但 820px 以下表格必然放不下，
+   此时让滚动条落在卡片里，是唯一不让整页被撑宽的做法。 */
+@media (max-width:820px){
+  html[data-skin="base"] .bk-card,html[data-skin="base"] .ap-card{overflow:hidden}
+  html[data-skin="base"] .bk-card .tbl-wrap,
+  html[data-skin="base"] .ap-card .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+}
+/* 表格式：稿 th 高 40 / td 高 44 / 左右 14、首末 20 / 只画下边线。
+   用固定行高而不用上下 padding，行高才会整齐到像素——padding 累加后每行会差 1~2px。 */
+html[data-skin="base"] .ap-card{padding:0 0 6px;margin-bottom:0}
+html[data-skin="base"] .ap-card .tbl-wrap{max-height:none;overflow:visible}
+html[data-skin="base"] .ap-card table{width:100%;border-collapse:collapse;font-size:12.5px}
+html[data-skin="base"] .ap-card th{height:40px;text-align:left;font-size:11.5px;font-weight:600;color:var(--text-2);
+  letter-spacing:.02em;padding:0 14px;border-bottom:1px solid var(--line-2);white-space:nowrap;background:none}
+html[data-skin="base"] .ap-card td{height:44px;padding:0 14px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+html[data-skin="base"] .ap-card th:first-child,html[data-skin="base"] .ap-card td:first-child{padding-left:20px}
+html[data-skin="base"] .ap-card th:last-child,html[data-skin="base"] .ap-card td:last-child{padding-right:20px}
+html[data-skin="base"] .ap-card tbody tr:hover td{background:var(--hover)}
+html[data-skin="base"] .ap-card td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px;color:var(--text-2)}
+html[data-skin="base"] .ap-log-h{display:flex;align-items:center;gap:10px;padding:14px 20px 12px;border-bottom:1px solid var(--line-2)}
+html[data-skin="base"] .ap-log-h .spacer{flex:1}
+html[data-skin="base"] .ap-log-h b{font-size:13px;font-weight:600}
+html[data-skin="base"] .ap-log-h .muted{font-size:11.5px}
+html[data-skin="base"] .ap-log{margin:0;padding:12px 20px 16px;border:none;background:none;
+  font:400 11.5px/1.7 var(--mono);max-height:360px}
+html[data-skin="base"] .ap-foot{font-size:12px;line-height:1.7;margin:0;padding:0 2px}
+html[data-skin="base"] .ap-log .lg-ts{color:var(--text-2)}
+html[data-skin="base"] .ap-log .lg-warn{color:var(--warn);font-weight:600}
+html[data-skin="base"] .ap-log .lg-error{color:var(--err);font-weight:600}
+html[data-skin="base"] .ap-log .lg-info,html[data-skin="base"] .ap-log .lg-debug{font-weight:600}
 </style>
 </head>
 <body>
@@ -4959,39 +5025,66 @@ html[data-skin="base"] .bk-foot{font-size:12px;padding:0 2px}
     <!-- 修订与日志：不占导航位。应用是「动作」，入口是常驻按钮 + 弹窗（#mApply）；
          这一页只负责事后查看——哪次应用成功、失败原因、内核实际在说什么。
          从弹窗里的「修订历史 →」进来。 -->
+    <!-- 修订与日志：稿 798–840 —— 双页签（修订 / 日志）+ 一张表 + 日志卡。
+         页签计数用「本次载入的条数」，不是后端总量：拿不到总量就写 —，不写 0。 -->
     <section id="v-apply" class="view">
-      <div class="card">
-        <h3>修订历史<span class="spacer"></span>
-          <select id="rev_core" class="input" style="width:130px"><option>singbox</option><option>xray</option><option>mihomo</option></select>
-          <button class="btn sm" data-act="loadRevisions">刷新修订列表</button>
-        </h3>
-        <p class="muted" style="font-size:12.5px;margin:-4px 0 12px">
-          每次「应用配置」都会留下一条修订；失败时运行中的配置一个字节都不会变。
-          要重新应用，用侧栏（手机是底部导航条）上的「应用配置」按钮，不必回到这一页。
-        </p>
-        <div class="tbl-wrap"><table>
-          <thead><tr><th>ID</th><th>内核</th><th>状态</th><th>说明</th><th>时间</th><th class="ta-r">详情</th></tr></thead>
-          <tbody id="revtbody"></tbody>
-        </table></div>
+      <div class="ap-tabs" role="tablist">
+        <button class="on" data-act="applyTab" data-args='["rev"]' role="tab" aria-selected="true">
+          修订<span class="c" id="ap_rev_n">—</span></button>
+        <button data-act="applyTab" data-args='["log"]' role="tab" aria-selected="false">
+          日志<span class="c" id="ap_log_n">—</span></button>
       </div>
-      <div class="card">
-        <h3>内核运行日志<span class="spacer"></span><span class="muted" id="lgsize" style="font-size:12px">—</span></h3>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
-          <select id="lg_core" class="sel-sm" style="max-width:120px" data-act="loadLogs"><option>singbox</option><option>xray</option><option>mihomo</option></select>
-          <button class="btn sm" data-act="loadLogs">刷新日志</button>
-          <select id="lg_level" class="sel-sm" style="max-width:150px" data-act="saveLogLevel" title="内核日志级别">
-            <option value="warn">日志：只记警告</option>
-            <option value="info">日志：常规（排查用）</option>
-            <option value="debug">日志：调试（很吵）</option>
-            <option value="error">日志：只记错误</option>
+
+      <div id="ap_pane_rev">
+        <div class="ap-bar">
+          <span class="bk-q ap-q">
+            <svg class="i" data-ms="search" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></svg>
+            <input id="rev_q" class="input" type="search" placeholder="搜索提交说明" aria-label="搜索提交说明" autocomplete="off">
+          </span>
+          <select id="rev_core" class="input ap-sel" data-act="loadRevisions" aria-label="按内核筛选">
+            <option value="">全部内核</option><option value="singbox">sing-box</option>
+            <option value="xray">xray</option><option value="mihomo">mihomo</option>
           </select>
-          <button class="btn sm danger" data-act="clearLogs">清空日志</button>
+          <span class="muted ap-note">保留最近 50 条</span>
         </div>
-        <p class="muted" style="font-size:12.5px;margin:-2px 0 10px">
-          单份日志上限 20 MB，超过自动保留最近 2000 行到 <code>core.log.1</code> 再清零，不需要手动处理。
-          改级别后要点一次「应用配置」才生效；排查完记得调回「只记警告」。
-        </p>
-        <pre class="log" id="lgout">（暂无日志）</pre>
+        <div class="card ap-card">
+          <div class="tbl-wrap"><table>
+            <thead><tr>
+              <th style="width:170px">时间</th><th style="width:120px">内核</th><th>变更</th>
+              <th style="width:110px">状态</th><th class="ta-r" style="width:88px">操作</th>
+            </tr></thead>
+            <tbody id="revtbody"><tr><td colspan="5" class="muted">加载中…</td></tr></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <div id="ap_pane_log" hidden>
+        <div class="ap-bar">
+          <select id="lg_core" class="input ap-sel" data-act="loadLogs" aria-label="内核">
+            <option value="singbox">sing-box</option><option value="xray">xray</option><option value="mihomo">mihomo</option>
+          </select>
+          <button class="btn sm" data-act="loadLogs">刷新</button>
+          <select id="lg_level" class="input" style="width:168px" data-act="saveLogLevel" title="内核记录的日志级别；改完要点一次「应用配置」才生效">
+            <option value="warn">只记警告</option>
+            <option value="info">常规（排查用）</option>
+            <option value="debug">调试（很吵）</option>
+            <option value="error">只记错误</option>
+          </select>
+        </div>
+        <div class="card ap-card">
+          <div class="ap-log-h">
+            <b>最近日志</b><span class="muted">core.log 尾部</span>
+            <span class="spacer"></span>
+            <span class="muted" id="lgsize">—</span>
+            <span class="seg sm" id="lg_seg" role="group" aria-label="只看某一级">
+              <button class="on" data-act="lgOnly" data-args='["all"]' aria-pressed="true">全部</button>
+              <button data-act="lgOnly" data-args='["warn"]' aria-pressed="false">warn</button>
+              <button data-act="lgOnly" data-args='["error"]' aria-pressed="false">error</button>
+            </span>
+            <button class="lnk dim" data-act="clearLogs">清空</button>
+          </div>
+          <pre class="log ap-log" id="lgout">（暂无日志）</pre>
+        </div>
       </div>
     </section>
     </div>

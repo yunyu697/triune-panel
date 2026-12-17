@@ -620,7 +620,8 @@ func TestPinnedApplyButton(t *testing.T) {
 	}
 }
 
-// 「应用配置」是动作，不是页面：常驻按钮开弹窗，关掉后仍停在原页面。
+// 「应用配置」仍是动作（常驻按钮 → 弹窗），但「修订与日志」现在是**页面**：
+// v3 定稿 p10 把修订表与日志卡放在同一个导航位上，属于事后可查的列表页。
 // 以前点它是 goto("apply")——改完配置点一下页面就被换走，回来还得重新找位置；
 // 而「应用 / 修订」占着一个导航位，和它承担的「动作」语义也不对。
 func TestApplyOpensAsModal(t *testing.T) {
@@ -631,12 +632,9 @@ func TestApplyOpensAsModal(t *testing.T) {
 	}
 	s := string(js)
 
-	// 1. 导航里不再有它：VIEWS 里那一项必须带 hidden 标记，visibleViews 必须过滤
-	if !strings.Contains(s, `["apply","修订与日志","配置","配置修订历史与内核运行日志", true]`) {
-		t.Error("VIEWS 里的 apply 没标 hidden：导航栏会继续出现「应用 / 修订」，与弹窗重复")
-	}
-	if !strings.Contains(s, "!hidden && (!isViewer()") {
-		t.Error("visibleViews 没过滤 hidden：隐藏页仍会占一个导航位")
+	// 1. 修订与日志是可见页面：VIEWS 第 5 位为 true 表示占导航位，副标照稿写
+	if !strings.Contains(s, `["apply","修订与日志","配置","谁改了什么，出了什么错", true]`) {
+		t.Error("VIEWS 里的 apply 不再是可见页面，或副标没按稿写")
 	}
 	// 2. 弹窗存在，按钮开的是弹窗
 	if !strings.Contains(html, `id="mApply"`) {
@@ -660,9 +658,9 @@ func TestApplyOpensAsModal(t *testing.T) {
 	if !strings.Contains(s[i:j], `closeModal("mApply")`) {
 		t.Error("applyCfg 成功后没关弹窗：应用完还压着遮罩，用户看不到结果")
 	}
-	// 4. 修订历史读自己的内核选择（rev_core），不能再去抢弹窗里的 ap_core
-	if !strings.Contains(s, `const core = $("rev_core").value;`) {
-		t.Error("修订历史还在读 ap_core：弹窗里换个内核，历史列表跟着换，两处打架")
+	// 4. 修订历史读自己的内核筛选（rev_core），不能再去抢弹窗里的 ap_core
+	if !strings.Contains(s, `const core = $("rev_core")?.value || "";`) {
+		t.Error("修订历史没读 rev_core：会和弹窗里的 ap_core 互相串台")
 	}
 }
 

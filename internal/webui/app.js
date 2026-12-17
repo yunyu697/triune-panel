@@ -205,7 +205,7 @@ const VIEWS = [
   ["settings","偏好与安全","设置","内核路径、通知、账号密码、二次验证与管理员"],
   // 第 5 位 true = 不占导航位。应用是动作，入口是常驻命令条与弹窗（#mApply）；
   // 这一页只剩修订历史与内核日志。
-  ["apply","修订与日志","配置","配置修订历史与内核运行日志", true],
+  ["apply","修订与日志","配置","谁改了什么，出了什么错", true],
 ];
 const TITLES = Object.fromEntries(VIEWS.map(v => [v[0], v[1]]));
 const SUBS = Object.fromEntries(VIEWS.map(v => [v[0], v[3]]));
@@ -1688,10 +1688,25 @@ if (DEMO) {
       {id:4,name:"旧订阅-ss-01",raw_link:"ss://旧格式链接#旧订阅-ss-01",created_at:"2026-10-31T02:08:51",
        parsed:{ok:false,error:"ss: base64 解码失败"}}
     ],
+    // 演示用的修订流水：状态、内核、说明都按真实接口的取值造，
+    // content 要给两份不同内容，「对比」才演示得出差异。
     revisions:[
-      {id:3,core:"singbox",status:"applied",note:"web apply",created_at:"2026-10-31T03:40:11",content:"(修订内容示例)"},
-      {id:2,core:"singbox",status:"applied",note:"auto: 用户停用后重新应用",created_at:"2026-10-31T02:10:05",content:"(修订内容示例)"},
-      {id:1,core:"singbox",status:"failed_validation",note:"导入预检",created_at:"2026-10-30T22:51:33",detail:"校验失败示例: inbound/sg-01: port 36712 already in use"}
+      {id:8,core:"singbox",status:"applied",note:"入站 jp-tokyo-01 端口 443 → 8443",created_at:"2026-12-16T09:02:00+08:00",
+       content:"{\n  \"inbounds\": [\n    { \"tag\": \"jp-tokyo-01\", \"listen_port\": 8443 }\n  ]\n}"},
+      {id:7,core:"singbox",status:"pending",note:"新增规则集 geosite/ads",created_at:"2026-12-15T22:10:00+08:00",
+       content:"{\n  \"inbounds\": [\n    { \"tag\": \"jp-tokyo-01\", \"listen_port\": 443 }\n  ]\n}"},
+      {id:6,core:"mihomo",status:"applied",note:"出站 proxy-hk 延迟超时策略改 3s",created_at:"2026-12-15T21:58:00+08:00",
+       content:"proxies:\n  - name: proxy-hk\n    type: hysteria2\n    ports: 443"},
+      {id:5,core:"singbox",status:"rolled_back",note:"内核 1.11.2 → 1.11.4 并回滚",created_at:"2026-12-14T21:40:00+08:00",
+       content:"{\n  \"inbounds\": [\n    { \"tag\": \"jp-tokyo-01\", \"listen_port\": 443 }\n  ]\n}"},
+      {id:4,core:"xray",status:"applied",note:"用户 alice 流量上限 80 GB → 120 GB",created_at:"2026-12-14T16:03:00+08:00",
+       content:"{ \"clients\": [ { \"email\": \"alice\", \"limit_gb\": 120 } ] }"},
+      {id:3,core:"mihomo",status:"failed_validation",note:"导入预检",created_at:"2026-12-13T22:47:00+08:00",
+       detail:"校验失败示例: inbound/sg-01: port 36712 already in use"},
+      {id:2,core:"singbox",status:"applied",note:"auto: 用户停用后重新应用",created_at:"2026-12-13T10:15:00+08:00",
+       content:"{\n  \"inbounds\": [\n    { \"tag\": \"jp-tokyo-01\", \"listen_port\": 443 }\n  ]\n}"},
+      {id:1,core:"singbox",status:"applied",note:"auto: 定时巡检",created_at:"2026-12-12T03:00:00+08:00",
+       content:"{\n  \"inbounds\": [\n    { \"tag\": \"jp-tokyo-01\", \"listen_port\": 443 }\n  ]\n}"}
     ],
     settings:{bin_singbox:"/usr/local/bin/sing-box",bin_xray:"/usr/local/bin/xray",bin_mihomo:"",public_host:"vps.example.com",server_ip:"203.0.113.10",stats_enabled:"1",stats_secret:"",metrics_token:"demo-metrics-token-0123456789abcdef",quota_warn_pct:"80",acme_enabled:"1",acme_domain:"example.com,*.example.com",acme_email:"admin@example.com",acme_dns_provider:"cloudflare",acme_dns_env:"********",auth_email:"admin@example.com",smtp_host:"smtp.example.com",smtp_port:"465",smtp_user:"demo",smtp_from:"panel@example.com",notify_email:"ops@example.com",notify_webhook:"https://hooks.example.com/triune",notify_events:"settings,inbound,client",external_in_sub:"0",show_compat_core:"0",
       backup_keep_count:"0",backup_max_mb:"0",backup_max_days:"0",backup_auto_prune:"0",
@@ -1962,7 +1977,10 @@ async function mockRoute(path, opts) {
       exceeded:quota>0&&total>=quota, warn:quota>0&&total<quota&&pct>=80, pct}; });
   if (api === "traffic" && rest.startsWith("/daily")) { const n=+q.days||30; return MDB.daily.slice(-n); }
   if (api === "traffic" && rest.startsWith("/live")) return {up_bps:Math.round(2.1e5+Math.random()*9e4), down_bps:Math.round(1.9e6+Math.random()*8e5), interval:30, updated_at:new Date().toISOString().slice(0,19)};
-  if (api === "revisions") return MDB.revisions;
+  // 演示也要按内核过滤：真实接口是服务端筛，这里不筛就会「点了筛选没反应」，
+  // 门禁也就永远测不出这条链路断没断。
+  if (api === "revisions") { const core = q.core || ""; const n = +q.limit || 50;
+    return MDB.revisions.filter(r => !core || r.core === core).slice(0, n); }
   // 概览的提示条读 /api/drift：演示里给一个「有改动未应用」的内核，
   // 否则离线 demo 上这条件永远不出现，等于演示不到这条最该被看见的提示。
   if (api === "drift") return { cores: [{ core: "singbox", dirty: true, reason: "dirty" }] };
@@ -1972,7 +1990,14 @@ async function mockRoute(path, opts) {
       size: 48234496, removed: [], wal_bytes: 0, demo: true };
   }
   if (api === "logs" && rest === "/clear") return {ok:true, freed: 21495808, size:0, size_human:"0 B"};
-  if (api === "logs") return {logs:["2026-10-31 03:40:11 INFO sing-box started (1.9.7)","2026-10-31 03:40:11 INFO inbound/hk-01-reality: tcp://:443 started","2026-10-31 03:40:12 INFO inbound/jp-01-ws: ws://:8443 started"],
+  if (api === "logs") return {logs:[
+      "2026-12-16 09:02:14 WARN inbound jp-tokyo-01 reload, 1 connection dropped",
+      "2026-12-16 08:41:07 WARN outbound proxy-hk handshake timeout after 3000ms",
+      "2026-12-16 03:00:00 INFO backup triune-data-20261216-030000 written (1.8 MB)",
+      "2026-12-16 03:00:00 INFO retention pruned 1 backup (triune-data-20261209)",
+      "2026-12-16 02:11:38 ERROR cert renew panel.example.com failed: HTTP-01 timeout",
+      "2026-12-15 22:10:05 INFO config reload ok (2 inbounds, 3 outbounds)"
+    ],
     size: 3145728, size_human:"3.0 MB", rotated:0, max_bytes:20971520, keep_lines:2000};
   if (api === "notify" && rest.includes("/test")) {
     const ch = [];
@@ -9625,39 +9650,153 @@ async function rollback() {
     loadRevisions();
   } catch (e) { toast(e.message, "err"); }
 }
+/* ============ 修订与日志（稿 798–840）：双页签 + 一张表 + 日志卡 ============
+   页签计数用「本次载入条数」：`/api/revisions` 有 limit，`/api/logs` 只回尾部 N 行，
+   两个接口都不给总量，所以拿不到就写 —，不写 0（稿 p11 三态同一口径）。 */
+let REV_ROWS = [], LG_LINES = [], LG_ONLY = "all";
+const REV_STATUS = {
+  applied: ["已应用", "ok"], pending: ["待应用", "warn"],
+  failed: ["失败", "err"], failed_validation: ["校验失败", "err"],
+  rolled_back: ["已回滚", "err"], superseded: ["已被取代", "ghost"]
+};
+
+function apTime(s) {
+  const d = new Date(s);
+  if (isNaN(d)) return String(s || "").replace("T", " ").slice(5, 16);
+  const p = n => String(n).padStart(2, "0");
+  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function applyTab(which) {
+  const tab = which === "log" ? "log" : "rev";
+  const rev = $("ap_pane_rev"), log = $("ap_pane_log");
+  if (rev) rev.hidden = tab !== "rev";
+  if (log) log.hidden = tab !== "log";
+  document.querySelectorAll("#v-apply .ap-tabs button").forEach(b => {
+    const on = String(b.dataset.args || "").indexOf(`"${tab}"`) >= 0;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  if (tab === "rev") loadRevisions(); else loadLogs();
+}
+
 async function loadRevisions() {
-  const core = $("rev_core").value;
+  const core = $("rev_core")?.value || "";
   try {
-    const j = await req("/api/revisions?core=" + core + "&limit=20");
-    $("revtbody").innerHTML = j.map(r => `<tr>
-      <td class="mono">#${r.id}</td><td><span class="badge b-acc">${r.core}</span></td>
-      <td><span class="badge ${r.status==="applied"?"b-ok":r.status==="pending"?"b-warn":"b-err"}">${r.status}</span></td>
-      <td>${r.note}</td><td class="muted mono">${(r.created_at||"").replace("T"," ").slice(0,19)}</td>
-      <td class="ta-r"><button class="btn sm" data-act="viewRevision" data-args="${escJson([r.id])}">查看</button></td></tr>`).join("")
-      || `<tr><td colspan="6" class="empty">暂无修订记录</td></tr>`;
-  } catch(e){}
+    REV_ROWS = (await req("/api/revisions?core=" + encodeURIComponent(core) + "&limit=50")) || [];
+  } catch (e) { REV_ROWS = []; }
+  const n = $("ap_rev_n");
+  if (n) n.textContent = REV_ROWS.length ? String(REV_ROWS.length) : "—";
+  renderRevisions();
 }
+
+function renderRevisions() {
+  const q = ($("rev_q")?.value || "").trim().toLowerCase();
+  const rows = REV_ROWS.filter(r => !q || String(r.note || "").toLowerCase().includes(q));
+  const body = $("revtbody");
+  if (!body) return;
+  body.innerHTML = rows.map(r => {
+    const st = REV_STATUS[r.status] || [r.status || "—", "ghost"];
+    return `<tr>
+      <td class="num">${escHtml(apTime(r.created_at))}</td>
+      <td><span class="chip ghost">${escHtml(r.core || "—")}</span></td>
+      <td>${escHtml(r.note || "—")}</td>
+      <td><span class="chip ${st[1]}">${escHtml(st[0])}</span></td>
+      <td class="ta-r"><button class="lnk" data-act="diffRevision" data-args="${escJson([r.id])}">对比</button></td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="5" class="muted">` + (REV_ROWS.length
+    ? "没有匹配关键词的修订。"
+    : "还没有修订记录：每次「应用配置」成功或失败都会在这里留一条。") + `</td></tr>`;
+}
+
+function simpleDiff(a, b) {
+  const A = String(a || "").split("\n"), B = String(b || "").split("\n");
+  const setA = new Set(A), setB = new Set(B);
+  const out = [];
+  let minus = 0, plus = 0;
+  A.forEach(l => { if (l.trim() && !setB.has(l)) { minus++; if (out.length < 400) out.push("- " + l); } });
+  B.forEach(l => { if (l.trim() && !setA.has(l)) { plus++; if (out.length < 400) out.push("+ " + l); } });
+  if (!minus && !plus) return "两版内容一致（只有空白或顺序变化）。";
+  return out.join("\n") + `\n\n共 -${minus} 行 / +${plus} 行`;
+}
+
+/* 「对比」比的是同一内核上一条修订：跨内核比两份无关配置没有意义，
+   所以只在同 core 的历史里找上一版。 */
+async function diffRevision(id) {
+  const core = $("rev_core")?.value || "";
+  try {
+    const list = await req("/api/revisions?core=" + encodeURIComponent(core) + "&limit=50");
+    const i = (list || []).findIndex(x => x.id === id);
+    if (i < 0) return toast("这条修订已不在最近 50 条里", "warn");
+    const cur = list[i], prev = list.slice(i + 1).find(x => x.core === cur.core);
+    viewContent(`修订对比 · #${cur.id}`,
+      (prev ? `与本内核上一条修订 #${prev.id}（${prev.status}）相比：\n\n`
+            : "这是该内核的第一条修订，没有可对比的上一版。\n\n") +
+      simpleDiff(prev ? prev.content : "", cur.content));
+  } catch (e) { toast(e.message, "err"); }
+}
+
 async function viewRevision(id) {
-  const core = $("rev_core").value;
+  const core = $("rev_core")?.value || "";
   try {
-    const j = await req("/api/revisions?core=" + core + "&limit=50");
-    const r = j.find(x => x.id === id);
-    if (r) viewContent("修订 #" + r.id + " · " + r.status, r.detail || r.content || "（无详情）");
-  } catch(e){}
+    const j = await req("/api/revisions?core=" + encodeURIComponent(core) + "&limit=50");
+    const r = (j || []).find(x => x.id === id);
+    if (r) viewContent("修订 #" + r.id + " · " + (r.status || ""), r.detail || r.content || "（无详情）");
+  } catch (e) {}
 }
+
+function lgLevel(line) {
+  const m = String(line).match(/\b(ERROR|WARN|WARNING|INFO|DEBUG|TRACE)\b/i);
+  return m ? m[1].toLowerCase().replace("warning", "warn") : "";
+}
+
+/* 级别上色：稿里一行日志只有级别染色（warn 黄 / error 红），时间戳压暗。
+   只染色不改字，日志原文一个字符都不动，行首时间还能整段复制去 grep。 */
+function logLineHtml(line) {
+  const t = escHtml(line);
+  return t.replace(/\b(ERROR|WARN|WARNING|INFO|DEBUG|TRACE)\b/i, m => {
+    const lv = m.toLowerCase().replace("warning", "warn");
+    return `<b class="lg-${lv}">${m}</b>`;
+  }).replace(/^([\d-]+ )?([\d:]{5,8})/, m => `<span class="lg-ts">${m}</span>`);
+}
+
+function renderLogs() {
+  const out = $("lgout");
+  if (!out) return;
+  const rows = LG_LINES.filter(l => LG_ONLY === "all" || lgLevel(l) === LG_ONLY);
+  out.innerHTML = rows.map(logLineHtml).join("\n") || escHtml(LG_ONLY === "all"
+    ? "（暂无日志）"
+    : `（最近 ${LG_LINES.length} 行里没有 ${LG_ONLY} 级日志）`);
+  if (LG_ONLY === "all") out.scrollTop = out.scrollHeight;
+}
+
+function lgOnly(which) {
+  LG_ONLY = which || "all";
+  document.querySelectorAll("#lg_seg button").forEach(b => {
+    const on = String(b.dataset.args || "").indexOf(`"${LG_ONLY}"`) >= 0;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  renderLogs();
+}
+
 async function loadLogs() {
-  const core = $("lg_core").value;
+  const core = $("lg_core")?.value || "singbox";
   try {
-    const j = await req("/api/logs?core=" + core + "&lines=80");
-    $("lgout").textContent = (j.logs||[]).join("\n") || "（暂无日志）";
-    $("lgout").scrollTop = $("lgout").scrollHeight;
-    // 占用写在卡片右上角：出过 14G 那种事之后，「日志现在多大」得一眼看到，
-    // 而不是逼用户去终端 ls。
+    const j = await req("/api/logs?core=" + core + "&lines=200");
+    LG_LINES = (j.logs || []).slice();
+    const n = $("ap_log_n");
+    if (n) n.textContent = LG_LINES.length ? String(LG_LINES.length) : "—";
+    // 占用写在卡片右上角：出过 14G 那种事之后，「日志现在多大」得一眼看到。
     const rot = j.rotated ? " · 上一份 " + fmtBytes(j.rotated) : "";
-    $("lgsize").textContent = "当前 " + fmtBytes(j.size||0) + rot +
+    const size = $("lgsize");
+    if (size) size.textContent = "当前 " + fmtBytes(j.size || 0) + rot +
       (j.max_bytes ? " · 上限 " + fmtBytes(j.max_bytes) : "");
-  } catch (e) { $("lgout").textContent = e.message; }
+    renderLogs();
+  } catch (e) { const out = $("lgout"); if (out) out.textContent = e.message; }
 }
+
+$("rev_q")?.addEventListener("input", () => { if (typeof renderRevisions === "function") renderRevisions(); });
 
 /* 日志级别：落库后要点一次「应用配置」才写进内核配置文件。
    默认 warn——info 下 sing-box 每条连接一行，曾经把宿主写到 14G。 */
