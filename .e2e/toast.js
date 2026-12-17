@@ -32,6 +32,13 @@ function ok(cond, msg, extra) {
     }
   });
 
+  // 设置页 v2.7.3 起是左侧段导航，兼容内核与自动切换都在「偏好」段（稿 789）。
+  // 停在默认段时控件存在但不可见，isVisible 判定会把两个都当成「依赖项未开」跳过。
+  await p.evaluate(() => document.querySelector('.nav-item[data-v="settings"]')?.click());
+  await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelector('#set_sect_seg .nv[data-sect="prefs"]')?.click());
+  await p.waitForTimeout(250);
+
   // 兼容内核收在「流量统计、指标与兼容内核（高级）」里，先展开再验。
   await p.evaluate(() => {
     const el = document.querySelector("#s_compat");

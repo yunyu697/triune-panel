@@ -92,7 +92,11 @@ const nav = async (page, v, sect) => {
   ok("漂移弹窗能关闭", await page.locator("#mDrift").evaluate(el => !el.classList.contains("show")));
 
   // ---- 5. 诊断摘要：设置页一键展开 ----
+  // 设置页 v2.7.3 起是左侧段导航，「排障」是第四段（稿 789）：默认停在
+  // 「账号与安全」，先切段再点，跳段就会「元素存在但不可见」。
   await nav(page, "settings");
+  await page.locator('#set_sect_seg .nv[data-sect="debug"]').click();
+  await page.waitForTimeout(250);
   ok("设置页有诊断摘要入口", await page.locator('[data-act="copyDiagSummary"]').count() === 1);
   await page.locator('[data-act="copyDiagSummary"]').click();
   await page.waitForTimeout(400);

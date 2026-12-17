@@ -202,10 +202,12 @@ function ok(cond, msg, extra) {
     // 12. 弹窗打开时锁住页面滚动，关掉后恢复。
     //     必须点**可见**的入口：命令条里那个在当前页可能是 display:none，
     //     对隐藏元素 click() 不报错但也不开弹窗，于是这条会测成「锁没生效」。
-    await page.evaluate(() => document.querySelector('.nav-item[data-v="overview"]')?.click());
+    // 「新增入站」在 v2.7.3 起只在入站页的工具条里（概览只留四个推进动作，稿 253），
+    // 所以这里先切到入站页，再点工具条上那枚主按钮。
+    await page.evaluate(() => document.querySelector('.nav-item[data-v="inbounds"]')?.click());
     await page.waitForTimeout(300);
     const opened = await page.evaluate(() => {
-      const btns = [...document.querySelectorAll('[data-act="openInboundModal"]')]
+      const btns = [...document.querySelectorAll('#v-inbounds .list-toolbar [data-act="openInboundModal"]')]
         .filter(b => b.offsetParent !== null);
       if (!btns.length) return false;
       btns[0].click();
@@ -218,7 +220,7 @@ function ok(cond, msg, extra) {
       await page.waitForFunction(
         () => document.getElementById("mInbound").classList.contains("show"), null, { timeout: 3000 });
     } catch { shown = false; }
-    ok(opened, "概览页有可见的「新增入站」入口", opened);
+    ok(opened, "入站页有可见的「新建入站」入口", opened);
     ok(shown, "弹窗真的打开了", shown);
     const locked = await page.evaluate(() => getComputedStyle(document.body).overflowY);
     ok(locked === "hidden", "弹窗打开时锁住页面滚动", locked);

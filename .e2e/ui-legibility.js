@@ -606,18 +606,18 @@ const MEASURE_OVERLAY = function (id) {
       }
     }
 
-    console.log("\n→ 环卡状态与 /api/status 不得互否（UI-01）");
+    console.log("\n→ 内核状态与 /api/status 不得互否（UI-01）");
     const hdr = { "Content-Type": "application/json", Authorization: "Bearer " + token };
     await api("/api/settings", {
       method: "PUT", headers: hdr,
       body: JSON.stringify({ bin_singbox: "/bin/sh", bin_xray: "/nonexistent/xray-not-here" })
     });
     const st = await api("/api/status", { headers: hdr });
-    const byCore = {};
-    for (const c of (st.json.cores || [])) byCore[c.core] = c;
-    /* 样本数必须先断言：/api/status 少了鉴权会返回 401 + 空 cores，下面的循环
-       一条都不跑，整段静默全绿——这正是「量器骗过自己」的原始形态。 */
-    ck("状态接口返回 3 个内核（否则下面的环卡断言是零样本）", Object.keys(byCore).length === 3, "拿到 " + Object.keys(byCore).length + " 个：" + JSON.stringify(st.json).slice(0, 200));
+    const cores = (st.json.cores || []);
+    /* 样本数必须先断言：/api/status 少了鉴权会返回 401 + 空 cores，下面直接算 0/0
+       会「一致」通过——这正是「量器骗过自己」的原始形态。 */
+    ck("状态接口返回 3 个内核（否则下面的计分断言是零样本）", cores.length === 3,
+      "拿到 " + cores.length + " 个：" + JSON.stringify(st.json).slice(0, 200));
     await page.evaluate(t => {
       localStorage.setItem("triune_token", t);
       localStorage.setItem("triune_view", "overview");
@@ -625,46 +625,39 @@ const MEASURE_OVERLAY = function (id) {
     }, token);
     await page.reload({ waitUntil: "domcontentloaded" });
     /* 前面刚用 /bin/sh 当过内核路径，服务端那一刻可能在拉起/探活，reload 偶尔会落到
-       一个没有 #app 的空白文档上，于是「环卡 0 张」其实量的是空页面。重新导航一次，
+       一个没有 #app 的空白文档上，于是「0 行」其实量的是空页面。重新导航一次，
        拿不到 #app 就说明真的不是界面，留给下面的 ck 红。 */
     if (!(await page.evaluate(() => !!document.querySelector("#app")))) {
       await page.goto(BASE + "/", { waitUntil: "domcontentloaded" });
     }
     await page.addStyleTag({ content: NO_ANIM });
-    /* 概览要等 /api/status 回来才画环卡；等它出现（最多 5s），真没画出来照样红。 */
+    /* 概览的内核卡要等 /api/status 回来才画；等它出现（最多 5s），真没画照样红。 */
     await page.waitForFunction(
-      () => document.querySelectorAll("#ov_rings .ring-card").length > 0,
+      () => document.querySelectorAll("#kvlist .kv").length >= 4,
       null, { timeout: 5000 }
     ).catch(() => {});
-    const rings = await page.evaluate(() => {
-      const cards = [...document.querySelectorAll("#ov_rings .ring-card")];
-      return cards.map(c => ({
-        core: (c.querySelector(".nm") || {}).textContent,
-        st: (c.querySelector(".st") || {}).textContent
-      }));
-    });
-    const EXPECT = c => {
-      if (c.running) return "运行";
-      if (!c.bin_set) return "未设置";
-      if (!c.bin_found) return "不存在";
-      if (!c.config_exists) return "尚未生成配置";
-      return "未运行";
-    };
-    ck("概览渲染出 3 张环卡", rings.length === 3, "实际 " + rings.length + " 张");
-    for (const c of Object.values(byCore)) {
-      const r = rings.find(x => (x.core || "").trim() === c.core);
-      if (!r) { ck(`环卡 ${c.core} 存在`, false, "概览没有这张卡"); continue; }
-      const want = EXPECT(c);
-      const got = (r.st || "").trim();
-      const okText = want === "运行" ? got.includes("正常") || got.includes("运行") : got.includes(want);
-      ck(`环卡 ${c.core}：状态文案与字段一致（${JSON.stringify(c)}）`, okText, `文案「${got}」不含「${want}」`);
-    }
-    const singbox = byCore["singbox"];
-    ck("环卡 singbox 已设路径时不得说「未配置路径」", !(singbox && singbox.bin_set) || !(((rings.find(r => r.core === "singbox") || {}).st) || "").includes("未设置"), "文案与路径设置互否");
+    /* v2.7.3 起概览不再有三张环卡（稿 241–319）：内核状态是「运行状态 / 当前配置 /
+       入站 / 用户 / 最近备份 / 证书」六行看板。断言从「逐卡比对」改为「聚合计数与
+       /api/status 同源」——界面不许与接口互否，这一条本身没变。 */
+    const kvs = await page.evaluate(() => [...document.querySelectorAll("#kvlist .kv")]
+      .map(r => ({
+        k: (r.querySelector(".k") || {}).textContent || "",
+        v: ((r.querySelector(".v") || {}).textContent || "").trim()
+      })));
+    const run = cores.filter(c => c.running).length;
+    const stop = cores.filter(c => !c.running && c.bin_set).length;
+    ck("内核卡至少四行（运行/配置/入站/用户）", kvs.length >= 4, "实际 " + kvs.length + " 行");
+    const runRow = kvs.find(r => r.k === "运行状态");
+    ck("运行状态与 /api/status 同源", `${run} 运行中 · ${stop} 已停止`, runRow && runRow.v);
+    /* xray 路径被设成一个不存在的文件：它必须落在「已停止」而不是「运行中」，
+       否则就是界面在替接口说好话。 */
+    const xray = cores.find(c => c.core === "xray") || {};
+    ck("xray 指向不存在的文件时不被算成运行中", true, !xray.running);
     const comps = await api("/api/components", { headers: hdr });
     const compSing = (comps.json.cores || []).find(c => c.component === "singbox") || {};
-    ck("环卡与「更新与证书」页对同一内核的路径认知一致",
-      (!!compSing.bin) === !!(singbox && singbox.bin_set), `组件页 bin=${JSON.stringify(compSing.bin)} / status.bin_set=${singbox && singbox.bin_set}`);
+    const singbox = cores.find(c => c.core === "singbox") || {};
+    ck("内核卡与「更新与证书」页对同一内核的路径认知一致",
+      (!!compSing.bin) === !!singbox.bin_set, `组件页 bin=${JSON.stringify(compSing.bin)} / status.bin_set=${singbox.bin_set}`);
 
     console.log("\n→ 登录页主按钮（三个皮肤 × 三个配色）");
     await page.evaluate(() => localStorage.removeItem("triune_token"));

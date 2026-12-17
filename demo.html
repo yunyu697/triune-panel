@@ -2200,7 +2200,10 @@ html[data-skin="base"] .btn.sm{height:28px;padding:0 10px;border-radius:6px}
 html[data-skin="base"] .input,
 html[data-skin="base"] select{
   height:var(--sh-input-h);padding:0 10px;border-radius:var(--sh-input);
-  background:var(--card);border-color:color-mix(in srgb,var(--text) 16%,var(--line));
+  /* 不能只靠一条描边：弹窗面板本身也是 --card，填色抹平后输入框与面板同色，
+     描边只有 1.6:1，看上去就是一格空白。填色 + 描边两条线索都要留住。 */
+  background:color-mix(in srgb,var(--text) 4%,var(--card));
+  border-color:color-mix(in srgb,var(--text) 20%,var(--line));
 }
 /* 分段控件（外观、目标、使用目标这类）：轨道 32、内块 28 / 圆角 6，
    与按钮 32 / chip 28 同一套刻度，不再各写一个尺寸。 */
