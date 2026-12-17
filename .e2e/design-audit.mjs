@@ -36,7 +36,14 @@ const SELECTORS = {
     mnavItem: ".mnav-item.on", content: ".content",
   },
 };
-const SKIP_H = { desktop: new Set(["content"]), mobile: new Set(["shell", "content"]) };
+/* 高度不参与比对：这些元素的高度是「剩余空间分配」的结果，不是设计常量。
+   - 桌面 `.content`：随数据量变化。
+   - 桌面 `#nav`：`flex:1 1 auto`，高度 = 窗口高 − 品牌区 − 侧栏底部区块。侧栏底部
+     放几件东西（账号行、主题/退出、是否有常驻主按钮）各家皮肤不同，同一份稿在
+     1440×900 与 1440×1000 下也不一样；比它等于比「窗口多高、底部放了几件」，
+     而不是比稿。宽度与起点仍然照比。
+   - 移动 `.shell` / `.content`：随内容长度。 */
+const SKIP_H = { desktop: new Set(["content", "nav"]), mobile: new Set(["shell", "content"]) };
 
 if (!fs.existsSync(CONTRACT)) {
   console.error("✗ 缺少 design/design-contract.json，先跑 node design/v2/scripts/build-contract.mjs");
@@ -187,7 +194,7 @@ async function token(base) {
     md.push(`| ${r.viewport} | ${r.skin} | \`${r.key}\` | ${f(r.app)} | ${f(r.design)} | ${r.diff || "—"} | ${r.ok ? "通过" : "未达标"} |`);
   }
   md.push("", "## 未达标项", "", bad ? rows.filter((r) => !r.ok).map((r) => `- ${r.viewport} ${r.skin} \`${r.key}\`：${r.diff}`).join("\n") : "无。", "");
-  md.push("## 允许例外", "", "- 桌面 `.content`、移动 `.shell` 与 `.content` 高度随数据量变化，按合同只比 x/y/w。", "");
+  md.push("## 允许例外", "", "- 桌面 `.content` 与 `#nav`、移动 `.shell` 与 `.content` 的高度是剩余空间/内容长度分配的结果，按合同只比 x/y/w。", "");
   fs.writeFileSync(path.join(OUT, "audit.md"), md.join("\n"));
 
   server.kill("SIGTERM");

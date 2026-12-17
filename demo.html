@@ -2482,29 +2482,22 @@ html[data-skin="base"] tbody td{height:44px;padding:0 14px}
 /* 窄屏底栏：桌面 32 是鼠标行高，触屏按 44 才够按；沿用 32 会把 11px 标签压成 5px，
    标签被裁掉只剩半个字，底栏看起来像没对齐。 */
 @media (max-width:960px){
-  html[data-skin="base"] .mnav-item{height:44px;padding:4px 1px;border-radius:10px}
-  /* 命令条：稿是浮在内容之上的一张浅底卡（x16 / y12 / 圆角 14，底色取页面底，
-     压一条描边），不是通栏白条。通栏白条在 390 上会与下面的卡片连成一片，
-     读不出「这是壳层，不是内容」。高度 52 + 上下 12/6 让 .content 落在 y70。 */
+  html[data-skin="base"] .mnav-item{height:44px;padding:4px 1px;border-radius:8px}
+  /* 窄屏同样是「外壳贴边」：页头不浮、底栏不浮。手机上屏幕只有几百像素宽，
+     再给外壳留 8–12px 外边距 + 圆角 + 投影，等于把内容挤窄一档，还多出两块
+     「浮在半空」的灰边。（v2.8.1 曾按过期合同把这两处改成浮起卡，与
+     design/v2/skins/base.css 相反，这里按定稿改回。） */
   html[data-skin="base"] .cmdbar{
-    width:auto;max-width:none;margin:12px 16px 6px;border-radius:14px;
-    border:1px solid var(--line);background:var(--bg);box-shadow:none;
-    padding:calc(6px + env(safe-area-inset-top)) 14px 6px;
-    height:auto;min-height:52px;
+    width:auto;margin:0;max-width:none;border-radius:0;border:none;
+    border-bottom:1px solid var(--line);background:var(--card);box-shadow:none;
+    height:auto;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;
   }
-  /* 底栏必须吃满屏宽：base 皮肤在 3696 行给 .side 钉了 width:240px / flex:0 0 240px
-     （桌面侧栏宽度），特异性 (0,2,1) 压过上面 .side 的 width:100%，于是 390 上底栏
-     只剩 240，右侧 150px 空着；.side-foot 的账号行与主题入口在 240 里排不下，
-     就溢出到底栏外面，看着像三个漂浮件压在正文上。fixed + left/right:0 之后
-     width:auto 才是「撑满」，再写 100% 会与 left/right 打架。 */
+  /* 底栏吃满屏宽。fixed + left/right:0 之后 width:auto 才是「撑满」，
+     写 100% 会与 left/right 打架；高度由 8 + 44 + 8 + 上描边撑出 61，不写死，
+     描边沿用通用的 1px（删掉它会少 1px，与稿的 61 差一档）。 */
   html[data-skin="base"] .side{
-    width:auto;flex:1 1 auto;
-    /* 底栏高度与圆角按稿：61 高（8 + 44 项 + 8 + 1 描边）、上圆角 20。
-       高度写 min-height 而不是 height：底部安全区（iPhone home 条）要能把它撑高，
-       写死 61 会把最后一排图标压在 home 条下。 */
-    height:auto;min-height:61px;
-    border-radius:20px 20px 0 0;box-shadow:none;background:var(--card);
-    border-top:1px solid var(--line);
+    width:auto;flex:1 1 auto;height:auto;
+    border-radius:0;box-shadow:none;background:var(--card);
     padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
   }
   /* 账号行与「AD」徽章只在桌面侧栏底部有意义；窄屏位置让给 5 个入口，
@@ -3905,32 +3898,16 @@ html[data-skin] .view-inner>*{margin-top:0;margin-bottom:0}
 html[data-skin] .view>*{margin-top:0;margin-bottom:0}
 html[data-skin] .set-body>*{margin-bottom:0}
 
-/* ---- 壳层按稿对齐（界面设计.html 40–72 行、906–911 行 NAV） ----
-   稿的壳层是「平」的：侧栏 240 白底 + 右侧一条 1px 线，不浮起、不圆角、不带阴影；
-   品牌行 56；导航行 36；分组标题 11px/600（上下 14 与 4）；底部一行账号（头像 26 + 名/角色）
-   + 两个 28 图标。顶栏 56，左标题 16 + 副标 12，右搜索 236×32，最右两个等宽状态点。
-   内容区左右留白不对称：左 28、右 44（右侧给滚动条让位），所以这里不能用 28/28。
-   只作用于默认皮肤：其余三套仍按各自规范，不跟着改。 */
-/* 侧栏这一条只属于桌面。原来不限媒体，特异性 (0,2,1) 压过 960 断点里的窄屏规则：
-   390 上先把宽度钉成 240（右边空 150、账号行溢出），后来又把 padding 0 与
-   border-radius 0 钉回去（底栏贴底、无圆角、内容贴边）。窄屏的壳层归 960 断点，
-   桌面归这里——一条规则只有一个作用域。 */
-@media (min-width:961px){
-  html[data-skin="base"] .side{
-    margin:0;border:0;border-right:1px solid var(--line);
-    border-radius:0;box-shadow:none;background:var(--side);padding:0 12px;
-    width:240px;flex:0 0 240px}
-}
+/* ---- 壳层：骨架归皮肤层，这里不再重写 ----
+   这一段原来是按「界面设计.html 40–72 行」写的第二套默认皮肤骨架：侧栏 240 白底、
+   导航行 36、分组标题 14/4、品牌标 20 无底盘……它与 design/v2/skins/base.css（Triune v3）
+   是两份不同的稿。两份同特异性规则叠在一个样式表里，后写的赢——于是皮肤层按 v3 给的
+   导航行 32 / 分组标题 16/6 / 品牌标 26 全部被这里按旧稿压回去，实测侧栏内宽 215（应 219）、
+   导航项高 36（应 32）、首项 y 99.6（应 103.6），合同比对连红。这跟「改了窄屏没反应」
+   是同一个病根：一个选择器只能有一个出处。
+   骨架（侧栏/品牌区/分组标题/导航项/版本号）此后只在 `===== 默认 Triune v3` 段定义。
+   下面只留皮肤层没有的页面级与侧栏底部排布，别再往回收骨架。 */
 html[data-skin="base"] .side::after{display:none}
-html[data-skin="base"] .logo{height:56px;padding:0 8px;gap:8px}
-html[data-skin="base"] .logo .mark{width:20px;height:20px;border-radius:0;background:none;box-shadow:none;color:var(--acc)}
-html[data-skin="base"] .logo b{font-size:13.5px;font-weight:600;letter-spacing:-.01em}
-html[data-skin="base"] .logo .logo-v{margin-left:auto;font:500 10.5px/1 var(--mono);color:var(--text-2)}
-html[data-skin="base"] .nav-sec{font-size:11px;font-weight:600;color:var(--text-2);padding:14px 8px 4px;letter-spacing:.04em}
-html[data-skin="base"] .nav-item{height:36px;padding:0 10px;border-radius:8px;gap:8px;font-size:13px;font-weight:400}
-html[data-skin="base"] .nav-item.on{font-weight:500}
-html[data-skin="base"] .nav-item.on::before{display:none}
-html[data-skin="base"] #nav{padding-bottom:4px}
 html[data-skin="base"] .side-foot{margin-top:auto;border-top:1px solid var(--line);padding:0 0 10px;display:flex;align-items:center;gap:6px}
 html[data-skin="base"] .whoami{height:48px;padding:0 2px;flex:1 1 auto;display:flex;align-items:center;gap:8px;min-width:0}
 html[data-skin="base"] .whoami-user{font-size:12.5px;font-weight:500;line-height:1.25}
@@ -3938,8 +3915,10 @@ html[data-skin="base"] .whoami-role{font-size:11px;color:var(--text-2);line-heig
 html[data-skin="base"] .side-tools{flex-direction:row;gap:2px;flex:0 0 auto}
 html[data-skin="base"] .side-tools .theme-btn{width:28px;height:28px;padding:0;justify-content:center}
 html[data-skin="base"] .side-tools .theme-btn span{display:none}
-html[data-skin="base"] .cmdbar{height:56px;flex:0 0 56px;padding:0 28px;gap:12px;background:var(--side);border-bottom:1px solid var(--line-2)}
-html[data-skin="base"] .cmdbar .cmd-page h2{font-size:16px;font-weight:600;letter-spacing:-.01em}
+/* 命令条与标题归皮肤层（`===== 默认 Triune v3` 段 2300 一带）。原来这里又写了一遍，
+   而且不限媒体：390 上它把窄屏命令条 height 钉成 56、内距钉成 0 28、底色换成 --side，
+   960 断点里的窄屏写法全部失效——那一段看起来「没生效」就是这个原因。 */
+html[data-skin="base"] .cmdbar .cmd-page h2{letter-spacing:-.01em}
 /* 副标题只在桌面出现。这条原来是全站生效的 display:inline!important —— 它的特异性
    高于 .hide{display:none!important}，于是在 390 上把本该藏起来的「监听端口、协议、
    传输与 TLS；对应的账号…」也顶了出来：56px 高的命令条里这段折成三行（实测 58px），
@@ -3950,7 +3929,9 @@ html[data-skin="base"] .cmdbar .cmd-page h2{font-size:16px;font-weight:600;lette
 }
 html[data-skin="base"] .cmdbar .cmd-trigger{width:236px;height:32px;margin-left:auto;border-radius:8px;padding:0 10px;font-size:12.5px}
 html[data-skin="base"] .cmdbar .cmd-status{gap:12px;margin-left:0;font:600 11.5px/1 var(--mono);color:var(--text-2)}
-html[data-skin="base"] .cmdbar .cmd-status #verinfo{display:none}
+/* 版本号在顶栏（`#verinfo`），品牌区不再重复。这里原来把 #verinfo 也藏了，
+   而同期又把 `.logo .logo-v` 显出来——两处都写，结果版本号只出现在品牌区，
+   与 v3「版本只留顶栏一处」相反。藏品牌区、留顶栏。 */
 /* 稿的左右内距（左 28 右 44）只属于桌面壳层：窄屏下底部还要给固定导航条让位，
    一旦不限媒体地写死，960 以下的 calc(28px + --nav-h) 会被这条整段盖掉，
    表现就是「滚到底最后一张卡被导航条压住」。 */
@@ -4153,26 +4134,11 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
   html[data-skin="base"] .ob-row{grid-template-columns:minmax(0,1fr)}
 }
 
-/* ---- 窄屏壳层：最终口径，必须排在全部皮肤规则之后 ----
-   桌面壳层（侧栏 240 贴边、命令条 56 通栏、logo 56、导航行 36）写在 base 段里，
-   其中好几条不限媒体；同特异性下顺序在后，会把 960 断点里的窄屏值一条条钉回桌面值
-   ——实际表现就是「改了窄屏没反应」。这里只重述窄屏该是什么，口径来自
-   design-contract.json 的 mobile.base：命令条 x16 y12 r14 浅底、底栏 h61 r20、
-   导航项 r10；其余三套皮肤各自已达标，不在这里改。 */
-@media (max-width:960px){
-  html[data-skin="base"] .cmdbar{
-    margin:12px 16px 2px;padding:6px 14px;align-items:center;
-    border:1px solid var(--line);border-radius:14px;background:var(--bg);
-    box-shadow:none;height:auto;min-height:52px;
-  }
-  html[data-skin="base"] .side{
-    height:auto;min-height:61px;padding:8px max(8px,env(safe-area-inset-right))
-      calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
-    border:0;border-top:1px solid var(--line);
-    border-radius:20px 20px 0 0;background:var(--card);box-shadow:none;
-  }
-  html[data-skin="base"] .mnav-item{border-radius:10px}
-}
+/* 窄屏壳层不再需要兜底块：桌面壳层规则已经全部收进 @media (min-width:961px)，
+   窄屏值只在上面那个 960 断点里写一次。原来这里重述过一遍浮起卡（命令条 x16 r14、
+   底栏上圆角 20），是照 v2.8.0 的合同抄的——那份合同冻的是旧实现，而
+   design/v2/skins/base.css 明确写的是「窄屏外壳贴边」。两套同时存在的结果，
+   就是这里把 960 断点里刚改好的值又钉回去。删掉，一条规则只留一个出处。 */
 </style>
 </head>
 <body>
