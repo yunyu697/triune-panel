@@ -384,3 +384,8 @@ kit 缓存（§7.3）：`kits.py verify` 在 2026-12-05 为 **4/4 就绪**（`hi
 1. **对稿门禁仍只管壳层**（`design-audit.mjs` 48 条）：它是「壳层几何」门禁，不再被当作「整页验收」。整页验收以 `ui-probe` 的不变量 + 逐页对稿两组共同成立。
 2. **`ui-probe` 的 0 间距与遮挡判据偏窄**：0 间距只判「父无 gap 且相邻块贴合」，遮挡只判「滚到底后仍被固定层覆盖 50% 以上」。二者当前都是 0 条，属判据待扩，不属产品干净。
 
+## 2026-12-18 追加：弹层进覆盖率（DPP 1.37.0 CV9 落地后）
+
+- **弹层** 21 层按组件对象枚举：真打开 8（mClient / mInbound / mExport / mHttps / mApply / themePop / cmdOverlay / moreSheet）、条件未开 4（mSaveCfg 需已生成配置且按钮非 disabled、mSaveTag 同、mVersions 需有修订记录、mDrift 需有待应用差异）、真失败 0、无独立入口 9（mQR / mSwitch / mConfirm / mRollback / mCheck / mDest / mAdminPass / mView / mMustChange，只能由具体流程走到）。
+- 弹层进覆盖率后新增两类红点，均为此前查不到的：**层内小字**（主题浮层色值 9.5px、方案名 10.5px、手机「更多」分组标 10.5px，共 27 处，A-34 待定口径）与**层内遮挡**（1440 入站弹层底部 input 被 sticky foot 压住，A-35）。
+- 判据维口径改为「8 条不变量判据全部有样本」（T1–T8），样本低于下限记哑绿；几何/底色/圆角/字号值/行高/内距/gap/边框/阴影/图标尺寸仍由对稿门禁承担，两组不互相替代。

@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-17T16:43:49.572Z",
+ "checkedAt": "2026-12-17T16:58:07.933Z",
  "bin": "../../../../../tmp/tp-probe-bin",
  "exempt": [
   {
@@ -57,6 +57,12 @@
    "rule": "overflow-x 为 auto/scroll → 归入 scrollx 单列，不计红，报告里给出条数以便核对提示是否存在"
   },
   {
+   "family": "input-scroll",
+   "why": "单行输入框内容超宽可点进去横滑，值本身不可截断（公钥/密钥必然超长）",
+   "scope": "全部档",
+   "rule": "INPUT 且 type 非 checkbox/radio/file → 跳过 trunc 与 ovf"
+  },
+  {
    "family": "table-semantic",
    "why": "colgroup/col 不渲染为可视盒子",
    "scope": "全部档",
@@ -97,8 +103,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 55,
+      "T2": 54,
+      "T3": 8,
+      "T4": 27,
+      "T5": 27,
+      "T6": 40,
+      "T7": 9,
+      "T8": 9
+     },
      "elements": 55,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "inbounds": {
      "trunc": [],
@@ -110,8 +127,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 22,
+      "T2": 21,
+      "T3": 6,
+      "T4": 6,
+      "T5": 6,
+      "T6": 7,
+      "T7": 0,
+      "T8": 7
+     },
      "elements": 27,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "traffic": {
      "trunc": [],
@@ -139,8 +167,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 38,
+      "T2": 33,
+      "T3": 6,
+      "T4": 18,
+      "T5": 18,
+      "T6": 17,
+      "T7": 2,
+      "T8": 7
+     },
      "elements": 43,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "outbounds": {
      "trunc": [],
@@ -158,8 +197,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 72,
+      "T2": 69,
+      "T3": 2,
+      "T4": 36,
+      "T5": 36,
+      "T6": 38,
+      "T7": 6,
+      "T8": 324
+     },
      "elements": 72,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "gen": {
      "trunc": [],
@@ -171,8 +221,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 49,
+      "T2": 47,
+      "T3": 7,
+      "T4": 30,
+      "T5": 30,
+      "T6": 17,
+      "T7": 8,
+      "T8": 490
+     },
      "elements": 51,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "apply": {
      "trunc": [],
@@ -184,8 +245,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 24,
+      "T2": 22,
+      "T3": 3,
+      "T4": 10,
+      "T5": 10,
+      "T6": 4,
+      "T7": 1,
+      "T8": 144
+     },
      "elements": 29,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "hostopt": {
      "trunc": [],
@@ -197,8 +269,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 134,
+      "T2": 129,
+      "T3": 5,
+      "T4": 57,
+      "T5": 57,
+      "T6": 112,
+      "T7": 34,
+      "T8": 250
+     },
      "elements": 139,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "ops": {
      "trunc": [],
@@ -226,8 +309,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 97,
+      "T2": 93,
+      "T3": 15,
+      "T4": 47,
+      "T5": 47,
+      "T6": 94,
+      "T7": 9,
+      "T8": 17
+     },
      "elements": 99,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "backups": {
      "trunc": [],
@@ -255,8 +349,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 29,
+      "T2": 25,
+      "T3": 4,
+      "T4": 16,
+      "T5": 16,
+      "T6": 9,
+      "T7": 1,
+      "T8": 294
+     },
      "elements": 34,
-     "states": 2
+     "states": 2,
+     "dumb": []
     }
    }
   },
@@ -276,8 +381,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 55,
+      "T2": 54,
+      "T3": 0,
+      "T4": 27,
+      "T5": 27,
+      "T6": 40,
+      "T7": 9,
+      "T8": 9
+     },
      "elements": 55,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "inbounds": {
      "trunc": [],
@@ -289,8 +405,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 39,
+      "T2": 38,
+      "T3": 0,
+      "T4": 10,
+      "T5": 10,
+      "T6": 8,
+      "T7": 0,
+      "T8": 312
+     },
      "elements": 44,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "traffic": {
      "trunc": [],
@@ -302,8 +429,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 48,
+      "T2": 43,
+      "T3": 0,
+      "T4": 25,
+      "T5": 25,
+      "T6": 18,
+      "T7": 2,
+      "T8": 567
+     },
      "elements": 53,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "outbounds": {
      "trunc": [],
@@ -315,8 +453,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 71,
+      "T2": 68,
+      "T3": 0,
+      "T4": 35,
+      "T5": 35,
+      "T6": 36,
+      "T7": 5,
+      "T8": 324
+     },
      "elements": 71,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "gen": {
      "trunc": [],
@@ -328,8 +477,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 49,
+      "T2": 47,
+      "T3": 0,
+      "T4": 30,
+      "T5": 30,
+      "T6": 17,
+      "T7": 8,
+      "T8": 490
+     },
      "elements": 51,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "apply": {
      "trunc": [],
@@ -341,8 +501,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 23,
+      "T2": 21,
+      "T3": 0,
+      "T4": 9,
+      "T5": 9,
+      "T6": 3,
+      "T7": 0,
+      "T8": 144
+     },
      "elements": 28,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "hostopt": {
      "trunc": [],
@@ -354,8 +525,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 133,
+      "T2": 128,
+      "T3": 0,
+      "T4": 56,
+      "T5": 56,
+      "T6": 110,
+      "T7": 33,
+      "T8": 250
+     },
      "elements": 138,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "ops": {
      "trunc": [],
@@ -367,8 +549,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 105,
+      "T2": 101,
+      "T3": 0,
+      "T4": 53,
+      "T5": 53,
+      "T6": 95,
+      "T7": 9,
+      "T8": 833
+     },
      "elements": 107,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "backups": {
      "trunc": [],
@@ -380,8 +573,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 28,
+      "T2": 24,
+      "T3": 0,
+      "T4": 15,
+      "T5": 15,
+      "T6": 8,
+      "T7": 0,
+      "T8": 294
+     },
      "elements": 33,
-     "states": 2
+     "states": 2,
+     "dumb": []
     }
    }
   },
@@ -401,8 +605,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 55,
+      "T2": 54,
+      "T3": 0,
+      "T4": 27,
+      "T5": 27,
+      "T6": 40,
+      "T7": 9,
+      "T8": 9
+     },
      "elements": 55,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "inbounds": {
      "trunc": [],
@@ -414,8 +629,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 49,
+      "T2": 48,
+      "T3": 0,
+      "T4": 13,
+      "T5": 13,
+      "T6": 8,
+      "T7": 0,
+      "T8": 855
+     },
      "elements": 54,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "traffic": {
      "trunc": [],
@@ -427,8 +653,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 48,
+      "T2": 43,
+      "T3": 0,
+      "T4": 25,
+      "T5": 25,
+      "T6": 18,
+      "T7": 2,
+      "T8": 567
+     },
      "elements": 53,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "outbounds": {
      "trunc": [],
@@ -440,8 +677,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 71,
+      "T2": 68,
+      "T3": 0,
+      "T4": 35,
+      "T5": 35,
+      "T6": 36,
+      "T7": 5,
+      "T8": 324
+     },
      "elements": 71,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "gen": {
      "trunc": [],
@@ -453,8 +701,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 49,
+      "T2": 47,
+      "T3": 0,
+      "T4": 30,
+      "T5": 30,
+      "T6": 17,
+      "T7": 8,
+      "T8": 490
+     },
      "elements": 51,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "apply": {
      "trunc": [],
@@ -466,8 +725,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 23,
+      "T2": 21,
+      "T3": 0,
+      "T4": 9,
+      "T5": 9,
+      "T6": 3,
+      "T7": 0,
+      "T8": 144
+     },
      "elements": 28,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "hostopt": {
      "trunc": [],
@@ -479,8 +749,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 133,
+      "T2": 128,
+      "T3": 0,
+      "T4": 56,
+      "T5": 56,
+      "T6": 110,
+      "T7": 33,
+      "T8": 250
+     },
      "elements": 138,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "ops": {
      "trunc": [],
@@ -492,8 +773,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 105,
+      "T2": 101,
+      "T3": 0,
+      "T4": 53,
+      "T5": 53,
+      "T6": 95,
+      "T7": 9,
+      "T8": 833
+     },
      "elements": 107,
-     "states": 2
+     "states": 2,
+     "dumb": []
     },
     "backups": {
      "trunc": [],
@@ -505,8 +797,19 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "samples": {
+      "T1": 28,
+      "T2": 24,
+      "T3": 0,
+      "T4": 15,
+      "T5": 15,
+      "T6": 8,
+      "T7": 0,
+      "T8": 294
+     },
      "elements": 33,
-     "states": 2
+     "states": 2,
+     "dumb": []
     }
    }
   }
@@ -615,8 +918,769 @@
    "obj": "button«手动»",
    "got": "40×24 < 32",
    "id": "T3"
+  },
+  {
+   "width": "1440",
+   "view": "层:mInbound",
+   "kind": "fixed",
+   "obj": "input«»",
+   "got": "被 div.foot（sticky）压住",
+   "id": "T8"
+  },
+  {
+   "width": "1440",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span#skinNow.n«默认»",
+   "got": "10.5px",
+   "id": "T5"
+  },
+  {
+   "width": "1440",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span#schemeN.n«7 套»",
+   "got": "10.5px",
+   "id": "T5"
+  },
+  {
+   "width": "1440",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.hex«#1b6de0 · #0f4fa8»",
+   "got": "9.5px",
+   "id": "T5"
+  },
+  {
+   "width": "1440",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.hex«#6366f1 · #0891b2»",
+   "got": "9.5px",
+   "id": "T5"
+  },
+  {
+   "width": "1440",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.hex«#16a34a · #65a30d»",
+   "got": "9.5px",
+   "id": "T5"
+  },
+  {
+   "width": "1440",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.hex«#e11d48 · #a855f7»",
+   "got": "9.5px",
+   "id": "T5"
+  },
+  {
+   "width": "1440",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.hex«#e08a2e · #c2410c»",
+   "got": "9.5px",
+   "id": "T5"
+  },
+  {
+   "width": "1440",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.hex«#5470a8 · #3f7fa0»",
+   "got": "9.5px",
+   "id": "T5"
+  },
+  {
+   "width": "1440",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.hex«#0f9db8 · #0d9488»",
+   "got": "9.5px",
+   "id": "T5"
+  },
+  {
+   "width": "1440",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.n«紧凑 · 舒适»",
+   "got": "10.5px",
+   "id": "T5"
+  },
+  {
+   "width": "1440",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.n«方直 · 默认 · 柔和»",
+   "got": "10.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:mInbound",
+   "kind": "touch",
+   "obj": "button.on«跟随面板设置»",
+   "got": "88×24 < 32",
+   "id": "T3"
+  },
+  {
+   "width": "390",
+   "view": "层:mInbound",
+   "kind": "touch",
+   "obj": "button«用 IP»",
+   "got": "42×24 < 32",
+   "id": "T3"
+  },
+  {
+   "width": "390",
+   "view": "层:mInbound",
+   "kind": "touch",
+   "obj": "button«用域名»",
+   "got": "52×24 < 32",
+   "id": "T3"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "touch",
+   "obj": "button.on«默认»",
+   "got": "159×30 < 32",
+   "id": "T3"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "touch",
+   "obj": "button«Apple HIG»",
+   "got": "159×30 < 32",
+   "id": "T3"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "touch",
+   "obj": "button«Material 3»",
+   "got": "159×30 < 32",
+   "id": "T3"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "touch",
+   "obj": "button«Ant Design»",
+   "got": "159×30 < 32",
+   "id": "T3"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "touch",
+   "obj": "button«紧凑»",
+   "got": "159×30 < 32",
+   "id": "T3"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "touch",
+   "obj": "button.on«舒适»",
+   "got": "159×30 < 32",
+   "id": "T3"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "touch",
+   "obj": "button«方直»",
+   "got": "104×30 < 32",
+   "id": "T3"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "touch",
+   "obj": "button.on«默认»",
+   "got": "104×30 < 32",
+   "id": "T3"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "touch",
+   "obj": "button«柔和»",
+   "got": "104×30 < 32",
+   "id": "T3"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span#skinNow.n«默认»",
+   "got": "10.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span#schemeN.n«7 套»",
+   "got": "10.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.hex«#1b6de0 · #0f4fa8»",
+   "got": "9.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.hex«#6366f1 · #0891b2»",
+   "got": "9.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.hex«#16a34a · #65a30d»",
+   "got": "9.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.hex«#e11d48 · #a855f7»",
+   "got": "9.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.hex«#e08a2e · #c2410c»",
+   "got": "9.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.hex«#5470a8 · #3f7fa0»",
+   "got": "9.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.hex«#0f9db8 · #0d9488»",
+   "got": "9.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.n«紧凑 · 舒适»",
+   "got": "10.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:themePop",
+   "kind": "small",
+   "obj": "span.n«方直 · 默认 · 柔和»",
+   "got": "10.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:moreSheet",
+   "kind": "small",
+   "obj": "div.more-sec«查看»",
+   "got": "10.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:moreSheet",
+   "kind": "small",
+   "obj": "div.more-sec«配置»",
+   "got": "10.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:moreSheet",
+   "kind": "small",
+   "obj": "div.more-sec«维护»",
+   "got": "10.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:moreSheet",
+   "kind": "small",
+   "obj": "div.more-sec«设置»",
+   "got": "10.5px",
+   "id": "T5"
+  },
+  {
+   "width": "390",
+   "view": "层:moreSheet",
+   "kind": "small",
+   "obj": "div.more-sec«账号»",
+   "got": "10.5px",
+   "id": "T5"
   }
  ],
+ "overlays": {
+  "total": 21,
+  "opened": [
+   {
+    "width": 1440,
+    "id": "mClient",
+    "elements": 20,
+    "red": 0,
+    "dumb": [],
+    "samples": {
+     "T1": 20,
+     "T2": 19,
+     "T3": 0,
+     "T4": 10,
+     "T5": 10,
+     "T6": 13,
+     "T7": 3,
+     "T8": 5
+    }
+   },
+   {
+    "width": 1440,
+    "id": "mInbound",
+    "elements": 91,
+    "red": 1,
+    "dumb": [],
+    "samples": {
+     "T1": 91,
+     "T2": 90,
+     "T3": 0,
+     "T4": 49,
+     "T5": 49,
+     "T6": 112,
+     "T7": 7,
+     "T8": 24
+    }
+   },
+   {
+    "width": 1440,
+    "id": "mExport",
+    "elements": 14,
+    "red": 0,
+    "dumb": [],
+    "samples": {
+     "T1": 14,
+     "T2": 13,
+     "T3": 0,
+     "T4": 10,
+     "T5": 10,
+     "T6": 3,
+     "T7": 2,
+     "T8": 6
+    }
+   },
+   {
+    "width": 1440,
+    "id": "mHttps",
+    "elements": 13,
+    "red": 0,
+    "dumb": [],
+    "samples": {
+     "T1": 13,
+     "T2": 12,
+     "T3": 0,
+     "T4": 8,
+     "T5": 8,
+     "T6": 4,
+     "T7": 2,
+     "T8": 2
+    }
+   },
+   {
+    "width": 1440,
+    "id": "themePop",
+    "elements": 210,
+    "red": 11,
+    "dumb": [],
+    "samples": {
+     "T1": 210,
+     "T2": 200,
+     "T3": 0,
+     "T4": 35,
+     "T5": 35,
+     "T6": 251,
+     "T7": 16,
+     "T8": 0
+    }
+   },
+   {
+    "width": 1440,
+    "id": "cmdOverlay",
+    "elements": 138,
+    "red": 0,
+    "dumb": [],
+    "samples": {
+     "T1": 138,
+     "T2": 137,
+     "T3": 0,
+     "T4": 35,
+     "T5": 35,
+     "T6": 172,
+     "T7": 16,
+     "T8": 0
+    }
+   },
+   {
+    "width": 390,
+    "id": "mClient",
+    "elements": 20,
+    "red": 0,
+    "dumb": [],
+    "samples": {
+     "T1": 20,
+     "T2": 19,
+     "T3": 3,
+     "T4": 10,
+     "T5": 10,
+     "T6": 13,
+     "T7": 3,
+     "T8": 5
+    }
+   },
+   {
+    "width": 390,
+    "id": "mInbound",
+    "elements": 91,
+    "red": 3,
+    "dumb": [],
+    "samples": {
+     "T1": 91,
+     "T2": 90,
+     "T3": 16,
+     "T4": 49,
+     "T5": 49,
+     "T6": 112,
+     "T7": 7,
+     "T8": 24
+    }
+   },
+   {
+    "width": 390,
+    "id": "mExport",
+    "elements": 14,
+    "red": 0,
+    "dumb": [],
+    "samples": {
+     "T1": 14,
+     "T2": 13,
+     "T3": 6,
+     "T4": 10,
+     "T5": 10,
+     "T6": 3,
+     "T7": 2,
+     "T8": 6
+    }
+   },
+   {
+    "width": 390,
+    "id": "mHttps",
+    "elements": 13,
+    "red": 0,
+    "dumb": [],
+    "samples": {
+     "T1": 13,
+     "T2": 12,
+     "T3": 2,
+     "T4": 8,
+     "T5": 8,
+     "T6": 4,
+     "T7": 2,
+     "T8": 2
+    }
+   },
+   {
+    "width": 390,
+    "id": "mApply",
+    "elements": 15,
+    "red": 0,
+    "dumb": [],
+    "samples": {
+     "T1": 15,
+     "T2": 14,
+     "T3": 6,
+     "T4": 9,
+     "T5": 9,
+     "T6": 6,
+     "T7": 3,
+     "T8": 4
+    }
+   },
+   {
+    "width": 390,
+    "id": "themePop",
+    "elements": 210,
+    "red": 20,
+    "dumb": [],
+    "samples": {
+     "T1": 210,
+     "T2": 200,
+     "T3": 18,
+     "T4": 35,
+     "T5": 35,
+     "T6": 251,
+     "T7": 16,
+     "T8": 0
+    }
+   },
+   {
+    "width": 390,
+    "id": "cmdOverlay",
+    "elements": 138,
+    "red": 0,
+    "dumb": [],
+    "samples": {
+     "T1": 138,
+     "T2": 137,
+     "T3": 16,
+     "T4": 35,
+     "T5": 35,
+     "T6": 172,
+     "T7": 16,
+     "T8": 0
+    }
+   },
+   {
+    "width": 390,
+    "id": "moreSheet",
+    "elements": 79,
+    "red": 5,
+    "dumb": [],
+    "samples": {
+     "T1": 79,
+     "T2": 78,
+     "T3": 11,
+     "T4": 17,
+     "T5": 17,
+     "T6": 64,
+     "T7": 10,
+     "T8": 0
+    }
+   }
+  ],
+  "skipped": [
+   {
+    "width": 1440,
+    "id": "mApply",
+    "act": "openApply",
+    "kind": "cond",
+    "why": "仅当入站存在未应用变更时才出现（#ibDrift/#ibRun）"
+   },
+   {
+    "width": 1440,
+    "id": "mSaveCfg",
+    "act": "openSaveConfig",
+    "kind": "cond",
+    "why": "生成页要有已生成配置，按钮当前 disabled"
+   },
+   {
+    "width": 1440,
+    "id": "mSaveTag",
+    "act": "openSaveTag",
+    "kind": "cond",
+    "why": "生成页要有已生成配置才出现"
+   },
+   {
+    "width": 1440,
+    "id": "mVersions",
+    "act": "openRevisions",
+    "kind": "cond",
+    "why": "应用页要有修订记录才出现"
+   },
+   {
+    "width": 1440,
+    "id": "mDrift",
+    "act": "showDiff",
+    "kind": "cond",
+    "why": "应用页要有待应用差异才出现"
+   },
+   {
+    "width": 1440,
+    "id": "moreSheet",
+    "act": "openMoreSheet",
+    "kind": "cond",
+    "why": "仅手机档有入口（窄窗口「更多」）"
+   },
+   {
+    "width": 1440,
+    "id": "mQR",
+    "act": null,
+    "kind": "noact",
+    "why": "客户端二维码，由「显示二维码」流程触发"
+   },
+   {
+    "width": 1440,
+    "id": "mSwitch",
+    "act": null,
+    "kind": "noact",
+    "why": "切换片库/版本，由列表动作触发"
+   },
+   {
+    "width": 1440,
+    "id": "mConfirm",
+    "act": null,
+    "kind": "noact",
+    "why": "通用二次确认，由危险操作触发"
+   },
+   {
+    "width": 1440,
+    "id": "mRollback",
+    "act": null,
+    "kind": "noact",
+    "why": "回滚确认，由修订列表触发"
+   },
+   {
+    "width": 1440,
+    "id": "mCheck",
+    "act": null,
+    "kind": "noact",
+    "why": "自检结果，由检查动作触发"
+   },
+   {
+    "width": 1440,
+    "id": "mDest",
+    "act": null,
+    "kind": "noact",
+    "why": "出站详情，由列表行触发"
+   },
+   {
+    "width": 1440,
+    "id": "mAdminPass",
+    "act": null,
+    "kind": "noact",
+    "why": "管理员密码，由保存时触发"
+   },
+   {
+    "width": 1440,
+    "id": "mView",
+    "act": null,
+    "kind": "noact",
+    "why": "查看片段，由列表行触发"
+   },
+   {
+    "width": 1440,
+    "id": "mMustChange",
+    "act": null,
+    "kind": "noact",
+    "why": "首登强制改密，由登录流程触发"
+   },
+   {
+    "width": 390,
+    "id": "mSaveCfg",
+    "act": "openSaveConfig",
+    "kind": "cond",
+    "why": "生成页要有已生成配置，按钮当前 disabled"
+   },
+   {
+    "width": 390,
+    "id": "mSaveTag",
+    "act": "openSaveTag",
+    "kind": "cond",
+    "why": "生成页要有已生成配置才出现"
+   },
+   {
+    "width": 390,
+    "id": "mVersions",
+    "act": "openRevisions",
+    "kind": "cond",
+    "why": "应用页要有修订记录才出现"
+   },
+   {
+    "width": 390,
+    "id": "mDrift",
+    "act": "showDiff",
+    "kind": "cond",
+    "why": "应用页要有待应用差异才出现"
+   },
+   {
+    "width": 390,
+    "id": "mQR",
+    "act": null,
+    "kind": "noact",
+    "why": "客户端二维码，由「显示二维码」流程触发"
+   },
+   {
+    "width": 390,
+    "id": "mSwitch",
+    "act": null,
+    "kind": "noact",
+    "why": "切换片库/版本，由列表动作触发"
+   },
+   {
+    "width": 390,
+    "id": "mConfirm",
+    "act": null,
+    "kind": "noact",
+    "why": "通用二次确认，由危险操作触发"
+   },
+   {
+    "width": 390,
+    "id": "mRollback",
+    "act": null,
+    "kind": "noact",
+    "why": "回滚确认，由修订列表触发"
+   },
+   {
+    "width": 390,
+    "id": "mCheck",
+    "act": null,
+    "kind": "noact",
+    "why": "自检结果，由检查动作触发"
+   },
+   {
+    "width": 390,
+    "id": "mDest",
+    "act": null,
+    "kind": "noact",
+    "why": "出站详情，由列表行触发"
+   },
+   {
+    "width": 390,
+    "id": "mAdminPass",
+    "act": null,
+    "kind": "noact",
+    "why": "管理员密码，由保存时触发"
+   },
+   {
+    "width": 390,
+    "id": "mView",
+    "act": null,
+    "kind": "noact",
+    "why": "查看片段，由列表行触发"
+   },
+   {
+    "width": 390,
+    "id": "mMustChange",
+    "act": null,
+    "kind": "noact",
+    "why": "首登强制改密，由登录流程触发"
+   }
+  ]
+ },
  "scrollx": [],
  "coverage": {
   "pages": "27/27",
@@ -643,10 +1707,10 @@
    "重叠",
    "0 间距"
   ],
-  "dimsCovered": "17/17",
-  "dimsNote": "逐条判据均执行；样本数下限断言待补（A-32），暂按维度口径计",
+  "dimsCovered": "8/8",
+  "dimsNote": "8 条不变量判据全部有样本",
   "theme": "不适用（单主题）",
-  "overlays": "未枚举（A-33）",
+  "overlays": "8/21 层真打开（mClient,mInbound,mExport,mHttps,themePop,cmdOverlay,mApply,moreSheet）· 条件未开 4（mSaveCfg,mSaveTag,mVersions,mDrift）· 真失败 0（无）· 无独立入口 9（mQR,mSwitch,mConfirm,mRollback,mCheck,mDest,mAdminPass,mView,mMustChange）",
   "note": "元素被通用判据全量扫描；元素比与判据维是两个数，不可互相折算"
  }
 }
