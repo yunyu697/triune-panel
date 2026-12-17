@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-17T16:58:07.933Z",
+ "checkedAt": "2026-12-17T17:13:28.040Z",
  "bin": "../../../../../tmp/tp-probe-bin",
  "exempt": [
   {
@@ -57,6 +57,12 @@
    "rule": "overflow-x 为 auto/scroll → 归入 scrollx 单列，不计红，报告里给出条数以便核对提示是否存在"
   },
   {
+   "family": "label-text",
+   "why": "短标签不承载唯一信息：删掉它，同屏的正文/字段名/可读数仍能完成任务（DPP §7.14 R2）",
+   "scope": "全部档，仅 9.5–10.5px 且对比度已由 T4 单独判",
+   "rule": "命中 .hex / .kbd / .cmd-group / .more-sec / .badge / .tpop-sub .n → 只计入标签档，不计 T5 红；<9.5px 仍红"
+  },
+  {
    "family": "input-scroll",
    "why": "单行输入框内容超宽可点进去横滑，值本身不可截断（公钥/密钥必然超长）",
    "scope": "全部档",
@@ -80,29 +86,17 @@
     "overview": {
      "trunc": [],
      "ovf": [],
-     "touch": [
-      {
-       "obj": "button.on«14d»",
-       "got": "38×24 < 32",
-       "id": "T3"
-      },
-      {
-       "obj": "button«7d»",
-       "got": "30×24 < 32",
-       "id": "T3"
-      },
-      {
-       "obj": "button«30d»",
-       "got": "38×24 < 32",
-       "id": "T3"
-      }
-     ],
+     "touch": [],
      "contrast": [],
      "small": [],
      "overlap": [],
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 27,
+     "label": 0,
+     "touchOk": 8,
+     "touchAll": 8,
      "samples": {
       "T1": 55,
       "T2": 54,
@@ -127,6 +121,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 6,
+     "label": 0,
+     "touchOk": 6,
+     "touchAll": 6,
      "samples": {
       "T1": 22,
       "T2": 21,
@@ -144,29 +142,17 @@
     "traffic": {
      "trunc": [],
      "ovf": [],
-     "touch": [
-      {
-       "obj": "button«近 7 天»",
-       "got": "54×26 < 32",
-       "id": "T3"
-      },
-      {
-       "obj": "button.on«近 30 天»",
-       "got": "62×26 < 32",
-       "id": "T3"
-      },
-      {
-       "obj": "button«近 90 天»",
-       "got": "62×26 < 32",
-       "id": "T3"
-      }
-     ],
+     "touch": [],
      "contrast": [],
      "small": [],
      "overlap": [],
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 18,
+     "label": 0,
+     "touchOk": 6,
+     "touchAll": 6,
      "samples": {
       "T1": 38,
       "T2": 33,
@@ -184,19 +170,17 @@
     "outbounds": {
      "trunc": [],
      "ovf": [],
-     "touch": [
-      {
-       "obj": "select#ob_core.input.ob-sel«xraysing-box mihom»",
-       "got": "112×28 < 32",
-       "id": "T3"
-      }
-     ],
+     "touch": [],
      "contrast": [],
      "small": [],
      "overlap": [],
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 36,
+     "label": 0,
+     "touchOk": 2,
+     "touchAll": 2,
      "samples": {
       "T1": 72,
       "T2": 69,
@@ -221,6 +205,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 30,
+     "label": 0,
+     "touchOk": 6,
+     "touchAll": 6,
      "samples": {
       "T1": 49,
       "T2": 47,
@@ -245,6 +233,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 10,
+     "label": 0,
+     "touchOk": 3,
+     "touchAll": 3,
      "samples": {
       "T1": 24,
       "T2": 22,
@@ -269,6 +261,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 57,
+     "label": 0,
+     "touchOk": 5,
+     "touchAll": 5,
      "samples": {
       "T1": 134,
       "T2": 129,
@@ -286,29 +282,17 @@
     "ops": {
      "trunc": [],
      "ovf": [],
-     "touch": [
-      {
-       "obj": "select#ch_singbox.sel-sm«稳定版预发布全部»",
-       "got": "72×30 < 32",
-       "id": "T3"
-      },
-      {
-       "obj": "select#ch_xray.sel-sm«稳定版预发布全部»",
-       "got": "72×30 < 32",
-       "id": "T3"
-      },
-      {
-       "obj": "select#ch_mihomo.sel-sm«稳定版预发布全部»",
-       "got": "72×30 < 32",
-       "id": "T3"
-      }
-     ],
+     "touch": [],
      "contrast": [],
      "small": [],
      "overlap": [],
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 47,
+     "label": 0,
+     "touchOk": 14,
+     "touchAll": 14,
      "samples": {
       "T1": 97,
       "T2": 93,
@@ -326,29 +310,17 @@
     "backups": {
      "trunc": [],
      "ovf": [],
-     "touch": [
-      {
-       "obj": "button.on«全部»",
-       "got": "40×24 < 32",
-       "id": "T3"
-      },
-      {
-       "obj": "button«自动»",
-       "got": "40×24 < 32",
-       "id": "T3"
-      },
-      {
-       "obj": "button«手动»",
-       "got": "40×24 < 32",
-       "id": "T3"
-      }
-     ],
+     "touch": [],
      "contrast": [],
      "small": [],
      "overlap": [],
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 16,
+     "label": 0,
+     "touchOk": 4,
+     "touchAll": 4,
      "samples": {
       "T1": 29,
       "T2": 25,
@@ -381,6 +353,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 27,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 55,
       "T2": 54,
@@ -405,6 +381,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 10,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 39,
       "T2": 38,
@@ -429,6 +409,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 25,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 48,
       "T2": 43,
@@ -453,6 +437,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 35,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 71,
       "T2": 68,
@@ -477,6 +465,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 30,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 49,
       "T2": 47,
@@ -501,6 +493,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 9,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 23,
       "T2": 21,
@@ -525,6 +521,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 56,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 133,
       "T2": 128,
@@ -549,6 +549,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 53,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 105,
       "T2": 101,
@@ -573,6 +577,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 15,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 28,
       "T2": 24,
@@ -605,6 +613,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 27,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 55,
       "T2": 54,
@@ -629,6 +641,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 13,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 49,
       "T2": 48,
@@ -653,6 +669,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 25,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 48,
       "T2": 43,
@@ -677,6 +697,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 35,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 71,
       "T2": 68,
@@ -701,6 +725,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 30,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 49,
       "T2": 47,
@@ -725,6 +753,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 9,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 23,
       "T2": 21,
@@ -749,6 +781,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 56,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 133,
       "T2": 128,
@@ -773,6 +809,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 53,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 105,
       "T2": 101,
@@ -797,6 +837,10 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
+     "body": 15,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0,
      "samples": {
       "T1": 28,
       "T2": 24,
@@ -814,432 +858,7 @@
    }
   }
  },
- "red": [
-  {
-   "width": "390",
-   "view": "overview",
-   "kind": "touch",
-   "obj": "button.on«14d»",
-   "got": "38×24 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "overview",
-   "kind": "touch",
-   "obj": "button«7d»",
-   "got": "30×24 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "overview",
-   "kind": "touch",
-   "obj": "button«30d»",
-   "got": "38×24 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "traffic",
-   "kind": "touch",
-   "obj": "button«近 7 天»",
-   "got": "54×26 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "traffic",
-   "kind": "touch",
-   "obj": "button.on«近 30 天»",
-   "got": "62×26 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "traffic",
-   "kind": "touch",
-   "obj": "button«近 90 天»",
-   "got": "62×26 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "outbounds",
-   "kind": "touch",
-   "obj": "select#ob_core.input.ob-sel«xraysing-box mihom»",
-   "got": "112×28 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "ops",
-   "kind": "touch",
-   "obj": "select#ch_singbox.sel-sm«稳定版预发布全部»",
-   "got": "72×30 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "ops",
-   "kind": "touch",
-   "obj": "select#ch_xray.sel-sm«稳定版预发布全部»",
-   "got": "72×30 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "ops",
-   "kind": "touch",
-   "obj": "select#ch_mihomo.sel-sm«稳定版预发布全部»",
-   "got": "72×30 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "backups",
-   "kind": "touch",
-   "obj": "button.on«全部»",
-   "got": "40×24 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "backups",
-   "kind": "touch",
-   "obj": "button«自动»",
-   "got": "40×24 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "backups",
-   "kind": "touch",
-   "obj": "button«手动»",
-   "got": "40×24 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "1440",
-   "view": "层:mInbound",
-   "kind": "fixed",
-   "obj": "input«»",
-   "got": "被 div.foot（sticky）压住",
-   "id": "T8"
-  },
-  {
-   "width": "1440",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span#skinNow.n«默认»",
-   "got": "10.5px",
-   "id": "T5"
-  },
-  {
-   "width": "1440",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span#schemeN.n«7 套»",
-   "got": "10.5px",
-   "id": "T5"
-  },
-  {
-   "width": "1440",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.hex«#1b6de0 · #0f4fa8»",
-   "got": "9.5px",
-   "id": "T5"
-  },
-  {
-   "width": "1440",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.hex«#6366f1 · #0891b2»",
-   "got": "9.5px",
-   "id": "T5"
-  },
-  {
-   "width": "1440",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.hex«#16a34a · #65a30d»",
-   "got": "9.5px",
-   "id": "T5"
-  },
-  {
-   "width": "1440",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.hex«#e11d48 · #a855f7»",
-   "got": "9.5px",
-   "id": "T5"
-  },
-  {
-   "width": "1440",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.hex«#e08a2e · #c2410c»",
-   "got": "9.5px",
-   "id": "T5"
-  },
-  {
-   "width": "1440",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.hex«#5470a8 · #3f7fa0»",
-   "got": "9.5px",
-   "id": "T5"
-  },
-  {
-   "width": "1440",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.hex«#0f9db8 · #0d9488»",
-   "got": "9.5px",
-   "id": "T5"
-  },
-  {
-   "width": "1440",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.n«紧凑 · 舒适»",
-   "got": "10.5px",
-   "id": "T5"
-  },
-  {
-   "width": "1440",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.n«方直 · 默认 · 柔和»",
-   "got": "10.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:mInbound",
-   "kind": "touch",
-   "obj": "button.on«跟随面板设置»",
-   "got": "88×24 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "层:mInbound",
-   "kind": "touch",
-   "obj": "button«用 IP»",
-   "got": "42×24 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "层:mInbound",
-   "kind": "touch",
-   "obj": "button«用域名»",
-   "got": "52×24 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "touch",
-   "obj": "button.on«默认»",
-   "got": "159×30 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "touch",
-   "obj": "button«Apple HIG»",
-   "got": "159×30 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "touch",
-   "obj": "button«Material 3»",
-   "got": "159×30 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "touch",
-   "obj": "button«Ant Design»",
-   "got": "159×30 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "touch",
-   "obj": "button«紧凑»",
-   "got": "159×30 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "touch",
-   "obj": "button.on«舒适»",
-   "got": "159×30 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "touch",
-   "obj": "button«方直»",
-   "got": "104×30 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "touch",
-   "obj": "button.on«默认»",
-   "got": "104×30 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "touch",
-   "obj": "button«柔和»",
-   "got": "104×30 < 32",
-   "id": "T3"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span#skinNow.n«默认»",
-   "got": "10.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span#schemeN.n«7 套»",
-   "got": "10.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.hex«#1b6de0 · #0f4fa8»",
-   "got": "9.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.hex«#6366f1 · #0891b2»",
-   "got": "9.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.hex«#16a34a · #65a30d»",
-   "got": "9.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.hex«#e11d48 · #a855f7»",
-   "got": "9.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.hex«#e08a2e · #c2410c»",
-   "got": "9.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.hex«#5470a8 · #3f7fa0»",
-   "got": "9.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.hex«#0f9db8 · #0d9488»",
-   "got": "9.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.n«紧凑 · 舒适»",
-   "got": "10.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:themePop",
-   "kind": "small",
-   "obj": "span.n«方直 · 默认 · 柔和»",
-   "got": "10.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:moreSheet",
-   "kind": "small",
-   "obj": "div.more-sec«查看»",
-   "got": "10.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:moreSheet",
-   "kind": "small",
-   "obj": "div.more-sec«配置»",
-   "got": "10.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:moreSheet",
-   "kind": "small",
-   "obj": "div.more-sec«维护»",
-   "got": "10.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:moreSheet",
-   "kind": "small",
-   "obj": "div.more-sec«设置»",
-   "got": "10.5px",
-   "id": "T5"
-  },
-  {
-   "width": "390",
-   "view": "层:moreSheet",
-   "kind": "small",
-   "obj": "div.more-sec«账号»",
-   "got": "10.5px",
-   "id": "T5"
-  }
- ],
+ "red": [],
  "overlays": {
   "total": 21,
   "opened": [
@@ -1258,13 +877,19 @@
      "T6": 13,
      "T7": 3,
      "T8": 5
+    },
+    "read": {
+     "body": 10,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0
     }
    },
    {
     "width": 1440,
     "id": "mInbound",
     "elements": 91,
-    "red": 1,
+    "red": 0,
     "dumb": [],
     "samples": {
      "T1": 91,
@@ -1275,6 +900,12 @@
      "T6": 112,
      "T7": 7,
      "T8": 24
+    },
+    "read": {
+     "body": 49,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0
     }
    },
    {
@@ -1292,6 +923,12 @@
      "T6": 3,
      "T7": 2,
      "T8": 6
+    },
+    "read": {
+     "body": 10,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0
     }
    },
    {
@@ -1309,13 +946,19 @@
      "T6": 4,
      "T7": 2,
      "T8": 2
+    },
+    "read": {
+     "body": 8,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0
     }
    },
    {
     "width": 1440,
     "id": "themePop",
     "elements": 210,
-    "red": 11,
+    "red": 0,
     "dumb": [],
     "samples": {
      "T1": 210,
@@ -1326,6 +969,12 @@
      "T6": 251,
      "T7": 16,
      "T8": 0
+    },
+    "read": {
+     "body": 24,
+     "label": 11,
+     "touchOk": 0,
+     "touchAll": 0
     }
    },
    {
@@ -1343,6 +992,12 @@
      "T6": 172,
      "T7": 16,
      "T8": 0
+    },
+    "read": {
+     "body": 35,
+     "label": 0,
+     "touchOk": 0,
+     "touchAll": 0
     }
    },
    {
@@ -1360,13 +1015,19 @@
      "T6": 13,
      "T7": 3,
      "T8": 5
+    },
+    "read": {
+     "body": 10,
+     "label": 0,
+     "touchOk": 3,
+     "touchAll": 3
     }
    },
    {
     "width": 390,
     "id": "mInbound",
     "elements": 91,
-    "red": 3,
+    "red": 0,
     "dumb": [],
     "samples": {
      "T1": 91,
@@ -1377,6 +1038,12 @@
      "T6": 112,
      "T7": 7,
      "T8": 24
+    },
+    "read": {
+     "body": 49,
+     "label": 0,
+     "touchOk": 16,
+     "touchAll": 16
     }
    },
    {
@@ -1394,6 +1061,12 @@
      "T6": 3,
      "T7": 2,
      "T8": 6
+    },
+    "read": {
+     "body": 10,
+     "label": 0,
+     "touchOk": 6,
+     "touchAll": 6
     }
    },
    {
@@ -1411,6 +1084,12 @@
      "T6": 4,
      "T7": 2,
      "T8": 2
+    },
+    "read": {
+     "body": 8,
+     "label": 0,
+     "touchOk": 2,
+     "touchAll": 2
     }
    },
    {
@@ -1428,13 +1107,19 @@
      "T6": 6,
      "T7": 3,
      "T8": 4
+    },
+    "read": {
+     "body": 9,
+     "label": 0,
+     "touchOk": 6,
+     "touchAll": 6
     }
    },
    {
     "width": 390,
     "id": "themePop",
     "elements": 210,
-    "red": 20,
+    "red": 0,
     "dumb": [],
     "samples": {
      "T1": 210,
@@ -1445,6 +1130,12 @@
      "T6": 251,
      "T7": 16,
      "T8": 0
+    },
+    "read": {
+     "body": 24,
+     "label": 11,
+     "touchOk": 18,
+     "touchAll": 18
     }
    },
    {
@@ -1462,13 +1153,19 @@
      "T6": 172,
      "T7": 16,
      "T8": 0
+    },
+    "read": {
+     "body": 35,
+     "label": 0,
+     "touchOk": 16,
+     "touchAll": 16
     }
    },
    {
     "width": 390,
     "id": "moreSheet",
     "elements": 79,
-    "red": 5,
+    "red": 0,
     "dumb": [],
     "samples": {
      "T1": 79,
@@ -1479,6 +1176,12 @@
      "T6": 64,
      "T7": 10,
      "T8": 0
+    },
+    "read": {
+     "body": 12,
+     "label": 5,
+     "touchOk": 11,
+     "touchAll": 11
     }
    }
   ],
@@ -1682,6 +1385,12 @@
   ]
  },
  "scrollx": [],
+ "readability": {
+  "body": 1063,
+  "label": 27,
+  "touchOk": 132,
+  "touchAll": 132
+ },
  "coverage": {
   "pages": "27/27",
   "viewports": "3/3",

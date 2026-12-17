@@ -1438,9 +1438,12 @@ html[data-skin="base"] .upd-acts .sel-sm{height:30px}
    内容 1210–1483px / 可视 824px），不吸附时「保存」落在视口外，用户得盲滚到底。
    手机一直是 sticky，这里提到通用层，手机块只覆盖内距与描边。
    bottom 取负的容器内距，让操作条贴在滚动容器底边而不是内距之上。 */
+/* 吸附条贴滚动容器底边，下方 24px 内距用伪元素补色：负 bottom 会把条压进容器内距，
+   滚到底时最后一行只剩一半可见。 */
 .modal .foot{display:flex;justify-content:flex-end;gap:9px;margin-top:20px;
-  position:sticky;bottom:-24px;z-index:1;background:var(--card);
-  padding:12px 0 4px;border-top:1px solid var(--line);box-shadow:0 24px 0 var(--card)}
+  position:sticky;bottom:0;z-index:1;background:var(--card);
+  padding:12px 0 4px;border-top:1px solid var(--line)}
+.modal .foot::after{content:"";position:absolute;left:0;right:0;top:100%;height:24px;background:var(--card)}
 .modal pre{background:var(--hover);border:1px solid var(--line);border-radius:var(--r-sm);padding:13px;font-family:var(--mono);
   font-size:12px;overflow:auto;max-height:46vh;white-space:pre-wrap;word-break:break-all}
 
@@ -1604,9 +1607,9 @@ html[data-skin="base"] .upd-acts .sel-sm{height:30px}
 @media (max-width:640px){
   .overlay{padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
   .modal{max-height:100%;padding:18px 16px;border-radius:18px}
-  .modal .foot{position:sticky;bottom:-18px;z-index:1;background:var(--card);
-    padding:12px 0 0;margin-top:16px;border-top:1px solid var(--line);
-    box-shadow:0 18px 0 var(--card)}
+  .modal .foot{position:sticky;bottom:0;z-index:1;background:var(--card);
+    padding:12px 0 0;margin-top:16px;border-top:1px solid var(--line)}
+  .modal .foot::after{height:18px}
   .modal pre{max-height:40dvh}
 }
 
@@ -3979,6 +3982,25 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
    底栏上圆角 20），是照 v2.8.0 的合同抄的——那份合同冻的是旧实现，而
    design/v2/skins/base.css 明确写的是「窄屏外壳贴边」。两套同时存在的结果，
    就是这里把 960 断点里刚改好的值又钉回去。删掉，一条规则只留一个出处。 */
+
+/* ============ 触屏档可点区下限 32（DPP §7.14 R4） ============
+   分段控件、小号下拉、浮层里的分组按钮在窄屏只有 24–30 高：手指按不准，
+   而且同一类控件在不同页面高度还不一样（24/26/28/30）。这里按「一族一条」
+   统一到 32，桌面档不动——24–30 在桌面是正常密度，不是缺陷。
+   min-height 而不是 height：长文案换行时允许继续长高，不许压字。 */
+@media (max-width:640px){
+  /* 皮肤层把 .seg.sm button 钉成 height:24px + min-height:0（特异性高于 .seg button），
+     窄屏覆盖必须带同样的皮肤前缀，否则写了也不生效——这是「规则在但没赢」的典型。 */
+  .seg button,
+  html[data-skin="base"] .seg.sm button,
+  html[data-skin="base"] .ap-bar .seg.sm button{
+    min-height:32px;height:auto;display:inline-flex;align-items:center;justify-content:center}
+  select.sel-sm,select.ob-sel,.upd-acts select,
+  html[data-skin="base"] select.sel-sm{min-height:32px;height:auto}
+  .tpop button,html[data-skin="base"] .tpop button{min-height:32px;height:auto}
+  .tpop .mode-seg button{padding-top:0;padding-bottom:0}
+  .more-sheet [data-v],.more-sheet button{min-height:32px}
+}
 </style>
 </head>
 <body>

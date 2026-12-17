@@ -486,10 +486,18 @@ func TestMobileInputFontPreventsIOSZoom(t *testing.T) {
 
 // 小屏弹窗（320×568 的「新增入站」）内容比视口长，底部「保存」原本要滚完
 // 整屏表单才看得见。操作条必须吸附在滚动容器底部。
-// bottom 取负值 = 让出 .modal 的底部内边距，吸附条才不会在最后一行下面浮一条缝。
+// bottom 取 0：负值（曾用 -18px / -24px）是把条压进容器底部内边距，代价是滚到底时
+// 最后一行被条盖掉一半；那条内边距改用 .foot::after 补色，既不露缝也不吃内容。
 func TestMobileModalFootSticky(t *testing.T) {
-	if !strings.Contains(string(indexHTML), ".modal .foot{position:sticky;bottom:-18px") {
+	css := string(indexHTML)
+	if !strings.Contains(css, ".modal .foot{position:sticky;bottom:0") {
 		t.Error("窄屏弹窗操作条缺 sticky：小屏上「保存」按钮落在视口外")
+	}
+	if !strings.Contains(css, ".modal .foot::after{content:\"\"") || !strings.Contains(css, ".modal .foot::after{height:18px}") {
+		t.Error("吸附条底部补色缺 ::after：条与容器底边会漏一条空白")
+	}
+	if strings.Contains(css, ".modal .foot{position:sticky;bottom:-") {
+		t.Error("吸附条 bottom 又写成负值：滚到底时最后一行会被盖住")
 	}
 }
 
