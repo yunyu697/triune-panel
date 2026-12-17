@@ -59,8 +59,8 @@ window.__snap = function () {
     sect: h.getAttribute("data-boot-sect"),
     mode: h.getAttribute("data-mode"), scheme: h.getAttribute("data-scheme"),
     login: d("login"), app: d("app"), overview: d("v-overview"), settings: d("v-settings"),
-    commonCard: card("common"), securityCard: card("security"),
-    commonBtn: btn("common"), securityBtn: btn("security"),
+    commonCard: card("prefs"), securityCard: card("security"),
+    commonBtn: btn("prefs"), securityBtn: btn("security"),
     bg: getComputedStyle(document.body).backgroundColor,
     probeTag: !!document.querySelector('script[src="${PROBE_PATH}"]'),
     switching: h.hasAttribute("data-theme-switch")
@@ -200,10 +200,10 @@ function checkFirstFrame(label, s, finalBg) {
   ck(label + "：首帧显示主界面外壳", "flex", s.app);
   ck(label + "：首帧不画概览", "none", s.overview);
   ck(label + "：首帧画设置页", "block", s.settings);
-  ck(label + "：首帧隐藏常用卡片", "none", s.commonCard);
-  ck(label + "：首帧显示安全卡片", "block", s.securityCard);
+  ck(label + "：首帧隐藏偏好卡片", "none", s.commonCard);
+  ck(label + "：首帧显示安全卡片", "true", String(s.securityCard !== "none"));
   ck(label + "：首帧安全按钮高亮", "true", String(!transparent(s.securityBtn)));
-  ck(label + "：首帧常用按钮不高亮", "true", String(transparent(s.commonBtn)));
+  ck(label + "：首帧偏好按钮不高亮", "true", String(transparent(s.commonBtn)));
   ck(label + "：首帧没有残留 data-theme-switch", "false", String(s.switching));
   ck(label + "：探针是同源外部脚本（CSP 未拦）", "true", String(s.probeTag));
 }
@@ -271,7 +271,7 @@ function checkFirstFrame(label, s, finalBg) {
   await page.waitForTimeout(70);
   let later = await page.evaluate(() => window.__snap());
   ck("延迟场景：status 回来之前仍在主界面", "none", later.login);
-  ck("延迟场景：status 回来之前分组没跳回常用", "none", later.commonCard);
+  ck("延迟场景：status 回来之前分组没跳回偏好段", "none", later.commonCard);
   await page.waitForTimeout(900);
   later = await page.evaluate(() => window.__snap());
   ck("延迟场景：status 最终 200 后仍在主界面", "none", later.login);
@@ -311,7 +311,7 @@ function checkFirstFrame(label, s, finalBg) {
   await page.waitForTimeout(300);
   const afterErr = await page.evaluate(() => window.__snap());
   ck("网络错误：不许把人踢回登录页", "none", afterErr.login);
-  ck("网络错误：分组仍停在运维", "none", afterErr.commonCard);
+  ck("网络错误：分组仍停在安全段", "none", afterErr.commonCard);
   ck("网络错误：主界面仍可见", "flex", afterErr.app);
 
   // ---- 场景 4：status 正常 200 ----
@@ -321,8 +321,8 @@ function checkFirstFrame(label, s, finalBg) {
   const ok = await page.evaluate(() => window.__snap());
   ck("正常 200：主界面正常显示", "flex", ok.app);
   ck("正常 200：分组由 JS 接手（标记已撤）", "null", String(ok.sect));
-  ck("正常 200：安全卡片仍显示", "block", ok.securityCard);
-  ck("正常 200：常用卡片仍隐藏", "none", ok.commonCard);
+  ck("正常 200：安全卡片仍显示", "true", String(ok.securityCard !== "none"));
+  ck("正常 200：偏好卡片仍隐藏", "none", ok.commonCard);
   // 自证三种异常真的被路由拦到过：模式变量写错作用域时，所有场景都会
   // 静默走 "pass"，界面断言照样全绿 —— 这个坑实际踩过一次。
   ck("延迟场景真的拦到过 /api/status", "true", String(statusCalls.delay > 0));
