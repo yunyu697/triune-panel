@@ -21,12 +21,18 @@ const ck = (n, want, got) => {
 
   // ---- 1. 两个入口都在导航里，且不在概览页 ----
   const nav = await page.evaluate(() => {
-    const keys = [...document.querySelectorAll(".nav-item")].map(b => b.dataset.v);
-    return { backups: keys.includes("backups"), hostopt: keys.includes("hostopt"), total: keys.length };
+    // 稿的侧栏是「分组列表 9 项 + 底部一行偏好与安全」（界面设计.html 906–931 行）。
+    // 底部那一行外观复用 .nav-item，但它不属于分组列表，所以数列表项时按 side-set 排除，
+    // 单独断言它存在——两者都少一个都算回归。
+    const all = [...document.querySelectorAll(".nav-item")];
+    const keys = all.filter(b => !b.classList.contains("side-set")).map(b => b.dataset.v);
+    return { backups: keys.includes("backups"), hostopt: keys.includes("hostopt"),
+             total: keys.length, bottomSet: all.some(b => b.classList.contains("side-set")) };
   });
   ck("导航含「备份管理」入口", true, nav.backups);
   ck("导航含「主机状态」入口", true, nav.hostopt);
-  ck("导航项总数与合并后的页面数一致", true, nav.total === 9);
+  ck("分组列表项与页面数一致", true, nav.total === 9);
+  ck("底部有「偏好与安全」入口", true, nav.bottomSet);
 
   // ---- 2. 点导航切到备份管理，清单、页脚与策略行必须渲染出来 ----
   await page.evaluate(() => document.querySelector('.nav-item[data-v="backups"]').click());

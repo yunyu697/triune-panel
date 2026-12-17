@@ -52,10 +52,16 @@ const nav = async (page, v, sect) => {
 
   // ---- 2. 勾上 geosite-apple 后立刻变成「已覆盖」 ----
   // 规则集列表按需展开；先展开，再操作里面的复选框。
+  // 规则集卡属于「生成配置」这一段（06 页是 外部节点 / 生成配置 / 已保存 三段），
+  // 停在「外部节点」时整卡 display:none，展开 details 也看不到东西。
+  await page.locator('#v-gen [data-vsec-go="generate"]').click();
+  await page.waitForTimeout(250);
+  // 规则集在 06 页有内层折叠（先「规则集 / 展开调整」整块，再按分组），
+  // 只展开 closest('details') 那一层时外层仍然关着，元素照样看不见。
+  // 所以把祖先链上的 details 全部打开——判据是「点得到」，不是「某一层开着」。
   await page.evaluate(() => {
     const el = document.querySelector('input.gset[data-id="geosite-apple"]');
-    const d = el && el.closest('details');
-    if (d) d.open = true;
+    for (let n = el; n; n = n.parentElement) if (n.tagName === "DETAILS") n.open = true;
   });
   await page.waitForTimeout(150);
   await page.locator('input.gset[data-id="geosite-apple"]').check();
@@ -114,6 +120,11 @@ const nav = async (page, v, sect) => {
   await m.waitForTimeout(700);
   await nav(m, "gen");
   await m.waitForTimeout(400);
+  // 覆盖提示在「生成配置」这一段里；停在「外部节点」时整卡不可见，
+  // 此时 innerText 会退化成 textContent（把 display:none 的长短名两份都读出来），
+  // 量出来自然是「关键服务保障服务保障」。先切段再量。
+  await m.locator('#v-gen [data-vsec-go="generate"]').click();
+  await m.waitForTimeout(250);
   const mobile = await m.evaluate(() => {
     const box = document.getElementById("gen_cover");
     const kids = [...box.children].filter(e => getComputedStyle(e).display !== "none");
@@ -136,10 +147,12 @@ const nav = async (page, v, sect) => {
   ok("手机内置类合并成一枚", mobile.group === 1 && mobile.item === 0);
   ok("手机不再逐枚写「未勾」", !mobile.text.some(t => t.includes("未勾")));
 
+  // 手机同样要先切到「生成配置」段，再把祖先链上的 details 全展开（与桌面一致）。
+  await m.locator('#v-gen [data-vsec-go="generate"]').click();
+  await m.waitForTimeout(250);
   await m.evaluate(() => {
     const el = document.querySelector('input.gset[data-id="geosite-apple"]');
-    const d = el && el.closest('details');
-    if (d) d.open = true;
+    for (let n = el; n; n = n.parentElement) if (n.tagName === "DETAILS") n.open = true;
   });
   await m.locator('input.gset[data-id="geosite-apple"]').check();
   await m.waitForTimeout(300);

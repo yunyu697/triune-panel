@@ -131,7 +131,7 @@ const has = (n, needle, hay) => {
   });
   await page.waitForTimeout(150);
   ck("改凭据后证书分段打脏点", true,
-    await page.evaluate(() => document.querySelector('#v-ops .vsec-seg [data-vsec-go="cert"]').classList.contains("dirty")));
+    await page.evaluate(() => document.querySelector('#v-ops [data-vsec-go="cert"]').classList.contains("dirty")));
 
   // 保存：提交的必须是界面上的真值（而不是只提交域名/邮箱），存完回显打码、脏点消失
   await page.evaluate(() => {
@@ -151,7 +151,7 @@ const has = (n, needle, hay) => {
   ck("保存后凭据框回显打码", "********",
     await page.evaluate(() => document.getElementById("s_acme_dns_env").value));
   ck("保存后脏点消失", false,
-    await page.evaluate(() => document.querySelector('#v-ops .vsec-seg [data-vsec-go="cert"]').classList.contains("dirty")));
+    await page.evaluate(() => document.querySelector('#v-ops [data-vsec-go="cert"]').classList.contains("dirty")));
 
   // 保存入口只留在卡片内：旧常驻条不许回来，卡内按钮在证书段可见。
   const entry = await page.evaluate(() => ({

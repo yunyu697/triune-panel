@@ -10177,6 +10177,7 @@ async function loadCerts() {
     if (!j.length) {
       tb.innerHTML = `<tr><td colspan="6" class="muted">还没有证书：点右上「申请证书」签一张，或用「导入」填已有的证书与私钥路径。</td></tr>`;
       if (sum) sum.textContent = "到期前 14 天提醒";
+      const ci0 = $("certinfo"); if (ci0) ci0.textContent = "";
       badge.classList.add("hide");
       $("cert_alert").classList.add("hide");
       return;
@@ -10241,6 +10242,22 @@ async function loadCerts() {
     }).join("");
 
     if (sum) sum.textContent = j.length + " 张 · 到期前 14 天提醒";
+    /* 表下那行路径清单：每张证书「覆盖哪些名字 → fullchain / privkey 在哪」。
+       放进 title 只能在有鼠标的地方看到，复制不出来；证书路径恰恰是用户要抄到
+       nginx / Caddy 里的东西，所以必须落成可见文本。 */
+    const ci = $("certinfo");
+    if (ci) ci.innerHTML = j.map(c => {
+      const self = c.kind === "self-signed";
+      const names = (c.domains && c.domains.length) ? c.domains.join(", ") : (c.domain || "?");
+      const p = certPathsOf(c);
+      // 「怎么签的」也要写出来：DNS-01 带服务商名，用户才知道改的是哪一家的凭据；
+      // 自签补一句不续期，免得有人等它自动续。
+      const via = self ? "自签 · 不会自动续期" : (c.challenge ? (c.provider ? `DNS-01 · ${c.provider}` : "HTTP-01") : "");
+      return `✓ <span class="mono">${escHtml(names)}</span>`
+        + (via ? ` · ${escHtml(via)}` : "")
+        + ` → <span class="mono">${escHtml(p.cert || "—")}</span>`
+        + (p.key ? ` · <span class="mono">${escHtml(p.key)}</span>` : "");
+    }).join("<br>");
     badge.classList.remove("hide", "b-ok", "b-warn", "b-err", "b-idle");
     if (worst === 2) { badge.classList.add("b-err"); badge.textContent = "证书需要处理"; }
     else if (worst === 1) { badge.classList.add("b-warn"); badge.textContent = "证书即将到期"; }
@@ -11865,10 +11882,11 @@ function markDirty(id, on) {
   document.querySelectorAll("#set_sect_seg button").forEach(b => {
     b.classList.toggle("dirty", sects.has(b.dataset.sect));
   });
-  // 更新 / 证书页是 vsec-seg 分段，不是设置页的 data-sect 分组。
+  // 更新 / 证书页是页签分段（v2.8.0 起类是 .ap-tabs，选择器只认 data-vsec-go，
+  // 不再绑 .vsec-seg 这个旧类名——绑类名时改一次样式，脏点就静默失效）。
   // 脏点必须跟着这两段走，否则用户改完更新设置切到证书再回来，
   // 看不到「还有东西没存」。
-  document.querySelectorAll("#v-ops .vsec-seg button[data-vsec-go]").forEach(b => {
+  document.querySelectorAll('#v-ops [data-vsec-go]').forEach(b => {
     b.classList.toggle("dirty", vsecs.has(b.dataset.vsecGo));
   });
 }

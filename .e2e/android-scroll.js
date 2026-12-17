@@ -195,7 +195,15 @@ function ok(cond, msg, extra) {
     ok(ap.view === beforeView, "打开应用弹窗不切页（仍停在原页面）", `${beforeView} → ${ap.view}`);
     ok(!!ap.core, "弹窗里有内核选择", ap.core);
     ok(ap.hasRev, "修订历史有自己的内核选择（不与弹窗抢 ap_core）", ap.hasRev);
-    ok(!ap.navHasApply, "导航里不再有「应用 / 修订」入口", ap.navHasApply);
+    // 稿 v3 的侧栏 NAV（界面设计.html 906–911 行）第三组「网络与配置」就列着
+    // 「修订与日志」这一页；所以导航里出现 data-v="apply" 是**对稿**的，
+    // 它现在是一页，而不再是「应用弹窗」的入口。真正要守的是两件事：
+    //   ① 修订与日志是独立页面入口（存在）；
+    //   ② 应用配置是动作，走 openApply 弹窗，不额外占一个导航位。
+    ok(ap.navHasApply, "导航里有「修订与日志」页入口（对稿 NAV）", ap.navHasApply);
+    const applyNavCount = await page.evaluate(() =>
+      [...document.querySelectorAll('.nav-item')].filter(b => /应用/.test(b.textContent)).length);
+    ok(applyNavCount === 0, "导航里没有单独的「应用」位（应用走弹窗）", applyNavCount);
     await page.evaluate(() => closeModal("mApply"));
     await page.waitForTimeout(200);
 

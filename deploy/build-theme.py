@@ -211,6 +211,10 @@ def tokens(s, mode):
     surfaces = {
         "--bg": s["bg"], "--side": s["side"], "--card": s["card"],
         "--text": s["text"], "--muted": muted,
+        # 三级文字（DPP §7.4：只有图标、占位、单位这类附属信息用它）。
+        # 之前只在使用处写 var(--text-2)，从来没有定义——声明无效等于继承父色，
+        # 该弱的地方反而不弱。定义成 muted，语义「比正文弱一档」，不再另造一档灰度。
+        "--text-2": muted,
         "--line": s["line"], "--hover": s["hover"],
     }
     brand = {

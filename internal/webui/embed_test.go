@@ -477,7 +477,10 @@ func TestSaveEntryPointsAreCardLocal(t *testing.T) {
 
 	// 5) 脏点要同时打到设置分组与更新/证书分段，不能只打一处。
 	md := funcBody(app, "function markDirty(id, on) {")
-	for _, sel := range []string{`#set_sect_seg button`, `#v-ops .vsec-seg button[data-vsec-go]`} {
+	// 页签的类名会随样式改版（v2.8.0 起 .vsec-seg → .ap-tabs），
+	// 所以这里钉的是「按 data-vsec-go 找页签」这个契约，不钉旧类名——
+	// 钉类名的话改一次样式，脏点静默失效而守卫还绿。
+	for _, sel := range []string{`#set_sect_seg button`, `#v-ops [data-vsec-go]`} {
 		if !strings.Contains(md, sel) {
 			t.Errorf("markDirty() 没更新 %s 的脏点", sel)
 		}

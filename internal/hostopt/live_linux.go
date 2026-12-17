@@ -54,8 +54,11 @@ func LiveStats(dataDir string) Live {
 // cpuPercent 用两次 /proc/stat 做差分；调用间隔太短（前端连点刷新）时回上次的值。
 // 首次调用没有基线，退化成「自启动以来的平均」——宁可给个真值也不给 0。
 var (
-	cpuMu     sync.Mutex
-	cpuPrev   struct{ at time.Time; total, idle uint64 }
+	cpuMu   sync.Mutex
+	cpuPrev struct {
+		at          time.Time
+		total, idle uint64
+	}
 	cpuLast   float64
 	cpuLastAt time.Time
 )
