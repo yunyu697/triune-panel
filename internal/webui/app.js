@@ -1898,7 +1898,9 @@ async function mockRoute(path, opts) {
     }
   }
   if (api === "auth2fa") {
-    if (m === "GET") return { mode:"off", totp_ready:false, email:"admin@example.com", smtp_ready:true };
+    /* admin 这个演示账号在管理员表里 has_totp:true，这里必须一致——
+       否则账号条写「未开启」、下面管理员表写「已开启」，同一屏两个答案。 */
+    if (m === "GET") return { mode:"totp", totp_ready:true, email:"admin@example.com", smtp_ready:true };
     if (rest.includes("totp/setup")) return { secret:"JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", uri:"otpauth://totp/TriunePanel:admin?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=TriunePanel&algorithm=SHA1&digits=6&period=30" };
     if (rest.includes("totp/enable")) { if (opts.body?.code !== "123456") throw new Error("动态口令不正确（演示模式请输入 123456）"); return { ok:"1" }; }
     if (rest.includes("email/test")) return { ok:"1" };

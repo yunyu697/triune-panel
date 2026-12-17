@@ -1474,8 +1474,6 @@ html[data-skin="base"] .upd-acts .sel-sm{height:30px}
   #v-inbounds [data-vsect="inbound"] td:nth-child(6){display:none}
 }
 
-}
-
 /* 06 节点流程（稿 p6）：三步条 + 左 640 表单 + 右校验栏，两者必须同屏。
    步骤圆点与连线数值直接取稿 .steps/.step/.bar（137–145 行）：
    高 32、圆点 16、连线 34×1、gap 由 .bar 的左右 12 给。 */
@@ -5015,6 +5013,61 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
             </span>
           </div>
 
+      <!-- 管理员账号：只有超级管理员可见（服务端同样只允许 owner 调用） -->
+      <!-- need-owner 必须是一层包装：.set-body > .need-owner:not(:has(.card[data-sect])) 会把
+           裸的 .card.need-owner 自身判成「没有可见卡」而整块 display:none。 -->
+      <div class="need-owner">
+      <div class="card" data-sect="security">
+        <h3>管理员账号<span class="spacer"></span>
+          <span class="muted" style="font-weight:400;font-size:12px">角色：超级管理员 &gt; 管理员 &gt; 只读</span>
+        </h3>
+        <p class="muted" style="margin:0 0 12px">
+          每个账号独立密码、独立 TOTP。审计日志里的「操作人」就是这里的用户名——
+          多人共用一个密码的时代结束了。
+          <b>管理员</b>能改配置但不能管账号；<b>只读</b>只能看状态、入站与流量。
+        </p>
+        <div class="tbl-wrap"><table class="adm-tbl">
+          <!-- 列宽取稿（账号吃剩余 / 角色 120 / 状态 96 / 两步验证 96 / 上次登录 150 / 操作 88）。
+               th 上写 width 会被内容撑开，必须落成 colgroup 才真的定住。 -->
+          <colgroup><col><col style="width:120px"><col style="width:96px"><col style="width:96px"><col style="width:150px"><col style="width:88px"></colgroup>
+          <thead><tr><th>账号</th><th>角色</th><th>状态</th><th>两步验证</th><th class="ta-r">上次登录</th><th class="ta-r">操作</th></tr></thead>
+          <tbody id="admbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
+        </table></div>
+        <div class="frm" style="margin-top:14px">
+          <div><label>新管理员用户名</label><input id="adm_user" class="input" placeholder="2~32 位字母数字或 . _ -"></div>
+          <div><label>角色</label>
+            <select id="adm_role" class="input">
+              <option value="admin">管理员（可改配置）</option>
+              <option value="viewer">只读（只能看）</option>
+            </select></div>
+          <div><label>初始密码<span class="muted" style="font-weight:400">（留空自动生成 16 位随机密码）</span></label>
+            <input id="adm_pass" class="input" placeholder="留空自动生成"></div>
+        </div>
+        <button class="btn primary" data-act="createAdmin">新建管理员</button>
+      </div>
+      </div><!-- /need-owner -->
+
+      <div class="card" data-sect="security">
+        <h3>登录设备<span class="spacer"></span>
+          <span class="muted" style="font-weight:400;font-size:12px" id="sess_count"></span>
+          <button class="btn sm" data-act="loadSessions">刷新</button>
+        </h3>
+        <p class="muted" style="margin:0 0 12px">
+          当前在线的登录会话。标着<b>「本机」</b>的就是你现在用的这个浏览器。
+          发现陌生 IP 或设备，直接踢下线——不必再靠改密码把全部设备一起踢掉。
+          面板重启后所有会话失效，需要重新登录。
+        </p>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>设备</th><th>账号</th><th>IP</th><th>登录时间</th><th>最后活跃</th><th class="ta-r">操作</th></tr></thead>
+          <tbody id="sessbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
+        </table></div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">
+          <button class="btn sm" data-act="revokeOtherDevices">退出其他设备</button>
+          <span class="muted" id="sess_msg">被踢的设备下一次请求就会掉回登录页。</span>
+        </div>
+      </div>
+
+
       <!-- 我的账号：所有角色都能看（只读账号进设置页只会看到这一张卡） -->
       <!-- 账号与安全 · 改密。用户名与上次登录已经在账号条上，这里不再重复：
            同一屏里同一事实出现两次，两处稍微不一致就成了「到底信哪个」。 -->
@@ -5106,7 +5159,8 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
       <!-- 面板 HTTPS：没有域名时的加密方案。
            自签只保证加密、不保证身份，所以指纹必须摊开给用户核对——
            那是「人工认证」唯一能落地的地方，藏起来等于没有。 -->
-      <div class="card need-admin" data-sect="security">
+      <div class="need-admin">
+      <div class="card" data-sect="security">
         <h3>面板 HTTPS<span class="spacer"></span>
           <span class="badge b-idle" id="tls_state">—</span>
         </h3>
@@ -5135,26 +5189,7 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
           <span class="muted" id="tls_msg"></span>
         </div>
       </div>
-
-      <div class="card" data-sect="security">
-        <h3>登录设备<span class="spacer"></span>
-          <span class="muted" style="font-weight:400;font-size:12px" id="sess_count"></span>
-          <button class="btn sm" data-act="loadSessions">刷新</button>
-        </h3>
-        <p class="muted" style="margin:0 0 12px">
-          当前在线的登录会话。标着<b>「本机」</b>的就是你现在用的这个浏览器。
-          发现陌生 IP 或设备，直接踢下线——不必再靠改密码把全部设备一起踢掉。
-          面板重启后所有会话失效，需要重新登录。
-        </p>
-        <div class="tbl-wrap"><table>
-          <thead><tr><th>设备</th><th>账号</th><th>IP</th><th>登录时间</th><th>最后活跃</th><th class="ta-r">操作</th></tr></thead>
-          <tbody id="sessbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
-        </table></div>
-        <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">
-          <button class="btn sm" data-act="revokeOtherDevices">退出其他设备</button>
-          <span class="muted" id="sess_msg">被踢的设备下一次请求就会掉回登录页。</span>
-        </div>
-      </div>
+      </div><!-- /need-admin -->
 
       <!-- 登录历史：会话表只回答「现在谁还连着」，过去只能翻审计 -->
       <div class="card" data-sect="security">
@@ -5278,32 +5313,6 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
         <pre class="log hide" id="diag_out" style="max-height:340px;overflow:auto;margin-top:12px"></pre>
       </div>
 
-      <!-- 管理员账号：只有超级管理员可见（服务端同样只允许 owner 调用） -->
-      <div class="card need-owner" data-sect="security">
-        <h3>管理员账号<span class="spacer"></span>
-          <span class="muted" style="font-weight:400;font-size:12px">角色：超级管理员 &gt; 管理员 &gt; 只读</span>
-        </h3>
-        <p class="muted" style="margin:0 0 12px">
-          每个账号独立密码、独立 TOTP。审计日志里的「操作人」就是这里的用户名——
-          多人共用一个密码的时代结束了。
-          <b>管理员</b>能改配置但不能管账号；<b>只读</b>只能看状态、入站与流量。
-        </p>
-        <div class="tbl-wrap"><table>
-          <thead><tr><th>账号</th><th style="width:120px">角色</th><th style="width:96px">状态</th><th style="width:96px">两步验证</th><th style="width:150px" class="ta-r">上次登录</th><th style="width:88px" class="ta-r">操作</th></tr></thead>
-          <tbody id="admbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
-        </table></div>
-        <div class="frm" style="margin-top:14px">
-          <div><label>新管理员用户名</label><input id="adm_user" class="input" placeholder="2~32 位字母数字或 . _ -"></div>
-          <div><label>角色</label>
-            <select id="adm_role" class="input">
-              <option value="admin">管理员（可改配置）</option>
-              <option value="viewer">只读（只能看）</option>
-            </select></div>
-          <div><label>初始密码<span class="muted" style="font-weight:400">（留空自动生成 16 位随机密码）</span></label>
-            <input id="adm_pass" class="input" placeholder="留空自动生成"></div>
-        </div>
-        <button class="btn primary" data-act="createAdmin">新建管理员</button>
-      </div>
       </div><!-- /need-admin -->
 
           <!-- 底部三条安全策略卡按 24 三等分（稿 777–782）：它们回答同一类问题
