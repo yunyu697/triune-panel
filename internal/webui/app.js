@@ -192,7 +192,7 @@ const VIEWS = [
   // 流量与审计是同一类「查记录」任务：先看用量，再查是谁改的。原来分成
   // 两个侧栏项，等于同一个查证动作跳两次页；合成一页两段。
   ["traffic","流量与审计","查看","每日趋势、用量明细与登录、配置变更留痕"],
-  ["outbounds","出站与路由","查看","当前内核渲染出的出站、路由规则与 DNS（只读）"],
+  ["outbounds","出站与路由","查看","数据从哪来、走哪条路、落到哪"],
   // 主机体检以「看」为主：多数时候是来确认自己是不是 bbr，只有少数时候
   // 才顺手点修复。所以它在查看组，不叫「优化」——「优化」暗示这是一组操作。
   ["hostopt","主机状态","查看","BBR 与拥塞控制体检，需要时可就地修复"],
@@ -9407,58 +9407,77 @@ async function doImport() {
 // 这两个问题，看渲染结果最快。
 async function loadOutbounds() {
   const core = $("ob_core").value;
-  try {
-    const j = await req("/api/outbounds?core=" + core);
-    if (j.render_error) {
-      $("obtbody").innerHTML = `<tr><td colspan="4" style="color:var(--err)">渲染失败：${escHtml(j.render_error)}</td></tr>`;
-      $("obrbody").innerHTML = `<tr><td colspan="4" class="empty">先修掉上面的渲染错误</td></tr>`;
-      $("ob_dns").textContent = "—"; $("ob_dns_note").textContent = "";
-      $("ob_notes").innerHTML = "";
-      return;
-    }
-    $("ob_notes").innerHTML = (j.notes || []).map(n =>
-      `<div class="muted" style="font-size:12.5px;margin-bottom:4px">· ${escHtml(n)}</div>`).join("");
-
-    const outs = j.outbounds || [];
-    $("obtbody").innerHTML = outs.map(o => {
-      const src = o.source === "imported"
-        ? `<span style="color:var(--warn,#c47f17)">导入</span>`
-        : `<span style="color:var(--ok)">内置</span>`;
-      return `<tr><td class="mono">${escHtml(o.tag)}</td><td>${escHtml(o.type)}</td><td>${src}</td>
-        <td class="muted">${escHtml(o.note || "")}</td></tr>`;
-    }).join("") || `<tr><td colspan="4" class="empty">没有任何出站</td></tr>`;
-
-    const rules = j.route_rules || [];
-    $("obrbody").innerHTML = rules.map(r => {
-      const src = r.source === "panel"
-        ? `<span style="color:var(--acc-text)">面板统计</span>`
-        : `<span style="color:var(--warn,#c47f17)">导入</span>`;
-      const raw = escHtml(JSON.stringify(r.raw));
-      return `<tr><td class="muted">${r.index}</td>
-        <td style="max-width:520px" title="${raw}">${escHtml(r.summary)}</td>
-        <td class="mono">${escHtml(r.outbound || "—")}</td><td>${src}</td></tr>`;
-    }).join("") || `<tr><td colspan="4" class="empty">没有路由规则：全部流量直接出网</td></tr>`;
-
-    if (j.dns) {
-      $("ob_dns").textContent = JSON.stringify(j.dns, null, 2);
-      $("ob_dns_note").textContent = j.dns_imported ? "来自导入的 3x-ui / xray 配置" : "";
-    } else {
-      $("ob_dns").textContent = "—（没有 dns 段，域名解析走内核默认）";
-      $("ob_dns_note").textContent = "";
-    }
-  } catch (e) {
-    $("obtbody").innerHTML = `<tr><td colspan="4" style="color:var(--err)">${escHtml(e.message)}</td></tr>`;
-  }
+  let j;
+  try { j = await req("/api/outbounds?core=" + core); }
+  catch (e) { j = { render_error: e.message }; }
+  renderOutbounds(j);
 }
 
-/* ---- 外部节点 ---- */
-// 这一页的每个字都来自后端的 parsed 摘要，**前端不再自己猜**：
-// vmess:// 与 ss:// 的正文是 base64，用 new URL() 解析得到的是那坨 base64，
-// 之前列表上「地址」一列显示的正是它——看着像地址，其实不是节点地址。
-let EXT = [];
-const EXT_NET = { tcp: "TCP", ws: "WebSocket", grpc: "gRPC", h2: "HTTP/2", http: "HTTP", quic: "QUIC", kcp: "mKCP", httpupgrade: "HTTPUpgrade" };
-const EXT_SEC = { reality: "REALITY", tls: "TLS", none: "无 TLS" };
+/* 出站与路由（稿 p4）：三张卡按「路由 → 出站 → DNS」的因果排，
+   下面是命中明细。稿里的延迟 / 在线 / 查询数 / 缓存命中率 / FakeIP 池
+   这五个数字**接口不提供**，一律不造：缺的字段直接不着墨，
+   整块拿不到的写「—」并说明原因（稿 p11 三态口径）。 */
+function renderOutbounds(j) {
+  const outs = j.outbounds || [], rules = j.route_rules || [];
+  const err = j.render_error;
 
+  const rulesBox = $("ob_rules");
+  if (err) {
+    rulesBox.innerHTML = `<div style="color:var(--err);font-size:12.5px">渲染失败：${escHtml(err)}</div>`;
+  } else {
+    const rows = rules.map(r => `
+      <div class="ob-rule">
+        <span class="chip ghost">${r.index}</span>
+        <span class="ob-cond" title="${escHtml(r.summary || "")}">${escHtml(r.summary || "—")}</span>
+        <span class="ob-arrow">→</span>
+        <span class="mono">${escHtml(r.outbound || "—")}</span>
+        <span class="ob-src">${r.source === "panel" ? "面板" : "导入"}</span>
+      </div>`);
+    rows.push(`
+      <div class="ob-rule">
+        <span class="chip ghost">默认</span>
+        <span class="ob-cond">其余流量</span>
+        <span class="ob-arrow">→</span>
+        <span class="mono">final · ${escHtml((outs[0] && outs[0].tag) || "direct")}</span>
+        <span class="ob-src">内置</span>
+      </div>`);
+    rulesBox.innerHTML = `<div class="ob-rules">${rows.join("")}</div>
+      <div class="ob-foot"><span>规则 <b>${rules.length}</b> 条</span>
+      <span>导入 <b>${rules.filter(r => r.source !== "panel").length}</b> 条</span></div>`;
+  }
+
+  $("ob_out_n").textContent = outs.length ? `${outs.length} 条` : "—";
+  $("obtbody").innerHTML = outs.map(o => `<tr>
+      <td class="mono">${escHtml(o.tag)}</td>
+      <td class="muted">${escHtml(o.type)}</td>
+      <td class="ta-r">${o.source === "imported" ? "导入" : "内置"}</td>
+    </tr>`).join("") || `<tr><td colspan="3" class="muted">没有任何出站</td></tr>`;
+
+  // DNS：只有「上游」和「这段 DNS 是谁写的」两个事实可读，其余统计项不给。
+  const servers = (j.dns && j.dns.servers) || [];
+  // 只数「有地址的上游」：有的内核会写空地址的占位 server，
+  // 按数组长度报「2 条」但上游显示「内核默认」会自相矛盾。
+  const upList = servers.map(x => x.address).filter(Boolean);
+  const up = upList.slice(0, 2).join(" · ");
+  $("ob_dns_src").textContent = j.dns ? (j.dns_imported ? "来自导入配置" : "面板渲染") : "无 dns 段";
+  $("ob_dns_kv").innerHTML = `
+    <div class="kv"><span class="k">上游</span><span class="v">${escHtml(up || "内核默认（系统 DNS）")}</span></div>
+    <div class="kv"><span class="k">上游条数</span><span class="v">${upList.length || "—"}</span></div>
+    <div class="kv"><span class="k">命中统计</span><span class="v muted" style="font-family:var(--font)">当前内核不提供</span></div>`;
+
+  // 命中明细：内核不记录逐条命中，空态说清原因，不摆假行。
+  $("obhbody").innerHTML = `<tr><td colspan="5" class="muted">当前内核不提供命中明细：它按规则逐条匹配，不落「域名 → 规则 → 去向」的日志。<br>
+    要看一条连接走了哪条规则，请用「修订与日志」里的内核日志，或打开内核的 debug 级别。</td></tr>`;
+}
+
+async function obDns() {
+  const core = $("ob_core").value;
+  try {
+    const j = await req("/api/outbounds?core=" + core);
+    viewContent("DNS 配置 · " + core, j.dns ? JSON.stringify(j.dns, null, 2)
+      : "没有 dns 段：域名解析走内核默认（系统 DNS）。");
+  } catch (e) { toast(e.message, "err"); }
+}
 function extRow(n) {
   const p = n.parsed || {};
   const ok = !!p.ok;

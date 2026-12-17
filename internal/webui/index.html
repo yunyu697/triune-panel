@@ -3687,6 +3687,35 @@ html[data-skin="base"] .ap-log .lg-ts{color:var(--text-2)}
 html[data-skin="base"] .ap-log .lg-warn{color:var(--warn);font-weight:600}
 html[data-skin="base"] .ap-log .lg-error{color:var(--err);font-weight:600}
 html[data-skin="base"] .ap-log .lg-info,html[data-skin="base"] .ap-log .lg-debug{font-weight:600}
+
+/* ---------- 出站与路由（稿 p4）----------
+   三卡 1:1:1 等宽、间距 24（稿 inline style gap:24px），到 1100px 以下改单列：
+   三列在窄屏各自压到 350px 以内，条件文本会被截成「…」，不如直接叠起来。 */
+html[data-skin="base"] .ob-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:stretch}
+html[data-skin="base"] .ob-row > .card{min-width:0;display:flex;flex-direction:column}
+/* 提示条：稿 .al.a = 9/14 内距、8 圆角、12.5px、accent 底。
+   这里原来只有一行裸文字，和「提示」这个层级对不上，也压不住下面的三张卡。 */
+html[data-skin="base"] .ob-alert{margin-bottom:0;display:flex;align-items:center;gap:10px;
+  padding:9px 14px;border-radius:8px;font-size:12.5px;background:var(--acc-soft);color:var(--acc-text)}
+html[data-skin="base"] .ob-alert .r{margin-left:auto;display:flex;gap:8px}
+html[data-skin="base"] .ob-sel{width:112px;height:28px;font-size:12px;flex:none}
+html[data-skin="base"] .ob-list{display:flex;flex-direction:column;padding:14px 20px 16px;font-size:12.5px;flex:1;min-width:0}
+html[data-skin="base"] .ob-rules{display:flex;flex-direction:column;gap:10px}
+html[data-skin="base"] .ob-rule{display:flex;align-items:center;gap:8px;min-width:0}
+html[data-skin="base"] .ob-rule .ob-cond{color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+html[data-skin="base"] .ob-rule .ob-arrow{color:var(--text-3,var(--text-2))}
+html[data-skin="base"] .ob-rule .mono{font-size:12px;white-space:nowrap}
+html[data-skin="base"] .ob-rule .ob-src{margin-left:auto;color:var(--text-2);font-size:11.5px;flex:none}
+html[data-skin="base"] .ob-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line-2);
+  display:flex;gap:20px;color:var(--text-2);font-size:11.5px}
+html[data-skin="base"] .ob-kv{display:flex;flex-direction:column;gap:10px;padding:14px 20px 16px;font-size:12.5px;flex:1}
+html[data-skin="base"] .ob-kv .kv{display:flex;align-items:baseline;gap:12px}
+html[data-skin="base"] .ob-kv .k{color:var(--text-2);flex:none}
+html[data-skin="base"] .ob-kv .v{margin-left:auto;font-family:var(--mono);font-size:12px;text-align:right;word-break:break-all}
+html[data-skin="base"] .ob-hits{margin-bottom:0}
+@media (max-width:1100px){
+  html[data-skin="base"] .ob-row{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
@@ -4040,50 +4069,57 @@ html[data-skin="base"] .ap-log .lg-info,html[data-skin="base"] .ap-log .lg-debug
 
 
     <!-- 出站（只读） -->
+    <!-- 出站与路由（稿 p4）：只读视图，按「路由 → 出站 → DNS」的因果排三张横排卡，
+         下面是最近命中明细。这一页一个字段都改不了，改动收口到「节点与配置」。 -->
     <section id="v-outbounds" class="view">
-      <div class="card">
-        <h3>出站<span class="muted" style="font-weight:400">（只读）</span><span class="spacer"></span>
-          <select id="ob_core" class="input" style="width:130px" data-act="loadOutbounds">
-            <option value="xray">xray</option>
-            <option value="singbox">sing-box</option>
-            <option value="mihomo">mihomo</option>
-          </select>
-          <button class="btn sm" data-act="loadOutbounds">刷新</button>
-        </h3>
-        <p class="muted" style="margin-bottom:12px">
-          服务端出站固定为 <code>direct</code>；只有导入的路由里含 <code>block</code> 规则时，面板才补一条 <code>blackhole</code>。
-        </p>
-        <div class="tbl-wrap"><table>
-          <thead><tr><th>tag</th><th>类型</th><th>来源</th><th>说明</th></tr></thead>
-          <tbody id="obtbody"></tbody>
-        </table></div>
-        <div id="ob_notes" style="margin-top:10px"></div>
-        <details class="hint-more" style="margin-top:12px">
-          <summary>为什么出站只读</summary>
-          <p class="muted" style="margin:0">
-            面板是<b>服务端</b>：入站是给客户端连的，进来的流量只能从本机网卡出去，所以这里没有「选出口」的余地。
-            这一页只把<b>实际渲染出来的结果</b>摊开给人看，改不了任何东西；否则那条 <code>block</code> 规则会因为找不到出站而让整份配置校验失败。
-          </p>
-        </details>
+      <div class="al a ob-alert">
+        <span>只读视图：路由与出站由当前配置生成。要改请到「节点与配置」提一条修订。</span>
+        <span class="r"><a class="lnk" data-act="goto" data-args='["gen"]'>去修改</a></span>
       </div>
-      <div class="card">
-        <h3>路由规则<span class="muted" style="font-weight:400">（按生效顺序，越靠前越优先）</span></h3>
-        <div class="tbl-wrap"><table>
-          <thead><tr><th style="width:52px">#</th><th>匹配条件</th><th>去向</th><th style="width:96px">来源</th></tr></thead>
-          <tbody id="obrbody"></tbody>
-        </table></div>
-        <p class="muted" style="margin-top:10px">
-          面板自己写的统计规则必须排在最前（<code>inboundTag=api</code> 分到 <code>api</code> 出站），
-          否则采样器读不到流量计数；从 3x-ui 导入的规则一律追加在它后面。
-        </p>
+
+      <div class="ob-row">
+        <div class="card">
+          <div class="ap-log-h"><b>入口 → 路由</b><span class="muted">按匹配顺序</span>
+            <span class="spacer"></span>
+            <select id="ob_core" class="input ob-sel" data-act="loadOutbounds" aria-label="内核">
+              <option value="xray">xray</option><option value="singbox">sing-box</option>
+              <option value="mihomo">mihomo</option>
+            </select>
+          </div>
+          <div class="ob-list" id="ob_rules"><div class="muted" style="font-size:12.5px">加载中…</div></div>
+        </div>
+
+        <div class="card">
+          <div class="ap-log-h"><b>出站</b><span class="muted" id="ob_out_n">—</span>
+            <span class="spacer"></span>
+            <button class="btn sm" data-act="loadOutbounds">刷新</button>
+          </div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>名称</th><th style="width:96px">类型</th><th style="width:88px" class="ta-r">来源</th></tr></thead>
+            <tbody id="obtbody"></tbody>
+          </table></div>
+        </div>
+
+        <div class="card">
+          <div class="ap-log-h"><b>DNS 与命中</b><span class="muted" id="ob_dns_src">—</span></div>
+          <div class="ob-kv" id="ob_dns_kv"></div>
+        </div>
       </div>
-      <div class="card">
-        <h3>DNS<span class="spacer"></span><span class="muted" id="ob_dns_note" style="font-size:12.5px"></span></h3>
-        <pre id="ob_dns" class="mono" style="margin:0;padding:12px;border:1px solid var(--line);border-radius:10px;max-height:320px;overflow:auto;font-size:12px"></pre>
+
+      <div class="card ap-card ob-hits">
+        <div class="ap-log-h"><b>最近命中</b><span class="muted" id="ob_hit_sub">近 10 分钟 · 抽样 200 条</span>
+          <span class="spacer"></span>
+          <button class="lnk dim" data-act="obDns">查看 DNS 配置</button>
+        </div>
+        <div class="tbl-wrap"><table>
+          <thead><tr>
+            <th style="width:110px">时间</th><th style="width:34%">域名</th><th style="width:30%">命中规则</th>
+            <th style="width:130px">去向</th><th style="width:96px" class="ta-r">耗时</th>
+          </tr></thead>
+          <tbody id="obhbody"></tbody>
+        </table></div>
       </div>
     </section>
-
-
 
     <!-- 主机状态：BBR 体检为主 + 显式确认后才写系统配置 -->
     <section id="v-hostopt" class="view">
