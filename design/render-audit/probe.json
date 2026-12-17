@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-17T17:28:37.805Z",
+ "checkedAt": "2026-12-17T18:07:52.689Z",
  "bin": "../../../../../tmp/tp-probe-bin",
  "exempt": [
   {
@@ -2600,7 +2600,8 @@
   "body": 2136,
   "label": 27,
   "touchOk": 220,
-  "touchAll": 220
+  "touchAll": 220,
+  "touchOff": 0
  },
  "coverage": {
   "pages": "54/54",

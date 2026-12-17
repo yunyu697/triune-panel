@@ -254,7 +254,38 @@ const MEASURE = (cfg) => {
       const isBox = el.tagName === "INPUT" && /^(checkbox|radio)$/.test(el.type || "");
       if (!isBox) {
         res.touchAll++;
-        if (r.height < 31.5) res.touch.push({ obj: label(el), got: `${Math.round(r.width)}×${Math.round(r.height)} < 32`, id: "T3" });
+        /* 「可点区」不等于「盒子高度」。有的控件按定稿保持视觉高度、用透明伪元素
+           把热区补到 32（二次验证方式分段就是这种）。两步判定：
+           ① 有效高度 = max(盒子高, 伪元素热区高)，伪元素要满足 absolute + 有内容 +
+              pointer-events 不是 none，否则不算数；
+           ② 盒子本身不足 32 时，再按上下各 3px 做命中校验，证明热区真的能点到
+              （被相邻元素盖住或 pointer-events 被关掉都会在这里露出来）。
+           两步都过才算达标，避免「声明了热区但点不到」。 */
+        let effH = r.height;
+        try {
+          const ps = getComputedStyle(el, "::after");
+          const ph = parseFloat(ps.height) || 0;
+          if (ps.content !== "none" && ps.position === "absolute" && ps.pointerEvents !== "none" && ph > effH) effH = ph;
+        } catch (_) {}
+        let ok32 = effH >= 31.5;
+        if (ok32 && r.height < 31.5) {
+          /* 只在元素确实位于视口内时做命中校验：视口外的元素 elementFromPoint 必然
+             落空，那是「没滚到」不是「点不到」。视口外只认声明的热区，并单独计数，
+             报告里写清有多少处是靠声明通过的——不把没验过的说成验过。 */
+          const inView = r.top >= -2 && r.bottom <= innerHeight + 2 && r.width > 0;
+          if (!inView) res.touchOff = (res.touchOff || 0) + 1;
+          else {
+            const cx = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 2);
+            const hits = (y) => {
+              const n = document.elementFromPoint(cx, y);
+              if (!n) return false;
+              if (n === el || el.contains(n)) return true;
+              return n.closest("button,select,a,[data-act]") === el;
+            };
+            ok32 = hits(r.top - 3) && hits(r.bottom + 3);
+          }
+        }
+        if (!ok32) res.touch.push({ obj: label(el), got: `${Math.round(r.width)}×${Math.round(r.height)}（热区 ${Math.round(effH)}）< 32`, id: "T3" });
         else res.touchOk++;
       }
     }
@@ -785,8 +816,8 @@ async function main() {
     /* T3 只在手机档有意义：桌面档不跑不算哑绿 */
     const dimsRan = PROBE_IDS.length - dumbIds.filter((k) => k !== "T3").length;
     /* §7.14 R5：正文 n 处 / 标签 m 处 / 触控 t/t，页面与弹层一起算 */
-    const read = { body: 0, label: 0, touchOk: 0, touchAll: 0 };
-    const addRead = (x) => { if (!x) return; read.body += x.body || 0; read.label += x.label || 0; read.touchOk += x.touchOk || 0; read.touchAll += x.touchAll || 0; };
+    const read = { body: 0, label: 0, touchOk: 0, touchAll: 0, touchOff: 0 };
+    const addRead = (x) => { if (!x) return; read.body += x.body || 0; read.label += x.label || 0; read.touchOk += x.touchOk || 0; read.touchAll += x.touchAll || 0; read.touchOff += x.touchOff || 0; };
     for (const p of Object.values(report.pages)) for (const rec of Object.values(p.views)) addRead(rec);
     for (const ov of report.overlays.opened) addRead(ov.read);
     for (const fl of report.flows.opened) addRead(fl.read);
@@ -822,7 +853,7 @@ async function main() {
     md.push(`- 判据维：${report.coverage.dimsCovered} 条不变量判据有样本 —— T1 截断 / T2 溢出父盒 / T3 触摸 / T4 对比度 / T5 字号（双档） / T6 兄弟重叠 / T7 零间距 / T8 固定层遮挡 · ${report.coverage.dimsNote}`);
     md.push(`- 不在本探针范围（由对稿门禁 design-audit 承担）：几何 x/y/w/h · 底色 · 圆角 · 字号具体值 · 行高 · 内距 · gap · 边框 · 阴影 · 图标尺寸`);
     md.push(`- 判据门槛：触摸 32px（触屏档，桌面 24–30 不判红）· 对比度 4.5:1（大字 3:1）· 正文 11px / 标签档 9.5–10.5px 且需命中登记族（DPP §7.14 R1–R3）· 溢出容差 1.5px · 重叠面积 >8px² · 遮挡需先把目标滚到可视区正中再量，>50% 覆盖才算`);
-    md.push(`- 字号：正文 ${report.readability.body} 处 ≥11px · 标签 ${report.readability.label} 处 9.5–10.5px（已入表 1 族：label-text）· 触控 ${report.readability.touchOk}/${report.readability.touchAll} 达标`);
+    md.push(`- 字号：正文 ${report.readability.body} 处 ≥11px · 标签 ${report.readability.label} 处 9.5–10.5px（已入表 1 族：label-text）· 触控 ${report.readability.touchOk}/${report.readability.touchAll} 达标（其中 ${report.readability.touchOff || 0} 处位于首屏外，按控件自己声明的热区计，命中校验由 .e2e/settings-2fa.js 在滚到可见后做）`);
     md.push(`- 主题：${report.coverage.theme} · 弹层：${report.coverage.overlays}`);
     if (report.flows) {
       const fo = [...new Set(report.flows.opened.map((x) => x.id))];

@@ -4164,6 +4164,10 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
   select.sel-sm,select.ob-sel,.upd-acts select,
   html[data-skin="base"] select.sel-sm{min-height:32px;height:auto}
   .tpop button,html[data-skin="base"] .tpop button{min-height:32px;height:auto}
+  /* #fa_method 的分段按钮早已用透明伪元素把热区补到 32（见上文 934 行），
+     视觉高度按皮肤保持不变；这里必须挡回去，否则整条规则把这类按钮画高 7px，
+     与定稿「视觉高度不变、只扩热区」直接冲突。 */
+  #fa_method button{min-height:24px;height:auto}
   .tpop .mode-seg button{padding-top:0;padding-bottom:0}
   .more-sheet [data-v],.more-sheet button{min-height:32px}
 }
