@@ -344,14 +344,28 @@ function renderNav() {
   // 用 VIEWS 判断而不是 list：「修订与日志」不占导航位（hidden），
   // 但停在那页时不该被当成「页面不存在」踢回概览。
   if (!VIEWS.some(([k]) => k === CURRENT)) CURRENT = "overview";
-  let html = "", last = null;
-  list.forEach(([v, label, sec]) => {
-    if (sec !== last) {
-      html += `<div class="nav-sec">${escHtml(sec)}</div>`;
-      last = sec;
-    }
-    html += `<button class="nav-item${v===CURRENT?" on":""}" data-v="${v}" title="${escHtml(label)}">
-      ${svgIcon(v, 18)}<span>${escHtml(label)}</span></button>`;
+  /* 侧栏分组与顺序照设计稿（界面设计.html 906–911 行的 NAV）：状态 / 用户与流量 /
+     网络与配置 / 系统，四组九项；修订与日志在「网络与配置」里（稿 p10 侧栏可点）。
+     这里另给一张表而不是改 VIEWS 的顺序：VIEWS 的顺序与 index.html 的 section、
+     boot.js 的 BOOT_VIEWS 一起被 TestViewRestoreOnReload 逐项比对，动它等于动三条链。 */
+  const NAV_GROUPS = [
+    ["状态", ["overview"]],
+    ["用户与流量", ["inbounds", "traffic"]],
+    ["网络与配置", ["outbounds", "gen", "apply"]],
+    ["系统", ["hostopt", "ops", "backups"]],
+  ];
+  const byId = Object.fromEntries(VIEWS.map(v => [v[0], v]));
+  const canSee = new Set(list.map(v => v[0]));
+  let html = "";
+  NAV_GROUPS.forEach(([sec, ids]) => {
+    const rows = ids.filter(id => byId[id] && (canSee.has(id) || id === "apply"));
+    if (!rows.length) return;
+    html += `<div class="nav-sec">${escHtml(sec)}</div>`;
+    rows.forEach(id => {
+      const label = byId[id][1];
+      html += `<button class="nav-item${id===CURRENT?" on":""}" data-v="${id}" title="${escHtml(label)}">
+      ${svgIcon(id, 18)}<span>${escHtml(label)}</span></button>`;
+    });
   });
   $("nav").innerHTML = html;
 
@@ -11306,8 +11320,9 @@ async function loadMeOnce() {
 
 function applyRole() {
   document.body.dataset.role = ROLE || "admin";
-  const u = $("whoami_user"), r = $("whoami_role");
+  const u = $("whoami_user"), r = $("whoami_role"), av = $("whoami_av");
   if (u) u.textContent = ME.user || "—";
+  if (av) av.textContent = (ME.user || "—").slice(0, 2);
   if (r) { r.textContent = ROLE_LABEL[ROLE] || ROLE || ""; r.className = "whoami-role " + (ROLE || ""); }
   // 只读账号没有应用权限：常驻按钮与概览的两个入口都带 .need-admin，
   // 由 body[data-role="viewer"] 的规则统一藏掉（见 index.html），不在这里逐个判。
