@@ -1441,6 +1441,40 @@ html[data-skin="base"] .upd-acts .sel-sm{height:30px}
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cert-tbl tr:last-child td{border-bottom:0}
 .cert-tbl .mono{font-family:var(--mono);font-size:12px}
+/* 02 入站：列宽按稿的分配关系（勾选 34 / 名称 190 / 地址吃剩余 / 其余定宽），
+   但定宽取「真实内容装得下」的宽度：稿的协议列只有协议名，产品还会挂 transport
+   与 TLS 后缀（VLESS Reality / Hysteria2 TLS），96 会把品牌名截成「HYSTERIA...」。
+   协议 150、监听 104、用户 72、近 24h 下行 116、状态 84、操作 120（编辑 + 更多）。 */
+@media (min-width:641px){
+  #v-inbounds table > tbody > tr > td[data-col="proto"]{
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+/* 稿 02「窄屏先藏次要列，任何档位都不横滚」。
+   断点不套稿里的 900/640：稿的 1000 是内容区宽度，我们的内容区 = 视口 − 侧栏 240 − 左右 72，
+   所以按「九列合计宽 + 312」反推：
+     定宽合计 872（34+190+150+104+72+116+84+120）+ 地址最小 140 → 需视口 ≥1324
+       → 1330 起藏「地址 + 近 24h 下行(116)」，剩 756 → 需视口 ≥1068
+       → 1060 起再藏「用户(72) + 监听(104)」，剩 580 → 需视口 ≥892
+     808 以下到卡片断点（700）由表格自己缩名称列吃掉，不再藏列（名称是主键，不能没）
+   隐藏 th/td 时必须把 col 一起去掉，否则 table-layout:fixed 下 col 仍按定宽占位。 */
+@media (max-width:1330px){
+  #v-inbounds [data-vsect="inbound"] col:nth-child(3),
+  #v-inbounds [data-vsect="inbound"] col:nth-child(7),
+  #v-inbounds [data-vsect="inbound"] th:nth-child(3),
+  #v-inbounds [data-vsect="inbound"] td:nth-child(3),
+  #v-inbounds [data-vsect="inbound"] th:nth-child(7),
+  #v-inbounds [data-vsect="inbound"] td:nth-child(7){display:none}
+}
+@media (max-width:1060px){
+  #v-inbounds [data-vsect="inbound"] col:nth-child(5),
+  #v-inbounds [data-vsect="inbound"] col:nth-child(6),
+  #v-inbounds [data-vsect="inbound"] th:nth-child(5),
+  #v-inbounds [data-vsect="inbound"] td:nth-child(5),
+  #v-inbounds [data-vsect="inbound"] th:nth-child(6),
+  #v-inbounds [data-vsect="inbound"] td:nth-child(6){display:none}
+}
+
+}
 
 /* 06 节点流程（稿 p6）：三步条 + 左 640 表单 + 右校验栏，两者必须同屏。
    步骤圆点与连线数值直接取稿 .steps/.step/.bar（137–145 行）：
@@ -4435,7 +4469,7 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
           <!-- 9 列（稿 336–355）：勾选 / 名称 / 地址 / 协议 / 监听 / 用户 / 下行 / 状态 / 操作。
                名称吃剩余宽度，其余定宽；数字列右对齐等宽，扫一眼就能竖着对账。
                排序挂在表头上（稿的工具条只放筛选），点一下换个账本，不额外占一个下拉。 -->
-          <colgroup><col style="width:34px"><col><col style="width:150px"><col style="width:144px"><col style="width:100px"><col style="width:64px"><col style="width:100px"><col style="width:84px"><col style="width:104px"></colgroup>
+          <colgroup><col style="width:34px"><col style="width:190px"><col><col style="width:150px"><col style="width:104px"><col style="width:72px"><col style="width:116px"><col style="width:84px"><col style="width:120px"></colgroup>
           <thead><tr>
             <th class="ib-selcol" aria-label="选择" title="勾选这一行用于批量操作"></th>
             <th><button class="th-sort" data-act="ibSortBy" data-args='["name"]' aria-label="按名称排序">名称<i class="th-i" aria-hidden="true"></i></button></th>
