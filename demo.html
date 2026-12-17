@@ -3751,6 +3751,38 @@ html[data-skin="base"] .whoami-col{display:flex;flex-direction:column;min-width:
 html[data-skin="base"] .whoami .av{width:26px;height:26px;border-radius:50%;background:var(--acc-soft);color:var(--acc-text);
   font:600 11px/26px var(--sans);text-align:center;flex:0 0 auto;text-transform:uppercase}
 
+/* 稿 08 备份：工具条（搜索 200 + 分段 + 右侧动作）→ 表卡吃满 → 策略条 → 页脚。
+   页内三块之间统一 16：工具条到表 16、表到策略条 16、策略条到页脚 12，
+   页脚是纯文本不加卡片，避免「一张表 + 一句话」被拆成四个同权重的块。 */
+html[data-skin="base"] .bk-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+html[data-skin="base"] .bk-q{position:relative;display:inline-flex;align-items:center;width:200px}
+html[data-skin="base"] .bk-q .i{position:absolute;left:9px;width:14px;height:14px;color:var(--text-2);pointer-events:none}
+html[data-skin="base"] .bk-q .input{height:32px;padding-left:28px;font-size:12.5px}
+html[data-skin="base"] .bk-bar-r{margin-left:auto;display:flex;gap:8px}
+html[data-skin="base"] .bk-card{padding:0;margin-bottom:16px}
+html[data-skin="base"] .bk-card .tbl-wrap{max-height:none;overflow:visible}
+html[data-skin="base"] .bk-card table{width:100%}
+html[data-skin="base"] .bk-card th{font-size:11.5px;font-weight:500;color:var(--text-2);
+  padding:9px 12px;background:var(--bg-2,#f7f8fa)}
+html[data-skin="base"] .bk-card td{font-size:12.5px;padding:10px 12px;border-top:1px solid var(--line-2)}
+html[data-skin="base"] .bk-card tbody tr:hover td{background:var(--hover)}
+html[data-skin="base"] .bk-name{font:500 12.5px/1.4 var(--mono)}
+/* 行内两个动作之间必须留 10：贴在一起的「恢复 删除」会被读成一个词，
+   也违反「0 间距必须有理由」——这里是两个不同后果的动作，没有理由贴。 */
+html[data-skin="base"] .bk-card td .lnk+.lnk{margin-left:10px}
+html[data-skin="base"] .bk-card td .lnk.dim{color:var(--text-2)}
+html[data-skin="base"] .bk-card td .lnk.dim:hover{color:var(--err)}
+html[data-skin="base"] .bk-sub{font-size:11px;color:var(--text-2);margin-top:2px}
+html[data-skin="base"] .bk-policy{margin-bottom:12px;padding:0}
+html[data-skin="base"] .bk-policy-h{display:flex;align-items:center;gap:10px;padding:12px 20px;min-height:46px}
+html[data-skin="base"] .bk-policy-h b{font-size:13px;font-weight:600;flex:0 0 auto}
+html[data-skin="base"] .bk-policy-h .muted{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-skin="base"] .bk-policy-h .lnk{margin-left:auto;flex:0 0 auto;font-size:12.5px}
+html[data-skin="base"] .bk-policy-body{padding:0 20px 16px;border-top:1px solid var(--line-2)}
+html[data-skin="base"] .bk-policy-body[hidden]{display:none}
+html[data-skin="base"] .bk-policy-body>p{margin:12px 0;font-size:12px;line-height:1.7}
+html[data-skin="base"] .bk-policy-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+html[data-skin="base"] .bk-foot{font-size:12px;padding:0 2px}
 </style>
 </head>
 <body>
@@ -4690,54 +4722,62 @@ html[data-skin="base"] .whoami .av{width:26px;height:26px;border-radius:50%;back
     </section>
 
 
-    <!-- 备份管理：四类旧版本文件统一成一个视图 + 容量治理 -->
-
+    <!-- 备份管理：稿 676–718 —— 工具条 + 一张表 + 一条策略 + 一行页脚，页内不拆页签。
+         「来源」不按文件名猜：定时备份由安装脚本 timer 落 <install>/backups、面板与升级
+         留下的落 <data>/backups，后端按目录事实给 origin（见 internal/backup/inventory.go）。
+         「包含」同样按分类推导，不是打包后的真实清单。 -->
     <section id="v-backups" class="view">
-      <div class="card">
-        <h3>占用总览<span class="spacer"></span>
-          <button class="btn sm" data-act="loadBackupInventory">刷新</button>
-        </h3>
-        <div id="bk_summary" class="muted">加载中…</div>
-        <p id="bk_hint" class="muted" style="margin-top:10px;line-height:1.7"></p>
+      <div class="bk-bar">
+        <span class="bk-q">
+          <svg class="i" data-ms="search" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></svg>
+          <input id="bk_q" class="input" type="search" placeholder="搜索备份名" aria-label="搜索备份名" autocomplete="off">
+        </span>
+        <span class="seg sm" id="bk_org_seg" role="group" aria-label="按来源筛选">
+          <button data-act="bkOrigin" data-args='["all"]' class="on" aria-pressed="true">全部</button>
+          <button data-act="bkOrigin" data-args='["auto"]' aria-pressed="false">自动</button>
+          <button data-act="bkOrigin" data-args='["manual"]' aria-pressed="false">手动</button>
+        </span>
+        <span class="bk-bar-r">
+          <button class="btn sm primary" data-act="createBackup">新建备份</button>
+        </span>
       </div>
-      <div class="card">
-        <h3>保留与清理策略<span class="spacer"></span>
-          <button class="btn sm primary" data-act="saveBackupPolicy">保存策略</button>
-        </h3>
-        <p class="muted" style="margin-bottom:12px">
-          三个条件取「或」，任一命中即可清理；<b>每个分类至少保留最新一份</b>，不会把回滚能力清空。
-          数值填 0 表示不限制。自动清理默认关闭，只有打开开关并设了上限才会在后台执行。
-        </p>
-        <div class="frm">
-          <div><label>每类保留份数（0 = 不限）</label><input id="bk_keep" class="input" type="number" min="0" step="1" value="0"></div>
-          <div><label>总占用上限 MB（0 = 不限）</label><input id="bk_maxmb" class="input" type="number" min="0" step="1" value="0"></div>
-          <div><label>保留天数（0 = 不限）</label><input id="bk_maxdays" class="input" type="number" min="0" step="1" value="0"></div>
-          <div class="full radio-row"><label><input type="checkbox" id="bk_auto"> 允许后台按策略自动清理（默认关）</label></div>
-        </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-          <button class="btn" data-act="previewBackupPrune">预览将清理的条目</button>
-          <button class="btn danger" data-act="runBackupPrune">按策略清理</button>
-          <span class="muted" id="bk_policy_hint"></span>
-        </div>
-        <div id="bk_preview" style="margin-top:12px"></div>
-      </div>
-      <div class="card">
-        <h3>备份文件清单<span class="spacer"></span>
-          <button class="btn sm danger" data-act="deleteSelectedBackups">删除选中</button>
-        </h3>
-        <p class="muted" style="margin-bottom:12px">
-          数据归档会把 <code>cores/</code> 下的内核二进制一起打包，份数多时占用成倍增长；
-          面板版本、内核版本与配置修订的 <code>.bak</code> 以前各自堆积、从不清理。
-        </p>
+      <div class="card bk-card">
         <div class="tbl-wrap"><table>
           <thead><tr>
-            <th style="width:44px">选</th><th style="width:100px">分类</th><th style="width:110px">分组</th>
-            <th>文件</th><th style="width:100px">大小</th><th style="width:170px">时间</th>
-            <th style="width:70px">天数</th><th class="ta-r" style="width:90px">操作</th>
+            <th>名称</th><th style="width:170px">时间</th><th class="ta-r" style="width:96px">大小</th>
+            <th style="width:110px">来源</th><th style="width:150px">包含</th>
+            <th class="ta-r" style="width:120px">操作</th>
           </tr></thead>
-          <tbody id="bk_body"><tr><td colspan="8" class="muted">加载中…</td></tr></tbody>
+          <tbody id="bk_body"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
         </table></div>
       </div>
+      <div class="card bk-policy">
+        <div class="bk-policy-h">
+          <b>保留策略</b>
+          <span class="muted" id="bk_policy_line">加载中…</span>
+          <button class="lnk" data-act="toggleBackupPolicy" aria-expanded="false" id="bk_policy_toggle">修改</button>
+        </div>
+        <div class="bk-policy-body" id="bk_policy_body" hidden>
+          <p class="muted">
+            三个条件取「或」，任一命中即可清理；<b>每个分类至少保留最新一份</b>，不会把回滚能力清空。
+            数值填 0 表示不限制。自动清理默认关闭，只有打开开关并设了上限才会在后台执行。
+          </p>
+          <div class="frm">
+            <div><label for="bk_keep">每类保留份数（0 = 不限）</label><input id="bk_keep" class="input" type="number" min="0" step="1" value="0"></div>
+            <div><label for="bk_maxmb">总占用上限 MB（0 = 不限）</label><input id="bk_maxmb" class="input" type="number" min="0" step="1" value="0"></div>
+            <div><label for="bk_maxdays">保留天数（0 = 不限）</label><input id="bk_maxdays" class="input" type="number" min="0" step="1" value="0"></div>
+            <div class="full radio-row"><label><input type="checkbox" id="bk_auto"> 允许后台按策略自动清理（默认关）</label></div>
+          </div>
+          <div class="bk-policy-act">
+            <button class="btn sm primary" data-act="saveBackupPolicy">保存策略</button>
+            <button class="btn sm" data-act="previewBackupPrune">预览将清理的条目</button>
+            <button class="btn sm danger" data-act="runBackupPrune">按策略清理</button>
+            <span class="muted" id="bk_policy_hint"></span>
+          </div>
+          <div id="bk_preview"></div>
+        </div>
+      </div>
+      <div class="bk-foot muted" id="bk_foot">加载中…</div>
     </section>
 
 
@@ -8113,7 +8153,7 @@ const VIEWS = [
   // 拆成三个侧栏项时，同一个任务的每一步都要跳一次页。
   ["gen","节点与配置","配置","外部节点进来，生成配置，保存下来随时下载"],
   ["ops","更新与证书","维护","ACME 证书、面板自更新与内核版本管理"],
-  ["backups","备份管理","维护","四类旧版本文件统一盘点、保留策略与容量清理"],
+  ["backups","备份管理","维护","配置能回滚到哪一天"],
   ["settings","偏好与安全","设置","内核路径、通知、账号密码、二次验证与管理员"],
   // 第 5 位 true = 不占导航位。应用是动作，入口是常驻命令条与弹窗（#mApply）；
   // 这一页只剩修订历史与内核日志。
@@ -9613,18 +9653,21 @@ if (DEMO) {
     // 检测→应用→撤销，而不是点进去一片空白。
     backupInventory:{
       entries:[
-        {key:"data/data/triune-data-20261101-030000.tar.gz",name:"triune-data-20261101-030000.tar.gz",category:"data",group:"data",size:48234496,mod_time:"2026-11-01T03:00:00Z",age_days:7},
-        {key:"data/data/triune-data-20261104-030000.tar.gz",name:"triune-data-20261104-030000.tar.gz",category:"data",group:"data",size:48951296,mod_time:"2026-11-04T03:00:00Z",age_days:4},
-        {key:"data/data/triune-data-20261108-030000.tar.gz",name:"triune-data-20261108-030000.tar.gz",category:"data",group:"data",size:49123328,mod_time:"2026-11-08T03:00:00Z",age_days:0},
-        {key:"panel/panel/v1.3.1-20261104-030000.bak",name:"v1.3.1-20261104-030000.bak",category:"panel",group:"panel",size:15683746,mod_time:"2026-11-04T03:00:00Z",age_days:4},
-        {key:"panel/panel/v1.3.2-20261108-030000.bak",name:"v1.3.2-20261108-030000.bak",category:"panel",group:"panel",size:15719152,mod_time:"2026-11-08T03:00:00Z",age_days:0},
-        {key:"core/xray/20261104-030000.bak",name:"20261104-030000.bak",category:"core",group:"xray",size:32833408,mod_time:"2026-11-04T03:00:00Z",age_days:4},
-        {key:"core/xray/20261108-030000.bak",name:"20261108-030000.bak",category:"core",group:"xray",size:32901120,mod_time:"2026-11-08T03:00:00Z",age_days:0},
-        {key:"revision/xray/20261104-030000.json.bak",name:"20261104-030000.json.bak",category:"revision",group:"xray",size:8192,mod_time:"2026-11-04T03:00:00Z",age_days:4},
-        {key:"revision/xray/20261108-030000.json.bak",name:"20261108-030000.json.bak",category:"revision",group:"xray",size:8448,mod_time:"2026-11-08T03:00:00Z",age_days:0}
+        {key:"data/data/triune-data-20261216-030000.tar.gz",name:"triune-data-20261216-030000.tar.gz",category:"data",group:"data",size:1887436,mod_time:"2026-12-16T03:00:00+08:00",age_days:1,origin:"auto",contents:["配置","证书","二进制"]},
+        {key:"data/data/triune-data-20261215-030000.tar.gz",name:"triune-data-20261215-030000.tar.gz",category:"data",group:"data",size:1887436,mod_time:"2026-12-15T03:00:00+08:00",age_days:2,origin:"auto",contents:["配置","证书","二进制"]},
+        {key:"data/data/before-upgrade-1.11.4-20261214-214000.tar.gz",name:"before-upgrade-1.11.4-20261214-214000.tar.gz",category:"data",group:"data",size:1992294,mod_time:"2026-12-14T21:40:00+08:00",age_days:3,origin:"manual",contents:["配置","证书","二进制"]},
+        {key:"data/data/triune-data-20261214-030000.tar.gz",name:"triune-data-20261214-030000.tar.gz",category:"data",group:"data",size:1887436,mod_time:"2026-12-14T03:00:00+08:00",age_days:3,origin:"auto",contents:["配置","证书","二进制"]},
+        {key:"panel/panel/v1.11.3-20261214-213800.bak",name:"v1.11.3-20261214-213800.bak",category:"panel",group:"panel",size:15708160,mod_time:"2026-12-14T21:38:00+08:00",age_days:3,origin:"auto",contents:["二进制"]},
+        {key:"core/xray/20261214-213800.bak",name:"20261214-213800.bak",category:"core",group:"xray",size:32833408,mod_time:"2026-12-14T21:38:00+08:00",age_days:3,origin:"auto",contents:["二进制"]},
+        {key:"data/data/triune-data-20261213-030000.tar.gz",name:"triune-data-20261213-030000.tar.gz",category:"data",group:"data",size:1782579,mod_time:"2026-12-13T03:00:00+08:00",age_days:4,origin:"auto",contents:["配置","证书","二进制"]},
+        {key:"revision/xray/20261212-101500.json.bak",name:"20261212-101500.json.bak",category:"revision",group:"xray",size:8448,mod_time:"2026-12-12T10:15:00+08:00",age_days:5,origin:"auto",contents:["配置"]},
+        {key:"data/data/triune-data-20261212-030000.tar.gz",name:"triune-data-20261212-030000.tar.gz",category:"data",group:"data",size:1782579,mod_time:"2026-12-12T03:00:00+08:00",age_days:5,origin:"auto",contents:["配置","证书","二进制"]},
+        {key:"core/mihomo/20261210-090000.bak",name:"20261210-090000.bak",category:"core",group:"mihomo",size:24157184,mod_time:"2026-12-10T09:00:00+08:00",age_days:7,origin:"auto",contents:["二进制"]},
+        {key:"data/data/pre-migrate-20261209-221000.tar.gz",name:"pre-migrate-20261209-221000.tar.gz",category:"data",group:"data",size:1677722,mod_time:"2026-12-09T22:10:00+08:00",age_days:8,origin:"manual",contents:["配置","证书","二进制"]},
+        {key:"revision/mihomo/20261208-180000.json.bak",name:"20261208-180000.json.bak",category:"revision",group:"mihomo",size:8192,mod_time:"2026-12-08T18:00:00+08:00",age_days:9,origin:"auto",contents:["配置"]}
       ],
-      summary:{total_bytes:243451886,count:9,
-        by_category:{data:146309120,panel:31402898,core:65734528,revision:16640},
+      summary:{total_bytes:144253986,count:12,
+        by_category:{data:11010048,panel:15708160,core:56990592,revision:16640},
         disk_free:12884901888,disk_total:21474836480,
         hint:"归档会把 cores/ 下的内核二进制一起打包，份数越多越占空间。每个分类至少保留最新一份，清理不会把回滚能力清空。",
         roots:["/opt/triune-panel/data/backups","/opt/triune-panel/backups"]},
@@ -9915,6 +9958,19 @@ async function mockRoute(path, opts) {
     inv.planned = inv.entries.filter(e => newest[e.category + "/" + e.group] !== e &&
       ((p.max_days > 0 && e.age_days > p.max_days) || p.keep_count > 0 || p.max_mb > 0));
     return inv;
+  }
+  if (api === "backups" && rest === "/create") {
+    /* 演示里也要真的能新建：不然后端有、demo 一片红。来源记手动，落在 data/backups。 */
+    const inv = MDB.backupInventory, now = new Date(), p2 = n => String(n).padStart(2, "0");
+    const stamp = `${now.getFullYear()}${p2(now.getMonth() + 1)}${p2(now.getDate())}-` +
+      `${p2(now.getHours())}${p2(now.getMinutes())}${p2(now.getSeconds())}`;
+    const name = `triune-data-${stamp}.tar.gz`;
+    const size = 1887436;
+    inv.entries.unshift({ key:`data/data/${name}`, name, category:"data", group:"data", size,
+      mod_time: now.toISOString(), age_days:0, origin:"manual", contents:["配置","证书","二进制"] });
+    inv.summary.count = inv.entries.length;
+    inv.summary.total_bytes = inv.entries.reduce((s, e) => s + e.size, 0);
+    return { size, encrypted:false, removed:[], wal_bytes:0 };
   }
   if (api === "backups" && rest === "/prune") {
     const inv = MDB.backupInventory, b = opts.body || {}, keys = b.keys || [];
@@ -10632,49 +10688,63 @@ function fmtBytes(b) {
    视图。删除一律走后端的白名单复核：这里只回传 key，不拼路径、不自行判断
    哪些文件能删。策略输入框只在首次进入时回填，避免「刷新一下把没保存的编辑冲掉」。 */
 const BK_CAT_LABEL = { data:"数据归档", panel:"面板版本", core:"内核版本", revision:"配置修订" };
+const BK_ORIGIN_LABEL = { auto:"自动", manual:"手动" };
 let BK_POLICY_LOADED = false;
-let BK_HAS_ENTRIES = false, BK_PLANNED = 0;
+let BK_ENTRIES = [], BK_ORIGIN = "all", BK_PLANNED = 0;
 
-/* 空列表 / 策略没命中时，危险按钮仍是可点的——点下去才知道没东西可删。
-   直接把禁用态做出来，比弹一句「请先勾选」更早。 */
+/* 只有「按策略清理」是可禁用的：它没东西可删时先禁用，比点下去弹一句
+   「没有要清理的条目」更早。行内的恢复/删除始终可点——空表里没有行。 */
 function syncBackupActions() {
-  const del = document.querySelector('[data-act="deleteSelectedBackups"]');
   const prune = document.querySelector('[data-act="runBackupPrune"]');
-  const selected = document.querySelectorAll("#bk_body .bk-sel:checked").length;
-  if (del) {
-    del.disabled = !BK_HAS_ENTRIES || selected === 0;
-    del.title = !BK_HAS_ENTRIES ? "没有可删除的备份"
-      : selected === 0 ? "先勾选要删除的备份" : `删除选中的 ${selected} 份`;
-  }
   if (prune) {
     prune.disabled = BK_PLANNED === 0;
     prune.title = BK_PLANNED === 0 ? "按当前策略没有需要清理的条目" : `将清理 ${BK_PLANNED} 份`;
   }
 }
 
-$("bk_body")?.addEventListener("change", e => {
-  if (e.target.classList && e.target.classList.contains("bk-sel")) syncBackupActions();
-});
+/* 搜索框只在本地过滤：盘点结果已经全在手里，再打一次接口只会让列表闪一下。 */
+$("bk_q")?.addEventListener("input", () => { if (typeof renderBackupTable === "function") renderBackupTable(); });
 
 async function loadBackupInventory() {
   try {
     renderBackupInventory(await req("/api/backups/inventory"));
   } catch (e) {
-    const el = $("bk_summary");
+    const el = $("bk_foot");
     if (el) el.textContent = "加载失败：" + e.message;
   }
 }
 
+/* 稿 08 的「来源」只有自动/手动两档：定时备份由安装脚本 timer 落 <install>/backups，
+   面板新建与升级留下的旧版本落 <data>/backups，后端按目录事实给 origin。
+   筛选与搜索都在本地做——盘点是一次性结果，再打一次接口只会让列表闪。 */
+function bkFiltered() {
+  const q = ($("bk_q")?.value || "").trim().toLowerCase();
+  return BK_ENTRIES.filter(e => {
+    if (BK_ORIGIN !== "all" && (e.origin || "auto") !== BK_ORIGIN) return false;
+    return !q || String(e.name || "").toLowerCase().includes(q);
+  });
+}
+
+/* 时间列按稿写成「12-16 03:00」：同一年里年份是噪音，占宽又挤掉名称列。 */
+function bkShortTime(s) {
+  const d = new Date(s);
+  if (isNaN(d)) return String(s || "").replace("T", " ").slice(5, 16);
+  const p = n => String(n).padStart(2, "0");
+  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function bkPolicyLine(p) {
+  const parts = [];
+  if (+p.keep_count) parts.push(`每类保留 ${p.keep_count} 份`);
+  if (+p.max_mb) parts.push(`总占用上限 ${p.max_mb} MB`);
+  if (+p.max_days) parts.push(`保留 ${p.max_days} 天`);
+  const rule = parts.length ? parts.join(" · ") + "，任一命中即清理" : "未设上限，全部保留";
+  return rule + "；" + (p.auto_prune ? "后台自动清理已开启" : "后台自动清理关闭，只在点「按策略清理」时删");
+}
+
 function renderBackupInventory(j) {
-  const s = j.summary || {}, p = j.policy || {}, cat = s.by_category || {};
-  const catText = Object.keys(BK_CAT_LABEL)
-    .map(k => `${BK_CAT_LABEL[k]} ${fmtBytes(cat[k] || 0)}`).join(" · ");
-  $("bk_summary").innerHTML = `<b style="font-size:20px">${fmtBytes(s.total_bytes || 0)}</b>` +
-    `<span class="muted"> / ${s.count || 0} 份</span>` +
-    `<div style="margin-top:6px">${escHtml(catText)}</div>` +
-    `<div class="muted" style="margin-top:6px">磁盘可用 ` +
-    `${s.disk_free ? fmtBytes(s.disk_free) : "未知"}${s.disk_total ? " / 共 " + fmtBytes(s.disk_total) : ""}</div>`;
-  $("bk_hint").textContent = s.hint || "";
+  const s = j.summary || {}, p = j.policy || {};
+  BK_ENTRIES = j.entries || [];
   if (!BK_POLICY_LOADED) {
     $("bk_keep").value = p.keep_count ?? 0;
     $("bk_maxmb").value = p.max_mb ?? 0;
@@ -10682,27 +10752,106 @@ function renderBackupInventory(j) {
     $("bk_auto").checked = !!p.auto_prune;
     BK_POLICY_LOADED = true;
   }
-  $("bk_policy_hint").textContent = p.auto_prune
-    ? "后台自动清理已开启（启动 10 分钟后首次检查，之后每 6 小时一次）"
-    : "后台自动清理关闭：只在你点「按策略清理」时才删";
-  renderBackupTable(j.entries || []);
+  const line = $("bk_policy_line");
+  if (line) line.textContent = bkPolicyLine(p);
+  const hint = $("bk_policy_hint");
+  if (hint) hint.textContent = s.hint || "";
+  /* 页脚的两个数字与表里的行数必须对得上：稿的口径是「共 n 份」= 表里的行，
+     所以这里用盘点总数（不过筛选），筛选生效时另说「筛选后 x 份」。 */
+  const foot = $("bk_foot");
+  if (foot) {
+    foot.textContent = `共 ${s.count || 0} 份 · 占用 ${fmtBytes(s.total_bytes || 0)}`;
+    if (s.disk_free) foot.title = `磁盘可用 ${fmtBytes(s.disk_free)}` +
+      (s.disk_total ? ` / 共 ${fmtBytes(s.disk_total)}` : "");
+  }
+  renderBackupTable();
   renderBackupPreview(j.planned || [], []);
 }
 
-function renderBackupTable(entries) {
-  BK_HAS_ENTRIES = entries.length > 0;
-  $("bk_body").innerHTML = entries.map(e => `<tr>
-    <td><input type="checkbox" class="bk-sel" value="${escHtml(e.key)}"></td>
-    <td>${escHtml(BK_CAT_LABEL[e.category] || e.category)}</td>
-    <td class="mono">${escHtml(e.group)}</td>
-    <td class="mono">${escHtml(e.name)}</td>
-    <td>${fmtBytes(e.size)}</td>
-    <td class="muted">${escHtml(String(e.mod_time || "").replace("T", " ").slice(0, 19))}</td>
-    <td>${Number(e.age_days) || 0}</td>
-    <td class="ta-r"><button class="btn sm danger" data-act="deleteOneBackup" data-args="${escJson([e.key])}">删除</button></td>
-  </tr>`).join("") || `<tr><td colspan="8" class="muted">还没有面板生成的备份文件。</td></tr>`;
+function renderBackupTable() {
+  const rows = bkFiltered();
+  const body = $("bk_body");
+  if (!body) return;
+  if (!rows.length) {
+    const all = BK_ENTRIES.length;
+    body.innerHTML = `<tr><td colspan="6" class="muted">` + (all
+      ? `没有匹配的备份（共 ${all} 份，已按来源或关键词过滤）。`
+      : "还没有面板生成的备份文件：升级、切换内核与「应用配置」都会在这里留下旧版本。") +
+      `</td></tr>`;
+    markScrollableTables();
+    return;
+  }
+  body.innerHTML = rows.map(e => {
+    const origin = e.origin || "auto";
+    const cat = BK_CAT_LABEL[e.category] || e.category || "";
+    /* 归档名自带日期与用途，再加一行「数据归档」只是把行高翻倍；
+       面板/内核/修订的名字是一串时间戳，不标分类就不知道这是什么。 */
+    const sub = e.category === "data" ? "" : (e.group ? `${cat} · ${e.group}` : cat);
+    const contents = (e.contents || []).join(" + ");
+    return `<tr>
+      <td><div class="bk-name">${escHtml(e.name)}</div>${sub ? `<div class="bk-sub">${escHtml(sub)}</div>` : ""}</td>
+      <td class="num">${escHtml(bkShortTime(e.mod_time))}</td>
+      <td class="ta-r num">${fmtBytes(e.size)}</td>
+      <td><span class="chip ghost">${BK_ORIGIN_LABEL[origin] || origin}</span></td>
+      <td>${escHtml(contents || "—")}</td>
+      <td class="ta-r">
+        <button class="lnk" data-act="restoreBackup" data-args="${escJson([e.key])}">恢复</button>
+        <button class="lnk dim" data-act="deleteOneBackup" data-args="${escJson([e.key])}">删除</button>
+      </td>
+    </tr>`;
+  }).join("");
   markScrollableTables();
-  syncBackupActions();
+}
+
+/* 恢复不能在页面里就地做：面板正持着 triune.db 的句柄，边跑边换数据目录
+   会写回被移走的旧 inode（backup.Restore 的注释写明调用方必须先停服）。
+   所以这里给的是可复制的命令行，而不是一个让人以为点一下就回滚的按钮。 */
+function restoreBackup(key) {
+  const e = BK_ENTRIES.find(x => x.key === key);
+  if (!e) return;
+  const where = (e.origin || "auto") === "auto" ? "安装目录/backups" : "数据目录/backups";
+  viewContent("恢复这份备份", [
+    `${e.name}  （${bkShortTime(e.mod_time)} · ${fmtBytes(e.size)}）`,
+    "",
+    "恢复必须先停掉面板服务，否则面板会继续写被替换掉的旧数据文件：",
+    "",
+    `  sudo systemctl stop triune-panel`,
+    `  sudo triune-panel restore ${where}/${e.name} --yes`,
+    `  sudo systemctl start triune-panel`,
+    "",
+    "归档若是 .age 加密的，恢复时还要带 --passphrase-file <口令文件>。",
+    "恢复会用归档内容替换数据目录，但不会动 backups/ 本身——历史备份不会被清掉。"
+  ].join("\n"));
+}
+
+async function createBackup() {
+  if (!(await ask("新建备份",
+    "将把数据目录打包成一份归档（含密码哈希与订阅令牌），并按策略轮转旧归档。继续？"))) return;
+  try {
+    const j = await req("/api/backups/create", { method:"POST", body:{} });
+    toast(`备份完成 · ${fmtBytes(j.size || 0)}` +
+      ((j.removed || []).length ? ` · 轮转删除 ${j.removed.length} 份` : ""));
+    await loadBackupInventory();
+  } catch (e) { toast("备份失败：" + e.message, "err"); }
+}
+
+function bkOrigin(kind) {
+  BK_ORIGIN = kind || "all";
+  document.querySelectorAll("#bk_org_seg button").forEach(b => {
+    const on = String(b.dataset.args || "").indexOf(`"${BK_ORIGIN}"`) >= 0;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  renderBackupTable();
+}
+
+function toggleBackupPolicy() {
+  const body = $("bk_policy_body"), btn = $("bk_policy_toggle");
+  if (!body || !btn) return;
+  const open = body.hasAttribute("hidden");
+  if (open) body.removeAttribute("hidden"); else body.setAttribute("hidden", "");
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  btn.textContent = open ? "收起" : "修改";
 }
 
 function renderBackupPreview(planned, failed) {
@@ -10759,13 +10908,6 @@ async function runBackupPrune() {
   if (!await ask("按策略清理备份",
     `将删除 ${list.length} 份旧备份，释放约 ${fmtBytes(freed)}。每个分类至少保留最新一份，删除后无法恢复。确定继续？`)) return;
   await doBackupPrune([]);
-}
-
-async function deleteSelectedBackups() {
-  const keys = Array.from(document.querySelectorAll("#bk_body .bk-sel:checked")).map(x => x.value);
-  if (!keys.length) return toast("请先勾选要删除的备份", "warn");
-  if (!await ask("删除备份", `确定删除选中的 ${keys.length} 份备份？删除后无法恢复；每个分类的最新一份会被保留。`)) return;
-  await doBackupPrune(keys);
 }
 
 async function deleteOneBackup(key) {

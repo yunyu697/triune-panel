@@ -28,7 +28,7 @@ const ck = (n, want, got) => {
   ck("导航含「主机状态」入口", true, nav.hostopt);
   ck("导航项总数与合并后的页面数一致", true, nav.total === 9);
 
-  // ---- 2. 点导航切到备份管理，清单与总览必须渲染出来 ----
+  // ---- 2. 点导航切到备份管理，清单、页脚与策略行必须渲染出来 ----
   await page.evaluate(() => document.querySelector('.nav-item[data-v="backups"]').click());
   await page.waitForTimeout(500);
   const bk = await page.evaluate(() => ({
@@ -36,20 +36,61 @@ const ck = (n, want, got) => {
     active: document.querySelector(".view.active")?.id,
     rows: document.querySelectorAll("#bk_body tr").length,
     hasHeader: document.querySelectorAll("#bk_body tr th").length === 0,
-    summary: document.getElementById("bk_summary").textContent,
-    hint: document.getElementById("bk_hint").textContent,
+    cols: [...document.querySelectorAll("#v-backups thead th")].map(t => t.textContent.trim()),
+    tds: document.querySelectorAll("#bk_body tr:first-child td").length,
+    foot: document.getElementById("bk_foot").textContent,
+    policy: document.getElementById("bk_policy_line").textContent,
+    origin: document.querySelector("#bk_body tr:first-child .chip")?.textContent.trim(),
+    contents: document.querySelector("#bk_body tr:first-child td:nth-child(5)").textContent.trim(),
     keep: document.getElementById("bk_keep").value,
     auto: document.getElementById("bk_auto").checked
   }));
   ck("切到了备份管理页", "backups", bk.view);
   ck("active 视图是 v-backups", "v-backups", bk.active);
-  ck("演示清单渲染出 9 条", 9, bk.rows);
-  ck("总览含容量单位", true, /MB|GB/.test(bk.summary));
-  ck("提示说明归档含内核二进制", true, bk.hint.includes("内核二进制"));
+  ck("演示清单渲染出 12 条", 12, bk.rows);
+  ck("表头是稿的六列", "名称/时间/大小/来源/包含/操作", bk.cols.join("/"));
+  ck("每行六个单元格", 6, bk.tds);
+  ck("页脚给出份数与占用", true, /共 12 份 · 占用 .*(MB|GB)/.test(bk.foot));
+  ck("策略条一行说清当前口径", true, bk.policy.includes("后台自动清理关闭"));
+  ck("首行来源是中性徽章", "自动", bk.origin);
+  ck("包含列按分类推导", true, bk.contents.includes("配置"));
   ck("策略默认不限制", "0", bk.keep);
   ck("自动清理默认关闭", false, bk.auto);
 
-  // ---- 3. 保存策略 → 预览 → 确认删除，完整走一遍 ----
+  // 搜索与来源筛选：列表要在本地过滤，页脚仍报全量
+  await page.evaluate(() => {
+    document.getElementById("bk_q").value = "before-upgrade";
+    document.getElementById("bk_q").dispatchEvent(new Event("input", { bubbles: true }));
+    renderBackupTable();
+  });
+  await page.waitForTimeout(200);
+  ck("搜索按名过滤到 1 条", 1,
+    await page.evaluate(() => document.querySelectorAll("#bk_body tr").length));
+  await page.evaluate(() => {
+    document.getElementById("bk_q").value = "";
+    renderBackupTable();
+    document.querySelector('#bk_org_seg button[data-args=\'["manual"]\']').click();
+  });
+  await page.waitForTimeout(200);
+  const manual = await page.evaluate(() => ({
+    n: document.querySelectorAll("#bk_body tr").length,
+    chips: [...document.querySelectorAll("#bk_body .chip")].map(c => c.textContent.trim())
+  }));
+  ck("按「手动」筛出 2 条", 2, manual.n);
+  ck("筛选后只剩手动徽章", "手动/手动", manual.chips.join("/"));
+  await page.evaluate(() => document.querySelector('#bk_org_seg button[data-args=\'["all"]\']').click());
+  await page.waitForTimeout(200);
+
+  // ---- 3. 策略：展开 → 保存 → 预览，完整走一遍 ----
+  ck("策略表单默认收起", true,
+    await page.evaluate(() => document.getElementById("bk_policy_body").hasAttribute("hidden")));
+  await page.evaluate(() => document.querySelector('[data-act="toggleBackupPolicy"]').click());
+  await page.waitForTimeout(200);
+  ck("点「修改」展开表单", false,
+    await page.evaluate(() => document.getElementById("bk_policy_body").hasAttribute("hidden")));
+  ck("展开后按钮变「收起」", "收起",
+    await page.evaluate(() => document.getElementById("bk_policy_toggle").textContent.trim()));
+
   await page.evaluate(() => {
     document.getElementById("bk_maxdays").value = "3";
     document.querySelector('[data-act="saveBackupPolicy"]').click();
@@ -57,10 +98,11 @@ const ck = (n, want, got) => {
   await page.waitForTimeout(600);
   const saved = await page.evaluate(() => ({
     value: document.getElementById("bk_maxdays").value,
-    hint: document.getElementById("bk_policy_hint").textContent
+    line: document.getElementById("bk_policy_line").textContent
   }));
   ck("保存后策略回填没被冲掉", "3", saved.value);
-  ck("策略提示仍是自动清理关闭", true, saved.hint.includes("关闭"));
+  ck("保存后策略条改口写保留 3 天", true, saved.line.includes("保留 3 天"));
+  ck("未启自动清理时策略条仍注明关闭", true, saved.line.includes("关闭"));
 
   await page.evaluate(() => document.querySelector('[data-act="previewBackupPrune"]').click());
   await page.waitForTimeout(500);
@@ -71,20 +113,34 @@ const ck = (n, want, got) => {
   ck("预览列出了待清理条目", true, +preview.n > 0);
   ck("预览写明释放空间", true, preview.text.includes("约"));
 
+  // 行内删除：稿上每行一个动作，删除不该靠勾选框
   const beforeRows = bk.rows;
-  await page.evaluate(() => {
-    const cb = document.querySelector("#bk_body .bk-sel");
-    cb.checked = true;
-    cb.dispatchEvent(new Event("change", { bubbles: true }));
-    document.querySelector('[data-act="deleteSelectedBackups"]').click();
-  });
+  await page.evaluate(() => document.querySelector('#bk_body tr button[data-act="deleteOneBackup"]').click());
   await page.waitForTimeout(150);
   const confirmShown = await page.evaluate(() => document.getElementById("mConfirm").classList.contains("show"));
   ck("删除前弹出二次确认", true, confirmShown);
   await page.evaluate(() => document.getElementById("cf_ok").click());
   await page.waitForTimeout(700);
-  const afterRows = await page.evaluate(() => document.querySelectorAll("#bk_body tr").length);
-  ck("确认后清单少了一份", beforeRows - 1, afterRows);
+  const afterDel = await page.evaluate(() => ({
+    rows: document.querySelectorAll("#bk_body tr").length,
+    foot: document.getElementById("bk_foot").textContent
+  }));
+  ck("确认后清单少了一份", beforeRows - 1, afterDel.rows);
+  ck("页脚份数跟着少一", true, afterDel.foot.includes("共 11 份"));
+
+  // 恢复给的是命令行，不是一个假装能就地回滚的按钮
+  await page.evaluate(() => document.querySelector('#bk_body tr button[data-act="restoreBackup"]').click());
+  await page.waitForTimeout(200);
+  const restore = await page.evaluate(() => ({
+    open: document.getElementById("mView").classList.contains("show"),
+    title: document.getElementById("vw_title").textContent,
+    body: document.getElementById("vw_body").textContent
+  }));
+  ck("恢复弹出说明层", true, restore.open);
+  ck("说明层标题写明恢复", true, restore.title.includes("恢复"));
+  ck("说明里有停服与 restore 命令", true,
+    restore.body.includes("systemctl stop") && restore.body.includes("--yes"));
+  await page.evaluate(() => closeModal("mView"));
 
   // ---- 4. 切到主机优化，体检项与命令都渲染 ----
   await page.evaluate(() => document.querySelector('.nav-item[data-v="hostopt"]').click());
@@ -245,7 +301,8 @@ const ck = (n, want, got) => {
   // 26.3.27 以上的客户端，mihomo 把客户端版本写死在 1.8.2，握手报
   // REALITY authentication failed 而节点参数全对。所以既要看选项里的标记，
   // 也要看选中后的说明，以及边界（26.7.10 不该误伤）。
-  await page.evaluate(() => document.querySelector('.nav-item[data-v="settings"]').click());
+  // 偏好与安全不在九项导航里（稿 p9 走账号行），用 goto 直达
+  await page.evaluate(() => goto("settings"));
   await page.waitForTimeout(700);
   // 组件表的「可更新」徽标也要带提醒：只写「↑ v26.x」等于没说清楚代价。
   // 先清掉 6 小时缓存，否则用的是上一次会话里存下的老结论。

@@ -42,8 +42,35 @@ type Entry struct {
 	Size     int64  `json:"size"`
 	ModTime  string `json:"mod_time"` // RFC3339
 	AgeDays  int    `json:"age_days"`
-	Path     string `json:"-"`
-	UnixNano int64  `json:"-"`
+	// Origin 是「这份备份是谁生成的」，只有两种取值，且都能从目录事实推出来：
+	// 定时备份由安装脚本的 timer 用 --out 落到 <install>/backups（auto），
+	// 手动备份与升级/修订留下的旧版本落在 <data>/backups（manual）。
+	// 不按文件名猜——triune-data-* 两边同名，靠名字分不出来就是造假。
+	Origin string `json:"origin"`
+	// Contents 是这份备份里含什么，按分类固定推导，不是打包后的真实清单。
+	// 用数组而不是拼好的字符串，前端换语言或需要分行时不用再拆。
+	Contents []string `json:"contents"`
+	Path     string   `json:"-"`
+	UnixNano int64    `json:"-"`
+}
+
+// 备份内容口径。data 归档会把 cores/ 一起打进去（见 ExcludeNames 只跳 backups
+// 与 socket），证书目录也在数据目录内，所以三类都含。
+var (
+	contentsData     = []string{"配置", "证书", "二进制"}
+	contentsBinary   = []string{"二进制"}
+	contentsRevision = []string{"配置"}
+)
+
+func contentsFor(c Category) []string {
+	switch c {
+	case CatData:
+		return contentsData
+	case CatRevision:
+		return contentsRevision
+	default:
+		return contentsBinary
+	}
 }
 
 // Summary 是容量总览。ByCategory 与 DiskFree 让「要不要清」有据可依。
@@ -101,11 +128,12 @@ func archiveAllowed(cat Category, name string) bool {
 	return isBakName(name)
 }
 
-// scanRoot 描述一个待扫描目录及其归属。
+// scanRoot 描述一个待扫描目录及其归属。origin 见 Entry.Origin。
 type scanRoot struct {
 	dir      string
 	category Category
 	group    string
+	origin   string
 }
 
 // Scan 只读盘点：不创建目录、不修改任何文件。目录不存在时静默跳过，
@@ -120,14 +148,14 @@ func Scan(opts ScanOptions) (*Inventory, error) {
 	}
 
 	dataBackups := filepath.Join(opts.DataDir, "backups")
-	candidate := []scanRoot{{dir: dataBackups, category: CatData, group: "data"}}
+	candidate := []scanRoot{{dir: dataBackups, category: CatData, group: "data", origin: "manual"}}
 	for _, d := range opts.ExtraDataDirs {
 		if d != "" {
-			candidate = append(candidate, scanRoot{dir: d, category: CatData, group: "data"})
+			candidate = append(candidate, scanRoot{dir: d, category: CatData, group: "data", origin: "auto"})
 		}
 	}
 	candidate = append(candidate,
-		scanRoot{dir: filepath.Join(dataBackups, "panel"), category: CatPanel, group: "panel"},
+		scanRoot{dir: filepath.Join(dataBackups, "panel"), category: CatPanel, group: "panel", origin: "auto"},
 	)
 
 	// cores/<组件> 与 revisions/<内核> 按子目录分组，每组各自保留最新一份，
@@ -149,6 +177,7 @@ func Scan(opts ScanOptions) (*Inventory, error) {
 				dir:      filepath.Join(c.parent, sub.Name()),
 				category: c.cat,
 				group:    sub.Name(),
+				origin:   "auto",
 			})
 		}
 	}
@@ -203,6 +232,8 @@ func Scan(opts ScanOptions) (*Inventory, error) {
 				Size:     fi.Size(),
 				ModTime:  fi.ModTime().UTC().Format(time.RFC3339),
 				AgeDays:  age,
+				Origin:   root.origin,
+				Contents: contentsFor(root.category),
 				Path:     filepath.Join(abs, name),
 				UnixNano: fi.ModTime().UnixNano(),
 			}

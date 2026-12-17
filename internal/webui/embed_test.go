@@ -171,12 +171,19 @@ func TestAudit20261205FixesPinned(t *testing.T) {
 	if !strings.Contains(html, "#v-gen [data-vsect=\"saved\"] table.is-empty td.empty{") {
 		t.Error("手机空态没有改成块级换行：整句仍会被 .tbl-wrap 横向裁掉")
 	}
-	// 危险按钮的禁用逻辑必须同时看「有没有条目」和「有没有勾选」。
+	// 稿 08 每行一个动作（恢复 / 删除），不再有批量勾选，所以这里钉的是新口径：
+	// 「按策略清理」没东西可清时必须先禁用；行内三个动作一个都不能丢。
 	sync := funcBody(app, "function syncBackupActions() {")
-	for _, frag := range []string{"!BK_HAS_ENTRIES || selected === 0", "BK_PLANNED === 0"} {
-		if !strings.Contains(sync, frag) {
-			t.Errorf("syncBackupActions() 缺 %q：空列表或策略没命中时按钮仍可点", frag)
+	if !strings.Contains(sync, "BK_PLANNED === 0") {
+		t.Error("syncBackupActions() 缺 BK_PLANNED === 0：没东西可清时「按策略清理」仍可点")
+	}
+	for _, frag := range []string{`data-act="deleteOneBackup"`, `data-act="restoreBackup"`} {
+		if !strings.Contains(app, frag) {
+			t.Errorf("备份行的动作不见了：缺 %q", frag)
 		}
+	}
+	if !strings.Contains(html, `data-act="createBackup"`) {
+		t.Error("工具条上的「新建备份」不见了：稿 08 的右上是它，不是概览里的快捷动作")
 	}
 }
 

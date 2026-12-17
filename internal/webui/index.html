@@ -3589,6 +3589,38 @@ html[data-skin="base"] .whoami-col{display:flex;flex-direction:column;min-width:
 html[data-skin="base"] .whoami .av{width:26px;height:26px;border-radius:50%;background:var(--acc-soft);color:var(--acc-text);
   font:600 11px/26px var(--sans);text-align:center;flex:0 0 auto;text-transform:uppercase}
 
+/* 稿 08 备份：工具条（搜索 200 + 分段 + 右侧动作）→ 表卡吃满 → 策略条 → 页脚。
+   页内三块之间统一 16：工具条到表 16、表到策略条 16、策略条到页脚 12，
+   页脚是纯文本不加卡片，避免「一张表 + 一句话」被拆成四个同权重的块。 */
+html[data-skin="base"] .bk-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+html[data-skin="base"] .bk-q{position:relative;display:inline-flex;align-items:center;width:200px}
+html[data-skin="base"] .bk-q .i{position:absolute;left:9px;width:14px;height:14px;color:var(--text-2);pointer-events:none}
+html[data-skin="base"] .bk-q .input{height:32px;padding-left:28px;font-size:12.5px}
+html[data-skin="base"] .bk-bar-r{margin-left:auto;display:flex;gap:8px}
+html[data-skin="base"] .bk-card{padding:0;margin-bottom:16px}
+html[data-skin="base"] .bk-card .tbl-wrap{max-height:none;overflow:visible}
+html[data-skin="base"] .bk-card table{width:100%}
+html[data-skin="base"] .bk-card th{font-size:11.5px;font-weight:500;color:var(--text-2);
+  padding:9px 12px;background:var(--bg-2,#f7f8fa)}
+html[data-skin="base"] .bk-card td{font-size:12.5px;padding:10px 12px;border-top:1px solid var(--line-2)}
+html[data-skin="base"] .bk-card tbody tr:hover td{background:var(--hover)}
+html[data-skin="base"] .bk-name{font:500 12.5px/1.4 var(--mono)}
+/* 行内两个动作之间必须留 10：贴在一起的「恢复 删除」会被读成一个词，
+   也违反「0 间距必须有理由」——这里是两个不同后果的动作，没有理由贴。 */
+html[data-skin="base"] .bk-card td .lnk+.lnk{margin-left:10px}
+html[data-skin="base"] .bk-card td .lnk.dim{color:var(--text-2)}
+html[data-skin="base"] .bk-card td .lnk.dim:hover{color:var(--err)}
+html[data-skin="base"] .bk-sub{font-size:11px;color:var(--text-2);margin-top:2px}
+html[data-skin="base"] .bk-policy{margin-bottom:12px;padding:0}
+html[data-skin="base"] .bk-policy-h{display:flex;align-items:center;gap:10px;padding:12px 20px;min-height:46px}
+html[data-skin="base"] .bk-policy-h b{font-size:13px;font-weight:600;flex:0 0 auto}
+html[data-skin="base"] .bk-policy-h .muted{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-skin="base"] .bk-policy-h .lnk{margin-left:auto;flex:0 0 auto;font-size:12.5px}
+html[data-skin="base"] .bk-policy-body{padding:0 20px 16px;border-top:1px solid var(--line-2)}
+html[data-skin="base"] .bk-policy-body[hidden]{display:none}
+html[data-skin="base"] .bk-policy-body>p{margin:12px 0;font-size:12px;line-height:1.7}
+html[data-skin="base"] .bk-policy-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+html[data-skin="base"] .bk-foot{font-size:12px;padding:0 2px}
 </style>
 </head>
 <body>
@@ -4528,54 +4560,62 @@ html[data-skin="base"] .whoami .av{width:26px;height:26px;border-radius:50%;back
     </section>
 
 
-    <!-- 备份管理：四类旧版本文件统一成一个视图 + 容量治理 -->
-
+    <!-- 备份管理：稿 676–718 —— 工具条 + 一张表 + 一条策略 + 一行页脚，页内不拆页签。
+         「来源」不按文件名猜：定时备份由安装脚本 timer 落 <install>/backups、面板与升级
+         留下的落 <data>/backups，后端按目录事实给 origin（见 internal/backup/inventory.go）。
+         「包含」同样按分类推导，不是打包后的真实清单。 -->
     <section id="v-backups" class="view">
-      <div class="card">
-        <h3>占用总览<span class="spacer"></span>
-          <button class="btn sm" data-act="loadBackupInventory">刷新</button>
-        </h3>
-        <div id="bk_summary" class="muted">加载中…</div>
-        <p id="bk_hint" class="muted" style="margin-top:10px;line-height:1.7"></p>
+      <div class="bk-bar">
+        <span class="bk-q">
+          <svg class="i" data-ms="search" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></svg>
+          <input id="bk_q" class="input" type="search" placeholder="搜索备份名" aria-label="搜索备份名" autocomplete="off">
+        </span>
+        <span class="seg sm" id="bk_org_seg" role="group" aria-label="按来源筛选">
+          <button data-act="bkOrigin" data-args='["all"]' class="on" aria-pressed="true">全部</button>
+          <button data-act="bkOrigin" data-args='["auto"]' aria-pressed="false">自动</button>
+          <button data-act="bkOrigin" data-args='["manual"]' aria-pressed="false">手动</button>
+        </span>
+        <span class="bk-bar-r">
+          <button class="btn sm primary" data-act="createBackup">新建备份</button>
+        </span>
       </div>
-      <div class="card">
-        <h3>保留与清理策略<span class="spacer"></span>
-          <button class="btn sm primary" data-act="saveBackupPolicy">保存策略</button>
-        </h3>
-        <p class="muted" style="margin-bottom:12px">
-          三个条件取「或」，任一命中即可清理；<b>每个分类至少保留最新一份</b>，不会把回滚能力清空。
-          数值填 0 表示不限制。自动清理默认关闭，只有打开开关并设了上限才会在后台执行。
-        </p>
-        <div class="frm">
-          <div><label>每类保留份数（0 = 不限）</label><input id="bk_keep" class="input" type="number" min="0" step="1" value="0"></div>
-          <div><label>总占用上限 MB（0 = 不限）</label><input id="bk_maxmb" class="input" type="number" min="0" step="1" value="0"></div>
-          <div><label>保留天数（0 = 不限）</label><input id="bk_maxdays" class="input" type="number" min="0" step="1" value="0"></div>
-          <div class="full radio-row"><label><input type="checkbox" id="bk_auto"> 允许后台按策略自动清理（默认关）</label></div>
-        </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-          <button class="btn" data-act="previewBackupPrune">预览将清理的条目</button>
-          <button class="btn danger" data-act="runBackupPrune">按策略清理</button>
-          <span class="muted" id="bk_policy_hint"></span>
-        </div>
-        <div id="bk_preview" style="margin-top:12px"></div>
-      </div>
-      <div class="card">
-        <h3>备份文件清单<span class="spacer"></span>
-          <button class="btn sm danger" data-act="deleteSelectedBackups">删除选中</button>
-        </h3>
-        <p class="muted" style="margin-bottom:12px">
-          数据归档会把 <code>cores/</code> 下的内核二进制一起打包，份数多时占用成倍增长；
-          面板版本、内核版本与配置修订的 <code>.bak</code> 以前各自堆积、从不清理。
-        </p>
+      <div class="card bk-card">
         <div class="tbl-wrap"><table>
           <thead><tr>
-            <th style="width:44px">选</th><th style="width:100px">分类</th><th style="width:110px">分组</th>
-            <th>文件</th><th style="width:100px">大小</th><th style="width:170px">时间</th>
-            <th style="width:70px">天数</th><th class="ta-r" style="width:90px">操作</th>
+            <th>名称</th><th style="width:170px">时间</th><th class="ta-r" style="width:96px">大小</th>
+            <th style="width:110px">来源</th><th style="width:150px">包含</th>
+            <th class="ta-r" style="width:120px">操作</th>
           </tr></thead>
-          <tbody id="bk_body"><tr><td colspan="8" class="muted">加载中…</td></tr></tbody>
+          <tbody id="bk_body"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
         </table></div>
       </div>
+      <div class="card bk-policy">
+        <div class="bk-policy-h">
+          <b>保留策略</b>
+          <span class="muted" id="bk_policy_line">加载中…</span>
+          <button class="lnk" data-act="toggleBackupPolicy" aria-expanded="false" id="bk_policy_toggle">修改</button>
+        </div>
+        <div class="bk-policy-body" id="bk_policy_body" hidden>
+          <p class="muted">
+            三个条件取「或」，任一命中即可清理；<b>每个分类至少保留最新一份</b>，不会把回滚能力清空。
+            数值填 0 表示不限制。自动清理默认关闭，只有打开开关并设了上限才会在后台执行。
+          </p>
+          <div class="frm">
+            <div><label for="bk_keep">每类保留份数（0 = 不限）</label><input id="bk_keep" class="input" type="number" min="0" step="1" value="0"></div>
+            <div><label for="bk_maxmb">总占用上限 MB（0 = 不限）</label><input id="bk_maxmb" class="input" type="number" min="0" step="1" value="0"></div>
+            <div><label for="bk_maxdays">保留天数（0 = 不限）</label><input id="bk_maxdays" class="input" type="number" min="0" step="1" value="0"></div>
+            <div class="full radio-row"><label><input type="checkbox" id="bk_auto"> 允许后台按策略自动清理（默认关）</label></div>
+          </div>
+          <div class="bk-policy-act">
+            <button class="btn sm primary" data-act="saveBackupPolicy">保存策略</button>
+            <button class="btn sm" data-act="previewBackupPrune">预览将清理的条目</button>
+            <button class="btn sm danger" data-act="runBackupPrune">按策略清理</button>
+            <span class="muted" id="bk_policy_hint"></span>
+          </div>
+          <div id="bk_preview"></div>
+        </div>
+      </div>
+      <div class="bk-foot muted" id="bk_foot">加载中…</div>
     </section>
 
 

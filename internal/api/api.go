@@ -245,6 +245,7 @@ func (a *Server) Handler() http.Handler {
 	// 备份容量治理：盘点只读，预览/删除按 write 档（见 backups.go）。
 	// 四个 .bak 目录 + 两处数据归档统一成一个视图，删除只认重新扫出的白名单。
 	mux.HandleFunc("GET /api/backups/inventory", a.auth(a.handleBackupInventory))
+	mux.HandleFunc("POST /api/backups/create", a.write(a.handleBackupCreate))
 	mux.HandleFunc("POST /api/backups/prune", a.write(a.handleBackupPrune))
 	// 主机网络优化体检（BBR）：报告只读，管理员可见；应用/撤销见下面 ownerOnly。
 	mux.HandleFunc("GET /api/host-opt", a.write(a.handleHostOpt))

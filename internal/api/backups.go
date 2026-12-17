@@ -137,6 +137,37 @@ func (a *Server) handleBackupInventory(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// POST /api/backups/create —— 立即留一份数据归档，落在 <data>/backups（来源记为手动）。
+// 只接受可选 passphrase：归档里有密码哈希与全部订阅令牌，要落到网盘/对象存储时
+// 该用口令加密，但默认不加密——强推口令会让「点一下留个快照」变成一次填表。
+func (a *Server) handleBackupCreate(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Passphrase string `json:"passphrase"`
+	}
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&req) // 空体等于不加密，不算错误
+	}
+	p := a.backupPolicy()
+	res, err := backup.Create(backup.Options{
+		DataDir:    a.DataDir,
+		Keep:       p.KeepCount,
+		Passphrase: req.Passphrase,
+	})
+	if err != nil {
+		a.auditFail(r, AuditBackupCreate, "新建备份", err.Error())
+		fail(w, 500, err.Error())
+		return
+	}
+	a.auditOK(r, AuditBackupCreate, "新建备份", fmt.Sprintf("生成 %s，%d 字节，轮转删除 %d 份",
+		filepath.Base(res.Path), res.Size, len(res.Removed)))
+	writeJSON(w, 200, map[string]any{
+		"size":      res.Size,
+		"encrypted": res.Encrypted,
+		"removed":   nonNilStrings(res.Removed),
+		"wal_bytes": res.WALBytes,
+	})
+}
+
 type backupPruneReq struct {
 	DryRun  bool     `json:"dry_run"`
 	Confirm bool     `json:"confirm"`

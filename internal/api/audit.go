@@ -46,6 +46,7 @@ const (
 	AuditConfig        = "config"         // 保存 / 覆盖 / 下载 / 删除客户端配置
 	AuditTag           = "tag"            // 自定义规则标签增删改
 	AuditBackupPrune   = "backup.prune"   // 旧备份清理（手动或自动）
+	AuditBackupCreate  = "backup.create"  // 立即新建数据归档
 	AuditHostOpt       = "hostopt"        // 主机网络优化：应用 / 撤销 BBR
 )
 

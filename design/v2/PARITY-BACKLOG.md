@@ -15,7 +15,17 @@
 3. 当页断言写进 `.e2e/`，commit message 写「页号 + 稿行号」。
 4. 六页全部改完才统一改既有 e2e、跑 `deploy/preflight.sh`、发包。
 
-## 08 备份管理（稿 676–718）
+## 08 备份管理（稿 676–718）—— ✅ 已落地（2026-12-17）
+
+必读结论（下一轮别推翻）：
+- 表 = 名称 / 时间 / 大小 / 来源 / 包含 / 操作 六列，行高单行；只有 panel/core/revision
+  的名字是纯时间戳，才在名称下补一行分类。
+- `Entry.origin`（auto/manual）由扫描目录决定：`<install>/backups` = auto，
+  `<data>/backups` = manual；`Entry.contents` 由分类推导。两者都不是前端猜的。
+- 恢复不就地执行，点开说明层给 `systemctl stop` + `tp restore` 命令（见 D-08-2）。
+- 已补 `POST /api/backups/create`；`.e2e/backups-hostopt.js` 84 条全绿。
+
+原始差异记录：
 
 现状：`internal/webui/index.html` 4533–4579，三张卡（占用总览 / 保留与清理策略 / 备份文件清单），
 表头 8 列；渲染函数在 `app.js` 里填 `#bk_body`，同时写 `#bk_summary`、`#bk_hint`、
