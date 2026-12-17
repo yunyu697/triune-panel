@@ -658,6 +658,9 @@ html[data-skin="base"] .view-inner>.card{margin-bottom:0}
 .card-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;
   margin:16px -22px -20px;padding:12px 22px;border-top:1px solid var(--line);
   border-radius:0 0 var(--r-lg) var(--r-lg)}
+/* 折叠段里没有卡片内距可借：负 margin 会把操作条顶出 details 边界（探针 T2 报 22px 溢出）。
+   嵌在折叠段里时取消负边距，只留分隔线与上间距。 */
+details .card-actions{margin:14px 0 0;padding:12px 0 0;border-radius:0}
 /* 设置页常驻操作条：整页十几张卡片，保存按钮滚出视野就找不着了。
    钉在视口底部，按钮跟着当前分区变（基础设置 / 变更通知 / 组件更新），
    左侧小字写明它现在保存的是哪一块，避免按错。 */

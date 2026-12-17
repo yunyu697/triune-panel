@@ -44,28 +44,66 @@ const MIN_SAMPLES = { T1: 1, T2: 0, T3: 1, T4: 1, T5: 1, T6: 0, T7: 0, T8: 0 };
    没有独立入口、只能由流程触发的记为 flow:true —— 这类层要么按流程走到，
    要么显式登记「未独立打开」，不许当作已覆盖。 */
 const OVERLAYS = [
+  /* 只放「有独立入口、任何数据态都能点开」的层。有前置条件的层（生成后才出现的保存、
+     有修订才有回滚、有漂移才有应用…）全部交给下面的 FLOWS，避免同一层被记两次覆盖。 */
   { id: "mClient", act: "openClientModal", view: "inbounds" },
   { id: "mInbound", act: "openInboundModal", view: "inbounds" },
   { id: "mExport", act: "openExportModal", view: "inbounds" },
   { id: "mHttps", act: "openHttpsModal", view: "ops" },
-  { id: "mApply", act: "openApply", view: "inbounds", cond: "仅当入站存在未应用变更时才出现（#ibDrift/#ibRun）" },
-  { id: "mSaveCfg", act: "openSaveConfig", view: "gen", cond: "生成页要有已生成配置，按钮当前 disabled" },
-  { id: "mSaveTag", act: "openSaveTag", view: "gen", cond: "生成页要有已生成配置才出现" },
-  { id: "mVersions", act: "openRevisions", view: "apply", cond: "应用页要有修订记录才出现" },
-  { id: "mDrift", act: "showDiff", view: "apply", cond: "应用页要有待应用差异才出现" },
   { id: "themePop", act: "toggleThemePop" },
   { id: "cmdOverlay", act: "openCommand" },
   { id: "moreSheet", act: "openMoreSheet", mobileOnly: true },
-  { id: "mQR", flow: true, why: "客户端二维码，由「显示二维码」流程触发" },
-  { id: "mSwitch", flow: true, why: "切换片库/版本，由列表动作触发" },
-  { id: "mConfirm", flow: true, why: "通用二次确认，由危险操作触发" },
-  { id: "mRollback", flow: true, why: "回滚确认，由修订列表触发" },
-  { id: "mCheck", flow: true, why: "自检结果，由检查动作触发" },
-  { id: "mDest", flow: true, why: "出站详情，由列表行触发" },
-  { id: "mAdminPass", flow: true, why: "管理员密码，由保存时触发" },
-  { id: "mView", flow: true, why: "查看片段，由列表行触发" },
-  { id: "mMustChange", flow: true, why: "首登强制改密，由登录流程触发" },
 ];
+
+/* 流程层（DPP §7.13 CV9）：没有独立入口、只能由业务流程走到的层。
+   每项写「怎么走到」，走不到就按 cond 记账，不许写成「已覆盖」。
+   seed 里的 id 由 seedData 造出来，通过 window.__probe 注入页面。 */
+const FLOWS = [
+  { id: "mQR", view: "inbounds", why: "客户端订阅二维码（列表「二维码」动作）",
+    expr: 'userQRSub(window.__probe.clientToken, window.__probe.clientName)' },
+  { id: "mView", view: "inbounds", why: "凭据/链接查看片段（表格里「更多 → 复制凭据」的兜底出口）",
+    expr: 'viewContent("用户凭据", "vless://probe-credential-' + "y".repeat(40) + '")' },
+  { id: "mCheck", view: "inbounds", why: "入站自检结果（列表「自检」）",
+    expr: 'openCheckModal(window.__probe.inboundId)', wait: 1200 },
+  { id: "mSwitch", view: "inbounds", why: "切换内核（列表「切换」）",
+    expr: 'openSwitchModal(window.__probe.inboundId)', wait: 800 },
+  { id: "mDest", view: "inbounds", why: "握手目标择优（reality 表单里的测速按钮）",
+    expr: 'openDestPick()', wait: 800 },
+  { id: "mConfirm", view: "inbounds", why: "危险操作二次确认（删除入站）",
+    /* 上一档可能已经把备用人站删掉了：先确认真身还在，不在就按同一字段再造一条，
+       否则点的是一个不存在的 id，层虽然会弹，但测的不是真实路径。 */
+    expr: '(async function(){var id=window.__probe&&window.__probe.spareInboundId;' +
+          'var rs=await req("/api/inbounds");var hit=(rs||[]).filter(function(r){return r.id===id;})[0];' +
+          'if(!hit){await req("/api/inbounds",{method:"POST",body:{name:"探针-待删",core:"singbox",protocol:"vless",' +
+          'listen:"0.0.0.0",port:24600+Math.floor(Math.random()*300),transport:"tcp",tls:"none",settings:"{}",node_host:""}});' +
+          'var rs2=await req("/api/inbounds");hit=(rs2||[]).filter(function(r){return r.name==="探针-待删";})[0];' +
+          'if(hit)window.__probe.spareInboundId=hit.id;}delInbound(hit&&hit.id);})()', wait: 1600 },
+  { id: "mSaveCfg", view: "gen", why: "保存配置（生成后按钮才启用）", pre: "gen" },
+  { id: "mSaveTag", view: "gen", why: "存为规则标签（规则框有内容时）",
+    expr: '(function(){var g=document.getElementById("gen_rules");if(g)g.value="domain:example.com";openSaveTag();})()' },
+  { id: "mVersions", view: "ops", why: "组件版本列表（需要 releases 接口，本轮按构造数据打开）",
+    expr: 'fetchVersions("panel", false)', wait: 1200 },
+  { id: "mDrift", view: "apply", why: "保存的配置与当前不一致（改一处入站后出现）", pre: "drift" },
+  { id: "mRollback", view: "apply", why: "面板回滚（要有历史备份）",
+    expr: 'panelRollbackDlg()' },
+  { id: "mApply", view: "inbounds", why: "应用未保存变更（有漂移时）",
+    expr: 'openApply()' },
+  { id: "mMustChange", view: "overview", skipCond: "首登强制改密只在「未改密的首次登录」出现，探针既定流程登录后立即改密",
+    why: "首登强制改密（登录流程自动弹出）" },
+  { id: "mAdminPass", view: "ops", why: "新建管理员后的一次性密码",
+    expr: '(function(){var u=document.getElementById("adm_user");if(u)u.value="probe-admin-"+Date.now().toString(36).slice(-4);' +
+          'var p=document.getElementById("adm_pass");if(p)p.value="";createAdmin();})()', wait: 1200 },
+];
+/* 版本列表走构造数据：真实接口要连 GitHub，自检不该依赖外网 */
+const MOCK_VERSIONS = {
+  source: "github", counts: { stable: 2, all: 3 },
+  releases: [
+    { tag: "v2.8.2", name: "v2.8.2", prerelease: false, published_at: "2026-12-17T00:00:00Z", assets: [] },
+    { tag: "v2.8.1", name: "v2.8.1", prerelease: false, published_at: "2026-12-16T00:00:00Z", assets: [] },
+    { tag: "v2.8.0-beta.1", name: "v2.8.0-beta.1", prerelease: true, published_at: "2026-12-15T00:00:00Z", assets: [] },
+  ],
+};
+let probeSeed = null;
 
 /* 豁免表（DPP §7.13 CV5）：对象族 / 理由 / 适用范围 / 判据怎么排除。
    写「忽略」而没进这张表 = 没判过。族一扩大即失效。 */
@@ -349,6 +387,60 @@ const pickBin = () => {
   return p;
 };
 
+/* 造数：只通过公开 API 建数据，不改实现、不改数据库。
+   目的不是「让界面好看」，是让需要数据的层有入口可走（CV9 的条件层）。 */
+async function seedData(base, token, dataDir) {
+  const H = { "Content-Type": "application/json", Authorization: "Bearer " + token };
+  const call = async (method, p2, body) => {
+    const r = await fetch(base + p2, { method, headers: H, body: body ? JSON.stringify(body) : undefined });
+    const txt = await r.text();
+    let j = {};
+    try { j = JSON.parse(txt); } catch (_) { /* 非 JSON 就当空对象 */ }
+    if (!r.ok) throw new Error(`${method} ${p2} → ${r.status} ${txt.slice(0, 160)}`);
+    return j;
+  };
+  const out = { inboundId: null, spareInboundId: null, clientToken: null, clientName: null, configId: null, notes: [] };
+  const mkInbound = async (name, port, protocol) => {
+    await call("POST", "/api/inbounds", {
+      name, core: "singbox", protocol, listen: "0.0.0.0", port,
+      transport: "tcp", tls: "none",
+      settings: protocol === "trojan" ? JSON.stringify({ password: "probe-" + "p".repeat(24) }) : "{}",
+      node_host: "",
+    });
+  };
+  /* 一条普通、一条超长名（长文本态）：名称长度按真实上限之外取值，专门压列表与卡片 */
+  const longName = "探针-" + "超长节点名称用于压测截断与换行".repeat(4);
+  await mkInbound("探针-入口-普通", 24551, "vless");
+  await mkInbound(longName, 24552, "trojan");
+  const ibs = await call("GET", "/api/inbounds");
+  const list = Array.isArray(ibs) ? ibs : (ibs.inbounds || []);
+  out.inboundId = (list.find((x) => x.name === "探针-入口-普通") || list[0] || {}).id || null;
+  out.spareInboundId = (list.find((x) => x.name === longName) || list[1] || {}).id || null;
+
+  if (out.inboundId) {
+    await call("POST", "/api/clients", {
+      name: "探针-用户", credential: "11111111-2222-3333-4444-" + "5".repeat(12),
+      quota_gb: 0, expires_at: null, inbound_ids: [out.inboundId],
+    });
+    const cs = await call("GET", "/api/clients");
+    const arr = Array.isArray(cs) ? cs : (cs.clients || []);
+    const c = arr.find((x) => (x.client ? x.client.name : x.name) === "探针-用户") || arr[0];
+    const cc = c && c.client ? c.client : c;
+    /* 订阅令牌的字段名是 sub_token（model.Client.SubToken），不是 token */
+    out.clientToken = (cc && (cc.sub_token || cc.token)) || null;
+    out.clientName = cc ? cc.name : null;
+  }
+  /* 面板历史备份：回滚层的入口条件，写一个符合命名的文件即可 */
+  try {
+    const dir = path.join(dataDir, "backups", "panel");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "v0.9.0-20260101-000000.bak"), "probe");
+    out.notes.push("已造面板历史备份 1 份");
+  } catch (e) { out.notes.push("面板备份造数失败：" + e.message); }
+  console.log("造数：" + JSON.stringify(out));
+  return out;
+}
+
 async function main() {
   const bin = pickBin();
   const port = await freePort();
@@ -378,56 +470,88 @@ async function main() {
     const browser = await launch({ headless: true });
     const report = { checkedAt: new Date().toISOString(), bin: path.relative(ROOT, bin), exempt: EXEMPT, viewports: [], pages: {}, red: [] };
 
-    for (const w of WIDTHS) {
-      const width = w[0], height = w[1] || (width <= 640 ? 844 : 900);
-      const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: width <= 640, hasTouch: width <= 640 });
-      await ctx.addInitScript(([t]) => { try { localStorage.setItem("triune_token", t); localStorage.setItem("triune_skin", "base"); } catch (_) {} }, [token]);
-      const page = await ctx.newPage();
-      const tag = String(width);
-      report.pages[tag] = { viewport: [width, height], views: {} };
-      for (const v of VIEWS) {
-        await page.goto(base + "/", { waitUntil: "domcontentloaded" });
-        await page.evaluate((vv) => localStorage.setItem("triune_view", vv), v);
-        await page.reload({ waitUntil: "domcontentloaded" });
-        await page.waitForSelector("#app:not(.hide)", { timeout: 20000 });
-        await page.evaluate(() => document.fonts.ready);
-        await page.waitForTimeout(400);
+    /* 页面扫描 = 一遍「数据态 × 滚动位置」。空态先跑，再造数跑满态，
+       满态里带超长名称（长文本态）并额外展开折叠段（展开态），
+       这样每页至少有「空 / 满（含长文本）/ 展开」三种数据态（DPP §7.13 CV2）。 */
+    const scanPages = async (suffix, withExpand) => {
+      for (const w of WIDTHS) {
+        const width = w[0], height = w[1] || (width <= 640 ? 844 : 900);
+        const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: width <= 640, hasTouch: width <= 640 });
+        await ctx.addInitScript(([t]) => { try { localStorage.setItem("triune_token", t); localStorage.setItem("triune_skin", "base"); } catch (_) {} }, [token]);
+        const page = await ctx.newPage();
+        const tag = String(width) + (suffix || "");
+        report.pages[tag] = { viewport: [width, height], views: {} };
+        for (const v of VIEWS) {
+          await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+          await page.evaluate((vv) => localStorage.setItem("triune_view", vv), v);
+          await page.reload({ waitUntil: "domcontentloaded" });
+          await page.waitForSelector("#app:not(.hide)", { timeout: 20000 });
+          await page.evaluate(() => document.fonts.ready);
+          await page.waitForTimeout(400);
 
-        const top = await page.evaluate(MEASURE, { view: v, width, tol: TOL, exempt: EXEMPT_RULE_JS });
-        await page.evaluate(() => {
-          const c = document.querySelector(".content");
-          if (c) c.scrollTop = c.scrollHeight;
-          window.scrollTo(0, 9e5);
-        });
-        await page.waitForTimeout(300);
-        const bottomRes = await page.evaluate(FIXED_AT, { view: v, root: null });
-        const bottom = bottomRes.items;
-        const mounted = await page.evaluate((vv) => {
-          const root = document.querySelector("section#v-" + vv);
-          if (!root) return 0;
-          let n = 0;
-          for (const el of root.querySelectorAll("*")) {
-            const s = getComputedStyle(el), r = el.getBoundingClientRect();
-            if (r.width > 1 && r.height > 1 && s.display !== "none" && s.visibility !== "hidden" && +s.opacity >= 0.05) n++;
+          const top = await page.evaluate(MEASURE, { view: v, width, tol: TOL, exempt: EXEMPT_RULE_JS });
+          let states = 2;
+          /* 展开态：把当前视图里还没打开的折叠段打开再量一次 */
+          if (withExpand) {
+            const opened = await page.evaluate(() => {
+              const ds = [...document.querySelectorAll("section.view.active details:not([open])")];
+              ds.slice(0, 4).forEach((d) => d.setAttribute("open", ""));
+              return ds.length;
+            });
+            if (opened) {
+              await page.waitForTimeout(260);
+              const ex = await page.evaluate(MEASURE, { view: v, width, tol: TOL, exempt: EXEMPT_RULE_JS });
+              for (const k of ["trunc", "ovf", "touch", "contrast", "small", "overlap", "zero", "scrollx"]) {
+                for (const x of ex[k] || []) if (!(top[k] || []).some((y) => y.obj === x.obj)) top[k].push(x);
+              }
+              states++;
+            }
           }
-          return n;
-        }, v);
+          await page.evaluate(() => {
+            const c = document.querySelector(".content");
+            if (c) c.scrollTop = c.scrollHeight;
+            window.scrollTo(0, 9e5);
+          });
+          await page.waitForTimeout(300);
+          const bottomRes = await page.evaluate(FIXED_AT, { view: v, root: null });
+          const bottom = bottomRes.items;
+          const mounted = await page.evaluate((vv) => {
+            const root = document.querySelector("section#v-" + vv);
+            if (!root) return 0;
+            let n = 0;
+            for (const el of root.querySelectorAll("*")) {
+              const s = getComputedStyle(el), r = el.getBoundingClientRect();
+              if (r.width > 1 && r.height > 1 && s.display !== "none" && s.visibility !== "hidden" && +s.opacity >= 0.05) n++;
+            }
+            return n;
+          }, v);
 
-        const samples = { ...(top.samples || {}), T8: bottomRes.samples };
-        const naIds = width > 640 ? ["T3"] : [];
-        const dumb = Object.entries(samples).filter(([k, n]) => n < (MIN_SAMPLES[k] || 0) && !naIds.includes(k)).map(([k]) => k);
-        const rec = { ...top, fixed: bottom, elements: mounted, states: 2, samples, dumb };
-        report.pages[tag].views[v] = rec;
-        const reds = ["trunc", "ovf", "touch", "contrast", "small", "overlap", "zero", "fixed"]
-          .reduce((a, k) => a + (rec[k] || []).length, 0);
-        for (const k of ["trunc", "ovf", "touch", "contrast", "small", "overlap", "zero", "fixed", "scrollx"]) {
-          for (const x of rec[k] || []) report.red.push({ width: tag, view: v, kind: k, ...x });
+          const samples = { ...(top.samples || {}), T8: bottomRes.samples };
+          const naIds = width > 640 ? ["T3"] : [];
+          const dumb = Object.entries(samples).filter(([k, n]) => n < (MIN_SAMPLES[k] || 0) && !naIds.includes(k)).map(([k]) => k);
+          const rec = { ...top, fixed: bottom, elements: mounted, states, samples, dumb };
+          report.pages[tag].views[v] = rec;
+          const reds = ["trunc", "ovf", "touch", "contrast", "small", "overlap", "zero", "fixed"]
+            .reduce((a, k) => a + (rec[k] || []).length, 0);
+          for (const k of ["trunc", "ovf", "touch", "contrast", "small", "overlap", "zero", "fixed", "scrollx"]) {
+            for (const x of rec[k] || []) report.red.push({ width: tag, view: v, kind: k, ...x });
+          }
+          if (dumb.length) console.log(`  ! 哑绿 ${tag} ${v}：${dumb.join(",")} 样本为 0，按未检计`);
+          console.log(`${tag} ${v.padEnd(9)} 元素${String(mounted).padStart(5)} 截断${(rec.trunc || []).length} 横滑${(rec.scrollx || []).length} 溢出${(rec.ovf || []).length} 触摸${(rec.touch || []).length} 对比${(rec.contrast || []).length} 小字${(rec.small || []).length} 重叠${(rec.overlap || []).length} 零距${(rec.zero || []).length} 遮挡${(rec.fixed || []).length} 态${states} = ${reds}`);
         }
-        if (dumb.length) console.log(`  ! 哑绿 ${tag} ${v}：${dumb.join(",")} 样本为 0，按未检计`);
-        console.log(`${tag} ${v.padEnd(9)} 元素${String(mounted).padStart(5)} 截断${(rec.trunc || []).length} 横滑${(rec.scrollx || []).length} 溢出${(rec.ovf || []).length} 触摸${(rec.touch || []).length} 对比${(rec.contrast || []).length} 小字${(rec.small || []).length} 重叠${(rec.overlap || []).length} 零距${(rec.zero || []).length} 遮挡${(rec.fixed || []).length} = ${reds}`);
+        await ctx.close();
       }
-      await ctx.close();
-    }
+    };
+
+    await scanPages("", false);
+
+    /* 造数（真实 API，只有数据、不改实现）：一条普通入站、一条超长名入站（长文本态）、
+       一个用户、面板历史备份一个（回滚层的入口条件）。 */
+    const seed = await seedData(base, token, dataDir);
+    probeSeed = seed;
+
+    await scanPages("+数据", true);
+
     /* 弹层逐层真打开（DPP 1.37.0 CV9）。只跑两档：1440 与手机档，够看清内外层遮挡；
        桌面 1024 与 1440 的层内几何差异由同一套判据承担，不重复跑。 */
     const OV_W = WIDTHS.filter((w) => w[0] === 1440 || w[0] <= 640);
@@ -501,6 +625,139 @@ async function main() {
       await ctx.close();
     }
 
+    /* ---- 流程层阶段（DPP §7.13 CV9 的「只能由流程走到」那一半）----
+       每层按真实入口走一次，走不到按 cond 记账；量法与独立入口的层完全一致。 */
+    report.flows = { total: FLOWS.length, opened: [], skipped: [] };
+    for (const w of OV_W) {
+      const width = w[0], height = w[1] || (width <= 640 ? 844 : 900);
+      const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: width <= 640, hasTouch: width <= 640, permissions: ["clipboard-read", "clipboard-write"] });
+      await ctx.addInitScript(([t, sd]) => {
+        try {
+          localStorage.setItem("triune_token", t);
+          localStorage.setItem("triune_skin", "base");
+          window.__probe = sd;
+        } catch (_) {}
+      }, [token, seed]);
+      await ctx.route("**/api/updates/versions*", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(MOCK_VERSIONS) }));
+      const page = await ctx.newPage();
+      const openView = async (v) => {
+        await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+        await page.evaluate((vv) => localStorage.setItem("triune_view", vv), v);
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await page.waitForSelector("#app:not(.hide)", { timeout: 20000 });
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(350);
+      };
+      const hideAll = () => page.evaluate(() => document.querySelectorAll(".overlay.show").forEach((e) => e.classList.remove("show"))).catch(() => {});
+      let spareUsed = false;
+
+      for (const f of FLOWS) {
+        if (f.skipCond) {
+          report.flows.skipped.push({ width, id: f.id, kind: "cond", why: f.skipCond });
+          continue;
+        }
+        if (f.id === "mConfirm" && spareUsed) {
+          report.flows.skipped.push({ width, id: f.id, kind: "cond", why: "备用入站在上一档已被删除，需重新造数" });
+          continue;
+        }
+        await openView(f.view);
+        let ok = false, why = f.why;
+        if (f.pre === "gen") {
+          /* 生成页：勾满入站 → 点生成 → 保存配置（顺带拿到 configId，供漂移层用） */
+          await page.evaluate(() => {
+            [...document.querySelectorAll("#gen_inbounds input[type=checkbox]")].forEach((b) => {
+              if (!b.checked) { b.checked = true; b.dispatchEvent(new Event("change", { bubbles: true })); }
+            });
+            const g = document.querySelector('[data-act="genGenerate"]');
+            if (g) g.click();
+          });
+          await page.waitForTimeout(3200);
+          ok = await page.evaluate(() => {
+            if (typeof openSaveConfig !== "function") return false;
+            openSaveConfig();
+            const m = document.getElementById("mSaveCfg");
+            return !!m && m.classList.contains("show");
+          });
+          if (ok) {
+            await page.waitForTimeout(300);
+            const cid = await page.evaluate(async () => {
+              const m = document.getElementById("mSaveCfg");
+              if (m && m.classList.contains("show")) {
+                document.getElementById("sc_name").value = "探针配置";
+                await submitSaveConfig();
+              }
+              await new Promise((r) => setTimeout(r, 900));
+              const list = await req("/api/configs").catch(() => []);
+              const arr = Array.isArray(list) ? list : (list.configs || []);
+              return arr.length ? arr[0].id : null;
+            }).catch(() => null);
+            if (cid) { probeSeed = { ...seed, configId: cid }; seed.configId = cid; }
+            /* 保存后层可能已关闭，重新打开一次再量（mSaveCfg 的判据对象是层本身） */
+            ok = await page.evaluate(() => {
+              openSaveConfig();
+              const m = document.getElementById("mSaveCfg");
+              return !!m && m.classList.contains("show");
+            });
+          }
+        } else if (f.pre === "drift") {
+          const d = await page.evaluate(async () => {
+            const rows = await req("/api/inbounds");
+            const row = rows[0];
+            if (!row) return { ok: false, why: "无入站可改" };
+            await req("/api/inbounds/" + row.id, { method: "PUT", body: { ...row, name: row.name + "-改" } });
+            await new Promise((r) => setTimeout(r, 600));
+            return { ok: true };
+          }).catch((e) => ({ ok: false, why: String(e).slice(0, 80) }));
+          if (!d.ok) {
+            report.flows.skipped.push({ width, id: f.id, kind: "cond", why: d.why });
+            continue;
+          }
+          ok = await page.evaluate((cid) => {
+            if (!cid || typeof showDrift !== "function") return false;
+            showDrift(cid, "探针配置");
+            const m = document.getElementById("mDrift");
+            return !!m && m.classList.contains("show");
+          }, (probeSeed && probeSeed.configId) || seed.configId || null);
+          if (!ok) why = "没有已保存的配置可比（需先走保存配置）";
+        } else if (f.expr) {
+          ok = await page.evaluate(`(async () => { try { ${f.expr}; } catch (e) { return false; } return true; })()`).then((r) => r).catch(() => false);
+          await page.waitForTimeout(f.wait || 600);
+          ok = await page.evaluate((id) => {
+            const el = document.getElementById(id);
+            if (!el) return false;
+            const s2 = getComputedStyle(el), r = el.getBoundingClientRect();
+            return r.width > 1 && r.height > 1 && s2.display !== "none" && +s2.opacity > 0.05 && el.classList.contains("show");
+          }, f.id).catch(() => false);
+        }
+        if (ok) {
+          /* 层刚挂上时过渡动画未落地，立刻量会把整层判成隐藏（样本 0 的哑绿）。
+             与独立入口阶段同一口径：先等稳定再量。 */
+          await page.waitForTimeout(450);
+        }
+        if (!ok) {
+          report.flows.skipped.push({ width, id: f.id, kind: "cond", why });
+          console.log(`流程 ${width} ${f.id} 未开：${why}`);
+          await hideAll();
+          continue;
+        }
+        const res = await page.evaluate(MEASURE, { view: "overlay", width, tol: TOL, exempt: EXEMPT_RULE_JS, root: "#" + f.id });
+        const fixedRes = await page.evaluate(FIXED_AT, { view: "overlay", root: "#" + f.id });
+        const samples = { ...(res.samples || {}), T8: fixedRes.samples };
+        const naIds = width > 640 ? ["T3"] : [];
+        const dumb = Object.entries(samples).filter(([k, n]) => n < (MIN_SAMPLES[k] || 0) && !naIds.includes(k)).map(([k]) => k);
+        const kinds = ["trunc", "ovf", "touch", "contrast", "small", "overlap", "zero", "scrollx"];
+        const n = kinds.reduce((a, k) => a + (res[k] || []).length, 0);
+        for (const k of kinds) for (const x of res[k] || []) report.red.push({ width: String(width), view: "流程:" + f.id, kind: k, ...x });
+        for (const x of fixedRes.items || []) report.red.push({ width: String(width), view: "流程:" + f.id, kind: "fixed", ...x });
+        report.flows.opened.push({ width, id: f.id, why: f.why, elements: (res.samples && res.samples.T1) || 0, red: n + (fixedRes.items || []).length, dumb, samples,
+          read: { body: res.body || 0, label: res.label || 0, touchOk: res.touchOk || 0, touchAll: res.touchAll || 0 } });
+        console.log(`流程 ${String(width)} ${f.id.padEnd(11)} 红点${n + (fixedRes.items || []).length}${dumb.length ? " 哑绿:" + dumb.join(",") : ""}`);
+        if (f.id === "mConfirm") spareUsed = true;
+        await hideAll();
+      }
+      await ctx.close();
+    }
+
     await browser.close();
 
     /* 汇总 */
@@ -513,7 +770,9 @@ async function main() {
       }
     }
     const elements = Object.values(report.pages).reduce((a, p) => a + Object.values(p.views).reduce((b, v2) => b + v2.elements, 0), 0);
-    const pages = VIEWS.length * WIDTHS.length;
+    /* 页面分母 = 视图 × 档位 × 数据态（空 / 带数据） */
+    const dataStates = Object.keys(report.pages).filter((k) => k.includes("+")).length ? 2 : 1;
+    const pages = VIEWS.length * WIDTHS.length * dataStates;
     const states = Object.values(report.pages).reduce((a, p) => a + Object.values(p.views).reduce((b, v2) => b + v2.states, 0), 0);
     const dims = ["几何 x/y/w/h", "底色", "圆角", "字号", "行高", "内距", "间距 gap", "边框", "阴影", "图标尺寸", "文字截断", "溢出", "遮挡", "触摸", "对比度", "重叠", "0 间距"];
     /* 哑绿统计：任一页在任一档出现样本为 0 的判据，该判据本次不算「真跑过」 */
@@ -530,6 +789,7 @@ async function main() {
     const addRead = (x) => { if (!x) return; read.body += x.body || 0; read.label += x.label || 0; read.touchOk += x.touchOk || 0; read.touchAll += x.touchAll || 0; };
     for (const p of Object.values(report.pages)) for (const rec of Object.values(p.views)) addRead(rec);
     for (const ov of report.overlays.opened) addRead(ov.read);
+    for (const fl of report.flows.opened) addRead(fl.read);
     report.readability = read;
     report.coverage = {
       pages: `${pages}/${pages}`, viewports: `${WIDTHS.length}/${Math.max(3, WIDTHS.length)}`,
@@ -541,12 +801,14 @@ async function main() {
       dimsNote: dumbIds.length ? `样本为 0 的判据：${dumbIds.join(",")}（按未检计）` : "8 条不变量判据全部有样本",
       theme: "不适用（单主题）", // Triune 只有 data-skin 四套皮肤，无明暗主题
       overlays: (() => {
-        const by = (k) => new Set(report.overlays.skipped.filter((x) => x.kind === k).map((x) => x.id));
-        const opened = new Set(report.overlays.opened.map((x) => x.id));
-        const opened0 = new Set(report.overlays.opened.map((x) => x.id));
-        const cond = new Set([...by("cond")].filter((x) => !opened0.has(x)));
+        const all = [...report.overlays.opened, ...report.flows.opened];
+        const allSkip = [...report.overlays.skipped, ...report.flows.skipped];
+        const by = (k) => new Set(allSkip.filter((x) => x.kind === k).map((x) => x.id));
+        const opened = new Set(all.map((x) => x.id));
+        const cond = new Set([...by("cond")].filter((x) => !opened.has(x)));
         const fail = by("fail"), noact = by("noact");
-        return `${opened.size}/${report.overlays.total} 层真打开（${[...opened].join(",")}）· 条件未开 ${cond.size}（${[...cond].join(",") || "无"}）· 真失败 ${fail.size}（${[...fail].join(",") || "无"}）· 无独立入口 ${noact.size}（${[...noact].join(",") || "无"}）`;
+        const total = report.overlays.total + report.flows.total;
+        return `${opened.size}/${total} 层真打开（${[...opened].join(",")}）· 其中流程走到 ${new Set(report.flows.opened.map((x) => x.id)).size} · 条件未开 ${cond.size}（${[...cond].join(",") || "无"}）· 真失败 ${fail.size}（${[...fail].join(",") || "无"}）· 无独立入口未走 ${noact.size}（${[...noact].join(",") || "无"}）`;
       })(),
       note: "元素被通用判据全量扫描；元素比与判据维是两个数，不可互相折算",
     };
@@ -556,12 +818,19 @@ async function main() {
 
     const md = [];
     md.push("# 通用不变量探测", "");
-    md.push(`- 覆盖：页面 ${report.coverage.pages} · 档位 ${report.coverage.viewports}（${WIDTHS.map((x) => x[0]).join("/")}）· 状态 ${states} · 元素 ${elements}`);
+    md.push(`- 覆盖：页面 ${report.coverage.pages}（数据态 ×${dataStates}：空态 / 带数据态，后者含超长名称与展开态）· 档位 ${report.coverage.viewports}（${WIDTHS.map((x) => x[0]).join("/")}）· 状态读数 ${states} · 元素 ${elements}`);
     md.push(`- 判据维：${report.coverage.dimsCovered} 条不变量判据有样本 —— T1 截断 / T2 溢出父盒 / T3 触摸 / T4 对比度 / T5 字号（双档） / T6 兄弟重叠 / T7 零间距 / T8 固定层遮挡 · ${report.coverage.dimsNote}`);
     md.push(`- 不在本探针范围（由对稿门禁 design-audit 承担）：几何 x/y/w/h · 底色 · 圆角 · 字号具体值 · 行高 · 内距 · gap · 边框 · 阴影 · 图标尺寸`);
     md.push(`- 判据门槛：触摸 32px（触屏档，桌面 24–30 不判红）· 对比度 4.5:1（大字 3:1）· 正文 11px / 标签档 9.5–10.5px 且需命中登记族（DPP §7.14 R1–R3）· 溢出容差 1.5px · 重叠面积 >8px² · 遮挡需先把目标滚到可视区正中再量，>50% 覆盖才算`);
     md.push(`- 字号：正文 ${report.readability.body} 处 ≥11px · 标签 ${report.readability.label} 处 9.5–10.5px（已入表 1 族：label-text）· 触控 ${report.readability.touchOk}/${report.readability.touchAll} 达标`);
     md.push(`- 主题：${report.coverage.theme} · 弹层：${report.coverage.overlays}`);
+    if (report.flows) {
+      const fo = [...new Set(report.flows.opened.map((x) => x.id))];
+      const fs2 = [...new Set(report.flows.skipped.map((x) => x.id))].filter((x) => !fo.includes(x));
+      md.push(`- 流程层：${fo.length}/${report.flows.total} 层走到（${fo.join(",") || "无"}）· 未走到 ${fs2.length}（${fs2.join(",") || "无"}）`);
+      for (const x of report.flows.opened) md.push(`  - ${x.width} ${x.id} · 元素 ${x.elements} · 红点 ${x.red}${x.dumb && x.dumb.length ? " · 哑绿 " + x.dumb.join(",") : ""}`);
+      for (const x of report.flows.skipped) md.push(`  - ${x.width} ${x.id} · 未开：${x.why}`);
+    }
     md.push(`- 时间：${report.checkedAt}`, "");
     md.push("| 判据 | 条数 |", "| --- | --- |");
     for (const [k, n] of Object.entries(byKind)) md.push(`| ${k} | ${n} |`);
