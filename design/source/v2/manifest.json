@@ -1,24 +1,24 @@
 {
   "baseline": "self",
-  "frozenAt": "2026-12-05",
+  "frozenAt": "2026-12-17",
   "source": "design/v2/panel.html",
   "note": "当前实现冻结成的回归基准，不是外部定稿设计稿；详见 design/DEVIATIONS.md",
   "files": {
     "base.html": {
-      "sha256": "c0770e8bfcafe6ee84be07c7e1e4d2efb3a78b5559d345115e086fa4ea867bdc",
-      "bytes": 967479
+      "sha256": "739d973726c7b504ab3ba54cc2c330b5156a4ac744af06ef2663472d103270eb",
+      "bytes": 997027
     },
     "hig.html": {
-      "sha256": "572d2d22273ba5dc338a3aa15bf12b6ecf88915752edfedf913c8d6c5f7f1d06",
-      "bytes": 967478
+      "sha256": "6584f7f99179a0710c67d88769d64da534cd1a43b619cbdfa56175507d7630f5",
+      "bytes": 997026
     },
     "m3.html": {
-      "sha256": "e2ae7880ff2f961957da4a889963542d096cfea2966f594414b4d7d4305df399",
-      "bytes": 967477
+      "sha256": "ce491b067fc43eb91d54bb4b9c64f4469f0a3c21a47ca34fb6a349e526a68064",
+      "bytes": 997025
     },
     "ant.html": {
-      "sha256": "bfc4a838eb314ef85185151317889ff01e32fd5cb749525d9721ead1e7083943",
-      "bytes": 967478
+      "sha256": "f53512b1daae90f7d460bd0300f190db27b0266950ad451ce12daf86a10dbc60",
+      "bytes": 997026
     }
   }
 }

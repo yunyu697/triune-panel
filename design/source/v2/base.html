@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.6.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.7.2 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head><script>try{localStorage.setItem("triune_skin","base")}catch(e){}</script>
 <meta charset="utf-8">
@@ -202,12 +202,12 @@ var BOOT_RADII = ["sharp", "normal", "soft"];
 
 /* 四层令牌：表面 / 品牌 / 语义 / 图表与景深。每个组合都由
    tokens() 展开同一组变量，集合完全一致（Go 守卫逐项比）。 */
-html[data-mode="light"]{--bg:#f4f6fa;--side:#ffffff;--card:#ffffff;--text:#141a22;--muted:#59626e;--line:#e5eaf1;--hover:#f1f4f9;--acc:#3b82f6;--acc2:#8b5cf6;--acc-soft:#e0e9fa;--acc-text:#235ddb;--on-acc:#ffffff;--acc-btn:#336ed1;--acc2-btn:#8054e3;--ok:#15743a;--ok-soft:#dbe9e5;--err:#be2626;--err-soft:#f1dfe3;--warn:#a24d0c;--warn-soft:#ede4df;--chart-up:#3b82f6;--chart-down:#22c55e;--chart-3:#0d9488;--chart-4:#f59e0b;--chart-5:#15803d;--grid:rgba(20,26,34,0.075);--shadow-sm:0 1px 2px rgba(16,24,40,.05);--shadow:0 1px 2px rgba(16,24,40,.04),0 12px 30px -16px rgba(16,24,40,.20);--shadow-lg:0 30px 70px -28px rgba(16,24,40,.34);--elev-0:0 1px 2px rgba(16,24,40,.05);--elev-1:0 1px 2px rgba(16,24,40,.04),0 10px 26px -14px rgba(16,24,40,.20);--elev-2:0 2px 5px rgba(16,24,40,.07),0 20px 42px -20px rgba(59,130,246,.30);--glass:rgba(255,255,255,.82);--glass-edge:rgba(20,26,34,0.1);--glass-hi:rgba(255,255,255,.85);--float-shadow:0 1px 2px rgba(16,24,40,.07),0 12px 26px -8px rgba(16,24,40,.16),0 30px 60px -26px rgba(16,24,40,.26),0 48px 110px -58px rgba(59,130,246,.45);--mask:rgba(15,20,28,.44);--glow:0 10px 24px -10px rgba(59,130,246,.55);--tint:rgba(59,130,246,.08);--focus:rgba(59,130,246,.45);--code-bg:#f2f5f9;--zebra:#f7f9fc;}
-html[data-mode="dark"]{--bg:#0d1016;--side:#11151c;--card:#151a22;--text:#e6eaf0;--muted:#a7aeba;--line:#232a34;--hover:#1b222c;--acc:#5b9cf8;--acc2:#a78bfa;--acc-soft:#1a283c;--acc-text:#7cabf9;--on-acc:#0b1017;--acc-btn:#5b9cf8;--acc2-btn:#a78bfa;--ok:#2fca7f;--ok-soft:#133028;--err:#f06a6a;--err-soft:#341f24;--warn:#eab308;--warn-soft:#332c14;--chart-up:#5b9cf8;--chart-down:#2fca7f;--chart-3:#2dd4bf;--chart-4:#fbbf24;--chart-5:#2fca7f;--grid:rgba(255,255,255,.07);--shadow-sm:0 1px 2px rgba(0,0,0,.4);--shadow:0 1px 2px rgba(0,0,0,.35),0 12px 30px -16px rgba(0,0,0,.7);--shadow-lg:0 30px 70px -28px rgba(0,0,0,.85);--elev-0:0 1px 2px rgba(0,0,0,.4);--elev-1:0 1px 2px rgba(0,0,0,.35),0 10px 26px -14px rgba(0,0,0,.55);--elev-2:0 2px 5px rgba(0,0,0,.45),0 20px 42px -20px rgba(91,156,248,.30);--glass:rgba(255,255,255,.10);--glass-edge:rgba(230,234,240,0.12);--glass-hi:rgba(255,255,255,.11);--float-shadow:0 1px 2px rgba(0,0,0,.45),0 12px 26px -8px rgba(0,0,0,.62),0 30px 60px -26px rgba(0,0,0,.72),0 48px 110px -58px rgba(91,156,248,.45);--mask:rgba(0,0,0,.58);--glow:0 10px 24px -10px rgba(91,156,248,.55);--tint:rgba(91,156,248,.08);--focus:rgba(91,156,248,.45);--code-bg:#171d25;--zebra:#181e28;}
+html[data-mode="light"]{--bg:#f6f7f9;--side:#ffffff;--card:#ffffff;--text:#1a1f27;--muted:#5c6470;--line:#e8ebf0;--hover:#f2f4f7;--acc:#1b6de0;--acc2:#0f4fa8;--acc-soft:#dee8f6;--acc-text:#0f4fa8;--on-acc:#ffffff;--acc-btn:#1b6de0;--acc2-btn:#0f4fa8;--ok:#0f7354;--ok-soft:#dde9e7;--err:#b9273e;--err-soft:#f0e0e5;--warn:#925603;--warn-soft:#ece6de;--chart-up:#1b6de0;--chart-down:#22c55e;--chart-3:#0d9488;--chart-4:#f59e0b;--chart-5:#0f7a58;--grid:rgba(26,31,39,0.075);--shadow-sm:0 1px 2px rgba(16,24,40,.05);--shadow:0 1px 2px rgba(16,24,40,.04),0 12px 30px -16px rgba(16,24,40,.20);--shadow-lg:0 30px 70px -28px rgba(16,24,40,.34);--elev-0:0 1px 2px rgba(16,24,40,.05);--elev-1:0 1px 2px rgba(16,24,40,.04),0 10px 26px -14px rgba(16,24,40,.20);--elev-2:0 2px 5px rgba(16,24,40,.07),0 20px 42px -20px rgba(27,109,224,.30);--glass:rgba(255,255,255,.82);--glass-edge:rgba(26,31,39,0.1);--glass-hi:rgba(255,255,255,.85);--float-shadow:0 1px 2px rgba(16,24,40,.07),0 12px 26px -8px rgba(16,24,40,.16),0 30px 60px -26px rgba(16,24,40,.26),0 48px 110px -58px rgba(27,109,224,.45);--mask:rgba(15,20,28,.44);--glow:0 10px 24px -10px rgba(27,109,224,.55);--tint:rgba(27,109,224,.08);--focus:rgba(27,109,224,.45);--code-bg:#f3f5f8;--zebra:#f8f9fb;}
+html[data-mode="dark"]{--bg:#0d1016;--side:#11151c;--card:#151a22;--text:#e6eaf0;--muted:#a7aeba;--line:#232a34;--hover:#1b222c;--acc:#5b9cf8;--acc2:#2f6fd0;--acc-soft:#1a283c;--acc-text:#7cabf9;--on-acc:#0b1017;--acc-btn:#5b9cf8;--acc2-btn:#4780d6;--ok:#2fca7f;--ok-soft:#133028;--err:#f06a6a;--err-soft:#341f24;--warn:#eab308;--warn-soft:#332c14;--chart-up:#5b9cf8;--chart-down:#2fca7f;--chart-3:#2dd4bf;--chart-4:#fbbf24;--chart-5:#2fca7f;--grid:rgba(255,255,255,.07);--shadow-sm:0 1px 2px rgba(0,0,0,.4);--shadow:0 1px 2px rgba(0,0,0,.35),0 12px 30px -16px rgba(0,0,0,.7);--shadow-lg:0 30px 70px -28px rgba(0,0,0,.85);--elev-0:0 1px 2px rgba(0,0,0,.4);--elev-1:0 1px 2px rgba(0,0,0,.35),0 10px 26px -14px rgba(0,0,0,.55);--elev-2:0 2px 5px rgba(0,0,0,.45),0 20px 42px -20px rgba(91,156,248,.30);--glass:rgba(255,255,255,.10);--glass-edge:rgba(230,234,240,0.12);--glass-hi:rgba(255,255,255,.11);--float-shadow:0 1px 2px rgba(0,0,0,.45),0 12px 26px -8px rgba(0,0,0,.62),0 30px 60px -26px rgba(0,0,0,.72),0 48px 110px -58px rgba(91,156,248,.45);--mask:rgba(0,0,0,.58);--glow:0 10px 24px -10px rgba(91,156,248,.55);--tint:rgba(91,156,248,.08);--focus:rgba(91,156,248,.45);--code-bg:#171d25;--zebra:#181e28;}
 
 /* --- azure 蔚蓝 --- */
-html[data-mode="light"][data-scheme="azure"]{--bg:#f4f6fa;--side:#ffffff;--card:#ffffff;--text:#141a22;--muted:#59626e;--line:#e5eaf1;--hover:#f1f4f9;--acc:#3b82f6;--acc2:#8b5cf6;--acc-soft:#e0e9fa;--acc-text:#235ddb;--on-acc:#ffffff;--acc-btn:#336ed1;--acc2-btn:#8054e3;--ok:#15743a;--ok-soft:#dbe9e5;--err:#be2626;--err-soft:#f1dfe3;--warn:#a24d0c;--warn-soft:#ede4df;--chart-up:#3b82f6;--chart-down:#22c55e;--chart-3:#0d9488;--chart-4:#f59e0b;--chart-5:#15803d;--grid:rgba(20,26,34,0.075);--shadow-sm:0 1px 2px rgba(16,24,40,.05);--shadow:0 1px 2px rgba(16,24,40,.04),0 12px 30px -16px rgba(16,24,40,.20);--shadow-lg:0 30px 70px -28px rgba(16,24,40,.34);--elev-0:0 1px 2px rgba(16,24,40,.05);--elev-1:0 1px 2px rgba(16,24,40,.04),0 10px 26px -14px rgba(16,24,40,.20);--elev-2:0 2px 5px rgba(16,24,40,.07),0 20px 42px -20px rgba(59,130,246,.30);--glass:rgba(255,255,255,.82);--glass-edge:rgba(20,26,34,0.1);--glass-hi:rgba(255,255,255,.85);--float-shadow:0 1px 2px rgba(16,24,40,.07),0 12px 26px -8px rgba(16,24,40,.16),0 30px 60px -26px rgba(16,24,40,.26),0 48px 110px -58px rgba(59,130,246,.45);--mask:rgba(15,20,28,.44);--glow:0 10px 24px -10px rgba(59,130,246,.55);--tint:rgba(59,130,246,.08);--focus:rgba(59,130,246,.45);--code-bg:#f2f5f9;--zebra:#f7f9fc;}
-html[data-mode="dark"][data-scheme="azure"]{--bg:#0d1016;--side:#11151c;--card:#151a22;--text:#e6eaf0;--muted:#a7aeba;--line:#232a34;--hover:#1b222c;--acc:#5b9cf8;--acc2:#a78bfa;--acc-soft:#1a283c;--acc-text:#7cabf9;--on-acc:#0b1017;--acc-btn:#5b9cf8;--acc2-btn:#a78bfa;--ok:#2fca7f;--ok-soft:#133028;--err:#f06a6a;--err-soft:#341f24;--warn:#eab308;--warn-soft:#332c14;--chart-up:#5b9cf8;--chart-down:#2fca7f;--chart-3:#2dd4bf;--chart-4:#fbbf24;--chart-5:#2fca7f;--grid:rgba(255,255,255,.07);--shadow-sm:0 1px 2px rgba(0,0,0,.4);--shadow:0 1px 2px rgba(0,0,0,.35),0 12px 30px -16px rgba(0,0,0,.7);--shadow-lg:0 30px 70px -28px rgba(0,0,0,.85);--elev-0:0 1px 2px rgba(0,0,0,.4);--elev-1:0 1px 2px rgba(0,0,0,.35),0 10px 26px -14px rgba(0,0,0,.55);--elev-2:0 2px 5px rgba(0,0,0,.45),0 20px 42px -20px rgba(91,156,248,.30);--glass:rgba(255,255,255,.10);--glass-edge:rgba(230,234,240,0.12);--glass-hi:rgba(255,255,255,.11);--float-shadow:0 1px 2px rgba(0,0,0,.45),0 12px 26px -8px rgba(0,0,0,.62),0 30px 60px -26px rgba(0,0,0,.72),0 48px 110px -58px rgba(91,156,248,.45);--mask:rgba(0,0,0,.58);--glow:0 10px 24px -10px rgba(91,156,248,.55);--tint:rgba(91,156,248,.08);--focus:rgba(91,156,248,.45);--code-bg:#171d25;--zebra:#181e28;}
+html[data-mode="light"][data-scheme="azure"]{--bg:#f6f7f9;--side:#ffffff;--card:#ffffff;--text:#1a1f27;--muted:#5c6470;--line:#e8ebf0;--hover:#f2f4f7;--acc:#1b6de0;--acc2:#0f4fa8;--acc-soft:#dee8f6;--acc-text:#0f4fa8;--on-acc:#ffffff;--acc-btn:#1b6de0;--acc2-btn:#0f4fa8;--ok:#0f7354;--ok-soft:#dde9e7;--err:#b9273e;--err-soft:#f0e0e5;--warn:#925603;--warn-soft:#ece6de;--chart-up:#1b6de0;--chart-down:#22c55e;--chart-3:#0d9488;--chart-4:#f59e0b;--chart-5:#0f7a58;--grid:rgba(26,31,39,0.075);--shadow-sm:0 1px 2px rgba(16,24,40,.05);--shadow:0 1px 2px rgba(16,24,40,.04),0 12px 30px -16px rgba(16,24,40,.20);--shadow-lg:0 30px 70px -28px rgba(16,24,40,.34);--elev-0:0 1px 2px rgba(16,24,40,.05);--elev-1:0 1px 2px rgba(16,24,40,.04),0 10px 26px -14px rgba(16,24,40,.20);--elev-2:0 2px 5px rgba(16,24,40,.07),0 20px 42px -20px rgba(27,109,224,.30);--glass:rgba(255,255,255,.82);--glass-edge:rgba(26,31,39,0.1);--glass-hi:rgba(255,255,255,.85);--float-shadow:0 1px 2px rgba(16,24,40,.07),0 12px 26px -8px rgba(16,24,40,.16),0 30px 60px -26px rgba(16,24,40,.26),0 48px 110px -58px rgba(27,109,224,.45);--mask:rgba(15,20,28,.44);--glow:0 10px 24px -10px rgba(27,109,224,.55);--tint:rgba(27,109,224,.08);--focus:rgba(27,109,224,.45);--code-bg:#f3f5f8;--zebra:#f8f9fb;}
+html[data-mode="dark"][data-scheme="azure"]{--bg:#0d1016;--side:#11151c;--card:#151a22;--text:#e6eaf0;--muted:#a7aeba;--line:#232a34;--hover:#1b222c;--acc:#5b9cf8;--acc2:#2f6fd0;--acc-soft:#1a283c;--acc-text:#7cabf9;--on-acc:#0b1017;--acc-btn:#5b9cf8;--acc2-btn:#4780d6;--ok:#2fca7f;--ok-soft:#133028;--err:#f06a6a;--err-soft:#341f24;--warn:#eab308;--warn-soft:#332c14;--chart-up:#5b9cf8;--chart-down:#2fca7f;--chart-3:#2dd4bf;--chart-4:#fbbf24;--chart-5:#2fca7f;--grid:rgba(255,255,255,.07);--shadow-sm:0 1px 2px rgba(0,0,0,.4);--shadow:0 1px 2px rgba(0,0,0,.35),0 12px 30px -16px rgba(0,0,0,.7);--shadow-lg:0 30px 70px -28px rgba(0,0,0,.85);--elev-0:0 1px 2px rgba(0,0,0,.4);--elev-1:0 1px 2px rgba(0,0,0,.35),0 10px 26px -14px rgba(0,0,0,.55);--elev-2:0 2px 5px rgba(0,0,0,.45),0 20px 42px -20px rgba(91,156,248,.30);--glass:rgba(255,255,255,.10);--glass-edge:rgba(230,234,240,0.12);--glass-hi:rgba(255,255,255,.11);--float-shadow:0 1px 2px rgba(0,0,0,.45),0 12px 26px -8px rgba(0,0,0,.62),0 30px 60px -26px rgba(0,0,0,.72),0 48px 110px -58px rgba(91,156,248,.45);--mask:rgba(0,0,0,.58);--glow:0 10px 24px -10px rgba(91,156,248,.55);--tint:rgba(91,156,248,.08);--focus:rgba(91,156,248,.45);--code-bg:#171d25;--zebra:#181e28;}
 
 /* --- indigo 靛夜 --- */
 html[data-mode="light"][data-scheme="indigo"]{--bg:#f5f6fd;--side:#ffffff;--card:#ffffff;--text:#191c2e;--muted:#5c6281;--line:#e4e7f5;--hover:#eef0fb;--acc:#6366f1;--acc2:#0891b2;--acc-soft:#e5e6fc;--acc-text:#4f46e5;--on-acc:#ffffff;--acc-btn:#5f62e7;--acc2-btn:#087b97;--ok:#0f7255;--ok-soft:#dcebec;--err:#b33859;--err-soft:#f2e2ec;--warn:#a24d0c;--warn-soft:#eee4e2;--chart-up:#6366f1;--chart-down:#10b981;--chart-3:#0891b2;--chart-4:#f59e0b;--chart-5:#0f8f63;--grid:rgba(25,28,46,0.075);--shadow-sm:0 1px 2px rgba(16,24,40,.05);--shadow:0 1px 2px rgba(16,24,40,.04),0 12px 30px -16px rgba(16,24,40,.20);--shadow-lg:0 30px 70px -28px rgba(16,24,40,.34);--elev-0:0 1px 2px rgba(16,24,40,.05);--elev-1:0 1px 2px rgba(16,24,40,.04),0 10px 26px -14px rgba(16,24,40,.20);--elev-2:0 2px 5px rgba(16,24,40,.07),0 20px 42px -20px rgba(99,102,241,.30);--glass:rgba(255,255,255,.82);--glass-edge:rgba(25,28,46,0.1);--glass-hi:rgba(255,255,255,.85);--float-shadow:0 1px 2px rgba(16,24,40,.07),0 12px 26px -8px rgba(16,24,40,.16),0 30px 60px -26px rgba(16,24,40,.26),0 48px 110px -58px rgba(99,102,241,.45);--mask:rgba(15,20,28,.44);--glow:0 10px 24px -10px rgba(99,102,241,.55);--tint:rgba(99,102,241,.08);--focus:rgba(99,102,241,.45);--code-bg:#f0f2fc;--zebra:#f6f7fd;}
@@ -246,7 +246,7 @@ html[data-radius="soft"]{--shape-f:1.32}
    用户级「圆角/密度」只做乘数，不再把基准改写成另一套数值。 */
 :root{
 /* SHAPE:BEGIN */
-  --shape-nav:10px;--shape-btn:10px;--shape-input:10px;--shape-chip:7px;--shape-card:14px;--shape-dialog:20px;--shape-panel:20px;--sh-nav-h:34px;--sh-btn-h:30px;--sh-input-h:34px;--sh-pad-card:18px;--sh-gap-card:16px;--st-side-w:240px;--st-bar-h:52px;--st-bar-r:14px;--st-nav-r:10px;--st-ind-r:0px;
+  --shape-nav:8px;--shape-btn:8px;--shape-input:8px;--shape-chip:6px;--shape-card:12px;--shape-dialog:16px;--shape-panel:16px;--sh-nav-h:32px;--sh-btn-h:32px;--sh-input-h:32px;--sh-pad-card:16px;--sh-gap-card:20px;--st-side-w:240px;--st-bar-h:56px;--st-bar-r:0px;--st-nav-r:8px;--st-ind-r:0px;
 /* SHAPE:END */
 --sh-nav:calc(var(--shape-nav) * var(--shape-f));--sh-btn:calc(var(--shape-btn) * var(--shape-f));--sh-input:calc(var(--shape-input) * var(--shape-f));--sh-chip:calc(var(--shape-chip) * var(--shape-f));--sh-card:calc(var(--shape-card) * var(--shape-f));--sh-dialog:calc(var(--shape-dialog) * var(--shape-f));--sh-panel:calc(var(--shape-panel) * var(--shape-f));
 --r-xl:var(--sh-panel);--r-lg:var(--sh-card);--r:var(--sh-btn);--r-sm:var(--sh-chip);
@@ -255,6 +255,9 @@ html[data-radius="soft"]{--shape-f:1.32}
 
 /* ============ 基础 ============ */
 *{box-sizing:border-box;margin:0;padding:0}
+/* 关闭的 details 必须真的不占布局。Chrome 156 实测仍会给内容算高度，
+   只靠 UA 规则会让「默认折叠」变成「视觉上收起、页面仍被撑长」。 */
+details:not([open]) > *:not(summary){display:none}
 /* button 不写 color 就会拿 UA 的 buttontext（恒定黑）。暗色下这些纯文字按钮
    就成了黑字压深底——主题浮层里的配色名实测 1.20:1。统一让它继承。 */
 button{color:inherit;font-family:inherit}
@@ -336,6 +339,9 @@ html[data-boot-view="apply"] #v-apply{display:block!important}
    压住的话会误判成「只有当前这一组有内容」。 */
 html[data-boot-sect="common"] #v-settings .card[data-sect]:not([data-sect="common"]),
 html[data-boot-sect="security"] #v-settings .card[data-sect]:not([data-sect="security"]){display:none!important}
+/* 分组包裹层在整组卡片都收走后一起收掉，避免留下 0 高的空块 */
+#v-settings > .need-admin:not(:has(.card[data-sect]:not([hidden]))),
+#v-settings > .need-owner:not(:has(.card[data-sect]:not([hidden]))){display:none!important}
 /* 按钮高亮：先把 HTML 写死的「常用 .on」还原成未选中，再给目标组套上
    .seg-lg button.on 的同一套观感。两条同权重，靠源序决定，别调换。 */
 html[data-boot-sect] #set_sect_seg button.on{background:none;color:var(--muted);box-shadow:none}
@@ -752,6 +758,17 @@ body[data-role="admin"] .need-owner{display:none!important}
 .chip.ok{background:var(--ok-soft);color:var(--ok)}
 .chip.warn{background:var(--warn-soft);color:var(--warn)}
 .chip.err{background:var(--err-soft);color:var(--err)}
+/* 覆盖提示在手机上优先保行数：同一枚芯片保留完整名与短名两份文本，
+   宽屏读全名，窄屏只读短名，完整说明仍在 title / aria-label 里。
+   三个「内置」类别行为一致，窄屏合并成一枚「内置 3 类」，宽屏仍逐个列出。 */
+.cover-short{display:none}
+.cover-builtin-group{display:none}
+@media (max-width:560px){
+  .cover-full{display:none}
+  .cover-short{display:inline}
+  .cover-builtin-item{display:none}
+  .cover-builtin-group{display:inline-flex}
+}
 
 /* 图表容器 */
 .chart-wrap{position:relative;width:100%;min-width:0}
@@ -839,6 +856,28 @@ label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:5px}
 textarea{min-height:96px;font-family:var(--mono);font-size:12.5px;resize:vertical}
 .frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:16px;align-items:end}
 .frm .full{grid-column:1/-1}
+/* SMTP 登录三项（用户名/密码/发件人）在手机上收进折叠段：
+   默认只留收件邮箱、服务器、端口，避免 6 个 44–56px 输入把「保存并启用」
+   推到首屏之外。桌面端不折叠，仍按原来的两行铺开。 */
+.smtp-more-toggle{display:none;width:100%;align-items:center;justify-content:space-between;gap:10px;
+  min-height:36px;margin:2px 0 0;padding:9px 0;border:0;border-top:1px dashed var(--line);
+  background:none;color:var(--text);font-family:var(--font);font-size:13px;text-align:left;cursor:pointer}
+.smtp-more-toggle .muted{font-weight:400}
+.smtp-more-toggle::after{content:"▾";color:var(--muted);font-size:12px;transition:transform var(--t-fast)}
+.smtp-more-toggle[aria-expanded="true"]::after{transform:rotate(180deg)}
+@media (max-width:560px){
+  .smtp-more-toggle{display:flex}
+  .smtp-more-body{display:none}
+  .smtp-more-body.open{display:grid}
+  /* 服务器和端口并排：主机占 2/3，端口 1/3。邮箱/用户名/发件人仍整行，
+     避免邮箱地址在 147px 的半列里被截断。 */
+  #fa_pane_email .smtp-main{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #fa_pane_email .smtp-main>div:nth-child(1){grid-column:span 6}
+  #fa_pane_email .smtp-main>div:nth-child(2){grid-column:span 4}
+  #fa_pane_email .smtp-main>div:nth-child(3){grid-column:span 2}
+  .smtp-port-full{display:none}
+  .smtp-btn-note{display:none}
+}
 /* 明确要两列的表单：窄屏必须退回一列。
    以前这里在 HTML 上写内联 style="grid-template-columns:1fr 1fr"，媒体查询盖不掉，
    手机上两列各 ~150px，里面的 .seg（三个按钮）撑破列宽、把整个页面顶出横向滚动条。 */
@@ -890,6 +929,13 @@ label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;alig
 .tag-chip .x:hover{opacity:1;color:var(--err)}
 .tag-empty{font-size:12.5px;color:var(--muted)}
 .seg.sm button{padding:4px 9px;font-size:12px;min-height:24px;display:inline-flex;align-items:center}
+/* 二次验证方式的分段按钮视觉高度按皮肤（HIG 22 / Ant 28 / M3 32 / base 23），
+   但可点击目标统一补到 ≥32：用透明伪元素扩热区，不改视觉高度，也不把
+   24px 的 HIG 控件画成 32px 的方盒子。只作用于 #fa_method，避免全局小分段
+   在密集卡片里互相压热区。 */
+#fa_method button{position:relative}
+#fa_method button::after{content:"";position:absolute;left:0;right:0;top:50%;
+  height:max(32px,calc(100% + 8px));transform:translateY(-50%);pointer-events:auto}
 /* 大号分段控件：设置页分组用。图标 + 文字、15px、44px 高，
    比 .seg 的 13px/28px 明显一档，远看也能认出当前在哪一组。
    放在 .seg 之后：两者选择器权重相同，靠源序覆盖基础尺寸。
@@ -1083,7 +1129,7 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
 #ibtbody .ib-acts{position:relative}
 /* 浮层横向排在「更多」左边、与按钮同一行：竖向弹会盖住下一行的「更多」，
    点第二行反而触发第一行的「自检」。横向只压住同一行的其他格，行高不变。 */
-#ibtbody .ib-more-list{position:absolute;right:100%;top:0;z-index:30;margin:0 6px 0 0;padding:4px;
+#ibtbody details.ib-more[open] > .ib-more-list{position:absolute;right:100%;top:0;z-index:30;margin:0 6px 0 0;padding:4px;
   display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;width:max-content;
   background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg)}
 .cl-more{display:inline-block;position:relative;vertical-align:top;margin-left:6px}
@@ -1091,7 +1137,7 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
    浮层右对齐挂在操作格下沿，宽度落在表格框内，不会被 .tbl-wrap 的 overflow 裁掉；
    最后一行改为向上弹，避免超出表格框底。 */
 #cltbody .cl-acts{position:relative}
-#cltbody .cl-more-list{position:absolute;right:100%;top:0;z-index:30;margin:0 6px 0 0;padding:4px;
+#cltbody details.cl-more[open] > .cl-more-list{position:absolute;right:100%;top:0;z-index:30;margin:0 6px 0 0;padding:4px;
   display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;width:max-content;
   background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg)}
 /* 浮层展开时本行其余格变淡并让出指针：横排浮层会压住同一行的用户数与开关，
@@ -1164,7 +1210,7 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
   #v-inbounds [data-vsect="inbound"] .ib-more{flex:1 1 calc(50% - 3px)}
   #v-inbounds [data-vsect="inbound"] .ib-more>summary{width:100%;justify-content:center}
   #v-inbounds [data-vsect="inbound"] .ib-more[open]{flex:1 1 100%}
-  #v-inbounds [data-vsect="inbound"] .ib-more-list{display:grid;
+  #v-inbounds [data-vsect="inbound"] details.ib-more[open] > .ib-more-list{display:grid;
     grid-template-columns:repeat(2,minmax(0,1fr));position:static;gap:6px;margin:6px 0 0;
     width:auto;min-width:0;padding:0;background:none;border:0;box-shadow:none}
   #v-inbounds [data-vsect="inbound"] .ib-more-list .btn{width:100%}
@@ -1203,7 +1249,7 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
   #v-inbounds [data-vsect="user"] .cl-more{flex:1 1 calc(50% - 3px);margin-left:0}
   #v-inbounds [data-vsect="user"] .cl-more>summary{width:100%;justify-content:center}
   #v-inbounds [data-vsect="user"] .cl-more[open]{flex:1 1 100%}
-  #v-inbounds [data-vsect="user"] .cl-more-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  #v-inbounds [data-vsect="user"] details.cl-more[open] > .cl-more-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
     position:static;gap:6px;margin:6px 0 0;width:auto;min-width:0;padding:0;background:none;border:0;box-shadow:none}
   #v-inbounds [data-vsect="user"] .cl-more-list .btn{width:100%}
   #v-inbounds [data-vsect="user"] tbody tr.cl-empty-tr{display:block;padding:0;border-bottom:0}
@@ -1214,6 +1260,44 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
 @media (max-width:960px){.tbl-hint{display:block;text-align:center;font-size:11.5px;
   color:var(--muted);padding:0 0 7px;letter-spacing:.02em}}
 .tbl-wrap{overflow-x:auto;margin:0 -4px;border-radius:var(--r-lg)}
+/* 手机用户流量表：8 列在 390 上只能露出前 4 列，合计在右缘被截。
+   ≤760 改成每用户一张卡：用户/状态、合计/配额、上行/下行/用量三行；
+   760 以上表格宽 694 已能完整落在容器内，恢复桌面表格与列语义。 */
+@media (max-width:760px){
+  #v-traffic .tr-tbl{display:block;width:100%;min-width:0}
+  #v-traffic .tr-tbl thead{display:none}
+  #v-traffic .tr-tbl tbody{display:block}
+  #v-traffic .tr-tbl tr{position:relative;display:grid;
+    grid-template-columns:minmax(0,1fr) auto auto;
+    grid-template-areas:"user total status" "up down quota" "usage usage usage";
+    gap:2px 8px;padding:9px 2px 9px 22px;border-bottom:1px solid var(--line)}
+  #v-traffic .tr-tbl td{display:block;border:none;padding:0;min-width:0;height:auto;
+    white-space:normal;text-align:left}
+  #v-traffic .tr-tbl td.num{white-space:nowrap}
+  #v-traffic .tr-tbl .tr-rank{position:absolute;left:0;top:10px;width:18px;font-size:.82em}
+  #v-traffic .tr-tbl .tr-user{grid-area:user;overflow-wrap:anywhere}
+  #v-traffic .tr-tbl .tr-status{grid-area:status;justify-self:end;align-self:center}
+  #v-traffic .tr-tbl .tr-total{grid-area:total;justify-self:end;font-weight:700;
+    font-size:1.06em;line-height:1.3;white-space:nowrap}
+  #v-traffic .tr-tbl .tr-total::before{content:"合计 ";display:inline;
+    font-size:.82em;font-weight:400;color:var(--muted)}
+  #v-traffic .tr-tbl td:nth-child(3){grid-area:up}
+  #v-traffic .tr-tbl td:nth-child(4){grid-area:down;padding-left:8px}
+  #v-traffic .tr-tbl .tr-usage{grid-area:usage;white-space:nowrap}
+  #v-traffic .tr-tbl .tr-quota{grid-area:quota;justify-self:end;text-align:right;white-space:nowrap}
+  #v-traffic .tr-tbl td[data-label]::before{content:attr(data-label);display:inline;
+    font-size:.82em;line-height:1.2;color:var(--muted);margin-right:4px}
+  #v-traffic .tr-tbl .tr-usage .progress{width:100%;max-width:150px;margin-right:4px}
+  #v-traffic .tr-tbl tr.empty-row{display:block;padding:10px 2px}
+  #v-traffic .tr-tbl tr.empty-row td{display:block;text-align:left}
+  #v-traffic .tr-tbl tr.empty-row td::before{display:none}
+}
+/* 320 上“上行 3.35 GB / 下行 38.74 GB / 配额 50 GB”挤在一行会把数值拆成两行；
+   再让一步：总量与配额一行、上下行一行、用量整行。 */
+@media (max-width:360px){
+  #v-traffic .tr-tbl tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+    grid-template-areas:"user user status" "total total quota" "up down down" "usage usage usage"}
+}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
 th{color:var(--muted);font-weight:600;font-size:12px;background:var(--hover);position:sticky;top:0;z-index:1}
@@ -1263,10 +1347,13 @@ td.num{font-variant-numeric:tabular-nums}
 /* 「可更新」列：徽标左对齐，各行起点一致；没有新版本时只留一个淡灰短横 */
 .upd-none{font-size:12px} /* 曾经 opacity:.75，把 12px 压到 3.9:1；正文要 4.5，"最新"这种不该靠变淡表达 */
 .upd-new{white-space:nowrap}
-/* 操作列：统一 26px 高、同一基线、间距 6px。
-   下拉原来比按钮高 2px（29 vs 27），一列看下来按钮不在一条基线上。 */
+/* 操作列：同一基线、间距 6px。base 的文件面板语言把行内动作定为 30，
+   与 base 主按钮同 token；HIG 20 / M3 32 / Ant 20 各按自家 kit，不跟着抬。
+   下拉与按钮同高，否则一列看下来不在一条基线上。 */
 .upd-acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
 .upd-acts .btn.sm,.upd-acts .sel-sm{height:26px;flex:none}
+html[data-skin="base"] .upd-acts .btn.sm,
+html[data-skin="base"] .upd-acts .sel-sm{height:30px}
 .upd-acts .sel-sm + .btn{margin-left:0}
 @media (max-width:760px){
   /* 六列在任何窄卡片里都放不下（组件名、徽标、按钮各自 nowrap），
@@ -1316,8 +1403,10 @@ td.num{font-variant-numeric:tabular-nums}
 .tpop{position:absolute;bottom:0;left:calc(100% + 6px);width:640px;max-height:calc(100vh - 40px);overflow:auto;
   background:var(--card);border:1px solid var(--line);
   border-radius:var(--r-xl);box-shadow:var(--shadow-lg);padding:14px;z-index:50;
-  opacity:0;transform:translateY(8px) scale(.98);pointer-events:none;transition:opacity var(--t-fast),transform var(--t-fast)}
-.tpop.show{opacity:1;transform:none;pointer-events:auto}
+  opacity:0;visibility:hidden;transform:translateY(8px) scale(.98);pointer-events:none;
+  transition:opacity var(--t-fast),transform var(--t-fast),visibility 0s linear var(--t-fast)}
+.tpop.show{opacity:1;visibility:visible;transform:none;pointer-events:auto;
+  transition:opacity var(--t-fast),transform var(--t-fast),visibility 0s}
 .tpop-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .tpop-h b{font-size:13px}
 .tpop-sub{font-size:11px;color:var(--muted);margin:12px 0 7px;display:flex;align-items:center;gap:6px}
@@ -1400,6 +1489,30 @@ td.num{font-variant-numeric:tabular-nums}
 .ap-sum .ok{color:var(--ok)} .ap-sum .warn{color:var(--warn)} .ap-sum .err{color:var(--err)}
 .ap-detail summary{cursor:pointer;font-size:12.5px;padding:4px 0;user-select:none}
 .ap-detail[open] summary{margin-bottom:6px}
+/* 任务层：技术参数和长说明默认收起，只露一行摘要；展开后仍按正文阅读。 */
+.hint-more{margin:8px 0 12px}
+.hint-more>summary{cursor:pointer;font-size:12.5px;line-height:1.5;color:var(--muted);padding:2px 0;user-select:none}
+.hint-more[open]>summary{margin-bottom:6px}
+.hint-more p{margin:0 0 8px}
+.hint-more p:last-child{margin-bottom:0}
+.adv-box{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.adv-box>summary{cursor:pointer;font-size:13px;font-weight:600;padding:2px 0;user-select:none}
+.adv-box[open]>summary{margin-bottom:8px}
+/* 规则集是低频决策层：默认只露已选摘要，展开后才出现 108 条和下载源。 */
+.rules-fold>summary{list-style:none;cursor:pointer;user-select:none}
+.rules-fold>summary::-webkit-details-marker{display:none}
+.rules-fold>summary>h3{margin-bottom:0}
+.rules-fold[open]>summary{margin-bottom:12px}
+.rules-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+/* Release Notes 是决策正文，不是表单输入：不继承 .input 的 34px 固定高度。 */
+.release-notes{max-height:240px;overflow:auto;font-size:12.5px;line-height:1.65;white-space:normal;
+  padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);
+  overflow-wrap:anywhere}
+.release-notes p{margin:0 0 8px}
+.release-notes p:last-child{margin-bottom:0}
+.release-notes ul{margin:0 0 8px 1.1em;padding:0}
+.release-notes li{margin:2px 0}
+.release-notes h1,.release-notes h2,.release-notes h3,.release-notes h4{font-size:13px;margin:0 0 6px}
 .ap-res pre{max-height:260px;margin:0}
 /* 桌面弹窗 600px 宽，内核下拉撑满整行会空出一大片；手机上又该占满。
    「修订历史」推到右端，窄屏换行后回到左端，跟上面两个按钮对齐。 */
@@ -1766,9 +1879,20 @@ canvas{display:block;width:100%}
   #nav{display:none}
   .side-apply{display:none}
   .side-foot{gap:0}
+  /* 手机底栏只留一个 44/48 的主题入口；退出登录移入「更多」。
+     两个 30px 控件并排时，44/48 热区会互相盖住，也无法在不改 5 个导航项
+     合同宽度的情况下同时放大。底栏宽度锁回原值，导航项宽度保持不变。 */
+  .side-foot{width:64px;justify-content:center}
+  html[data-skin="hig"] .side-foot{width:62px}
+  html[data-skin="m3"] .side-foot{width:68px}
+  .side-foot [data-act="logout"].theme-btn{display:none}
+  .side-foot .theme-btn{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center}
+  html[data-skin="m3"] .side-foot .theme-btn{width:48px;height:48px}
+  /* 48 的主题入口把底栏撑高 3.8px：收 M3 手机底栏上下内边距，
+     合同仍是 61.2 高 / y 782.8；导航项自身高度不变。 */
+  html[data-skin="m3"] .side{padding-top:6.1px;padding-bottom:calc(6.1px + env(safe-area-inset-bottom))}
   /* 底栏横排，两个按钮并排、只留图标 */
   .side-tools{flex-direction:row;gap:4px}
-  .side-foot .theme-btn{width:auto;padding:7px}
   .side-foot .theme-btn span{display:none}
 }
 @media (max-width:360px){
@@ -1907,14 +2031,21 @@ html.upwaiting body{overflow:hidden;overscroll-behavior:none}
 .upwait-hint{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.75;text-align:left}
 .upwait-hint code{font-family:var(--mono);font-size:11.5px;background:var(--hover);
   padding:1px 5px;border-radius:4px}
+/* 规则集折叠摘要：标题外边距交给 summary 统一控制，四皮肤一致。 */
+html[data-skin] .rules-fold>summary>h3{margin-bottom:0}
+
 /* SKINS:BEGIN 由 deploy/build-skins.py 生成，勿手改；源文件 design/v2/skins/*.css */
 
-/* ===== 原版 文件面板 · 来自 design/v2/skins/base.css ===== */
+/* ===== 默认 Triune v3 · 来自 design/v2/skins/base.css ===== */
 /* ==========================================================================
-   Triune Panel · 皮肤层：原版（文件面板）
+   Triune Panel · 皮肤层：默认（Triune v3）
    --------------------------------------------------------------------------
-   原版不是「没有规范」，而是自定一套：控件与卡片同一族圆角，只按尺寸分档；
-   行高紧凑、留白 18，为的是同屏塞下更多内核状态。
+   默认皮肤就是「这套产品本来的样子」，不是「没有规范」。数值来自 Triune v3
+   设计稿与 DPP 1.33.3 §7.10 K11：
+
+   · 圆角只有三档 8 / 12 / 16，高只有三档 28 / 32 / 36，纵向块间恒 20；
+   · 侧栏 240 + 顶栏 56 贴顶，页内内距 24 / 44 / 28 / 28；
+   · 小字（≤12.5px）一律用 --muted（ink2），三级文字只给图标与占位。
 
    本节是形状与节奏的唯一出口：高度、圆角、内边距、间距都在这里给全，
    不再依赖「某处写过一次 + 皮肤里再补一点」。
@@ -1928,11 +2059,31 @@ html[data-skin="base"] .mnav-item{
   height:var(--sh-nav-h);border-radius:var(--sh-nav);
 }
 html[data-skin="base"] .btn{
-  height:var(--sh-btn-h);padding:0 12px;border-radius:var(--sh-btn);
+  height:var(--sh-btn-h);padding:0 14px;border-radius:var(--sh-btn);font-size:12.5px;
 }
-html[data-skin="base"] .input{
+/* 主按钮不发光：v3 的层级靠「填充色 vs 描边」区分，不靠投影。
+   发光会让同一屏里出现第二个视觉重心，和页面标题抢注意力。 */
+html[data-skin="base"] .btn.primary{box-shadow:none}
+html[data-skin="base"] .btn.sm{height:28px;padding:0 10px;border-radius:6px}
+html[data-skin="base"] .input,
+html[data-skin="base"] select{
   height:var(--sh-input-h);padding:0 10px;border-radius:var(--sh-input);
+  background:var(--card);border-color:color-mix(in srgb,var(--text) 16%,var(--line));
 }
+/* 分段控件（外观、目标、使用目标这类）：轨道 32、内块 28 / 圆角 6，
+   与按钮 32 / chip 28 同一套刻度，不再各写一个尺寸。 */
+html[data-skin="base"] .seg{padding:2px;gap:2px;border-radius:var(--sh-btn)}
+html[data-skin="base"] .seg button{
+  height:28px;padding:0 10px;border-radius:6px;font-size:12.5px;
+}
+html[data-skin="base"] .seg.sm button{height:24px;min-height:0;padding:0 8px;font-size:12px}
+/* 页内页签（设置/入站与用户/节点与配置的分段）：v3 是 32 高的文字标签，
+   不是 44 高的大按钮——它只回答「现在在哪个段」，不承担主操作的分量。 */
+html[data-skin="base"] .seg-lg{padding:0;gap:4px;border-radius:var(--sh-btn)}
+html[data-skin="base"] .seg-lg button{
+  height:32px;padding:0 14px;border-radius:var(--sh-btn);font-size:13px;gap:7px;letter-spacing:0;
+}
+html[data-skin="base"] .seg-lg button svg{width:16px;height:16px}
 html[data-skin="base"] textarea{
   border-radius:var(--sh-input);
 }
@@ -1942,6 +2093,7 @@ html[data-skin="base"] .card{
 }
 html[data-skin="base"] .kpi{
   padding:calc(var(--sh-pad-card) * var(--dens-f));border-radius:var(--sh-card);
+  background:var(--card);border:1px solid var(--line);box-shadow:none;
 }
 /* 指标图标 20 / 无底盘：和 32px 的 .qi 动作图标拉开层级，避免 KPI 看起来像按钮。 */
 html[data-skin="base"] .kpi-ic{width:20px;height:20px;border-radius:0}
@@ -1960,45 +2112,82 @@ html[data-skin="base"] .cmdbar{
 }
 
 /* ---------------- 徽标 / 筛选计数 / 筛选 chip / toast 动作 ----------------
-   DPP-1.0 v1.3.0 §7.1 原则二：尺寸、内距、字号、圆角属于皮肤外观，三套各写一份，
-   共用层只留 display / 对齐 / 颜色。本组数值等于原版既有渲染值，本轮不改外观。 */
-html[data-skin="base"] .badge{gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500}
-html[data-skin="base"] .nav-item .badge{font-size:10px;padding:1px 6px}
-html[data-skin="base"] .ib-q-n.on{padding:2px 8px;border-radius:999px}
-html[data-skin="base"] .cl-chip{gap:6px;height:32px;padding:0 10px;border-radius:999px;font-size:12.5px}
-html[data-skin="base"] .toast-act{height:32px;padding:0 12px;border-radius:var(--r-sm);font-size:13px}
+   尺寸、内距、字号、圆角属于皮肤外观，四套各写一份，共用层只留 display /
+   对齐 / 颜色。默认皮肤按 v3：徽标 20 高、5 圆角、11px——比胶囊更像标签，
+   和 32 高的按钮、28 高的 chip 拉开层级。 */
+html[data-skin="base"] .badge{gap:4px;height:20px;padding:0 7px;border-radius:5px;font-size:11px;font-weight:600}
+html[data-skin="base"] .nav-item .badge{font-size:10px;padding:0 6px;height:18px}
+html[data-skin="base"] .ib-q-n.on{padding:2px 8px;border-radius:5px}
+html[data-skin="base"] .cl-chip{gap:6px;height:28px;padding:0 10px;border-radius:6px;font-size:12.5px}
+html[data-skin="base"] .tag-chip{height:28px;padding:0 10px;border-radius:6px;font-size:12.5px}
+html[data-skin="base"] .toast-act{height:28px;padding:0 12px;border-radius:var(--r-sm);font-size:12.5px}
+
+/* ---------------- 正文与表格 ----------------
+   v3 正文恒 13/1.6；表头 11px 只出现一次，数据行 44 高保证一眼扫完不断行。 */
+html[data-skin="base"] body{font-size:13px}
+html[data-skin="base"] table{font-size:13px}
+/* 表头不填灰底：v3 里「表头」由 11px 小字 + 一条下分隔线表达，填色会和
+   数据行的斑马纹抢层级。sticky 仍需要不透明底，所以给 --card 而不是 --hover。 */
+html[data-skin="base"] th{height:36px;padding:0 12px;font-size:11px;font-weight:600;color:var(--muted);background:var(--card)}
+html[data-skin="base"] tbody td{height:44px;padding:0 12px}
 
 /* ==========================================================================
-   骨架（原版 · 文件面板）
+   骨架（默认 · 顶栏贴顶 + 文字侧栏 + 卡片）
    --------------------------------------------------------------------------
-   240px 文字侧栏 + 浮动命令条 + 独立卡片 + 侧栏底部常驻主按钮。
-   数值同属原版语言，放在本皮肤层；structure.css 只留通用结构规则。
+   240px 文字侧栏 + 56 高顶栏（贴顶、下沿一条线，不再浮起来）+ 独立卡片。
+   数值同属默认语言，放在本皮肤层；structure.css 只留通用结构规则。
    ========================================================================== */
 @media (min-width:961px){
-  html[data-skin="base"]{--side-w:var(--st-side-w);--sh-edge:color-mix(in srgb,var(--text) 14%,transparent)}
+  html[data-skin="base"]{--side-w:var(--st-side-w)}
+
+  /* 侧栏贴边：不留外边距、不描边、不投影，只用一条右侧分隔线与内容分开。
+     贴边的理由是「导航是外壳，不是内容」——内容才需要浮起来区分层级，
+     外壳浮起来会让整页看起来像三张并排的卡片，眼睛不知道先看哪。 */
+  html[data-skin="base"] .side{
+    margin:0;border:none;border-right:1px solid var(--line);border-radius:0;
+    box-shadow:none;padding:0 10px 10px;background:var(--side);
+  }
+  /* 品牌区 56 与顶栏同高、下沿同一条线：两条竖线（侧栏右边界 + 顶栏下边界）
+     在左上角交成一个直角，这是这套骨架唯一的「框架感」。 */
+  html[data-skin="base"] .logo{
+    height:var(--st-bar-h);padding:0 8px;margin-bottom:8px;gap:8px;
+    border-bottom:1px solid var(--line);
+  }
+  html[data-skin="base"] .logo .mark{width:26px;height:26px;border-radius:8px}
+  html[data-skin="base"] .logo b{font-size:14px}
+
+  /* 顶栏贴顶、通栏、无圆角无阴影：它是页头，不是一张浮在内容上的卡。
+     标题（h1）落在这里，所以顶栏高度必须容得下 18px 标题 + 呼吸，取 56。 */
   html[data-skin="base"] .cmdbar{
-    max-width:none;width:auto;margin:14px 18px 0;padding:8px 12px;
-    height:var(--st-bar-h);border-radius:var(--st-bar-r);
-    box-shadow:var(--float-shadow),inset 0 1px 0 var(--glass-hi);
+    max-width:none;width:auto;margin:0;padding:0 24px;top:0;
+    height:var(--st-bar-h);border:none;border-bottom:1px solid var(--line);
+    border-radius:0;background:var(--card);box-shadow:none;flex-wrap:nowrap;
   }
-  html[data-skin="base"] .content{max-width:none;padding:14px 18px 28px}
-  html[data-skin="base"] #workbench{
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    grid-auto-rows:8px;row-gap:14px;column-gap:14px;
-  }
-  html[data-skin="base"] .wb-card{
-    background:var(--card);border:1px solid var(--line);border-radius:var(--sh-card);
-    box-shadow:var(--elev-1);padding:16px 18px;
-  }
-  html[data-skin="base"] .wb-card:hover{box-shadow:var(--elev-2);border-color:var(--acc-soft)}
+  html[data-skin="base"] .content{max-width:none;margin:0;padding:24px 44px 28px 28px}
+
+  html[data-skin="base"] .wb-card{padding:var(--dens-pad) calc(var(--dens-pad) + 4px)}
   html[data-skin="base"] .wb-head{margin-bottom:12px}
-  html[data-skin="base"] .side-apply{margin-top:12px;height:34px;border-radius:10px}
+  html[data-skin="base"] .side-apply{margin-top:12px;height:36px;border-radius:var(--sh-btn)}
 }
 
-/* 窄屏底栏：桌面 34 是鼠标行高，触屏按 44 才够按；沿用 34 会把 11px 标签压成 5px，
+/* 窄屏底栏：桌面 32 是鼠标行高，触屏按 44 才够按；沿用 32 会把 11px 标签压成 5px，
    标签被裁掉只剩半个字，底栏看起来像没对齐。 */
 @media (max-width:960px){
   html[data-skin="base"] .mnav-item{height:44px;padding:4px 1px}
+  /* 窄屏同样是「外壳贴边」：页头不浮、底栏不浮。手机上屏幕只有几百像素宽，
+     再给外壳留 8–12px 外边距 + 圆角 + 投影，等于把内容挤窄一档，还多出两块
+     「浮在半空」的灰边。 */
+  html[data-skin="base"] .cmdbar{
+    width:auto;margin:0;max-width:none;border-radius:0;border:none;
+    border-bottom:1px solid var(--line);background:var(--card);box-shadow:none;
+    padding:calc(8px + env(safe-area-inset-top)) 14px 8px;
+  }
+  html[data-skin="base"] .side{
+    border-radius:0;box-shadow:none;background:var(--card);
+  }
+  html[data-skin="base"] .content{
+    padding:16px 16px calc(28px + var(--nav-h,60px));
+  }
 }
 
 /* 更多数据：折叠区入口。与卡片同族圆角，但比卡片轻一档，明确是「展开」而不是内容。 */
@@ -3484,7 +3673,7 @@ html[data-skin] .cmdbar{flex:0 0 auto}
           <svg class="i" data-ms="language" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.7 1.2-1.5-.5-1.4.2-2.5 1.8-2.5h1.5c1.4 0 2.5-1.1 2.5-2.5A9 9 0 0 0 12 3z"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M325-111.5q-73-31.5-127.5-86t-86-127.5Q80-398 80-480.5t31.5-155q31.5-72.5 86-127t127.5-86Q398-880 480.5-880t155 31.5q72.5 31.5 127 86t86 127Q880-563 880-480.5T848.5-325q-31.5 73-86 127.5t-127 86Q563-80 480.5-80T325-111.5ZM480-162q26-36 45-75t31-83H404q12 44 31 83t45 75Zm-104-16q-18-33-31.5-68.5T322-320H204q29 50 72.5 87t99.5 55Zm208 0q56-18 99.5-55t72.5-87H638q-9 38-22.5 73.5T584-178ZM170-400h136q-3-20-4.5-39.5T300-480q0-21 1.5-40.5T306-560H170q-5 20-7.5 39.5T160-480q0 21 2.5 40.5T170-400Zm216 0h188q3-20 4.5-39.5T580-480q0-21-1.5-40.5T574-560H386q-3 20-4.5 39.5T380-480q0 21 1.5 40.5T386-400Zm268 0h136q5-20 7.5-39.5T800-480q0-21-2.5-40.5T790-560H654q3 20 4.5 39.5T660-480q0 21-1.5 40.5T654-400Zm-16-240h118q-29-50-72.5-87T584-782q18 33 31.5 68.5T638-640Zm-234 0h152q-12-44-31-83t-45-75q-26 36-45 75t-31 83Zm-200 0h118q9-38 22.5-73.5T376-782q-56 18-99.5 55T204-640Z"/></g></svg>
           <span>主题外观</span>
         </button>
-        <div class="tpop" id="themePop" role="dialog" aria-label="主题外观">
+        <div class="tpop" id="themePop" role="dialog" aria-label="主题外观" aria-hidden="true" inert>
           <div class="tpop-h"><b>主题外观</b><span class="muted" style="font-size:11px" id="themeNow">浅色 · 蔚蓝</span></div>
           <div class="mode-seg" id="modeSeg">
             <button data-mode="light" data-act="setMode" data-args='["light"]'>
@@ -3494,9 +3683,9 @@ html[data-skin] .cmdbar{flex:0 0 auto}
               <svg class="i" data-ms="dark_mode" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M480-120q-151 0-255.5-104.5T120-480q0-138 90-239.5T440-838q13-2 23 3.5t16 14.5q6 9 6.5 21t-7.5 23q-17 26-25.5 55t-8.5 61q0 90 63 153t153 63q31 0 61.5-9t54.5-25q11-7 22.5-6.5T819-479q10 5 15.5 15t3.5 24q-14 138-117.5 229T480-120Z"/></g></svg>
               暗色</button>
           </div>
-          <div class="tpop-sub">皮肤<span class="n" id="skinNow">原版</span></div>
+          <div class="tpop-sub">皮肤<span class="n" id="skinNow">默认</span></div>
           <div class="mode-seg axis-seg skin-seg" id="skinSeg">
-            <button data-skin-id="base" data-act="setSkin" data-args='["base"]' aria-pressed="true">原版</button>
+            <button data-skin-id="base" data-act="setSkin" data-args='["base"]' aria-pressed="true">默认</button>
             <button data-skin-id="hig" data-act="setSkin" data-args='["hig"]' aria-pressed="false">Apple HIG</button>
             <button data-skin-id="m3" data-act="setSkin" data-args='["m3"]' aria-pressed="false">Material 3</button>
             <button data-skin-id="ant" data-act="setSkin" data-args='["ant"]' aria-pressed="false">Ant Design</button>
@@ -3535,14 +3724,6 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         <span class="ci"><svg class="i" data-ms="search" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M380-320q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l224 224q11 11 11 28t-11 28q-11 11-28 11t-28-11L532-372q-30 24-69 38t-83 14Zm0-80q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></g></svg></span>
         <span>搜索页面与操作</span><span class="kbd">Ctrl K</span>
       </button>
-      <span class="cmd-quick">
-        <button class="btn need-admin" data-act="openInboundModal" title="新增入站">
-          <svg class="i" data-ms="add" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><path d="M12 5v14M5 12h14"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M440-440H240q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h200v-200q0-17 11.5-28.5T480-760q17 0 28.5 11.5T520-720v200h200q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H520v200q0 17-11.5 28.5T480-200q-17 0-28.5-11.5T440-240v-200Z"/></g></svg><span>新增入站</span></button>
-        <button class="btn" data-act="goto" data-args='["gen"]' title="生成配置">
-          <svg class="i" data-ms="tune" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M451.5-131.5Q440-143 440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5ZM160-200q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm131.5-171.5Q280-383 280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360q-17 0-28.5-11.5ZM480-440q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm131.5-171.5Q600-623 600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600q-17 0-28.5-11.5ZM160-680q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z"/></g></svg><span>生成配置</span></button>
-        <!-- 「应用配置」不在这里：它是动作，已经在侧栏底部常驻（手机在导航条最左格），
-             再放一枚同样的按钮，一屏就有两个「主操作」在抢注意力。 -->
-      </span>
       <span class="cmd-status">
         <span class="top-pill" id="pillCore"><i class="pulse"></i> 内核 <b>0/0</b></span>
         <span class="top-pill" id="pillLive">↓ —</span>
@@ -3662,7 +3843,7 @@ html[data-skin] .cmdbar{flex:0 0 auto}
       </div>
       <div class="card" data-vsect="traffic">
         <h3>用户流量 <span class="muted" style="font-weight:400">（每 5 秒采样）</span></h3>
-        <div class="tbl-wrap"><table>
+        <div class="tbl-wrap"><table class="tr-tbl">
           <thead><tr><th>#</th><th>用户</th><th class="ta-r">上行</th><th class="ta-r">下行</th><th class="ta-r">合计</th><th>用量</th><th class="ta-r">配额</th><th>状态</th></tr></thead>
           <tbody id="trtbody"></tbody>
         </table></div>
@@ -3727,16 +3908,20 @@ html[data-skin] .cmdbar{flex:0 0 auto}
           <button class="btn sm" data-act="loadOutbounds">刷新</button>
         </h3>
         <p class="muted" style="margin-bottom:12px">
-          面板是<b>服务端</b>：入站是给客户端连的，进来的流量只能从本机网卡出去，所以出站固定是
-          <code>direct</code>——这里没有「选出口」的余地。只有当你导入的路由里有 <code>block</code> 规则时，
-          面板才会补一条 <code>blackhole</code>，否则那条规则会因为找不到出站而让整份配置校验失败。
-          这一页只把<b>实际渲染出来的结果</b>摊开给人看，改不了任何东西。
+          服务端出站固定为 <code>direct</code>；只有导入的路由里含 <code>block</code> 规则时，面板才补一条 <code>blackhole</code>。
         </p>
-        <div id="ob_notes" style="margin-bottom:10px"></div>
         <div class="tbl-wrap"><table>
           <thead><tr><th>tag</th><th>类型</th><th>来源</th><th>说明</th></tr></thead>
           <tbody id="obtbody"></tbody>
         </table></div>
+        <div id="ob_notes" style="margin-top:10px"></div>
+        <details class="hint-more" style="margin-top:12px">
+          <summary>为什么出站只读</summary>
+          <p class="muted" style="margin:0">
+            面板是<b>服务端</b>：入站是给客户端连的，进来的流量只能从本机网卡出去，所以这里没有「选出口」的余地。
+            这一页只把<b>实际渲染出来的结果</b>摊开给人看，改不了任何东西；否则那条 <code>block</code> 规则会因为找不到出站而让整份配置校验失败。
+          </p>
+        </details>
       </div>
       <div class="card">
         <h3>路由规则<span class="muted" style="font-weight:400">（按生效顺序，越靠前越优先）</span></h3>
@@ -3765,6 +3950,8 @@ html[data-skin] .cmdbar{flex:0 0 auto}
           <h3>系统概览<span class="spacer"></span></h3>
           <div id="ho_sys"></div>
           <p class="muted" id="ho_sys_warn" style="margin-top:8px;font-size:12px"></p>
+          <p class="muted" style="margin:14px 0 2px">网络栈</p>
+          <div id="ho_meta"></div>
         </div>
 
         <div class="card">
@@ -3814,7 +4001,8 @@ html[data-skin] .cmdbar{flex:0 0 auto}
           能由面板安全代劳的项会带一个<b>修复</b>按钮——修复前先记原值，写完回读复检，
           不符自动恢复原状，之后随时可以<b>回退</b>。
         </p>
-        <div id="ho_meta" style="margin-bottom:12px"></div>
+        <p class="muted" style="margin:0 0 2px">检测对象</p>
+        <div id="ho_meta_ctx" style="margin-bottom:12px"></div>
         <div id="ho_checks"></div>
         <!-- 已修复记录：修复后体检项会转成 OK，修复按钮随之消失，
              所以回退入口必须单独驻留在这里，而不是挂在体检行上。 -->
@@ -4020,70 +4208,15 @@ html[data-skin] .cmdbar{flex:0 0 auto}
       </div>
 
       <div class="card" data-vsect="generate">
-        <h3>场景预设<span class="spacer"></span><span class="hint" id="gen_scn_count"></span></h3>
-        <div class="scn-grid" id="gen_scenarios"></div>
-        <p class="muted" id="gen_scn_desc" style="font-size:12.5px;margin-top:12px"></p>
-      </div>
-
-      <div class="card" data-vsect="generate">
-        <h3>自定义规则</h3>
-        <p class="muted" style="margin-bottom:8px">这里的规则<b>优先生效</b>：生成的配置里自定义规则排在所有规则集之前，
-          写一条就能盖掉下面任何勾选（标签是常驻的写库资产，与下方规则集无关）。<br>
-          每行一条，语法 <code>类型,值,策略</code>，策略可选 DIRECT / PROXY / REJECT。<br>
-        类型：DOMAIN、DOMAIN-SUFFIX、DOMAIN-KEYWORD、IP-CIDR、IP-CIDR6、GEOSITE、GEOIP。<br>
-        示例：<code>DOMAIN-SUFFIX,example.com,DIRECT</code>、<code>IP-CIDR,1.2.3.0/24,PROXY</code>、<code>GEOSITE,bilibili,DIRECT</code></p>
-        <textarea id="gen_rules" class="input mono" aria-label="自定义分流规则（每行一条，类型,值,策略）" style="min-height:96px" placeholder="DOMAIN-SUFFIX,corp.example.com,DIRECT&#10;DOMAIN-KEYWORD,baidu,DIRECT"></textarea>
-        <div class="tag-bar">
-          <span class="muted" style="font-size:12.5px;white-space:nowrap">规则标签</span>
-          <div id="gen_tags" class="tag-list"></div>
-          <div class="seg sm" id="tag_mode_seg" title="单选：点标签替换输入框内容；多选：逐个追加，再点一次取消">
-            <button data-v="single" class="on">单选</button>
-            <button data-v="multi">多选</button>
+        <details class="rules-fold">
+          <summary>
+            <h3>场景预设<span class="spacer"></span><span class="hint" id="gen_scn_count"></span><span class="hint">展开选择</span></h3>
+          </summary>
+          <div class="rules-body">
+            <div class="scn-grid" id="gen_scenarios"></div>
+            <p class="muted" id="gen_scn_desc" style="font-size:12.5px;margin-top:12px"></p>
           </div>
-          <button class="btn sm" data-act="openSaveTag">存为标签</button>
-        </div>
-      </div>
-
-      <div class="card" data-vsect="generate">
-        <h3>规则集<span class="spacer"></span>
-          <button class="btn sm" data-act="selectSets" data-args='[true]' title="勾选当前筛选下所有可用规则集">全选</button>
-          <button class="btn sm" data-act="selectSets" data-args='[false]' title="取消勾选当前筛选下的规则集">清空</button>
-          <span class="hint" id="gen_sets_count"></span>
-          <input id="gen_set_search" class="input" aria-label="搜索规则集" style="width:180px;min-width:0;max-width:100%;flex:0 1 180px;padding:5px 10px;font-size:12.5px"
-                 placeholder="搜索规则集…" data-act="filterSets">
-        </h3>
-        <p class="muted" style="margin-bottom:12px">苹果系统更新 / Apple ID 登录、Microsoft 账号登录、Windows 更新与激活、系统连通性检测等<b>关键服务域名始终强制直连</b>，不受这里的策略影响——它们走代理会导致更新失败、登录被判异地或系统误判「无网络」。
-           OneDrive <b>只强制直连登录 / 认证</b>，文件同步仍按你勾选的规则集走（勾 OneDrive = 代理就是代理，这是刻意的分寸：同步走代理只是慢，不是坏）。
-           想代理 App Store / Apple Music 等内容服务可勾选「Apple 服务」。
-           另外 <b>NTP（时间同步）与局域网 / 组播流量也按类别直连</b>——前者走代理会让系统时间漂移、TLS 证书随机报错，后者关系到投屏 / 打印机 / 智能家居的设备发现。
-          反过来也有<b>始终强制走代理</b>的：GitHub 全系（含 raw / objects / githubassets，以及 SSH 走的 IP 段）直连必然握手超时，所以即使你把这里的 GitHub 规则集改成「直连」也不会生效。
-          另外 <b>MediaFire 全站已内置直连</b>（含 download 下载节点），勾「海外 CDN = 代理」也照样直连。
-           勾选需要的规则集并指定策略（DIRECT 直连 / PROXY 代理 / REJECT 拦截）。
-           <b>默认策略按规则集推荐值带出</b>：国内站点 / 私有网络 DIRECT、广告与追踪 REJECT、境外服务 PROXY，勾选后仍可逐条改。
-           <b>同名域名被多条规则集覆盖时，按 REJECT → PROXY → DIRECT 的固定顺序命中，不按勾选先后</b>——
-           所以「Microsoft 设 DIRECT、OneDrive 设 PROXY」时重叠部分走的是 PROXY；想让某站直连，得把覆盖它的规则集都改成 DIRECT，或用上面的自定义规则显式覆盖。
-           每个分组标题右侧有本组「全选 / 清空」；顶部的「全选 / 清空」作用于当前搜索结果。
-           两者都会自动跳过本内核不可用的规则集——标记「仅 mihomo」「仅 singbox」的规则集在另一内核的上游并不存在，切换内核时会自动置灰。</p>
-        <!-- 覆盖提示：把「勾了哪些规则集」翻译成「哪一类服务有保障」。
-             只显示一行一个类别，不占版面；没有勾任何相关规则集时整块隐藏。 -->
-        <div id="gen_cover" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px"></div>
-        <div class="mirror-bar">
-          <span class="muted" style="font-size:12.5px;white-space:nowrap">下载源</span>
-          <select id="gen_mirror" class="input" style="width:auto" data-act="genMirrorSet" data-el="value"></select>
-          <input id="gen_mirror_prefix" class="input hide" aria-label="镜像前缀地址" style="flex:1;min-width:220px"
-                 placeholder="https://你的镜像前缀/" data-enter="checkMirror" title="回车即测试">
-          <button class="btn sm" data-act="checkMirror" title="真去拉一次规则集，确认拿到的是文件而不是网页">测试</button>
-          <span class="hint" id="gen_mirror_note"></span>
-        </div>
-        <div id="gen_mirror_probe" class="hide"></div>
-        <div id="gen_sets"></div>
-      </div>
-
-      <div class="card" data-vsect="generate">
-        <h3>自定义规则集</h3>
-        <p class="muted" style="margin-bottom:10px">添加远程规则订阅（mihomo 支持 .mrs/.yaml/.txt，sing-box 建议 .srs）。</p>
-        <div id="gen_csets"></div>
-        <button class="btn sm" data-act="addCustomSetRow">+ 添加规则集</button>
+        </details>
       </div>
 
       <div class="card" data-vsect="generate">
@@ -4103,6 +4236,84 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         <pre class="log hide" id="gen_out" style="max-height:360px;overflow:auto;margin-top:12px"></pre>
       </div>
     
+      <div class="card" data-vsect="generate">
+        <details class="rules-fold">
+          <summary><h3>自定义规则<span class="spacer"></span><span class="hint">展开编辑</span></h3></summary>
+          <div class="rules-body">
+            <p class="muted" style="margin-bottom:8px">这里的规则<b>优先生效</b>：生成的配置里自定义规则排在所有规则集之前，
+              写一条就能盖掉下面任何勾选（标签是常驻的写库资产，与下方规则集无关）。<br>
+              每行一条，语法 <code>类型,值,策略</code>，策略可选 DIRECT / PROXY / REJECT。<br>
+            类型：DOMAIN、DOMAIN-SUFFIX、DOMAIN-KEYWORD、IP-CIDR、IP-CIDR6、GEOSITE、GEOIP。<br>
+            示例：<code>DOMAIN-SUFFIX,example.com,DIRECT</code>、<code>IP-CIDR,1.2.3.0/24,PROXY</code>、<code>GEOSITE,bilibili,DIRECT</code></p>
+            <textarea id="gen_rules" class="input mono" aria-label="自定义分流规则（每行一条，类型,值,策略）" style="min-height:96px" placeholder="DOMAIN-SUFFIX,corp.example.com,DIRECT&#10;DOMAIN-KEYWORD,baidu,DIRECT"></textarea>
+            <div class="tag-bar">
+              <span class="muted" style="font-size:12.5px;white-space:nowrap">规则标签</span>
+              <div id="gen_tags" class="tag-list"></div>
+              <div class="seg sm" id="tag_mode_seg" title="单选：点标签替换输入框内容；多选：逐个追加，再点一次取消">
+                <button data-v="single" class="on">单选</button>
+                <button data-v="multi">多选</button>
+              </div>
+              <button class="btn sm" data-act="openSaveTag">存为标签</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card" data-vsect="generate">
+        <!-- 覆盖提示：把「勾了哪些规则集」翻译成「哪一类服务有保障」。
+             默认面就要看到，不能跟着规则集列表一起折叠；没有勾任何相关规则集时整块隐藏。 -->
+        <div id="gen_cover" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px"></div>
+        <details class="rules-fold">
+          <summary>
+            <h3>规则集<span class="spacer"></span><span class="hint" id="gen_sets_count"></span><span class="hint">展开调整</span></h3>
+          </summary>
+          <div class="rules-body">
+            <div class="rules-tools">
+              <button class="btn sm" data-act="selectSets" data-args='[true]' title="勾选当前筛选下所有可用规则集">全选</button>
+              <button class="btn sm" data-act="selectSets" data-args='[false]' title="取消勾选当前筛选下的规则集">清空</button>
+              <input id="gen_set_search" class="input" aria-label="搜索规则集" style="width:180px;min-width:0;max-width:100%;flex:0 1 180px;padding:5px 10px;font-size:12.5px"
+                     placeholder="搜索规则集…" data-act="filterSets">
+            </div>
+            <details class="hint-more">
+              <summary>强制直连、冲突顺序与内核差异</summary>
+              <p class="muted">苹果系统更新 / Apple ID 登录、Microsoft 账号登录、Windows 更新与激活、系统连通性检测等<b>关键服务域名始终强制直连</b>，不受这里的策略影响——它们走代理会导致更新失败、登录被判异地或系统误判「无网络」。
+               OneDrive <b>只强制直连登录 / 认证</b>，文件同步仍按你勾选的规则集走（勾 OneDrive = 代理就是代理，这是刻意的分寸：同步走代理只是慢，不是坏）。
+               想代理 App Store / Apple Music 等内容服务可勾选「Apple 服务」。
+               另外 <b>NTP（时间同步）与局域网 / 组播流量也按类别直连</b>——前者走代理会让系统时间漂移、TLS 证书随机报错，后者关系到投屏 / 打印机 / 智能家居的设备发现。
+              反过来也有<b>始终强制走代理</b>的：GitHub 全系（含 raw / objects / githubassets，以及 SSH 走的 IP 段）直连必然握手超时，所以即使你把这里的 GitHub 规则集改成「直连」也不会生效。
+              另外 <b>MediaFire 全站已内置直连</b>（含 download 下载节点），勾「海外 CDN = 代理」也照样直连。
+               勾选需要的规则集并指定策略（DIRECT 直连 / PROXY 代理 / REJECT 拦截）。
+               <b>默认策略按规则集推荐值带出</b>：国内站点 / 私有网络 DIRECT、广告与追踪 REJECT、境外服务 PROXY，勾选后仍可逐条改。
+               <b>同名域名被多条规则集覆盖时，按 REJECT → PROXY → DIRECT 的固定顺序命中，不按勾选先后</b>——
+               所以「Microsoft 设 DIRECT、OneDrive 设 PROXY」时重叠部分走的是 PROXY；想让某站直连，得把覆盖它的规则集都改成 DIRECT，或用上面的自定义规则显式覆盖。
+               每个分组标题右侧有本组「全选 / 清空」；顶部的「全选 / 清空」作用于当前搜索结果。
+               两者都会自动跳过本内核不可用的规则集——标记「仅 mihomo」「仅 singbox」的规则集在另一内核的上游并不存在，切换内核时会自动置灰。</p>
+            </details>
+            <div class="mirror-bar">
+              <span class="muted" style="font-size:12.5px;white-space:nowrap">下载源</span>
+              <select id="gen_mirror" class="input" style="width:auto" data-act="genMirrorSet" data-el="value"></select>
+              <input id="gen_mirror_prefix" class="input hide" aria-label="镜像前缀地址" style="flex:1;min-width:220px"
+                     placeholder="https://你的镜像前缀/" data-enter="checkMirror" title="回车即测试">
+              <button class="btn sm" data-act="checkMirror" title="真去拉一次规则集，确认拿到的是文件而不是网页">测试</button>
+              <span class="hint" id="gen_mirror_note"></span>
+            </div>
+            <div id="gen_mirror_probe" class="hide"></div>
+            <div id="gen_sets"></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card" data-vsect="generate">
+        <details class="rules-fold">
+          <summary><h3>自定义规则集<span class="spacer"></span><span class="hint">展开设置</span></h3></summary>
+          <div class="rules-body">
+            <p class="muted" style="margin-bottom:10px">添加远程规则订阅（mihomo 支持 .mrs/.yaml/.txt，sing-box 建议 .srs）。</p>
+            <div id="gen_csets"></div>
+            <button class="btn sm" data-act="addCustomSetRow">+ 添加规则集</button>
+          </div>
+        </details>
+      </div>
+
       <div class="card" data-vsect="saved">
         <h3>已保存的配置<span class="spacer"></span>
           <input id="cfg_search" class="input" style="width:200px;padding:5px 10px;font-size:12.5px"
@@ -4153,36 +4364,31 @@ html[data-skin] .cmdbar{flex:0 0 auto}
       </div>
       <div class="card" data-vsect="update" id="set_card_update">
         <h3>组件更新与版本管理</h3>
-        <p class="muted" style="margin-bottom:12px">面板与三个内核均可更新/降级到<b>任意版本</b>。每一步都有安全保护：新二进制可执行验证 → 用它校验当前配置 → 备份旧版本 → 原子替换 → 重启 + 健康检查，任一环节失败<b>自动回滚</b>，服务不中断。</p>
+        <p class="muted" style="margin-bottom:12px">面板与三个内核均可更新/降级到<b>任意版本</b>。安装走可执行验证 → 配置校验 → 备份 → 原子替换 → 重启健康检查，任一环节失败<b>自动回滚</b>。</p>
         <div class="tbl-wrap"><table class="upd-tbl">
           <thead><tr><th>组件</th><th>路径</th><th>当前版本</th><th>可更新</th><th>状态</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="updtbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
         </table></div>
-        <p class="muted" style="margin-top:10px">
-          <b>装到哪里</b>：未配置路径的内核，一键安装会装进面板专用目录 <code>data/bin/&lt;内核&gt;/</code>，
-          与系统里其他服务在用的二进制完全隔离，不改 <code>/usr/local/bin</code>，也不影响任何其他服务。
-        </p>
-        <p class="muted" style="margin-top:6px">
-          版本列表来自 GitHub Releases。面板默认读官方仓库（可在下面改成你自己的 fork）。
-          装/更新时弹窗里能选下载镜像并<b>一键测速</b>，默认走官方地址；下面填的是<b>默认镜像</b>，
-          弹窗里没选时才用它。面板的任意版本列表也可改用版本索引清单 <code>panel_update_index</code>。
-        </p>
-        <div class="frm" style="margin-top:10px">
-          <div><label>默认下载镜像（可选，留空 = 官方地址）</label><input id="s_gh_mirror" class="input" placeholder="https://ghfast.top"></div>
-          <div><label>面板版本索引 URL（可选）</label><input id="s_panel_index" class="input" placeholder="https://.../versions.json"></div>
-          <div class="full"><label>GitHub Token（可选，留空 = 匿名）</label><input id="s_gh_token" class="input mono" placeholder="ghp_… 或 github_pat_…" autocomplete="off"></div>
-          <p class="muted full" style="margin:0;font-size:12.5px;line-height:1.6">
-            不填 Token 时是<b>匿名请求，60 次/小时，按出口 IP 算</b>——同一个网络里的所有设备、
-            以及这台机器上其它用 GitHub 的工具共用这一份。用完之后面板与内核的版本列表会一起拿不到，
-            报「HTTP 403」。填了 Token 是 <b>5000 次/小时、按账号算</b>；只读权限就够，不需要任何勾选。
-            版本列表有 5 分钟缓存，配额耗尽时会自动改读 <code>releases.atom</code> 订阅（不计配额，
-            但没有资产校验值）。
-          </p>
-        </div>
-        <div class="card-actions">
-          <button class="btn primary" data-act="saveUpdateSettings" aria-label="保存「组件更新」设置">保存更新设置</button>
-          <span class="muted" id="updsetmsg"></span>
-        </div>
+        <details class="hint-more">
+          <summary>安装位置与版本来源</summary>
+          <p class="muted"><b>装到哪里</b>：未配置路径的内核，一键安装会装进面板专用目录 <code>data/bin/&lt;内核&gt;/</code>，与系统里其他服务在用的二进制完全隔离，不改 <code>/usr/local/bin</code>，也不影响任何其他服务。</p>
+          <p class="muted">版本列表来自 GitHub Releases；面板默认读官方仓库（可在下面改成你自己的 fork）。装/更新弹窗里能选下载镜像并<b>一键测速</b>，默认走官方地址；下面填的是<b>默认镜像</b>，弹窗里没选时才用它。面板的任意版本列表也可改用版本索引清单 <code>panel_update_index</code>。</p>
+        </details>
+        <details class="adv-box">
+          <summary>下载源与 GitHub 配额</summary>
+          <div class="frm" style="margin-top:10px">
+            <div><label>默认下载镜像（可选，留空 = 官方地址）</label><input id="s_gh_mirror" class="input" placeholder="https://ghfast.top"></div>
+            <div><label>面板版本索引 URL（可选）</label><input id="s_panel_index" class="input" placeholder="https://.../versions.json"></div>
+            <div class="full"><label>GitHub Token（可选，留空 = 匿名）</label><input id="s_gh_token" class="input mono" placeholder="ghp_… 或 github_pat_…" autocomplete="off"></div>
+            <p class="muted full" style="margin:0;font-size:12.5px;line-height:1.6">
+              不填 Token 时是<b>匿名请求，60 次/小时，按出口 IP 算</b>——同一网络里的所有设备、以及这台机器上其它用 GitHub 的工具共用这一份；用完后版本列表会报「HTTP 403」。填了 Token 是 <b>5000 次/小时、按账号算</b>，只读权限就够。版本列表有 5 分钟缓存，配额耗尽时会自动改读 <code>releases.atom</code> 订阅（不计配额，但没有资产校验值）。
+            </p>
+          </div>
+          <div class="card-actions">
+            <button class="btn primary" data-act="saveUpdateSettings" aria-label="保存「组件更新」设置">保存更新设置</button>
+            <span class="muted" id="updsetmsg"></span>
+          </div>
+        </details>
       </div>
 <div class="card" data-vsect="update">
         <h3>面板自更新</h3>
@@ -4206,12 +4412,10 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         <div class="radio-row" style="margin:12px 0 0">
           <label><input type="checkbox" id="s_autoswitch" data-act="saveAutoSwitch" data-args='[]' data-el="checked"> 二进制换了新版本时自动切换（不用手动重启）</label>
         </div>
-        <p class="muted" style="margin:4px 0 12px">
-          面板会盯着自己的二进制文件：一键脚本 <code>cp</code>、手工 <code>mv</code>、容器里 <code>docker cp</code>、
-          systemd 只换了文件没重启——只要它<b>稳定地</b>变成了另一个版本，几秒内就会自己 exec 过去，监听与数据无缝衔接。
-          同一版本最多试 2 次，失败会留下说明，不会变成重启风暴。
-          容器编排 / supervisor 下想自己决定重启时机时，关掉这个开关。
-        </p>
+        <details class="hint-more">
+          <summary>自动切换与手动重启说明</summary>
+          <p class="muted">面板会盯着自己的二进制文件：一键脚本 <code>cp</code>、手工 <code>mv</code>、容器里 <code>docker cp</code>、systemd 只换了文件没重启——只要它<b>稳定地</b>变成了另一个版本，几秒内就会自己 exec 过去，监听与数据无缝衔接。同一版本最多试 2 次，失败会留下说明，不会变成重启风暴。容器编排 / supervisor 下想自己决定重启时机时，关掉这个开关。</p>
+        </details>
         <div class="frm">
           <div class="full"><label>新版本二进制 URL</label><input id="up_url" class="input" placeholder="https://.../triune-panel-linux-amd64"></div>
           <div class="full"><label>sha256（可选）</label><input id="up_sha" class="input mono"></div>
@@ -4335,6 +4539,78 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         <div style="margin-top:14px"><button class="btn primary" data-act="changeMyPassword">修改密码</button></div>
       </div>
 
+      <!-- 2FA 是账号安全的核心动作，紧跟「我的账号」；只读账号没有写权限，
+           因此仍放在 need-admin 里，避免露出会 403 的入口。 -->
+      <div class="need-admin">
+      <div class="card" data-sect="security">
+        <h3>登录二次验证（2FA）<span class="spacer"></span><span class="hint" id="fa_mode"></span></h3>
+        <p class="muted" style="margin:0 0 10px">在账号密码之外追加一道验证，失败同样计入防爆破锁定。两种方式二选一。</p>
+        <div class="seg sm" id="fa_method" role="group" aria-label="二次验证方式">
+          <button class="on" data-act="faMethod" data-args='["totp"]' data-method="totp" aria-pressed="true">验证器 App</button>
+          <button data-act="faMethod" data-args='["email"]' data-method="email" aria-pressed="false">邮箱验证码</button>
+        </div>
+        <div id="fa_pane_totp" style="margin-top:12px">
+          <p class="muted" style="margin:0 0 10px">验证器 App 每 30 秒生成一个 6 位口令；设备时间需准确。</p>
+          <div id="fa_totp_box" class="hide" style="margin:8px 0">
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 12px">
+              <!-- 二维码全在本地用 qr.js 画，密钥不出浏览器；白底 + 静区保证扫码识别率 -->
+              <canvas id="fa_totp_qr" width="180" height="180" aria-label="TOTP 绑定二维码"
+                      style="width:180px;height:180px;flex:none;box-sizing:content-box;padding:8px;background:#fff;
+                             border:1px solid var(--line);border-radius:10px;image-rendering:pixelated"></canvas>
+              <div style="flex:1;min-width:170px">
+                <b style="font-size:13px">扫一扫绑定</b>
+                <p class="muted" style="font-size:12.5px;margin:6px 0 0;line-height:1.7">
+                  验证器 App →「添加账号 / 扫描二维码」，对着左侧扫一下即可。<br>
+                  设备扫不了码时，再手动输入下方密钥。设备时间不准会让动态口令一直被判错。
+                </p>
+                <p class="muted" id="fa_totp_qr_msg" style="font-size:12px;margin:8px 0 0"></p>
+                <button class="btn sm" style="margin-top:8px" data-act="faCopyUri">复制绑定 URI</button>
+              </div>
+            </div>
+            <div class="frm">
+              <div class="full"><label>密钥（base32，手动输入到验证器 App）</label><input id="fa_secret" class="input mono" readonly></div>
+              <div class="full"><label>绑定 URI（otpauth，可导入支持的应用）</label><input id="fa_uri" class="input mono" readonly style="font-size:11.5px"></div>
+              <div><label>输入 App 当前显示的 6 位口令确认绑定</label><input id="fa_totp_code" class="input mono" maxlength="6" placeholder="123456" style="letter-spacing:4px"></div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn sm primary" data-act="faTotpEnable">确认并启用 TOTP</button>
+              <button class="btn sm" data-act="faTotpSetup">重新生成密钥</button>
+            </div>
+          </div>
+          <button class="btn sm primary" id="fa_totp_start" data-act="faTotpSetup">生成密钥并绑定</button>
+          <details class="hint-more" style="margin-top:10px">
+            <summary>支持哪些 App、扫不了码怎么办</summary>
+            <p class="muted">Google / Microsoft Authenticator、1Password、FreeOTP 等均支持。生成后可扫码，也可手动输入密钥；设备时间不准会让口令一直被判错。</p>
+          </details>
+        </div>
+        <div id="fa_pane_email" class="hide" style="margin-top:12px">
+          <p class="muted" style="margin:0 0 10px">登录时发送 6 位验证码（5 分钟有效），需配置可发信的 SMTP 通道。</p>
+          <div class="frm smtp-main">
+            <div><label>收件邮箱</label><input id="s_auth_email" class="input" placeholder="me@example.com"></div>
+            <div><label>SMTP 服务器</label><input id="s_smtp_host" class="input" placeholder="smtp.qq.com"></div>
+            <div><label>端口<span class="smtp-port-full">（465=SSL 直连，587=STARTTLS）</span></label><input id="s_smtp_port" class="input" placeholder="465 / 587"></div>
+          </div>
+          <button type="button" class="smtp-more-toggle" id="fa_email_more_toggle"
+                  data-act="faEmailMore" data-el="1" aria-expanded="false" aria-controls="fa_email_more_body">
+            <span>SMTP 登录与发件人 <span class="muted">（用户名 / 密码 / 发件人）</span></span>
+          </button>
+          <div class="frm smtp-more-body" id="fa_email_more_body">
+            <div><label>SMTP 用户名</label><input id="s_smtp_user" class="input"></div>
+            <div><label>发件人（留空同用户名）</label><input id="s_smtp_from" class="input"></div>
+            <div><label>SMTP 密码 / 授权码（留空保持已保存值）</label><input id="s_smtp_pass" class="input" type="password" autocomplete="new-password"></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <button class="btn sm primary" data-act="faEmailEnable" aria-label="保存并启用（自动发测试邮件）">保存并启用<span class="smtp-btn-note">（自动发测试邮件）</span></button>
+            <button class="btn sm" data-act="faEmailTest">发送测试邮件</button>
+          </div>
+        </div>
+        <div style="margin-top:14px">
+          <button class="btn danger sm hide" id="fa_off" data-act="faDisable">关闭二次验证</button>
+        </div>
+      </div>
+
+      </div>
+
       <!-- 登录设备：所有角色都能看，服务端按角色过滤（只读账号只返回自己的会话） -->
       <!-- 面板 HTTPS：没有域名时的加密方案。
            自签只保证加密、不保证身份，所以指纹必须摊开给用户核对——
@@ -4412,59 +4688,67 @@ html[data-skin] .cmdbar{flex:0 0 auto}
 
       <div class="need-admin">
       <div class="card" id="set_card_basic" data-sect="common">
-        <h3>基础设置</h3>
+        <h3>基础设置<span class="spacer"></span><span class="hint">连接地址与访问控制</span></h3>
         <div class="frm">
-          <div><label>sing-box 二进制路径</label><input id="s_binsingbox" class="input"></div>
-          <div><label>xray 二进制路径</label><input id="s_binxray" class="input"></div>
-          <div><label>mihomo 二进制路径</label><input id="s_binmihomo" class="input"></div>
-          <p class="muted" style="margin:0">留空表示用面板专用副本：到 <a href="#" data-act="goto" data-args='["ops"]'>运维 → 组件更新与版本管理</a> 一键安装到 <code>data/bin/</code>，与系统其他服务互不影响。</p>
           <div><label>节点公开地址（订阅生成用）</label><input id="s_host" class="input" placeholder="如 vps.example.com"></div>
           <div><label>服务器公网 IP <span class="muted" style="font-weight:400">（可选）</span></label>
             <input id="s_serverip" class="input" placeholder="留空 = 自动探测；弹性 IP / NAT 的机器请填"></div>
           <div><label>可信反向代理网段</label>
             <input id="s_trusted_proxies" class="input" placeholder="如 127.0.0.1 或 10.0.0.0/8"></div>
-          <div><label>统计 API 密钥</label><input id="s_stats_secret" class="input"></div>
-          <div><label>指标访问令牌（Prometheus）</label>
-            <div style="display:flex;gap:6px"><input id="s_metrics_token" class="input mono" placeholder="留空则关闭 /metrics">
-            <button class="btn sm" style="flex:none" data-act="genMetricsToken">生成</button></div>
-          </div>
-          <div><label>流量告警阈值（%）<span class="muted" style="font-weight:400">（越过后发邮件，需在下方配置 SMTP 与收件邮箱）</span></label>
+          <div><label>流量告警阈值 <span class="muted" style="font-weight:400">（% · 越过后发邮件）</span></label>
             <input id="s_warn_pct" class="input" type="number" min="1" max="100" value="80"></div>
         </div>
-        <p class="muted" style="margin:0">
-          可信反向代理网段：面板挂在 nginx / Caddy 后面时<b>必填</b>（同机填 <code>127.0.0.1</code>），
-          否则登录来源一律是代理 IP，防爆破会变成「一个人输错五次，所有人一起被锁」。
-          仅当直连对端落在这些网段内才采信 <code>X-Forwarded-For</code> / <code>X-Real-IP</code>；留空 = 不信任任何代理。
-        </p>
-        <p class="muted" style="margin:0">
-          指标访问令牌：填了才会开启 <code>/metrics</code>（Prometheus 格式），采集时用
-          <code>Authorization: Bearer &lt;令牌&gt;</code>。留空 = 该端点关闭（返回 403），
-          避免升级后凭空多出一个「知道地址就能看用户列表和流量」的接口。
-        </p>
+        <p class="hint" style="margin:-4px 0 12px">可信反向代理网段：挂在 nginx / Caddy 后必填；只采信这些网段来的 X-Forwarded-For。</p>
+        <details class="hint-more">
+          <summary>填错会怎样：登录来源与防爆破</summary>
+          <p class="muted">不填的话登录来源一律是代理 IP，防爆破会变成「一个人输错五次，所有人一起被锁」。仅当直连对端落在这些网段内才采信 <code>X-Forwarded-For</code> / <code>X-Real-IP</code>；留空 = 不信任任何代理。</p>
+        </details>
         <div class="radio-row" style="margin:0">
-          <label><input type="checkbox" id="s_stats"> 开启流量统计（应用后生效，仅监听 127.0.0.1）</label>
+          <label><input type="checkbox" id="s_fwauto"> 入站端口自动放行防火墙</label>
         </div>
-        <div class="radio-row" style="margin:0">
-          <label><input type="checkbox" id="s_fwauto"> 入站端口自动放行防火墙（新增 / 删除 / 改端口时同步 ufw · firewalld · iptables；本机无防火墙或由云安全组控制时自动跳过）</label>
-        </div>
-        <div class="radio-row" style="margin:0">
-          <label><input type="checkbox" id="s_compat" data-act="saveCompatCore" data-args='[]' data-el="checked"> 显示兼容内核（mihomo）</label>
-        </div>
-        <p class="muted" style="margin:0">
-          mihomo 支持的协议 sing-box <b>全都支持</b>，而且缺少 vless / reality —— 它在面板里的意义只有
-          「接管机器上已经在跑的 mihomo」，选它不是另一种选择、而是纯降级。所以默认不提供，避免新建入站时
-          选到一个能力更弱的内核还不知道。<b>已存在的 mihomo 入站不受这个开关影响</b>，照常渲染与运行。
-        </p>
-        <p class="muted" style="margin:0">仅管理本机防火墙，云厂商安全组需在控制台另行放行。iptables 规则重启后不保留，ufw / firewalld 会持久化。</p>
-        <div class="card-actions"><button class="btn primary" data-act="saveSettings">保存设置</button></div>
+        <p class="hint" style="margin:6px 0 0">新增 / 删除 / 改端口时同步本机 ufw · firewalld · iptables。</p>
+        <details class="hint-more">
+          <summary>云安全组与重启保留</summary>
+          <p class="muted">仅管理本机防火墙，云厂商安全组需在控制台另行放行；本机无防火墙时自动跳过。iptables 规则重启后不保留，ufw / firewalld 会持久化。</p>
+        </details>
+        <details class="adv-box">
+          <summary>内核二进制路径（高级）</summary>
+          <div class="frm" style="margin-top:10px">
+            <div><label>sing-box 二进制路径</label><input id="s_binsingbox" class="input"></div>
+            <div><label>xray 二进制路径</label><input id="s_binxray" class="input"></div>
+            <div><label>mihomo 二进制路径</label><input id="s_binmihomo" class="input"></div>
+            <p class="muted full" style="margin:0">留空表示用面板专用副本：到 <a href="#" data-act="goto" data-args='["ops"]'>运维 → 组件更新与版本管理</a> 一键安装到 <code>data/bin/</code>，与系统其他服务互不影响。</p>
+          </div>
+        </details>
+        <details class="adv-box">
+          <summary>流量统计、指标与兼容内核（高级）</summary>
+          <div class="frm" style="margin-top:10px">
+            <div><label>统计 API 密钥</label><input id="s_stats_secret" class="input"></div>
+            <div><label>指标访问令牌（Prometheus）</label>
+              <div style="display:flex;gap:6px"><input id="s_metrics_token" class="input mono" placeholder="留空则关闭 /metrics">
+              <button class="btn sm" style="flex:none" data-act="genMetricsToken">生成</button></div>
+            </div>
+          </div>
+          <div class="radio-row" style="margin:10px 0 0">
+            <label><input type="checkbox" id="s_stats"> 开启流量统计（应用后生效，仅监听 127.0.0.1）</label>
+          </div>
+          <details class="hint-more">
+            <summary>指标端点说明</summary>
+            <p class="muted">指标访问令牌：填了才会开启 <code>/metrics</code>（Prometheus 格式），采集时用 <code>Authorization: Bearer &lt;令牌&gt;</code>。留空 = 该端点关闭（返回 403），避免升级后凭空多出一个「知道地址就能看用户列表和流量」的接口。</p>
+          </details>
+          <div class="radio-row" style="margin:6px 0 0">
+            <label><input type="checkbox" id="s_compat" data-act="saveCompatCore" data-args='[]' data-el="checked"> 显示兼容内核（mihomo）</label>
+          </div>
+          <details class="hint-more">
+            <summary>兼容内核说明</summary>
+            <p class="muted">mihomo 支持的协议 sing-box <b>全都支持</b>，而且缺少 vless / reality —— 它在面板里的意义只有「接管机器上已经在跑的 mihomo」，选它不是另一种选择、而是纯降级。所以默认不提供，避免新建入站时选到一个能力更弱的内核还不知道。<b>已存在的 mihomo 入站不受这个开关影响</b>，照常渲染与运行。</p>
+          </details>
+        </details>
+        <div class="card-actions"><button class="btn primary" data-act="saveSettings">保存设置</button><span class="hint">基础项与高级项一起保存</span></div>
       </div>
       <div class="card" id="set_card_notify" data-sect="common">
         <h3>变更通知<span class="spacer"></span><span class="muted" style="font-weight:400;font-size:12px" id="nt_state"></span></h3>
-        <p class="muted" style="margin:0 0 12px">
-          改配置时推一条摘要出去：谁、什么时候、改了什么，设置项带<b>字段级 diff</b>（从什么改成什么）。
-          邮件复用下方「登录二次验证」里的 SMTP 通道；Webhook 是 POST 一个 JSON。
-          敏感值（密码 / 密钥 / 令牌）只写「已变更」，不推明文。
-        </p>
+        <p class="muted" style="margin:0 0 12px">改配置时推一条摘要：谁、何时、改了什么；设置项带<b>字段级 diff</b>，敏感值只写「已变更」。</p>
         <div class="frm">
           <div><label>收件邮箱<span class="muted" style="font-weight:400">（留空 = 不发邮件）</span></label>
             <input id="s_notify_email" class="input" placeholder="ops@example.com"></div>
@@ -4473,90 +4757,34 @@ html[data-skin] .cmdbar{flex:0 0 auto}
           <div class="full"><label>订阅哪些事件<span class="muted" style="font-weight:400">（全不选 = 默认集合，不含登录）</span></label>
             <div class="checks" id="nt_events"></div></div>
         </div>
+        <details class="hint-more">
+          <summary>通知通道、脱敏与测试说明</summary>
+          <p class="muted">邮件复用下方「登录二次验证」里的 SMTP 通道；Webhook 是 POST 一个 JSON。敏感值（密码 / 密钥 / 令牌）只写「已变更」，不推明文；「发送测试」只验证当前配置，不会保存。</p>
+        </details>
         <div class="card-actions">
-          <button class="btn primary" data-act="saveNotify" aria-label="保存「变更通知」设置">保存通知设置</button>
+          <button class="btn" data-act="saveNotify" aria-label="保存「变更通知」设置">保存通知设置</button>
           <button class="btn" data-act="testNotify">发送测试</button>
           <span class="muted" id="nt_msg"></span>
         </div>
       </div>
 
       
-      <div class="card" data-sect="security">
-        <h3>登录二次验证（2FA）<span class="spacer"></span><span class="hint" id="fa_mode"></span></h3>
-        <p class="muted" style="margin-bottom:12px">在账号密码之外追加一道验证。开启后登录需输入第二步凭据，验证失败同样计入防爆破锁定。两种方式二选一。</p>
-        <div style="display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start">
-          <div style="flex:1;min-width:300px">
-            <b style="font-size:13px">方式一：验证器 App（TOTP 动态口令）</b>
-            <p class="muted" style="font-size:12.5px;margin:6px 0">Google / Microsoft Authenticator、1Password、FreeOTP 等均支持。生成密钥后可直接扫码绑定，也可手动输入密钥（需设备时间准确）。</p>
-            <div id="fa_totp_box" class="hide" style="margin:8px 0">
-              <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 12px">
-                <!-- 二维码全在本地用 qr.js 画，密钥不出浏览器；白底 + 静区保证扫码识别率 -->
-                <canvas id="fa_totp_qr" width="180" height="180" aria-label="TOTP 绑定二维码"
-                        style="width:180px;height:180px;flex:none;box-sizing:content-box;padding:8px;background:#fff;
-                               border:1px solid var(--line);border-radius:10px;image-rendering:pixelated"></canvas>
-                <div style="flex:1;min-width:170px">
-                  <b style="font-size:13px">扫一扫绑定</b>
-                  <p class="muted" style="font-size:12.5px;margin:6px 0 0;line-height:1.7">
-                    验证器 App →「添加账号 / 扫描二维码」，对着左侧扫一下即可。<br>
-                    设备扫不了码时，再手动输入下方密钥。设备时间不准会让动态口令一直被判错。
-                  </p>
-                  <p class="muted" id="fa_totp_qr_msg" style="font-size:12px;margin:8px 0 0"></p>
-                  <button class="btn sm" style="margin-top:8px" data-act="faCopyUri">复制绑定 URI</button>
-                </div>
-              </div>
-              <div class="frm">
-                <div class="full"><label>密钥（base32，手动输入到验证器 App）</label><input id="fa_secret" class="input mono" readonly></div>
-                <div class="full"><label>绑定 URI（otpauth，可导入支持的应用）</label><input id="fa_uri" class="input mono" readonly style="font-size:11.5px"></div>
-                <div><label>输入 App 当前显示的 6 位口令确认绑定</label><input id="fa_totp_code" class="input mono" maxlength="6" placeholder="123456" style="letter-spacing:4px"></div>
-              </div>
-              <div style="display:flex;gap:8px;margin-top:8px">
-                <button class="btn sm primary" data-act="faTotpEnable">确认并启用 TOTP</button>
-                <button class="btn sm" data-act="faTotpSetup">重新生成密钥</button>
-              </div>
-            </div>
-            <button class="btn sm" id="fa_totp_start" data-act="faTotpSetup">生成密钥并绑定</button>
-          </div>
-          <div style="flex:1;min-width:300px">
-            <b style="font-size:13px">方式二：邮箱验证码</b>
-            <p class="muted" style="font-size:12.5px;margin:6px 0">登录时向下方邮箱发送 6 位验证码（5 分钟有效）。需配置可发信的 SMTP 通道。</p>
-            <div class="frm">
-              <div><label>收件邮箱</label><input id="s_auth_email" class="input" placeholder="me@example.com"></div>
-              <div><label>SMTP 服务器</label><input id="s_smtp_host" class="input" placeholder="smtp.qq.com"></div>
-              <div><label>端口（465=SSL 直连，587=STARTTLS）</label><input id="s_smtp_port" class="input" placeholder="587"></div>
-              <div><label>SMTP 用户名</label><input id="s_smtp_user" class="input"></div>
-              <div><label>SMTP 密码 / 授权码（留空保持已保存值）</label><input id="s_smtp_pass" class="input" type="password" autocomplete="new-password"></div>
-              <div><label>发件人（留空同用户名）</label><input id="s_smtp_from" class="input"></div>
-            </div>
-            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-              <button class="btn sm primary" data-act="faEmailEnable">保存并启用（自动发测试邮件）</button>
-              <button class="btn sm" data-act="faEmailTest">发送测试邮件</button>
-            </div>
-          </div>
-        </div>
-        <div style="margin-top:14px">
-          <button class="btn danger sm hide" id="fa_off" data-act="faDisable">关闭二次验证</button>
-        </div>
-      </div>
-      
-      <div class="card" id="set_card_diag">
+      <div class="card" id="set_card_diag" data-sect="common">
         <h3>排障：诊断摘要与规则体检<span class="spacer"></span>
-          <button class="btn sm" data-act="copyDiagSummary">复制诊断摘要</button>
+          <button class="btn sm primary" data-act="copyDiagSummary">复制诊断摘要</button>
         </h3>
-        <p class="muted" style="margin-bottom:10px">某个服务连不上时，先把这两样拿出来，能省掉好几轮「你什么版本、勾了哪些规则」。</p>
-        <p class="muted" style="margin-bottom:10px">
-          <b>诊断摘要</b>是面板侧的事实：版本、内核与配置文件路径、内置规则条数、有没有配置落后。<br>
-          <b>规则体检脚本</b>要在<b>跑这份配置的那台设备上</b>执行（旁路由或本机），它按类别解析域名、看落到直连还是代理——
-          「用本机内核校验」只证明配置能被加载，不证明分流是对的，这两件事不同。<br>
-          OpenWrt 上若提示找不到 dig，先 <code>opkg update &amp;&amp; opkg install bind-dig</code>；脚本没装 curl 会自动退回 wget。
-        </p>
+        <p class="muted" style="margin:0 0 10px">诊断摘要记录版本、内核与配置路径、内置规则条数和配置是否落后；要确认分流是否按规则走，再到跑配置的设备上执行体检脚本。</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <button class="btn" data-act="downloadCheckScript">下载规则体检脚本</button>
           <span class="muted" id="diag_msg" style="font-size:12.5px"></span>
         </div>
+        <details class="hint-more" style="margin-top:10px">
+          <summary>脚本在哪跑、依赖什么</summary>
+          <p class="muted">规则体检脚本要在<b>跑这份配置的那台设备上</b>执行（旁路由或本机），它按类别解析域名、看落到直连还是代理。「用本机内核校验」只证明配置能被加载，不证明分流是对的。<br>
+          OpenWrt 上若提示找不到 dig，先 <code>opkg update &amp;&amp; opkg install bind-dig</code>；脚本没装 curl 会自动退回 wget。</p>
+        </details>
         <pre class="log hide" id="diag_out" style="max-height:340px;overflow:auto;margin-top:12px"></pre>
       </div>
-
-      
 
       <!-- 管理员账号：只有超级管理员可见（服务端同样只允许 owner 调用） -->
       <div class="card need-owner" data-sect="security">
@@ -4608,11 +4836,22 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         </table></div>
       </div>
       <div class="card">
-        <h3>内核运行日志</h3>
-        <div style="display:flex;gap:10px;margin-bottom:10px">
-          <select id="lg_core" class="input" style="width:140px"><option>singbox</option><option>xray</option><option>mihomo</option></select>
+        <h3>内核运行日志<span class="spacer"></span><span class="muted" id="lgsize" style="font-size:12px">—</span></h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+          <select id="lg_core" class="sel-sm" style="max-width:120px" data-act="loadLogs"><option>singbox</option><option>xray</option><option>mihomo</option></select>
           <button class="btn sm" data-act="loadLogs">刷新日志</button>
+          <select id="lg_level" class="sel-sm" style="max-width:150px" data-act="saveLogLevel" title="内核日志级别">
+            <option value="warn">日志：只记警告</option>
+            <option value="info">日志：常规（排查用）</option>
+            <option value="debug">日志：调试（很吵）</option>
+            <option value="error">日志：只记错误</option>
+          </select>
+          <button class="btn sm danger" data-act="clearLogs">清空日志</button>
         </div>
+        <p class="muted" style="font-size:12.5px;margin:-2px 0 10px">
+          单份日志上限 20 MB，超过自动保留最近 2000 行到 <code>core.log.1</code> 再清零，不需要手动处理。
+          改级别后要点一次「应用配置」才生效；排查完记得调回「只记警告」。
+        </p>
         <pre class="log" id="lgout">（暂无日志）</pre>
       </div>
     </section>
@@ -4968,6 +5207,10 @@ html[data-skin] .cmdbar{flex:0 0 auto}
       <div class="full"><label>可用版本（GitHub Releases，新 → 旧）</label>
         <select id="vs_select" class="input" data-act="pickVersion"></select>
         <div class="mirror-msg warn" id="vs_compat" style="display:none"></div></div>
+      <div class="full" id="vs_notes_wrap" style="display:none">
+        <label>Release Notes（<span id="vs_notes_tag"></span>）</label>
+        <div id="vs_notes" class="release-notes" tabindex="0" role="region" aria-label="Release Notes"></div>
+      </div>
       <div class="full"><label>下载 URL（选中版本后自动填入，也可直接粘贴任意地址）</label><input id="vs_url" class="input" placeholder="留空 = 按选中版本自动构造官方地址"></div>
       <div class="full">
         <label>下载镜像<span class="muted" style="font-weight:400"> · 默认官方地址，连不上再换</span></label>
@@ -4978,10 +5221,6 @@ html[data-skin] .cmdbar{flex:0 0 auto}
         <div class="mirror-msg" id="vs_mirror_msg">镜像都是第三方服务，只加速下载；装上去的二进制仍要过可执行验证与配置校验。</div>
       </div>
       <div class="full"><label>sha256（可选）</label><input id="vs_sha" class="input mono"></div>
-      <div class="full" id="vs_notes_wrap" style="display:none">
-        <label>Release Notes（<span id="vs_notes_tag"></span>）</label>
-        <div id="vs_notes" class="input" style="max-height:200px;overflow:auto;font-size:12.5px;line-height:1.65;background:var(--bg,transparent);white-space:normal"></div>
-      </div>
     </div>
     <div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mVersions"]'>取消</button>
@@ -7785,6 +8024,11 @@ function renderNav() {
       ${svgIcon(v, 15)}<span>${label}</span></button>`;
   });
   if (mlast !== null) mh += "</div>";
+  /* 手机底栏把位置让给 44/48 的主题入口，退出登录收到「更多」末尾；
+     桌面仍保留侧栏底部的退出按钮。 */
+  mh += `<div class="more-sec">账号</div><div class="more-grid">`
+    + `<button class="more-item" data-act="logout">${svgIcon("logout", 15)}<span>退出登录</span></button>`
+    + `</div>`;
   $("moreBody").innerHTML = mh;
 }
 renderNav();
@@ -8556,25 +8800,43 @@ const LEGACY_THEME = {
 };
 let themeMode = "light", themeScheme = "azure";
 
-// 预览色直接从 CSS 变量读：预览和真实主题共用同一份定义，
-// 不会出现「色块是这种蓝、应用后是那种蓝」。读不到（老浏览器）时给个兜底。
+/* 预览色直接从 CSS 变量读：预览和真实主题共用同一份定义，
+   不会出现「色块是这种蓝、应用后是那种蓝」。读不到（老浏览器）时给个兜底。
+ *
+ * 必须临时把 data-mode / data-scheme 挂到 <html> 上再读：令牌规则的选择器是
+ * `html[data-mode="…"][data-scheme="…"]`，只对根元素生效，不是「任意带这个
+ * 属性的元素」。之前的写法是插一个带这两个属性的探针 div，它一条规则都匹配
+ * 不到，getComputedStyle 读回来的全是继承自 <html> 的当前方案——于是七张卡
+ * 画的是同一套颜色，一换配色所有预览跟着变。
+ * 读完整份还原，同一任务内不产生绘制，肉眼看不到这次切换。
+ * 结果按「模式|方案」缓存：令牌是静态的，打开浮层不该反复逼样式重算。 */
+const schemeVarCache = new Map();
 function schemeVars(mode, scheme) {
-  const probe = document.createElement("div");
-  probe.setAttribute("data-mode", mode);
-  probe.setAttribute("data-scheme", scheme);
-  probe.style.cssText = "position:absolute;left:-9999px;top:0;width:0;height:0;pointer-events:none";
-  document.body.appendChild(probe);
-  const cs = getComputedStyle(probe);
-  const g = k => (cs.getPropertyValue(k) || "").trim();
-  const out = {
-    bg: g("--bg") || "#ffffff", side: g("--side") || "#ffffff", card: g("--card") || "#ffffff",
-    text: g("--text") || "#111111", line: g("--line") || "#dddddd",
-    acc: g("--acc") || "#3b82f6", acc2: g("--acc2") || "#8b5cf6",
-    muted: g("--muted") || "#888888", ok: g("--ok") || "#16a34a",
-    err: g("--err") || "#dc2626", chart: g("--chart-down") || "#22c55e",
-    code: g("--code-bg") || "#f1f4f9"
-  };
-  probe.remove();
+  const key = mode + "|" + scheme;
+  const cached = schemeVarCache.get(key);
+  if (cached) return cached;
+  const root = document.documentElement;
+  const prevMode = root.getAttribute("data-mode");
+  const prevScheme = root.getAttribute("data-scheme");
+  let out;
+  try {
+    root.setAttribute("data-mode", mode);
+    root.setAttribute("data-scheme", scheme);
+    const cs = getComputedStyle(root);
+    const g = k => (cs.getPropertyValue(k) || "").trim();
+    out = {
+      bg: g("--bg") || "#ffffff", side: g("--side") || "#ffffff", card: g("--card") || "#ffffff",
+      text: g("--text") || "#111111", line: g("--line") || "#dddddd",
+      acc: g("--acc") || "#3b82f6", acc2: g("--acc2") || "#8b5cf6",
+      muted: g("--muted") || "#888888", ok: g("--ok") || "#16a34a",
+      err: g("--err") || "#dc2626", chart: g("--chart-down") || "#22c55e",
+      code: g("--code-bg") || "#f1f4f9"
+    };
+  } finally {
+    if (prevMode === null) root.removeAttribute("data-mode"); else root.setAttribute("data-mode", prevMode);
+    if (prevScheme === null) root.removeAttribute("data-scheme"); else root.setAttribute("data-scheme", prevScheme);
+  }
+  schemeVarCache.set(key, out);
   return out;
 }
 /* 预览卡上每个色块对应哪个 CSS 变量、悬停时显示什么名字。
@@ -8719,7 +8981,7 @@ function setRadius(v) {
 /* 皮肤是第三根轴：只改形状与材质，配色仍由 mode/scheme 决定。
    与密度/圆角一样只存本机，且首帧已由 boot.js 写过 data-skin。 */
 const SKINS = ["base", "hig", "m3", "ant"];
-const SKIN_NAME = { base: "原版", hig: "Apple HIG", m3: "Material 3", ant: "Ant Design" };
+const SKIN_NAME = { base: "默认", hig: "Apple HIG", m3: "Material 3", ant: "Ant Design" };
 let themeSkin = "base";
 function paintSkin(persist = true) {
   markThemeSwitch();
@@ -8731,7 +8993,7 @@ function paintSkin(persist = true) {
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
   const now = $("skinNow");
-  if (now) now.textContent = SKIN_NAME[themeSkin] || "原版";
+  if (now) now.textContent = SKIN_NAME[themeSkin] || "默认";
   paintThemeHead();   // 切换皮肤后头部那行也要跟着变
   composeSkin();      // 三套骨架的节点归属不同，见 composeSkin
   setTimeout(() => { if (typeof redrawCharts === "function") redrawCharts(); }, 60);
@@ -8811,16 +9073,25 @@ $("schemes").addEventListener("click", e => {
 function openThemePop() {
   FOCUS_BACK = document.activeElement;
   const el = $("themePop"); if (!el) return;
+  el.inert = false;
+  el.setAttribute("aria-hidden", "false");
   el.classList.add("show");
+  // 关闭态用 visibility:hidden 退出 Tab 序列；打开后先强制一次样式落盘，
+  // 否则紧接着的 focus() 还会打在「不可见」状态上（移动端复现）。
+  void el.offsetWidth;
   // 窄屏上必须让 HIG 的侧栏暂时不是 containing block，见 index.html 的媒体查询
   document.documentElement.dataset.tpop = "1";
   const btn = $("themeBtn"); if (btn) btn.setAttribute("aria-expanded", "true");
   const first = focusables(el)[0];
-  if (first) setTimeout(() => first.focus({preventScroll:true}), 0);
+  // visibility 从 hidden 切到 visible 的同一帧里 focus() 会被浏览器拒绝，
+  // 等一个短任务再落焦点；50ms 远小于浮层 160ms 的淡入，用户感知不到。
+  if (first) setTimeout(() => first.focus({preventScroll:true}), 50);
 }
 function closeThemePop(restore = false) {
   const el = $("themePop"); if (!el) return;
   el.classList.remove("show");
+  el.inert = true;
+  el.setAttribute("aria-hidden", "true");
   delete document.documentElement.dataset.tpop;
   const btn = $("themeBtn"); if (btn) btn.setAttribute("aria-expanded", "false");
   if (restore && btn) btn.focus({preventScroll:true});
@@ -9078,7 +9349,7 @@ if (DEMO) {
       summary:{total_bytes:243451886,count:9,
         by_category:{data:146309120,panel:31402898,core:65734528,revision:16640},
         disk_free:12884901888,disk_total:21474836480,
-        hint:"共 9 份、占用 232.2 MB；数据归档 3 份占 139.5 MB。归档会把 cores/ 下的内核二进制一起打包，份数越多越占空间。每个分类至少保留最新一份，清理不会把回滚能力清空。",
+        hint:"归档会把 cores/ 下的内核二进制一起打包，份数越多越占空间。每个分类至少保留最新一份，清理不会把回滚能力清空。",
         roots:["/opt/triune-panel/data/backups","/opt/triune-panel/backups"]},
       policy:{keep_count:0,max_mb:0,max_days:0,auto_prune:false},planned:[]
     },
@@ -9324,7 +9595,9 @@ async function mockRoute(path, opts) {
   if (api === "traffic" && rest.startsWith("/daily")) { const n=+q.days||30; return MDB.daily.slice(-n); }
   if (api === "traffic" && rest.startsWith("/live")) return {up_bps:Math.round(2.1e5+Math.random()*9e4), down_bps:Math.round(1.9e6+Math.random()*8e5), interval:30, updated_at:new Date().toISOString().slice(0,19)};
   if (api === "revisions") return MDB.revisions;
-  if (api === "logs") return {logs:["2026-10-31 03:40:11 INFO sing-box started (1.9.7)","2026-10-31 03:40:11 INFO inbound/hk-01-reality: tcp://:443 started","2026-10-31 03:40:12 INFO inbound/jp-01-ws: ws://:8443 started"]};
+  if (api === "logs" && rest === "/clear") return {ok:true, freed: 21495808, size:0, size_human:"0 B"};
+  if (api === "logs") return {logs:["2026-10-31 03:40:11 INFO sing-box started (1.9.7)","2026-10-31 03:40:11 INFO inbound/hk-01-reality: tcp://:443 started","2026-10-31 03:40:12 INFO inbound/jp-01-ws: ws://:8443 started"],
+    size: 3145728, size_human:"3.0 MB", rotated:0, max_bytes:20971520, keep_lines:2000};
   if (api === "notify" && rest.includes("/test")) {
     const ch = [];
     if ((MDB.settings.notify_email || "").trim()) ch.push("邮件 → " + MDB.settings.notify_email);
@@ -10046,9 +10319,9 @@ async function loadAll() {
   if (ibq && !ibq.value && INB_Q) ibq.value = INB_Q;
   const jobs = [loadStatus(), loadInbounds(), loadClients(), loadTraffic(), loadRevisions(),
                 loadVersion(), loadCerts(), loadComponents(), loadLive(), loadExternal(),
-                loadOverview(), loadSessions(), loadLoginHistory(), loadMe()];
+                loadOverview(), loadSessions(), loadLoginHistory(), loadMe(), loadLogs()];
   if (roleKnown) {
-    if (!isViewer()) jobs.push(loadSettings(), loadGen(), loadAuth2FA());
+    if (!isViewer()) jobs.push(loadSettings(), loadGen(), loadAuth2FA(), loadLogLevel());
     if (isOwner()) jobs.push(loadAdmins());
   }
   await Promise.allSettled(jobs);
@@ -10244,6 +10517,8 @@ async function loadHostOpt() {
   } catch (e) {
     const el = $("ho_meta");
     if (el) el.textContent = "检测失败：" + e.message;
+    const ctx = $("ho_meta_ctx");
+    if (ctx) ctx.textContent = "";
   }
 }
 
@@ -10347,9 +10622,15 @@ function renderHoDiff() {
   }
   const rows = hoDiffRows();
   const n = rows.filter(r => r.ch).length;
+  // 没有改动时不铺六行“当前值 → 新值”：表单本身就是当前值，
+  // 六行同值对照只会把右栏撑高、在左栏留下大片空白。
+  if (!n) {
+    host.innerHTML = `<p class="muted" style="font-size:12px;line-height:1.7;margin:0">` +
+      `与当前生效值一致，应用不会改动系统；上方表单即当前值。</p>`;
+    return;
+  }
   host.innerHTML =
-    `<div class="muted" style="font-size:12px;margin-bottom:6px">` +
-    (n ? `${n} 项将被修改` : "与当前生效值一致，应用不会改动系统") + `</div>` +
+    `<div class="muted" style="font-size:12px;margin-bottom:6px">${n} 项将被修改</div>` +
     rows.map(r =>
       `<div style="display:flex;flex-wrap:wrap;gap:2px 10px;padding:6px 8px;border-radius:6px;` +
       `background:${r.ch ? "var(--acc-soft)" : "transparent"};border-bottom:1px solid var(--line)">
@@ -10366,21 +10647,26 @@ function hoEdit() { renderHoDiff(); syncHoApplyState(); }
 
 function renderHostOpt(j) {
   const kv = [
-    ["平台 / 内核", `${j.platform || "—"} ${j.kernel || ""}`],
     ["当前拥塞控制", j.current_cc || "读取失败"],
     ["可用算法", (j.available_cc || []).join(" ") || "读取失败"],
     ["默认 qdisc", j.default_qdisc || "读取失败"],
-    ["tc 实测", j.qdisc_detail || "—"],
+    ["tc 实测", j.qdisc_detail || "—"]
+  ];
+  const ctx = [
+    ["平台 / 内核", `${j.platform || "—"} ${j.kernel || ""}`],
     ["运行环境", `${j.in_container ? "容器内" : "物理机 / 虚拟机"}，${j.is_root ? "root" : "非 root"}`],
     ["面板配置", j.applied ? "已应用，可撤销" : "未应用"]
   ];
   // 不用 table / 固定 min-width：tc qdisc 这种一长串英文在 320px 屏上会把
   // 整张卡片撑出横向滚动条。flex-wrap + min-width:0 + word-break 让每项自己换行。
-  $("ho_meta").innerHTML = kv.map(([k, v]) =>
+  const metaRows = rows => rows.map(([k, v]) =>
     `<div style="display:flex;flex-wrap:wrap;gap:2px 12px;padding:6px 0;border-bottom:1px solid var(--line)">
        <span class="muted" style="flex:0 0 128px">${escHtml(k)}</span>
        <span class="mono" style="flex:1 1 140px;min-width:0;word-break:break-word">${escHtml(v)}</span>
      </div>`).join("");
+  $("ho_meta").innerHTML = metaRows(kv);
+  const ctxHost = $("ho_meta_ctx");
+  if (ctxHost) ctxHost.innerHTML = metaRows(ctx);
   renderHoChecks(j);
   renderHoSys(j.system);
   fillHoForm(j);
@@ -10652,7 +10938,7 @@ function normVer(s) {
   const m = String(s || "").match(/v?\d+\.\d+\.\d+[-\w.]*/i);
   return m ? m[0].toLowerCase() : String(s || "").trim().toLowerCase();
 }
-/* 内核状态：读成功 → 正常；读失败 → 「未知」，不再挂着上一次的旧数字冒充现状。
+/* 内核状态：读成功 → 正常；读失败 → 顶栏与概览同时标「未知」。
    以前只有上电与切页各读一次，8 秒窗口里 0 次请求；进程在后台重启了，
    顶栏那个 x/3 会一直停在旧值上，看起来像「内核还活着」。 */
 let STATUS_ERROR = "";
@@ -10669,6 +10955,8 @@ async function loadStatus(opts) {
     STATUS_KNOWN = false;
     STATUS_ERROR = (e && e.message) || "接口无响应";
     paintCorePill();
+    // 顶栏与概览必须同源：只改顶栏会让下面的环和 KPI 继续冒充「运行中」。
+    if ($("v-overview") && $("v-overview").classList.contains("active")) { renderKpis(); renderRings(); }
     if (!quiet) console.warn("loadStatus", e);
   }
 }
@@ -10678,7 +10966,7 @@ function paintCorePill() {
   const cores = OV.cores || [];
   if (!STATUS_KNOWN) {
     pc.innerHTML = `<i class="pulse off"></i> 内核 <b title="读不到状态">未知</b>`;
-    pc.title = "读不到内核状态：" + STATUS_ERROR + "。下面的 x/3 是上一次成功读到的旧值，别当现状看。";
+    pc.title = "读不到内核状态：" + STATUS_ERROR + "。概览里的内核数也只保留上一次的值，不代表现状。";
     pc.classList.add("stale");
     return;
   }
@@ -10784,8 +11072,8 @@ function renderClients() {
     const cred = m
       ? '<span class="muted" title="只读账号看不到凭据">—</span>'
       : `<span class="mono" title="${c.credential}">${c.credential.slice(0,14)}…</span>`;
-    /* 订阅列只留「链接 + 复制」这一个高频动作；二维码/重置/删除收进「更多」，
-       桌面上操作列也从三颗按钮变回「编辑 + 更多」，手机才有位置做卡片。 */
+    /* 订阅列只留「链接 + 复制」这一个高频动作；完整凭据、二维码、重置、删除
+       收进「更多」，桌面上操作列也从三颗按钮变回「编辑 + 更多」，手机才有位置做卡片。 */
     const sub = m
       ? '<span class="muted" title="只读账号看不到订阅令牌">—</span>'
       : `<span class="sub-token"><a href="${DEMO?"#":"/sub/"+c.sub_token}" target="_blank" class="mono">/sub/${c.sub_token.slice(0,10)}…</a>
@@ -10796,6 +11084,7 @@ function renderClients() {
       ? (c.enabled ? '<span class="badge b-ok">启用</span>' : '<span class="badge b-idle">停用</span>')
       : `<label class="sw"><input type="checkbox" ${c.enabled?"checked":""} data-act="toggleClient" data-args="${escJson([c.id])}" data-el="checked"><i></i></label>`;
     const more = m ? "" : `<details class="cl-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="cl-more-list">
+      <button class="btn sm" title="复制这条用户的完整凭据，便于手工导入客户端" data-act="copyCred" data-args="${escJson([c.credential])}">复制凭据</button>
       <button class="btn sm" title="生成订阅/节点二维码，手机扫码即用" data-act="userQRSub" data-args="${escJson([c.sub_token,c.name])}">二维码</button>
       <button class="btn sm" title="重置后旧订阅链接立即失效" data-act="resetSubToken" data-args="${escJson([c.id])}">重置订阅</button>
       <button class="btn sm danger" data-act="delClient" data-args="${escJson([c.id])}">删除</button></div></details>`;
@@ -13248,20 +13537,47 @@ function renderCoverage() {
   if (!box) return;
   const classes = ((genCatalog && genCatalog.classes) || []).filter(c => c.expect !== "port");
   if (!classes.length) { box.innerHTML = ""; return; }
-  const chips = classes.map(c => {
-    const sets = c.sets || [];
-    if (!sets.length) {
-      return `<span class="chip ghost" title="${escHtml(c.hint || "")}">${escHtml(c.name)} · 内置</span>`;
-    }
-    const hit = sets.filter(id => genChecked[id]);
+  /* 手机宽度只够三行：同一枚芯片留完整名与短名两份，CSS 按视口选一份。
+     读屏与悬停仍拿完整名，短名只负责默认面少占宽度。 */
+  const shortNames = {
+    "Apple 系统更新 / 恢复": "Apple 更新",
+    "Apple 证书校验": "Apple 证书",
+    "Apple 定位与区域判定": "Apple 定位",
+    "Apple ID 登录": "Apple ID",
+    "Apple 推送（APNs）": "APNs",
+    "Microsoft 账号登录": "Microsoft 登录",
+    "Windows 更新 / 激活": "Windows 更新",
+    "系统连通性检测": "连通性",
+    "MediaFire": "MediaFire",
+    "GitHub 全系": "GitHub",
+  };
+  const nameHTML = name => {
+    const short = shortNames[name] || name;
+    if (short === name) return escHtml(name);
+    return `<span class="cover-full">${escHtml(name)}</span><span class="cover-short">${escHtml(short)}</span>`;
+  };
+  const statusHTML = (full, short = "") =>
+    `<span class="cover-full">${escHtml(full)}</span>` +
+    (short ? `<span class="cover-short">${escHtml(short)}</span>` : "");
+  const actions = classes.filter(c => (c.sets || []).length);
+  const builtins = classes.filter(c => !(c.sets || []).length);
+  const chips = actions.map(c => {
+    const name = nameHTML(c.name);
+    const hit = c.sets.filter(id => genChecked[id]);
     if (hit.length) {
-      return `<span class="chip ok" title="由 ${escHtml(hit.join("、"))} 覆盖；${escHtml(c.hint || "")}">${escHtml(c.name)} · ${escHtml(hit.join("、"))}</span>`;
+      return `<span class="chip ok" title="由 ${escHtml(hit.join("、"))} 覆盖；${escHtml(c.hint || "")}" aria-label="${escHtml(c.name + "，由 " + hit.join("、") + " 覆盖")}">${name}${statusHTML(" · " + hit.join("、"), " ✓")}</span>`;
     }
-    // 未勾时只标两个字：九个类别全写成「未勾，仅内置兜底」会把这一行撑成三排，
-    // 反而看不清哪几个真缺。完整解释放 title 里。
-    return `<span class="chip warn" title="没勾覆盖这一类的规则集，只剩系统内置直连兜底；${escHtml(c.hint || "")}">${escHtml(c.name)} · 未勾</span>`;
-  });
-  box.innerHTML = `<span class="muted" style="font-size:12.5px;white-space:nowrap">关键服务保障</span>` + chips.join("");
+    // 未勾时只标两个字；手机窄屏连这两个字也省掉，颜色与 aria-label 仍交代状态。
+    return `<span class="chip warn" title="没勾覆盖这一类的规则集，只剩系统内置直连兜底；${escHtml(c.hint || "")}" aria-label="${escHtml(c.name + "，未勾，仅内置直连兜底")}">${name}${statusHTML(" · 未勾")}</span>`;
+  }).concat(builtins.map(c => {
+    const name = nameHTML(c.name);
+    return `<span class="chip ghost cover-builtin-item" title="${escHtml(c.hint || "")}" aria-label="${escHtml(c.name + "，内置")}">${name} · 内置</span>`;
+  }));
+  if (builtins.length) {
+    const names = builtins.map(c => c.name).join("、");
+    chips.push(`<span class="chip ghost cover-builtin-group" title="${escHtml(names + "，均由内置规则兜底，不受规则集影响")}" aria-label="${escHtml(names + "，内置 " + builtins.length + " 类")}">内置 ${builtins.length} 类</span>`);
+  }
+  box.innerHTML = `<span class="muted" style="font-size:12.5px;white-space:nowrap"><span class="cover-full">关键服务保障</span><span class="cover-short">服务保障</span></span>` + chips.join("");
 }
 
 /* 分组全选 / 清空：只作用于本组内「当前搜索可见 + 本内核可用」的规则集，
@@ -14409,6 +14725,13 @@ function copySub(token) {
   (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
     .then(() => toast("订阅链接已复制"))
     .catch(() => viewContent("订阅链接", url));
+}
+/* 凭据在表格里只显示前 14 位，手机上没有 hover 看不到完整值；
+   收进「更多」提供一个显式复制入口，不额外占用默认行动作位。 */
+function copyCred(text) {
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject())
+    .then(() => toast("凭据已复制"))
+    .catch(() => viewContent("用户凭据", text));
 }
 
 /* ---- 二维码分享 ---- */
@@ -15829,13 +16152,13 @@ async function loadTraffic() {
         : r.warn ? '<span class="badge b-warn">接近配额</span>'
         : '<span class="badge b-ok">正常</span>';
       return `<tr>
-      <td class="muted mono">${i + 1}</td>
-      <td><b>${r.name}</b></td>
-      <td class="ta-r num">${fmtBytes(r.up)}</td><td class="ta-r num">${fmtBytes(r.down)}</td>
-      <td class="ta-r num"><b>${fmtBytes(r.total)}</b></td><td>${bar}</td>
-      <td class="ta-r">${r.quota_gb ? r.quota_gb + " GB" : "不限"}</td>
-      <td>${st}</td></tr>`;
-    }).join("") || `<tr><td colspan="8" class="empty">还没有流量记录。到「偏好与安全 → 流量统计」打开<b>开启流量统计</b>，保存后到「应用」生成配置并重启内核，之后这里才有数据。</td></tr>`;
+      <td class="muted mono tr-rank">${i + 1}</td>
+      <td class="tr-user"><b>${r.name}</b></td>
+      <td class="ta-r num" data-label="上行">${fmtBytes(r.up)}</td><td class="ta-r num" data-label="下行">${fmtBytes(r.down)}</td>
+      <td class="ta-r num tr-total" data-label="合计"><b>${fmtBytes(r.total)}</b></td><td class="tr-usage" data-label="用量">${bar}</td>
+      <td class="ta-r tr-quota" data-label="配额">${r.quota_gb ? r.quota_gb + " GB" : "不限"}</td>
+      <td class="tr-status">${st}</td></tr>`;
+    }).join("") || `<tr class="empty-row"><td colspan="8" class="empty">还没有流量记录。到「偏好与安全 → 流量统计」打开<b>开启流量统计</b>，保存后到「应用」生成配置并重启内核，之后这里才有数据。</td></tr>`;
     const st = $("st_traffic"); if (st) st.textContent = fmtBytes(totalAll);
   } catch(e){}
   loadDaily();
@@ -16182,6 +16505,11 @@ function ovCoresRunning() { return OV.cores.filter(c => c.running).length; }
 function renderKpis() {
   const total = OV.traffic.reduce((s, r) => s + (r.total || 0), 0);
   const running = ovCoresRunning(), totalC = OV.cores.length;
+  const statusUnknown = !STATUS_KNOWN;
+  const coreVal = statusUnknown ? "—" : running + `<span class="unit">/ ${totalC}</span>`;
+  const coreDelta = statusUnknown
+    ? `状态未知 · 上次读到 ${totalC ? running + "/" + totalC : "无缓存"}，不代表现状`
+    : (running === totalC && totalC ? "全部在线" : (totalC - running) + " 个未运行") + " · 各内核独立并存";
   // 三类计数分开报：「装了没」「生成配置没」「跑起来没」是三件事。只报一个
   // 「已有配置数」会让「路径齐全却显示 0」这种矛盾无处解释。
   const installed = OV.cores.filter(c => c.bin_found).length;
@@ -16193,11 +16521,11 @@ function renderKpis() {
     ? `<span class="${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "▲" : "▼"} ${Math.abs(delta)}%</span> 较昨日`
     : "暂无对比数据";
   $("kpis").innerHTML = `
-    <div class="kpi">
+    <div class="kpi${statusUnknown ? " stale" : ""}">
       <div class="kpi-top"><div class="kpi-ic">${svgIcon("cores",19)}</div>
         <div class="kpi-lb">内核运行中</div></div>
-      <div class="kpi-val">${running}<span class="unit">/ ${totalC}</span></div>
-      <div class="kpi-delta">${running === totalC && totalC ? "全部在线" : (totalC - running) + " 个未运行"} · 各内核独立并存</div>
+      <div class="kpi-val">${coreVal}</div>
+      <div class="kpi-delta">${coreDelta}</div>
     </div>
     <div class="kpi">
       <div class="kpi-top"><div class="kpi-ic">${svgIcon("clients",19)}</div>
@@ -16235,6 +16563,23 @@ function ringState(c) {
 function renderRings() {
   const el = $("ov_rings");
   if (!el) return;
+  if (!STATUS_KNOWN) {
+    if (!OV.cores.length) {
+      el.innerHTML = `<div class="muted" style="grid-column:1/-1">内核状态未知：读不到 /api/status</div>`;
+      return;
+    }
+    el.innerHTML = OV.cores.map((c, i) => {
+      const s = ringState(c);
+      return `<div class="ring-card stale">
+        <canvas id="ring_${i}" height="92"></canvas>
+        <div class="nm">${c.core}</div><div class="st" title="上次成功读到：${s.st}">状态未知 · 上次 ${s.label}</div></div>`;
+    }).join("");
+    OV.cores.forEach((c, i) => {
+      const cv = $("ring_" + i); if (!cv) return;
+      drawRing(cv, 0, cssVar("--muted"), "未知");
+    });
+    return;
+  }
   if (!OV.cores.length) { el.innerHTML = `<div class="muted" style="grid-column:1/-1">未获取到内核状态</div>`; return; }
   el.innerHTML = OV.cores.map((c, i) => {
     const s = ringState(c);
@@ -16315,14 +16660,15 @@ function drawOverviewChart() {
 
 async function loadOverview() {
   try {
-    const [daily, traffic, status] = await Promise.all([
+    const [daily, traffic] = await Promise.all([
       req("/api/traffic/daily?days=14").catch(() => []),
-      req("/api/traffic").catch(() => []),
-      req("/api/status").catch(() => ({ cores: [] }))
+      req("/api/traffic").catch(() => [])
     ]);
     OV.daily = daily || [];
     OV.traffic = traffic || [];
-    OV.cores = (status && status.cores) || [];
+    // 内核状态只走 loadStatus 这一个入口：它同时更新顶栏、STATUS_KNOWN 和 OV.cores。
+    // 以前这里再单独请求一次 /api/status，两个请求一成一败时，顶栏和环卡会各说一套。
+    await loadStatus({ quiet: true });
     renderKpis(); drawOverviewChart(); renderMiniStats(); renderRings(); renderDonut(); renderRank();
   } catch (e) {}
 }
@@ -16619,10 +16965,52 @@ async function viewRevision(id) {
   } catch(e){}
 }
 async function loadLogs() {
-  try { const j = await req("/api/logs?core=" + $("lg_core").value + "&lines=80");
+  const core = $("lg_core").value;
+  try {
+    const j = await req("/api/logs?core=" + core + "&lines=80");
     $("lgout").textContent = (j.logs||[]).join("\n") || "（暂无日志）";
     $("lgout").scrollTop = $("lgout").scrollHeight;
+    // 占用写在卡片右上角：出过 14G 那种事之后，「日志现在多大」得一眼看到，
+    // 而不是逼用户去终端 ls。
+    const rot = j.rotated ? " · 上一份 " + fmtBytes(j.rotated) : "";
+    $("lgsize").textContent = "当前 " + fmtBytes(j.size||0) + rot +
+      (j.max_bytes ? " · 上限 " + fmtBytes(j.max_bytes) : "");
   } catch (e) { $("lgout").textContent = e.message; }
+}
+
+/* 日志级别：落库后要点一次「应用配置」才写进内核配置文件。
+   默认 warn——info 下 sing-box 每条连接一行，曾经把宿主写到 14G。 */
+async function saveLogLevel() {
+  const v = $("lg_level").value;
+  try {
+    await req("/api/settings", { method:"PUT", body:{ core_log_level: v } });
+    toast(v === "warn" || v === "error"
+      ? "已改为「" + $("lg_level").selectedOptions[0].textContent.replace("日志：","") + "」，点一次「应用配置」后生效"
+      : "已临时放开日志，点一次「应用配置」后生效；排查完记得调回「只记警告」");
+  } catch (e) {
+    toast(e.message, "err");
+    loadLogLevel();   // 写失败时把下拉退回去，别让人以为已经生效
+  }
+}
+
+async function loadLogLevel() {
+  try {
+    const j = await req("/api/settings");
+    $("lg_level").value = j.core_log_level || "warn";
+  } catch (_) {}
+}
+
+async function clearLogs() {
+  const core = $("lg_core").value;
+  if (!(await ask("清空内核日志",
+    "将清空「" + core + "」的 core.log 与 core.log.1，磁盘占用立即释放。" +
+    "只影响日志文件，配置与运行中的内核不受影响，但日志清掉后不可恢复。继续？"))) return;
+  try {
+    const j = await req("/api/logs/clear?core=" + core, { method:"POST" });
+    toast("已清空 · 释放 " + fmtBytes(j.freed||0));
+    $("lgout").textContent = "（暂无日志）";
+    loadLogs();
+  } catch (e) { toast(e.message, "err"); }
 }
 
 /* ---- 设置 ---- */
@@ -17335,6 +17723,7 @@ async function loadSettings() {
     $("s_auth_email").value = j.auth_email || "";
     $("s_smtp_host").value = j.smtp_host || ""; $("s_smtp_port").value = j.smtp_port || "";
     $("s_smtp_user").value = j.smtp_user || ""; $("s_smtp_from").value = j.smtp_from || "";
+    syncEmailMoreDefault();
     applyNotifyValues(j);
     // 回填的是服务器真值，之前的「未保存」已经不存在了
     SET_SAVE_CARDS.forEach(id => markDirty(id, false));
@@ -17458,12 +17847,141 @@ async function faCopyUri() {
   }
 }
 
+/* 两种验证方式二选一：默认面只铺当前方式，切换后才铺另一套表单。
+   启用状态从服务端读；用户手动切过方式后，后续刷新不再把选择抢回去。 */
+let faMethodTouched = false;
+/* 手机上 SMTP 登录三项默认折叠；已有用户名/发件人时保持收起，
+   新配置则展开，避免用户看不到必填项。桌面端始终展开，不改变原布局。 */
+let faEmailMoreTouched = false;
+function syncEmailMoreDefault() {
+  const body = $("fa_email_more_body"), btn = $("fa_email_more_toggle");
+  if (!body || !btn || faEmailMoreTouched) return;
+  if (!matchMedia("(max-width:560px)").matches) {
+    body.classList.remove("open");
+    btn.setAttribute("aria-expanded", "false");
+    return;
+  }
+  const user = ($("s_smtp_user") && $("s_smtp_user").value || "").trim();
+  const from = ($("s_smtp_from") && $("s_smtp_from").value || "").trim();
+  const open = !(user || from);
+  body.classList.toggle("open", open);
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+function faEmailMore(el) {
+  const body = $("fa_email_more_body"), btn = el || $("fa_email_more_toggle");
+  if (!body || !btn) return;
+  faEmailMoreTouched = true;
+  const open = !body.classList.contains("open");
+  body.classList.toggle("open", open);
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) {
+    const first = body.querySelector("input");
+    if (first) first.focus({ preventScroll: true });
+    faEmailWatchViewport(true);
+    faEmailScrollIntoView();
+  } else {
+    faEmailWatchViewport(false);
+  }
+}
+/* 手机上展开登录三项后，整张 2FA 卡片通常已经超出视口；只 focus 不滚动，
+   用户看到的是「点了没反应」或者密码框/保存按钮被底部导航压住。
+   大多数皮肤能把卡片完整放进可视区，优先把卡片顶对齐；已经完整可见时不动。
+   M3 卡片比「视口减底栏」高约 16px，顶对齐后仍会压住保存按钮，需再上移这一小段。
+   软键盘弹出后 visualViewport 会再变矮，所以同时监听它的 resize 重算一次。 */
+let faEmailViewportWatching = false;
+let faEmailViewportTimer = 0;
+let faEmailViewportH = 0;
+function faEmailViewportNow() {
+  const vv = window.visualViewport;
+  return vv ? vv.height : innerHeight;
+}
+function faEmailViewportTargets() {
+  const list = [window];
+  if (window.visualViewport) list.push(window.visualViewport);
+  return list;
+}
+function faEmailWatchViewport(on) {
+  if (on === faEmailViewportWatching) return;
+  faEmailViewportWatching = on;
+  for (const t of faEmailViewportTargets()) {
+    if (on) t.addEventListener("resize", faEmailViewportChanged);
+    else t.removeEventListener("resize", faEmailViewportChanged);
+  }
+  clearTimeout(faEmailViewportTimer);
+  if (on) faEmailViewportH = faEmailViewportNow();
+}
+function faEmailViewportChanged() {
+  if (!faEmailViewportWatching) return;
+  const h = faEmailViewportNow();
+  const shrank = h < faEmailViewportH - 40;   // 地址栏收起只是变高，不抢滚动
+  faEmailViewportH = h;
+  if (!shrank) return;
+  const active = document.activeElement;
+  if (!active || !active.closest || !active.closest("#fa_pane_email")) return;
+  clearTimeout(faEmailViewportTimer);
+  faEmailViewportTimer = setTimeout(() => faEmailScrollIntoView({ instant: true }), 180);
+}
+function faEmailScrollIntoView(opts) {
+  if (!matchMedia("(max-width:560px)").matches) return;
+  const pane = $("fa_pane_email");
+  const card = pane && pane.closest(".card");
+  if (!card) return;
+  const instant = !!(opts && opts.instant);
+  requestAnimationFrame(() => {
+    const nav = document.querySelector(".side");
+    const vv = window.visualViewport;
+    // getBoundingClientRect 相对布局视口；软键盘弹出时可视底边是
+    // visualViewport.offsetTop + height，不是 innerHeight。
+    const viewTop = vv ? vv.offsetTop : 0;
+    const viewBottom = vv ? vv.offsetTop + vv.height : innerHeight;
+    const navTop = Math.min(nav ? nav.getBoundingClientRect().top : viewBottom, viewBottom);
+    const pad = 8;
+    const r = card.getBoundingClientRect();
+    const last = pane.querySelector('[data-act="faEmailEnable"]') || card;
+    const lastR = last.getBoundingClientRect();
+    if (r.top >= viewTop + pad && lastR.bottom <= navTop - pad) return;
+    let top = Math.max(0, scrollY + r.top - viewTop - pad);
+    // M3 的卡片本身比「视口减底栏」高约 16px：顶对齐后保存按钮仍会被底栏压住，
+    // 此时再上移这一小段，优先保证 6 个字段与保存/测试按钮都可见。
+    const applied = top - scrollY;
+    const overflow = lastR.bottom - applied - (navTop - pad);
+    if (overflow > 0) top += overflow;
+    top = Math.min(top, document.documentElement.scrollHeight - innerHeight);
+    if (Math.abs(top - scrollY) < 1) return;
+    const reduce = instant || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+  });
+}
+if (window.matchMedia) {
+  const emailMoreMQ = matchMedia("(max-width:560px)");
+  if (emailMoreMQ.addEventListener) emailMoreMQ.addEventListener("change", syncEmailMoreDefault);
+}
+function faShowMethod(mode) {
+  const email = mode === "email";
+  $("fa_pane_totp").classList.toggle("hide", email);
+  $("fa_pane_email").classList.toggle("hide", !email);
+  if (!email) faEmailWatchViewport(false);
+  const box = $("fa_method");
+  if (!box) return;
+  box.querySelectorAll("button[data-method]").forEach(b => {
+    const on = b.dataset.method === (email ? "email" : "totp");
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+function faMethod(mode) {
+  faMethodTouched = true;
+  faShowMethod(mode);
+}
+
 async function loadAuth2FA() {
   try {
     const j = await req("/api/auth2fa");
-    const names = { off:"状态：未开启", totp:"状态：TOTP 动态口令", email:"状态：邮箱验证码" };
+    const names = { off:"未开启", totp:"TOTP 动态口令", email:"邮箱验证码" };
     $("fa_mode").textContent = names[j.mode] || ("状态：" + (j.mode || "off"));
     $("fa_off").classList.toggle("hide", !j.mode || j.mode === "off");
+    if (!faMethodTouched) faShowMethod(j.mode === "email" ? "email" : "totp");
+    syncEmailMoreDefault();
   } catch(e){}
 }
 async function faTotpSetup() {
@@ -17493,10 +18011,21 @@ function faEmailBody() {
     smtp_port:$("s_smtp_port").value.trim(), smtp_user:$("s_smtp_user").value.trim(),
     smtp_pass:$("s_smtp_pass").value, smtp_from:$("s_smtp_from").value.trim() };
 }
+/* 手机端登录三项默认收起：保存/测试前如果用户名还是空，先把折叠段打开，
+   不让用户对着一句后端报错猜「哪个字段没填」。 */
+function faEmailNeedLogin(b) {
+  if (matchMedia("(max-width:560px)").matches && !$("fa_email_more_body").classList.contains("open") && !b.smtp_user) {
+    faEmailMore($("fa_email_more_toggle"));
+    toast("请先展开填写 SMTP 用户名与密码", "warn");
+    return true;
+  }
+  return false;
+}
 async function faEmailEnable() {
   const b = faEmailBody();
   if (!b.email.includes("@")) { toast("请填写有效的收件邮箱", "warn"); return; }
   if (!b.smtp_host) { toast("请填写 SMTP 服务器地址", "warn"); return; }
+  if (faEmailNeedLogin(b)) return;
   try {
     await req("/api/auth2fa/email/enable", { method:"POST", body:b });
     $("s_smtp_pass").value = "";
@@ -17506,6 +18035,7 @@ async function faEmailEnable() {
 }
 async function faEmailTest() {
   const b = faEmailBody();
+  if (faEmailNeedLogin(b)) return;
   try {
     // 先保存表单（不含密码——留空即保持已保存值），再用已保存配置发测试邮件
     await req("/api/settings", { method:"PUT", body:{ auth_email:b.email, smtp_host:b.smtp_host,
@@ -17547,7 +18077,7 @@ async function loadComponents() {
         ? `<button class="btn sm" data-act="fetchVersions" data-args="${escJson([c.component])}">版本列表</button>`
         : `<select class="sel-sm" id="ch_${c.component}" data-comp="${c.component}" data-act="pickChannel" data-args='[]' data-el="1" title="安装分支：稳定版不含 alpha / beta / rc">
              ${channelOptions(c.component)}</select>
-           <button class="btn sm primary" data-act="fetchVersions" data-args="${escJson([c.component,true])}" aria-label="一键安装 ${escHtml(c.component)}">一键安装</button>`;
+           <button class="btn sm" data-act="fetchVersions" data-args="${escJson([c.component,true])}" aria-label="一键安装 ${escHtml(c.component)}">一键安装</button>`;
       const rb = c.backups && c.backups.length
         ? `<button class="btn sm" data-act="coreRollbackDlg" data-args="${escJson([c.component])}">回滚(${c.backups.length})</button>` : "";
       rows.push(`<tr>
