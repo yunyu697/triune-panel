@@ -284,7 +284,7 @@ function applyVSectSaved(view) {
    什么都不发生——首次浏览器实测才暴露。view 从按钮所在页面反推，不写死
    进 data-args：同一套按钮加到第三张合并页时无需再改这里。 */
 document.addEventListener("click", e => {
-  const b = e.target.closest(".vsec-seg button[data-vsec-go], .vsec-tabs button[data-vsec-go]");
+  const b = e.target.closest("button[data-vsec-go]");
   if (!b) return;
   const el = b.closest(".view[id^=v-]");
   if (!el) return;
@@ -570,20 +570,23 @@ function cmdItems() {
       if (!allowed.includes(sec)) continue;
       const btn = document.querySelector('#v-' + v[0] + ' button[data-vsec-go="' + sec + '"]');
       if (!btn) continue;
-      sects.push({view:v[0], sect:sec, title:btn.textContent.trim(),
+      const t = btn.cloneNode(true); t.querySelector(".c")?.remove();
+      sects.push({view:v[0], sect:sec, title:t.textContent.trim(),
                   group:v[2] + ' · 分段', hint:'', icon:v[0]});
     }
   }
   return CMD_ACTIONS.concat(views, sects);
 }
 let CMD_FILTERED = [], CMD_SEL = 0;
+const cmdRank = (t, s) => { const x = String(t).toLowerCase(); return x === s ? 2 : x.startsWith(s) ? 1 : 0; };
 function cmdPaint(q) {
   const s = (q || "").trim().toLowerCase();
   CMD_FILTERED = cmdItems().filter(c =>
     !s || (c.title + " " + c.group + " " + (c.hint || "")).toLowerCase().includes(s))
-    // 标题正好等于输入词的排前面：搜「审计」要落到审计段，不是先落到
-    // 名字里也带这两个字的整页。新增段不用为它单列一条优先级规则。
-    .sort((a, b) => (b.title.toLowerCase() === s) - (a.title.toLowerCase() === s))
+    // 标题「等于」最优先，「以它开头」次之，只是包含的排后面：搜「审计」要落到
+    // 段「审计日志」，而不是名字里也带这两个字的整页「流量与审计」。
+    // 只认精确相等时，段标题一旦带了后缀（页签上的「审计日志」）就会被页面项挤掉。
+    .sort((a, b) => cmdRank(b.title, s) - cmdRank(a.title, s))
     .slice(0, 16);
   CMD_SEL = 0;
   const host = $("cmdList");
@@ -8682,12 +8685,26 @@ function useDest(i) {
 }
 
 /* ---- 流量 ---- */
+/* 用户用量：接口只给「按人累计」，没有连接级明细，
+   所以这一页主视图是「按用户」而不是稿里的逐连接流水（见 D-03-1）。
+   行数据留一份在 TR_ROWS，筛选与导出 CSV 都从这一份走，不重复请求。 */
+let TR_ROWS = [];
 async function loadTraffic() {
   try {
     const j = await req("/api/traffic"); // 后端已按用量降序排行
+    TR_ROWS = j || [];
+    renderTraffic();
+  } catch (e) {}
+}
+
+function renderTraffic() {
+    const q = ($("tr_q")?.value || "").trim().toLowerCase();
+    const rows = TR_ROWS.filter(r => !q || String(r.name).toLowerCase().includes(q));
+    // 合计按「全部用户」算，不跟着筛选走：筛出 0 个时合计仍是全站用量，
+    // 否则筛一下合计就变 0，看着像数据丢了。只在渲染前累加一次。
     let totalAll = 0;
-    $("trtbody").innerHTML = j.map((r, i) => {
-      totalAll += r.total;
+    TR_ROWS.forEach(r => { totalAll += r.total; });
+    $("trtbody").innerHTML = rows.map((r, i) => {
       const pct = r.pct || 0;
       const bar = r.quota_gb
         ? `<span class="progress"><i style="width:${Math.min(100, pct).toFixed(1)}%;background:${pct>=100?"var(--err)":r.warn?"var(--warn)":"var(--ok)"}"></i></span> <span class="muted">${pct.toFixed(0)}%</span>`
@@ -8705,14 +8722,48 @@ async function loadTraffic() {
       <td class="ta-r num tr-total" data-label="合计"><b>${fmtBytes(r.total)}</b></td><td class="tr-usage" data-label="用量">${bar}</td>
       <td class="ta-r tr-quota" data-label="配额">${r.quota_gb ? r.quota_gb + " GB" : "不限"}</td>
       <td class="tr-status">${st}</td></tr>`;
-    }).join("") || `<tr class="empty-row"><td colspan="8" class="empty">还没有流量记录。到「偏好与安全 → 流量统计」打开<b>开启流量统计</b>，保存后到「应用」生成配置并重启内核，之后这里才有数据。</td></tr>`;
+    }).join("") || `<tr class="empty-row"><td colspan="8" class="empty">${TR_ROWS.length
+      ? "没有匹配的用户名。"
+      : "还没有流量记录。到「偏好与安全 → 流量统计」打开<b>开启流量统计</b>，保存后到「应用」生成配置并重启内核，之后这里才有数据。"}</td></tr>`;
     const st = $("st_traffic"); if (st) st.textContent = fmtBytes(totalAll);
-  } catch(e){}
-  loadDaily();
+    const n = $("tr_n"); if (n) n.textContent = TR_ROWS.length ? String(TR_ROWS.length) : "—";
+    const warn = TR_ROWS.filter(r => !r.enabled || r.exceeded || r.expired || r.expiring || r.warn).length;
+    const foot = $("tr_foot");
+    if (foot) foot.textContent = `共 ${TR_ROWS.length} 个用户${q ? `（筛出 ${rows.length} 个）` : ""} · 合计 ${fmtBytes(totalAll)}` +
+      (warn ? ` · ${warn} 个需处理` : "");
 }
-async function loadDaily() {
+
+/* 导出 CSV：数据就是表里这一份，不额外造字段；带 BOM 让 Excel 不把中文读成乱码。 */
+function trExport() {
+  if (!TR_ROWS.length) return toast("没有可导出的数据", "warn");
+  const head = ["用户", "上行", "下行", "合计", "配额GB", "已用%", "状态"];
+  const cell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+  const lines = [head.join(",")].concat(TR_ROWS.map(r => [
+    r.name, r.up, r.down, r.total, r.quota_gb || "", (r.pct || 0).toFixed(1),
+    !r.enabled ? "已停用" : r.exceeded ? "已达配额" : r.expired ? "已到期" : r.expiring ? "3天内到期" : r.warn ? "接近配额" : "正常"
+  ].map(cell).join(",")));
+  const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `triune-traffic-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(`已导出 ${TR_ROWS.length} 行`, "ok");
+}
+
+$("tr_q")?.addEventListener("input", () => { if (typeof renderTraffic === "function") renderTraffic(); });
+/* 时间范围是「分段不是页签」：只换数据不换页（稿 p3 说明第 2 条）。
+   TR_DAYS 是当前区间，段选 on 态与页头文案都由它推导，不两处各写一遍。 */
+let TR_DAYS = 30;
+async function loadDaily(days) {
+  if (days) TR_DAYS = +days;
+  document.querySelectorAll("#tr_range button").forEach(bt => {
+    const on = +JSON.parse(bt.dataset.args || "[0]")[0] === TR_DAYS;
+    bt.classList.toggle("on", on); bt.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const note = $("tr_range_note"); if (note) note.textContent = "近 " + TR_DAYS + " 天";
   try {
-    const points = await req("/api/traffic/daily?days=" + $("tr_days").value);
+    const points = await req("/api/traffic/daily?days=" + TR_DAYS);
     drawFlowChart($("tr_chart"), points, $("tr_tip"));
     const total = (points || []).reduce((s, p) => s + p.up + p.down, 0);
     $("tr_total").textContent = "区间合计: " + fmtBytes(total);
@@ -11832,6 +11883,9 @@ async function loadAudit(more) {
     if (!more) body.innerHTML = rows || `<tr><td colspan="7" class="muted">暂无记录</td></tr>`;
     else body.insertAdjacentHTML("beforeend", rows);
     auOffset += j.length;
+    const an = $("au_n"); if (an) an.textContent = auOffset ? String(auOffset) : "—";
+    const af = $("au_foot"); if (af) af.textContent = auOffset
+      ? `已载入 ${auOffset} 条 · 超过 90 天自动清理` : "超过 90 天自动清理";
     $("au_more").classList.toggle("hide", j.length < 100);
     $("au_msg").textContent = auOffset ? `已显示 ${auOffset} 条` : "";
   } catch(e) {

@@ -579,7 +579,8 @@ body[data-role="admin"] .need-owner{display:none!important}
    概览 1280 放双卡，列表页 ≤1000 让表行不散，设置页吃满留给段导航 + 内容。
    用 :has 挂在当前页上，切页就换宽度，别再多一层包裹。 */
 body:has(#v-overview.active) .content{max-width:1336px}
-body:has(#v-inbounds.active) .content,body:has(#v-traffic.active) .content{max-width:1056px}
+/* 02/03 原来被单独压到 1056，比稿（1440-240-28-44=1128）窄 72，
+   同屏两张卡的表头与页脚比别的页左右各缩一圈。宽度只留 1240/1336 两档。 */
 /* 设置型与概览型同为 1280：段导航 180 + 列表段吃满（稿 720）。1240 会让正文右侧
    比导航多缩 40，页心左右不再对称。 */
 body:has(#v-settings.active) .content{max-width:1336px}
@@ -3810,6 +3811,19 @@ html[data-skin="base"] .ap-bar .input{height:32px;font-size:12.5px}
 html[data-skin="base"] .ap-q{width:220px}
 html[data-skin="base"] .ap-sel{width:112px}
 html[data-skin="base"] .ap-note{margin-left:auto;font-size:12px}
+/* 工具条右侧的动作贴右：稿 p3 的「导出 CSV」在 x=1396 结束，与表末列同一条线。
+   不给 margin-left:auto 时它会紧跟在筛选后面，工具条右半边空一大片。 */
+html[data-skin="base"] .ap-bar-r{margin-left:auto;display:inline-flex;align-items:center;gap:8px}
+/* 段选与输入同高 32：seg 的内边距 3 + 按钮 24 只有 30，和搜索框差 2px，
+   同排控件差 2px 在表头线上最容易被看见。 */
+html[data-skin="base"] .ap-bar .seg.sm{height:32px;padding:0 3px;align-items:center}
+html[data-skin="base"] .ap-bar .seg.sm button{height:26px}
+/* 定宽列按稿给死，用户列吃剩余：auto 布局会被 8 列表头文字挤开，
+   同一张表在 1440 与 1280 下列宽全变，对稿时无法逐列比对。 */
+html[data-skin="base"] .tr-tbl{table-layout:fixed;min-width:900px}
+/* fixed 布局下 table 会被压到容器宽，8 列在 560 下每列不足 60px，
+   文字 nowrap 直接压到隔壁单元格上——表面上「没有横向滚动」，实际上字叠字。
+   给表一个 900 的底线（722 定宽 + 用户列 178），放不下就让滚动条落在卡里。 */
 /* 状态标记统一成稿的 .bd：5px 圆角、20 高、11px/600，不再用胶囊。
    P08 的可用/不可用、P09 的角色标记都吃这一条，避免同一语义两种形状。 */
 html[data-skin="base"] .chip{border-radius:5px;height:20px;padding:0 7px;font-size:11px;font-weight:600}
@@ -3824,12 +3838,13 @@ html[data-skin="base"] .chip.err::before{content:"";width:5px;height:5px;border-
 @media (max-width:820px){
   html[data-skin="base"] .bk-card,html[data-skin="base"] .ap-card{overflow:hidden}
   html[data-skin="base"] .bk-card .tbl-wrap,
-  html[data-skin="base"] .ap-card .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-}
+  }
 /* 表格式：稿 th 高 40 / td 高 44 / 左右 14、首末 20 / 只画下边线。
    用固定行高而不用上下 padding，行高才会整齐到像素——padding 累加后每行会差 1~2px。 */
 html[data-skin="base"] .ap-card{padding:0 0 6px;margin-bottom:0}
-html[data-skin="base"] .ap-card .tbl-wrap{max-height:none;overflow:visible}
+/* 桌面也不锁 visible：8 列定宽在 1100 以下放不进 794 的卡，锁 visible 就是字压字。
+   放得进时内容不超宽，横滚条不出现，桌面观感不变。 */
+html[data-skin="base"] .ap-card .tbl-wrap{max-height:none;overflow-x:auto;overflow-y:visible;-webkit-overflow-scrolling:touch}
 html[data-skin="base"] .ap-card table{width:100%;border-collapse:collapse;font-size:12.5px}
 html[data-skin="base"] .ap-card th{height:40px;text-align:left;font-size:11.5px;font-weight:600;color:var(--text-2);
   letter-spacing:.02em;padding:0 14px;border-bottom:1px solid var(--line-2);white-space:nowrap;background:none}
@@ -4150,43 +4165,52 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
 
     <!-- 流量与审计：同一类查证任务，页内分段 -->
     <section id="v-traffic" class="view">
-      <div class="set-tabs">
-        <div class="seg seg-lg vsec-seg" role="tablist" aria-label="流量与审计">
-          <button type="button" role="tab" aria-selected="true" data-vsec-go="traffic" class="on">
-            <svg class="i" data-ms="monitoring" data-sz="head" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M131.5-131.5Q120-143 120-160v-40q0-17 11.5-28.5T160-240q17 0 28.5 11.5T200-200v40q0 17-11.5 28.5T160-120q-17 0-28.5-11.5Zm160 0Q280-143 280-160v-220q0-17 11.5-28.5T320-420q17 0 28.5 11.5T360-380v220q0 17-11.5 28.5T320-120q-17 0-28.5-11.5Zm160 0Q440-143 440-160v-140q0-17 11.5-28.5T480-340q17 0 28.5 11.5T520-300v140q0 17-11.5 28.5T480-120q-17 0-28.5-11.5Zm160 0Q600-143 600-160v-200q0-17 11.5-28.5T640-400q17 0 28.5 11.5T680-360v200q0 17-11.5 28.5T640-120q-17 0-28.5-11.5Zm160 0Q760-143 760-160v-360q0-17 11.5-28.5T800-560q17 0 28.5 11.5T840-520v360q0 17-11.5 28.5T800-120q-17 0-28.5-11.5ZM560-481q-16 0-30.5-6T503-504L400-607 188-395q-12 12-28.5 11.5T131-396q-11-12-10.5-28.5T132-452l211-211q12-12 26.5-17.5T400-686q16 0 31 5.5t26 17.5l103 103 212-212q12-12 28.5-11.5T829-771q11 12 10.5 28.5T828-715L617-504q-11 11-26 17t-31 6Z"/></g></svg>
-            <span>流量</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" data-vsec-go="audit">
-            <svg class="i" data-ms="fact_check" data-sz="head" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M160-120q-33 0-56.5-23.5T80-200v-560q0-33 23.5-56.5T160-840h640q33 0 56.5 23.5T880-760v560q0 33-23.5 56.5T800-120H160Zm200-160q17 0 28.5-11.5T400-320q0-17-11.5-28.5T360-360H240q-17 0-28.5 11.5T200-320q0 17 11.5 28.5T240-280h120Zm222-193-29-29q-12-12-28-11.5T497-501q-11 12-11.5 28t11.5 28l57 57q12 12 28 12t28-12l142-142q12-12 12-28t-12-28q-12-12-28.5-12T695-586L582-473Zm-222 33q17 0 28.5-11.5T400-480q0-17-11.5-28.5T360-520H240q-17 0-28.5 11.5T200-480q0 17 11.5 28.5T240-440h120Zm0-160q17 0 28.5-11.5T400-640q0-17-11.5-28.5T360-680H240q-17 0-28.5 11.5T200-640q0 17 11.5 28.5T240-600h120Z"/></g></svg>
-            <span>审计</span>
-          </button>
-        </div>
+      <div class="ap-tabs" role="tablist" aria-label="流量与审计">
+        <button type="button" role="tab" aria-selected="true" class="on" data-vsec-go="traffic">
+          流量明细<span class="c" id="tr_n">—</span></button>
+        <button type="button" role="tab" aria-selected="false" data-vsec-go="audit">
+          审计日志<span class="c" id="au_n">—</span></button>
       </div>
-      <div class="card" data-vsect="traffic">
-        <h3>每日流量趋势<span class="spacer"></span>
-          <select id="tr_days" class="input" style="width:110px" data-act="loadDaily">
-            <option value="7">近 7 天</option><option value="30" selected>近 30 天</option><option value="90">近 90 天</option>
-          </select>
-        </h3>
+
+      <div class="ap-bar" data-vsect="traffic">
+        <span class="seg sm" id="tr_range" role="group" aria-label="时间范围">
+          <button data-act="loadDaily" data-args='[7]' aria-pressed="false">近 7 天</button>
+          <button class="on" data-act="loadDaily" data-args='[30]' aria-pressed="true">近 30 天</button>
+          <button data-act="loadDaily" data-args='[90]' aria-pressed="false">近 90 天</button>
+        </span>
+        <span class="bk-q ap-q">
+          <svg class="i" data-ms="search" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><g class="i-o"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></svg>
+          <input id="tr_q" class="input" type="search" placeholder="用户名" aria-label="按用户名筛选" autocomplete="off">
+        </span>
+        <span class="ap-bar-r"><button class="btn sec sm" data-act="trExport">导出 CSV</button></span>
+      </div>
+
+      <div class="card ap-card" data-vsect="traffic">
+        <div class="ap-log-h"><b>用户用量</b><span class="muted">每 5 秒采样</span>
+          <span class="spacer"></span>
+          <span class="muted">按合计降序</span></div>
+        <div class="tbl-wrap"><table class="tr-tbl">
+          <thead><tr><th style="width:36px">#</th><th>用户</th><th class="ta-r" style="width:110px">上行</th>
+            <th class="ta-r" style="width:110px">下行</th><th class="ta-r" style="width:110px">合计</th>
+            <th style="width:150px">用量</th><th class="ta-r" style="width:96px">配额</th><th style="width:110px">状态</th></tr></thead>
+          <tbody id="trtbody"></tbody>
+        </table></div>
+      </div>
+      <div class="card ap-card" data-vsect="traffic">
+        <div class="ap-log-h"><b>每日流量趋势</b><span class="muted" id="tr_range_note">近 30 天</span>
+          <span class="spacer"></span><span class="muted" id="tr_total"></span></div>
         <div class="chart-wrap"><canvas id="tr_chart"></canvas><div class="chart-tip" id="tr_tip"></div></div>
         <div style="display:flex;gap:18px;margin-top:10px">
           <span class="muted"><span style="display:inline-block;width:10px;height:10px;background:var(--chart-up);border-radius:3px"></span> 上行</span>
           <span class="muted"><span style="display:inline-block;width:10px;height:10px;background:var(--chart-down);border-radius:3px"></span> 下行</span>
-          <span class="muted" id="tr_total"></span>
         </div>
       </div>
-      <div class="card" data-vsect="traffic">
-        <h3>用户流量 <span class="muted" style="font-weight:400">（每 5 秒采样）</span></h3>
-        <div class="tbl-wrap"><table class="tr-tbl">
-          <thead><tr><th>#</th><th>用户</th><th class="ta-r">上行</th><th class="ta-r">下行</th><th class="ta-r">合计</th><th>用量</th><th class="ta-r">配额</th><th>状态</th></tr></thead>
-          <tbody id="trtbody"></tbody>
-        </table></div>
-        <p class="muted" style="margin-top:10px">统计来源：sing-box/mihomo clash 兼容 API、xray StatsService。需在设置中开启统计并应用生效；到期或超配额用户会被自动停用，越过告警阈值（设置中可调）会发送邮件提醒。</p>
-        <p class="muted" style="margin-top:6px">注意：官方 sing-box 内核的 clash API 不提供用户标识，其每用户流量按「入站归属」统计——仅当入站只关联一个用户时准确；多用户共用入站时该入站流量不计入个人。<b>存活不足一个采样周期的极短连接</b>可能被漏计，属内核接口限制；xray 内核使用累计计数，无此问题。实时速率取自内核全局累计，不受此影响。</p>
-      </div>
+      <p class="ap-foot muted" id="tr_foot" data-vsect="traffic">—</p>
+      <p class="ap-foot muted" id="tr_src" data-vsect="traffic"
+         title="官方 sing-box 的 clash API 不输出 user 字段，每用户流量按入站归属统计：仅当入站只关联一个用户时准确，存活不足一个采样周期的极短连接可能漏计。xray 内核使用累计计数，无此问题。">按入站归属统计 · sing-box 不含 user 字段，细口径见悬停说明</p>
 
-      <div class="card" data-vsect="audit">
-        <h3>操作审计<span class="spacer"></span>
+      <div class="card ap-card" data-vsect="audit">
+        <div class="ap-log-h"><b>操作审计</b><span class="muted" id="au_foot">—</span><span class="spacer"></span>
           <select id="au_prefix" class="input" style="width:130px" data-act="loadAudit">
             <option value="">全部动作</option>
             <option value="login">登录</option>
@@ -8365,7 +8389,7 @@ function applyVSectSaved(view) {
    什么都不发生——首次浏览器实测才暴露。view 从按钮所在页面反推，不写死
    进 data-args：同一套按钮加到第三张合并页时无需再改这里。 */
 document.addEventListener("click", e => {
-  const b = e.target.closest(".vsec-seg button[data-vsec-go], .vsec-tabs button[data-vsec-go]");
+  const b = e.target.closest("button[data-vsec-go]");
   if (!b) return;
   const el = b.closest(".view[id^=v-]");
   if (!el) return;
@@ -8651,20 +8675,23 @@ function cmdItems() {
       if (!allowed.includes(sec)) continue;
       const btn = document.querySelector('#v-' + v[0] + ' button[data-vsec-go="' + sec + '"]');
       if (!btn) continue;
-      sects.push({view:v[0], sect:sec, title:btn.textContent.trim(),
+      const t = btn.cloneNode(true); t.querySelector(".c")?.remove();
+      sects.push({view:v[0], sect:sec, title:t.textContent.trim(),
                   group:v[2] + ' · 分段', hint:'', icon:v[0]});
     }
   }
   return CMD_ACTIONS.concat(views, sects);
 }
 let CMD_FILTERED = [], CMD_SEL = 0;
+const cmdRank = (t, s) => { const x = String(t).toLowerCase(); return x === s ? 2 : x.startsWith(s) ? 1 : 0; };
 function cmdPaint(q) {
   const s = (q || "").trim().toLowerCase();
   CMD_FILTERED = cmdItems().filter(c =>
     !s || (c.title + " " + c.group + " " + (c.hint || "")).toLowerCase().includes(s))
-    // 标题正好等于输入词的排前面：搜「审计」要落到审计段，不是先落到
-    // 名字里也带这两个字的整页。新增段不用为它单列一条优先级规则。
-    .sort((a, b) => (b.title.toLowerCase() === s) - (a.title.toLowerCase() === s))
+    // 标题「等于」最优先，「以它开头」次之，只是包含的排后面：搜「审计」要落到
+    // 段「审计日志」，而不是名字里也带这两个字的整页「流量与审计」。
+    // 只认精确相等时，段标题一旦带了后缀（页签上的「审计日志」）就会被页面项挤掉。
+    .sort((a, b) => cmdRank(b.title, s) - cmdRank(a.title, s))
     .slice(0, 16);
   CMD_SEL = 0;
   const host = $("cmdList");
@@ -16763,12 +16790,26 @@ function useDest(i) {
 }
 
 /* ---- 流量 ---- */
+/* 用户用量：接口只给「按人累计」，没有连接级明细，
+   所以这一页主视图是「按用户」而不是稿里的逐连接流水（见 D-03-1）。
+   行数据留一份在 TR_ROWS，筛选与导出 CSV 都从这一份走，不重复请求。 */
+let TR_ROWS = [];
 async function loadTraffic() {
   try {
     const j = await req("/api/traffic"); // 后端已按用量降序排行
+    TR_ROWS = j || [];
+    renderTraffic();
+  } catch (e) {}
+}
+
+function renderTraffic() {
+    const q = ($("tr_q")?.value || "").trim().toLowerCase();
+    const rows = TR_ROWS.filter(r => !q || String(r.name).toLowerCase().includes(q));
+    // 合计按「全部用户」算，不跟着筛选走：筛出 0 个时合计仍是全站用量，
+    // 否则筛一下合计就变 0，看着像数据丢了。只在渲染前累加一次。
     let totalAll = 0;
-    $("trtbody").innerHTML = j.map((r, i) => {
-      totalAll += r.total;
+    TR_ROWS.forEach(r => { totalAll += r.total; });
+    $("trtbody").innerHTML = rows.map((r, i) => {
       const pct = r.pct || 0;
       const bar = r.quota_gb
         ? `<span class="progress"><i style="width:${Math.min(100, pct).toFixed(1)}%;background:${pct>=100?"var(--err)":r.warn?"var(--warn)":"var(--ok)"}"></i></span> <span class="muted">${pct.toFixed(0)}%</span>`
@@ -16786,14 +16827,48 @@ async function loadTraffic() {
       <td class="ta-r num tr-total" data-label="合计"><b>${fmtBytes(r.total)}</b></td><td class="tr-usage" data-label="用量">${bar}</td>
       <td class="ta-r tr-quota" data-label="配额">${r.quota_gb ? r.quota_gb + " GB" : "不限"}</td>
       <td class="tr-status">${st}</td></tr>`;
-    }).join("") || `<tr class="empty-row"><td colspan="8" class="empty">还没有流量记录。到「偏好与安全 → 流量统计」打开<b>开启流量统计</b>，保存后到「应用」生成配置并重启内核，之后这里才有数据。</td></tr>`;
+    }).join("") || `<tr class="empty-row"><td colspan="8" class="empty">${TR_ROWS.length
+      ? "没有匹配的用户名。"
+      : "还没有流量记录。到「偏好与安全 → 流量统计」打开<b>开启流量统计</b>，保存后到「应用」生成配置并重启内核，之后这里才有数据。"}</td></tr>`;
     const st = $("st_traffic"); if (st) st.textContent = fmtBytes(totalAll);
-  } catch(e){}
-  loadDaily();
+    const n = $("tr_n"); if (n) n.textContent = TR_ROWS.length ? String(TR_ROWS.length) : "—";
+    const warn = TR_ROWS.filter(r => !r.enabled || r.exceeded || r.expired || r.expiring || r.warn).length;
+    const foot = $("tr_foot");
+    if (foot) foot.textContent = `共 ${TR_ROWS.length} 个用户${q ? `（筛出 ${rows.length} 个）` : ""} · 合计 ${fmtBytes(totalAll)}` +
+      (warn ? ` · ${warn} 个需处理` : "");
 }
-async function loadDaily() {
+
+/* 导出 CSV：数据就是表里这一份，不额外造字段；带 BOM 让 Excel 不把中文读成乱码。 */
+function trExport() {
+  if (!TR_ROWS.length) return toast("没有可导出的数据", "warn");
+  const head = ["用户", "上行", "下行", "合计", "配额GB", "已用%", "状态"];
+  const cell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+  const lines = [head.join(",")].concat(TR_ROWS.map(r => [
+    r.name, r.up, r.down, r.total, r.quota_gb || "", (r.pct || 0).toFixed(1),
+    !r.enabled ? "已停用" : r.exceeded ? "已达配额" : r.expired ? "已到期" : r.expiring ? "3天内到期" : r.warn ? "接近配额" : "正常"
+  ].map(cell).join(",")));
+  const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `triune-traffic-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(`已导出 ${TR_ROWS.length} 行`, "ok");
+}
+
+$("tr_q")?.addEventListener("input", () => { if (typeof renderTraffic === "function") renderTraffic(); });
+/* 时间范围是「分段不是页签」：只换数据不换页（稿 p3 说明第 2 条）。
+   TR_DAYS 是当前区间，段选 on 态与页头文案都由它推导，不两处各写一遍。 */
+let TR_DAYS = 30;
+async function loadDaily(days) {
+  if (days) TR_DAYS = +days;
+  document.querySelectorAll("#tr_range button").forEach(bt => {
+    const on = +JSON.parse(bt.dataset.args || "[0]")[0] === TR_DAYS;
+    bt.classList.toggle("on", on); bt.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const note = $("tr_range_note"); if (note) note.textContent = "近 " + TR_DAYS + " 天";
   try {
-    const points = await req("/api/traffic/daily?days=" + $("tr_days").value);
+    const points = await req("/api/traffic/daily?days=" + TR_DAYS);
     drawFlowChart($("tr_chart"), points, $("tr_tip"));
     const total = (points || []).reduce((s, p) => s + p.up + p.down, 0);
     $("tr_total").textContent = "区间合计: " + fmtBytes(total);
@@ -19913,6 +19988,9 @@ async function loadAudit(more) {
     if (!more) body.innerHTML = rows || `<tr><td colspan="7" class="muted">暂无记录</td></tr>`;
     else body.insertAdjacentHTML("beforeend", rows);
     auOffset += j.length;
+    const an = $("au_n"); if (an) an.textContent = auOffset ? String(auOffset) : "—";
+    const af = $("au_foot"); if (af) af.textContent = auOffset
+      ? `已载入 ${auOffset} 条 · 超过 90 天自动清理` : "超过 90 天自动清理";
     $("au_more").classList.toggle("hide", j.length < 100);
     $("au_msg").textContent = auOffset ? `已显示 ${auOffset} 条` : "";
   } catch(e) {

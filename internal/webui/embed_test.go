@@ -366,7 +366,9 @@ func TestMergedViewSections(t *testing.T) {
 	// 4) 分段按钮必须有点击入口。只写 setVSect() 不接委托时，界面看着能点、
 	//    实际什么都不发生——Go 层的文本断言全绿，只有浏览器实测能抓到。
 	//    这里钉住按钮选择器与 setVSect 的调用都在同一条 click 监听里。
-	pg := strings.Index(app, `.vsec-seg button[data-vsec-go]`)
+	// 选择器不再绑 .vsec-seg / .vsec-tabs：03 的页签用 .ap-tabs 同一套 data-vsec-go，
+	// 旧断言按类名找会漏掉新页签，改成按属性找——只要还是 data-vsec-go 就必须有委托。
+	pg := strings.Index(app, `closest("button[data-vsec-go]")`)
 	if pg < 0 {
 		t.Error("没有分段按钮的 click 委托：点了不切段，界面看起来正常")
 	} else {

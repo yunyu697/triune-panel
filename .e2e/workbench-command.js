@@ -57,13 +57,14 @@ const ck = (n, want, got) => {
   await page.waitForTimeout(180);
   await page.fill("#cmdInput", "审计");
   await page.waitForTimeout(180);
-  ck("命令面板首项精确匹配审计段", "审计",
+  // 段标题跟着稿走（页签写「审计日志」），搜「审计」应命中它而不是整页。
+  ck("命令面板首项优先命中以「审计」开头的段", "审计日志",
     await evalStable(page, () => document.querySelector("#cmdList .cmd-item.on .ct").textContent.trim()));
   await page.keyboard.press("Enter");
   await page.waitForTimeout(320);
   ck("命令面板直达审计段", "traffic|audit",
     await evalStable(page, () => document.body.dataset.view + "|" +
-      [...document.querySelectorAll("#v-traffic .vsec-seg button.on")].map(b => b.dataset.vsecGo).join(",")));
+      [...document.querySelectorAll("#v-traffic button[data-vsec-go].on")].map(b => b.dataset.vsecGo).join(",")));
 
   await page.keyboard.press("Control+k");
   await page.waitForTimeout(180);
