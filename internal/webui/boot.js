@@ -52,7 +52,7 @@ var BOOT_VIEW_ALIAS = {
 var BOOT_VIEW_SECTS = {
   traffic: { order: ["traffic", "audit"], def: "traffic" },
   inbounds: { order: ["inbound", "user"], def: "inbound" },
-  gen: { order: ["nodes", "generate", "saved"], def: "generate" },
+  gen: { order: ["nodes", "generate", "saved"], def: "nodes" },
   ops: { order: ["update", "cert"], def: "update" },
   hostopt: { order: ["status", "tune"], def: "status" }
 };

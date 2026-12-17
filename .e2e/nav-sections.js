@@ -37,15 +37,16 @@ const ck = (n, want, got) => { const ok = String(want) === String(got); ok ? pas
   ck("切到用户段按钮高亮", "user", v.seg.join(","));
   ck("切到用户段只显示用户段卡片", "user", [...new Set(v.shown)].join(","));
   ck("用户段偏好已持久化", "user", v.saved);
-  // 节点与配置：默认段是生成
+  // 节点与配置：默认段是外部节点（稿 p6 是流程页，入口是节点列表；
+  // 页签也换成了下划线型 .ap-tabs，不再查 .vsec-seg）
   await page.evaluate(() => window.goto("gen"));
   await page.waitForTimeout(300);
   v = await page.evaluate(() => ({
-    seg: [...document.querySelectorAll("#v-gen .vsec-seg button")].filter(b => b.classList.contains("on")).map(b => b.dataset.vsecGo),
+    seg: [...document.querySelectorAll("#v-gen [data-vsec-go]")].filter(b => b.classList.contains("on")).map(b => b.dataset.vsecGo),
     shown: [...document.querySelectorAll("#v-gen .card[data-vsect]")].filter(c => !c.hidden).map(c => c.dataset.vsect),
   }));
-  ck("节点与配置默认段", "generate", v.seg.join(","));
-  ck("节点与配置默认只显示生成段卡片", "generate", [...new Set(v.shown)].join(","));
+  ck("节点与配置默认段", "nodes", v.seg.join(","));
+  ck("节点与配置默认只显示外部节点段卡片", "nodes", [...new Set(v.shown)].join(","));
   // 流量与审计：两段切换 + 旧页名别名。审计接口只读账号无权访问，
   // 段级权限由 setVSect 处理，这里验的是 owner 路径。
   await page.evaluate(() => window.goto("traffic"));

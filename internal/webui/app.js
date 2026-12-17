@@ -232,7 +232,7 @@ const VIEW_ALIAS = {
 const VSECTS = {
   traffic: { order: ["traffic", "audit"], def: "traffic" },
   inbounds: { order: ["inbound", "user"], def: "inbound" },
-  gen: { order: ["nodes", "generate", "saved"], def: "generate" },
+  gen: { order: ["nodes", "generate", "saved"], def: "nodes" },
   ops: { order: ["update", "cert"], def: "update" },
   hostopt: { order: ["status", "tune"], def: "status" },
 };
@@ -1684,7 +1684,7 @@ if (DEMO) {
     counters:{1:{up:3.6e9,down:41.6e9},2:{up:0.9e9,down:6.2e9},3:{up:0,down:0}},
     daily:seedDaily(30),
     external:[
-      {id:1,name:"香港 IEPL-01",raw_link:"vless://8f2b1c3d@hk-iepl.example.net:443?security=tls#香港 IEPL-01",created_at:"2026-10-28T09:12:44",
+      {id:1,name:"香港 IEPL-01",raw_link:"vless://8f2b1c3d-4c5e-4a7b-9d10-2e3f4a5b6c7d@hk-iepl.example.net:443?security=tls#香港 IEPL-01",created_at:"2026-10-28T09:12:44",
        parsed:{ok:true,protocol:"vless",host:"hk-iepl.example.net",port:443,network:"tcp",security:"tls"}},
       {id:2,name:"日本 BGP-02",raw_link:"vmess://eyJhZGQiOiJqcC0wMi5leGFtcGxlLmNvbSIsInBvcnQiOjQ0MywiaWQiOiJkZGVhZGVhZCJ9",created_at:"2026-10-29T21:03:17",
        parsed:{ok:true,protocol:"vmess",host:"jp-02.example.com",port:443,network:"ws",security:"tls",sni:"jp-02.example.com"}},
@@ -9640,6 +9640,13 @@ async function obDns() {
       : "没有 dns 段：域名解析走内核默认（系统 DNS）。");
   } catch (e) { toast(e.message, "err"); }
 }
+/* 外部节点表：EXT 是列表快照，EXT_NET/EXT_SEC 把内核里的值翻成人话。
+   这三个名字曾被一次性重写误删，症状是整张表空着——加载函数在 catch 里静默，
+   页面看起来像「本来就没有外部节点」。 */
+let EXT = [];
+const EXT_NET = { tcp: "TCP", ws: "WebSocket", grpc: "gRPC", http: "HTTP", h2: "HTTP/2", quic: "QUIC" };
+const EXT_SEC = { tls: "TLS", reality: "Reality", none: "无 TLS", "": "无 TLS" };
+
 function extRow(n) {
   const p = n.parsed || {};
   const ok = !!p.ok;
@@ -9681,37 +9688,174 @@ async function loadExternal() {
       `共 <b>${EXT.length}</b> 个 · ${EXT.length - bad} 个可导出` +
       (bad ? ` · <span style="color:var(--err)">${bad} 个无法解析</span>（不会出现在订阅里）` : "") +
       ` · 解析结果实时来自链接，不落库`;
-  } catch (e) { /* 静默：这一页失败时表格留空，不弹重复错误 */ }
+  } catch (e) {
+    /* 不弹 toast（这一页的失败多数是会话过期，全局会另有提示），但必须留下痕迹：
+       整段静默的结果是表格空着、页脚也空着，看着像「本来就没有外部节点」。 */
+    console.warn("loadExternal failed:", e && e.message ? e.message : e);
+  }
 }
 
 let EXT_EDIT_ID = 0;
-function editExternal(id) {
+let GN_ORIG = null;
+
+/* 稿 p6 的形态：改配置要验证，验证过才算改。
+   以前「编辑」开一个只有名称 + 链接的弹窗，改完点保存，出错只能事后看日志；
+   现在改成页内三步——选节点 / 填参数 / 校验并应用，右侧一栏就是判定结果，
+   判定不过按钮不放行。
+   字段只有名称和链接是「能改的」：地址、端口、传输、TLS、UUID 全部从链接解析
+   出来，只读展示。产品里一个外部节点的真相就是那条链接（库表只存 raw_link），
+   另开一套字段会立刻和链接打架——改完链接，旧字段还留着上一次的值。 */
+function openNodeFlow(id) {
   const n = EXT.find(x => x.id === id);
   if (!n) return;
   EXT_EDIT_ID = id;
-  $("ext_name").value = n.name || "";
-  $("ext_link").value = n.raw_link || "";
-  const p = n.parsed || {};
-  $("ext_hint").innerHTML = p.ok
-    ? `当前链接解析为 <b>${escHtml(p.protocol)}</b> · ${escHtml(p.host)}:${p.port}` +
-      `（${escHtml([EXT_NET[p.network] || p.network || "TCP", EXT_SEC[p.security] || p.security || "无 TLS"].join(" · "))}）`
-    : `<span style="color:var(--err)">当前链接无法解析：${escHtml(p.error || "未知原因")}</span>`;
-  openModal("mExt");
-  setTimeout(() => { const el = $("ext_name"); if (el) { el.focus(); el.select(); } }, 40);
+  GN_ORIG = { name: n.name || "", link: n.raw_link || "" };
+  $("gn_name").value = GN_ORIG.name;
+  $("gn_link").value = GN_ORIG.link;
+  $("gn_flow").classList.remove("hide");
+  $("gn_list").classList.add("hide");
+  gnRefresh();
+  setTimeout(() => { const el = $("gn_name"); if (el) { el.focus(); el.select(); } }, 40);
+}
+/* 兼容旧调用点（表格行的「编辑」按钮仍叫 editExternal）。 */
+function editExternal(id) { openNodeFlow(id); }
+
+function gnFlowBack() {
+  $("gn_flow").classList.add("hide");
+  $("gn_list").classList.remove("hide");
+  EXT_EDIT_ID = 0; GN_ORIG = null;
 }
 
-async function saveExternal() {
-  const name = $("ext_name").value.trim();
-  const link = $("ext_link").value.trim();
-  if (!name) { toast("名称不能为空", "warn"); $("ext_name").focus(); return; }
-  if (!link) { toast("链接不能为空", "warn"); $("ext_link").focus(); return; }
+/* 浅解析只用来把参数摊开到只读格子里，判定以服务端解析为准：
+   ss:// 是 base64、hysteria2 带非标准参数，前端自己实现一套解析器必然与后端
+   不一致，那时「页面说没问题、订阅里没有」就成了最难查的一类问题。 */
+function gnParse(link) {
+  const out = { ok: false, scheme: "", host: "", port: "", net: "", sec: "", flow: "", user: "" };
   try {
-    await req("/api/external-nodes/" + EXT_EDIT_ID, { method: "PUT", body: { name, raw_link: link } });
-    closeModal("mExt");
-    toast("已保存");
+    const u = new URL(link);
+    out.scheme = (u.protocol || "").replace(":", "").toLowerCase();
+    out.host = u.hostname || "";
+    out.port = u.port || "";
+    out.user = decodeURIComponent(u.username || "");
+    out.net = (u.searchParams.get("type") || "").toLowerCase();
+    out.sec = (u.searchParams.get("security") || "").toLowerCase();
+    out.flow = (u.searchParams.get("flow") || "").toLowerCase();
+    out.ok = !!out.host;
+  } catch (e) { out.error = "不是合法的链接（缺少 scheme:// 或形如 host:port 的主体）"; }
+  return out;
+}
+
+const GN_SCHEMES = ["vless", "vmess", "trojan", "ss", "hysteria2", "tuic"];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/* 逐项给结论，每一条都指到能改的地方（名称或链接），不给「配置存在问题」这种空话。 */
+function gnRefresh() {
+  const name = $("gn_name").value.trim();
+  const link = $("gn_link").value.trim();
+  const p = gnParse(link);
+  const rows = []; let errs = 0, warns = 0;
+  const err = t => { rows.push(["err", t]); errs++; };
+  const warn = t => { rows.push(["warn", t]); warns++; };
+  const ok = t => rows.push(["ok", t]);
+  const info = t => rows.push(["", t]);
+
+  /* 只读格子 */
+  const protoTxt = p.ok ? p.scheme.toUpperCase() : "—";
+  $("gn_proto").textContent = protoTxt;
+  $("gn_host").textContent = p.host || "—";
+  $("gn_port").textContent = p.port || (p.ok ? "默认" : "—");
+  $("gn_net").textContent = (p.net || "tcp").toUpperCase() + (p.net === "ws" ? "（WebSocket）" : "");
+  $("gn_tls").textContent = p.sec ? p.sec.toUpperCase() : "无";
+  $("gn_sub").textContent = p.ok ? `${p.host}:${p.port || "默认"} · ${p.scheme.toUpperCase()}` : "链接无法解析";
+
+  /* 1 名称 */
+  if (!name) err("✗ 名称不能为空 —— 订阅里要靠它认节点");
+  else if (name.length > 64) err("✗ 名称超过 64 字");
+  else if (EXT.some(n => n.id !== EXT_EDIT_ID && (n.name || "").trim() === name))
+    warn("! 已有同名节点：订阅里会出现两个同名项，客户端按名字去重时只能留一个");
+  else ok("✓ 名称可用");
+
+  /* 2 链接 */
+  if (!link) err("✗ 分享链接不能为空");
+  else if (!p.ok) err("✗ " + (p.error || "链接无法解析"));
+  else {
+    if (!GN_SCHEMES.includes(p.scheme))
+      err(`✗ 不支持 ${p.scheme}:// —— 只认 ${GN_SCHEMES.join(" / ")}`);
+    else ok(`✓ 协议 ${p.scheme} 在支持列表内`);
+    const port = Number(p.port || 0);
+    if (p.port && (port < 1 || port > 65535)) err(`✗ 端口 ${p.port} 越界（1–65535）`);
+    else ok(`✓ 端口 ${p.port || "默认"} 合法`);
+    if ((p.scheme === "vless" || p.scheme === "vmess") && p.user) {
+      if (UUID_RE.test(p.user)) ok("✓ UUID 格式正确");
+      else err("✗ UUID 不是 36 位标准格式，客户端会直接拒绝这条节点");
+    } else if (p.scheme === "vless" || p.scheme === "vmess") {
+      err("✗ 缺少 UUID");
+    }
+    /* 传输 × 流控：vision 只在 TCP/Reality 下有意义，选 ws/gRPC 时内核会忽略它。
+       稿里那条警告就是这一类，这里做同样的判定，不假装检查证书链与端口占用
+       （那要连到对方服务器，面板没有这个权限，也不该拿别人的机器做探测）。 */
+    if (p.flow && p.flow.includes("vision") && ["ws", "grpc", "http", "h2"].includes(p.net))
+      warn(`! ${p.net} 传输下 ${p.flow} 流控不生效，客户端会按无流控处理`);
+    if (p.net === "ws" && !/[?&]path=/.test(link))
+      info("· 链接里没有 path 参数：WebSocket 会走服务端默认路径，与对端不一致时连不上");
+  }
+
+  /* 3 变更 */
+  if (GN_ORIG) {
+    const dn = name !== GN_ORIG.name, dl = link !== GN_ORIG.link;
+    if (!dn && !dl) info("· 与当前值一致，没有可应用的变更");
+    else {
+      const diff = [];
+      if (dn) {
+        diff.push(`<div class="del">- 名称 ${escHtml(GN_ORIG.name || "（空）")}</div>`);
+        diff.push(`<div class="add">+ 名称 ${escHtml(name || "（空）")}</div>`);
+      }
+      if (dl) {
+        diff.push(`<div class="del">- 链接 ${escHtml(GN_ORIG.link.slice(0, 72))}${GN_ORIG.link.length > 72 ? "…" : ""}</div>`);
+        diff.push(`<div class="add">+ 链接 ${escHtml(link.slice(0, 72))}${link.length > 72 ? "…" : ""}</div>`);
+      }
+      rows.push(["diff", diff.join("")]);
+    }
+  }
+
+  const t = new Date().toTimeString().slice(0, 8);
+  const html = `<div class="ts">${t} 载入 1 个外部节点 · ${EXT.length} 个在库</div>` +
+    rows.map(([k, v]) => k === "diff" ? `<div class="diff">${v}</div>`
+      : `<div class="${k}">${v}</div>`).join("") +
+    `<div class="tail">保存后面板立刻按新链接渲染订阅，不重启内核、不断开现有连接
+       ——外部节点不进服务端配置，只出现在订阅输出里。</div>`;
+  $("gn_log").innerHTML = html;
+
+  const badge = $("gn_badge");
+  const clean = errs === 0;
+  badge.className = "badge " + (!clean ? "b-err" : warns ? "b-warn" : "b-ok");
+  badge.textContent = !clean ? `${errs} 项不通过` : warns ? `通过 · ${warns} 条提示` : "通过";
+  const btn = $("gn_apply");
+  if (btn) { btn.disabled = !clean; btn.title = clean ? "" : "先修掉不通过的项"; }
+  return { errs, warns, clean, name, link, changed: !!GN_ORIG && (name !== GN_ORIG.name || link !== GN_ORIG.link) };
+}
+
+/* 「试运行」= 只算不存。稿里这一颗按钮的意义就是「先看一眼再决定」，
+   不落库、不写审计，只把同一套判定重跑一遍。 */
+function gnDryRun() {
+  const r = gnRefresh();
+  toast(r.clean ? (r.changed ? "判定通过，可以应用" : "判定通过：没有变更") : `还有 ${r.errs} 项不通过`, r.clean ? "" : "warn");
+}
+
+async function gnApply() {
+  const r = gnRefresh();
+  if (!r.clean) { toast(`还有 ${r.errs} 项不通过，先按提示改`, "err"); return; }
+  if (!r.changed) { toast("没有变更可应用", "warn"); return; }
+  try {
+    await req("/api/external-nodes/" + EXT_EDIT_ID, { method: "PUT", body: { name: r.name, raw_link: r.link } });
+    toast("已应用");
+    gnFlowBack();
     loadExternal();
   } catch (e) { toast(e.message, "err"); }
 }
+
+/* 边打边判定：输入框挂 input 事件，判定结果与按钮可用性同步刷新。 */
+function gnInput() { gnRefresh(); }
 
 async function delExternal(id) {
   const n = EXT.find(x => x.id === id);

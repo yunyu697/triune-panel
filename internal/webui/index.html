@@ -1428,6 +1428,48 @@ html[data-skin="base"] .upd-acts .sel-sm{height:30px}
 /* 应用弹窗：预检 / 对比的结果就地展开在同一层，不再叠第二层遮罩。
    手机上两层弹窗会互相压住，关掉上层之后下层的手势也容易串。 */
 .ap-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+/* 06 节点流程（稿 p6）：三步条 + 左 640 表单 + 右校验栏，两者必须同屏。
+   步骤圆点与连线数值直接取稿 .steps/.step/.bar（137–145 行）：
+   高 32、圆点 16、连线 34×1、gap 由 .bar 的左右 12 给。 */
+.steps{display:flex;align-items:center;height:32px}
+.step{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.step .d{width:16px;height:16px;border-radius:50%;border:1px solid var(--line);
+  font:600 9.5px/14px var(--mono);text-align:center}
+.step.on{color:var(--text);font-weight:600}
+.step.on .d{background:var(--acc-btn);border-color:var(--acc-btn);color:var(--on-acc)}
+.step.dn{color:var(--ok)}
+.step.dn .d{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.steps .bar{width:34px;height:1px;background:var(--line);margin:0 12px}
+.gn-flow{display:flex;flex-direction:column;gap:20px}
+.gn-flow.hide{display:none}
+.gn-split{display:flex;gap:24px;align-items:flex-start}
+.gn-form{flex:0 0 640px;max-width:640px;display:flex;flex-direction:column}
+.gn-check{flex:1;min-width:320px}
+.gn-foot{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);
+  padding:12px 20px;margin-top:auto}
+.gn-pair{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+.gn-fld{display:flex;flex-direction:column;gap:6px}
+.gn-fld>label{font-size:12.5px;color:var(--muted);font-weight:500}
+.gn-ro{padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);
+  font-size:13px;color:var(--text);min-height:32px;display:flex;align-items:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gn-cb{padding:14px 20px}
+.gn-log{font:400 11.5px/1.75 var(--mono);color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.gn-log .ok{color:var(--ok)}
+.gn-log .warn{color:var(--warn)}
+.gn-log .err{color:var(--err)}
+.gn-log .ts{color:var(--muted)}
+.gn-log .diff{margin-top:14px;padding:10px 12px;background:var(--bg);border-radius:8px;
+  font-family:var(--mono);font-size:11.5px;line-height:1.7}
+.gn-log .diff .del{color:var(--err)}
+.gn-log .diff .add{color:var(--ok)}
+.gn-log .tail{margin-top:12px;padding-top:8px;border-top:1px solid var(--line);color:var(--muted)}
+@media (max-width:1100px){
+  .gn-split{flex-direction:column}
+  .gn-form,.gn-check{flex:none;width:100%;max-width:none}
+  .gn-pair{grid-template-columns:1fr}
+}
+
 .ap-res{margin-top:14px}
 .ap-res-h{display:flex;align-items:baseline;gap:8px;margin-bottom:7px;font-size:13px;flex-wrap:wrap}
 /* 预检先说结论（能不能用、多大、校验过没有），配置正文折叠起来。
@@ -4425,22 +4467,56 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
     <!-- 节点与配置：外部节点进来 → 生成 → 存下来，是同一个任务的三步。
          拆成三个侧栏项时，走完这条链要切三次页，回来还得重新找原处。 -->
     <section id="v-gen" class="view">
-      <div class="set-tabs">
-        <div class="seg seg-lg vsec-seg" role="tablist" aria-label="节点与配置">
-          <button type="button" role="tab" aria-selected="false" data-vsec-go="nodes">
-            <svg class="i" data-ms="link" data-sz="head" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M280-280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h120q17 0 28.5 11.5T440-640q0 17-11.5 28.5T400-600H280q-50 0-85 35t-35 85q0 50 35 85t85 35h120q17 0 28.5 11.5T440-320q0 17-11.5 28.5T400-280H280Zm80-160q-17 0-28.5-11.5T320-480q0-17 11.5-28.5T360-520h240q17 0 28.5 11.5T640-480q0 17-11.5 28.5T600-440H360Zm200 160q-17 0-28.5-11.5T520-320q0-17 11.5-28.5T560-360h120q50 0 85-35t35-85q0-50-35-85t-85-35H560q-17 0-28.5-11.5T520-640q0-17 11.5-28.5T560-680h120q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H560Z"/></g></svg>
-            <span>外部节点</span>
-          </button>
-          <button type="button" role="tab" aria-selected="true" data-vsec-go="generate" class="on">
-            <svg class="i" data-ms="tune" data-sz="head" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M451.5-131.5Q440-143 440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5ZM160-200q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm131.5-171.5Q280-383 280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360q-17 0-28.5-11.5ZM480-440q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm131.5-171.5Q600-623 600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600q-17 0-28.5-11.5ZM160-680q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z"/></g></svg>
-            <span>生成</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" data-vsec-go="saved">
-            <svg class="i" data-ms="download" data-sz="head" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M465-339.5q-7-2.5-13-8.5L308-492q-12-12-11.5-28t11.5-28q12-12 28.5-12.5T365-549l75 75v-286q0-17 11.5-28.5T480-800q17 0 28.5 11.5T520-760v286l75-75q12-12 28.5-11.5T652-548q11 12 11.5 28T652-492L508-348q-6 6-13 8.5t-15 2.5q-8 0-15-2.5ZM240-160q-33 0-56.5-23.5T160-240v-80q0-17 11.5-28.5T200-360q17 0 28.5 11.5T240-320v80h480v-80q0-17 11.5-28.5T760-360q17 0 28.5 11.5T800-320v80q0 33-23.5 56.5T720-160H240Z"/></g></svg>
-            <span>已保存</span>
-          </button>
+      <div class="ap-tabs" role="tablist" aria-label="节点与配置">
+        <button type="button" role="tab" aria-selected="true" class="on" data-vsec-go="nodes">
+          外部节点<span class="c" id="gn_ext_n">—</span></button>
+        <button type="button" role="tab" aria-selected="false" data-vsec-go="generate">生成配置</button>
+        <button type="button" role="tab" aria-selected="false" data-vsec-go="saved">
+          已保存<span class="c" id="gn_cfg_n">—</span></button>
+      </div>
+      <div id="gn_flow" class="gn-flow hide" data-vsect="nodes">
+        <div class="steps">
+          <span class="step dn"><span class="d">✓</span>选择节点</span><span class="bar"></span>
+          <span class="step on"><span class="d">2</span>填写参数</span><span class="bar"></span>
+          <span class="step"><span class="d">3</span>校验并应用</span>
+        </div>
+        <div class="gn-split">
+          <div class="card gn-form">
+            <div class="ap-log-h"><b>节点参数</b><span class="muted" id="gn_sub">—</span></div>
+            <div class="gn-cb">
+              <div class="gn-pair">
+                <div class="gn-fld"><label for="gn_name">名称</label>
+                  <input id="gn_name" class="input" maxlength="64" data-act="gnInput"></div>
+                <div class="gn-fld"><label>协议</label><div class="gn-ro" id="gn_proto">—</div></div>
+                <div class="gn-fld"><label>地址</label><div class="gn-ro" id="gn_host">—</div></div>
+                <div class="gn-fld"><label>端口</label><div class="gn-ro" id="gn_port">—</div></div>
+              </div>
+              <div class="gn-pair" style="margin-top:20px">
+                <div class="gn-fld"><label>传输</label><div class="gn-ro" id="gn_net">—</div></div>
+                <div class="gn-fld"><label>TLS</label><div class="gn-ro" id="gn_tls">—</div></div>
+              </div>
+              <div class="gn-fld" style="margin-top:20px">
+                <label for="gn_link">分享链接</label>
+                <textarea id="gn_link" class="input" rows="4" data-act="gnInput"
+                  style="font-family:var(--mono);font-size:12px;resize:vertical"></textarea>
+                <span class="hint">链接是节点的唯一真相：改地址、端口、UUID 都在链接里改，这里不另设一套字段</span>
+              </div>
+            </div>
+            <div class="gn-foot">
+              <button class="btn" data-act="gnFlowBack">上一步</button>
+              <button class="btn" data-act="gnDryRun">试运行</button>
+              <span class="spacer"></span>
+              <button class="btn primary" id="gn_apply" data-act="gnApply">校验并应用</button>
+            </div>
+          </div>
+          <div class="card gn-check">
+            <div class="ap-log-h"><b>实时校验</b><span class="muted">external node check</span>
+              <span class="spacer"></span><span id="gn_badge" class="badge">待校验</span></div>
+            <div class="gn-cb"><div class="gn-log" id="gn_log"></div></div>
+          </div>
         </div>
       </div>
+      <div id="gn_list">
       <div class="card" data-vsect="nodes">
         <h3>订阅输出<span class="spacer"></span><span class="muted" id="ext_sw_state" style="font-size:12.5px"></span></h3>
         <p class="muted" style="margin-bottom:12px">
@@ -4485,6 +4561,7 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
         <div id="ext_sum" class="muted" style="margin-top:10px;font-size:12.5px"></div>
       </div>
     
+      </div>
       <div class="card" data-vsect="generate">
         <h3>目标与内核<span class="spacer"></span><span class="hint">决定 TUN / DNS 劫持 / 嗅探等模板</span></h3>
         <div class="frm frm-2">
@@ -5307,28 +5384,6 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
     <div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mSaveTag"]'>取消</button>
       <button class="btn primary" data-act="saveRuleTag">保存</button>
-    </div>
-  </div>
-</div>
-
-<!-- 外部节点 编辑（改名 / 换链接） -->
-<div class="overlay" id="mExt" data-act="closeModal" data-args='["mExt"]' data-self="1">
-  <div class="modal" style="max-width:560px">
-    <h3>编辑外部节点</h3>
-    <div class="frm">
-      <div class="full"><label>名称</label>
-        <input id="ext_name" class="input" maxlength="64" placeholder="在客户端里显示的名字"></div>
-      <div class="full"><label>分享链接</label>
-        <textarea id="ext_link" class="input" placeholder="vless:// / vmess:// / trojan:// / ss:// / hysteria2:// / tuic://"></textarea></div>
-    </div>
-    <p class="muted" style="font-size:12.5px;margin-top:10px">
-      改名只影响订阅里的显示名，不动连接参数。换链接必须是能解析的分享链接——
-      解析不了的那条不会出现在订阅里，所以这里会直接拦下。
-    </p>
-    <p class="muted" id="ext_hint" style="font-size:12.5px;margin-top:6px"></p>
-    <div class="foot">
-      <button class="btn" data-act="closeModal" data-args='["mExt"]'>取消</button>
-      <button class="btn primary" data-act="saveExternal">保存</button>
     </div>
   </div>
 </div>
