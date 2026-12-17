@@ -1637,6 +1637,22 @@ html[data-skin="base"] .upd-acts .sel-sm{height:30px}
   #v-inbounds [data-vsect="inbound"] td:nth-child(6){display:none}
 }
 
+/* 09 管理员表：窄屏按稿的「一条对象一张卡」转卡片行，任何档位都不横滚。
+   六列在 390 宽下必然溢出，靠左右滑动看「操作」等于把删除/停用藏在屏幕外。 */
+@media (max-width:700px){
+  .adm-tbl colgroup,.adm-tbl thead{display:none}
+  #v-settings .adm-tbl tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;
+    padding:12px 14px;height:auto}
+  #v-settings .adm-tbl tbody td{display:block;height:auto;min-height:0;padding:0;border:0;
+    white-space:normal;text-align:left;line-height:1.6}
+  .adm-tbl tbody td:nth-child(1){flex:1 1 auto;order:1;font-size:14px;min-width:0}
+  .adm-tbl tbody td:nth-child(3){flex:0 0 auto;order:2}
+  .adm-tbl tbody td:nth-child(2){flex:0 0 auto;order:3;font-size:12.5px;color:var(--muted)}
+  .adm-tbl tbody td:nth-child(4){flex:0 0 auto;order:4}
+  .adm-tbl tbody td:nth-child(5){flex:1 1 100%;order:5;font-size:12px}
+  .adm-tbl tbody td:nth-child(6){flex:1 1 100%;order:6;display:flex;flex-wrap:wrap;gap:6px}
+}
+
 /* 06 节点流程（稿 p6）：三步条 + 左 640 表单 + 右校验栏，两者必须同屏。
    步骤圆点与连线数值直接取稿 .steps/.step/.bar（137–145 行）：
    高 32、圆点 16、连线 34×1、gap 由 .bar 的左右 12 给。 */
