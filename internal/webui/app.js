@@ -3120,10 +3120,13 @@ function renderHostStats() {
         ? "没有可显示的进程（内核线程不占内存，已跳过）。"
         : escHtml(L.reason || "这台机器的指标读不到。")}</td></tr>`;
   }
+  /* 平台不支持时，同一句原因已经在进程表空态里说过一次；
+     页尾再说一遍等于同一屏出现两行等义文字。 */
   const foot = $("ho_foot");
-  if (foot) foot.textContent = ok
-    ? `每 10 秒采样 · 来源 /proc · ${S.cpu_count || "—"} 核 · 进程按内存排序取前 12`
-    : (L.reason || "这台机器的指标读不到。");
+  if (foot) {
+    foot.hidden = !ok;
+    if (ok) foot.textContent = `每 10 秒采样 · 来源 /proc · ${S.cpu_count || "—"} 核 · 进程按内存排序取前 12`;
+  }
 }
 
 async function loadHostOpt() {

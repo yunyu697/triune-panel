@@ -93,12 +93,16 @@ html[data-skin="hig"]{
   html[data-skin="hig"] .cmd-page #verinfo{font-size:var(--hig-fs-sec)}
   html[data-skin="hig"] .cmd-page #verinfo:not(:empty)::before{content:"·";margin:0 6px}
 
-  /* NSSearchField：白底、1px 边、24 高，不是 iOS 的灰胶囊 */
+  /* NSSearchField：白底、1px 边、24 高，不是 iOS 的灰胶囊。
+     min-width 只够 190，但 flex 会把它撑到可用宽度：1024 档实测宽 769，
+     横向盖住居中的页名（499–525）与状态行（438–586），三块互相遮挡。
+     搜索框定宽不参与拉伸，页名块限宽留出让位空间。 */
   html[data-skin="hig"] .cmd-trigger{
-    margin-left:auto;height:24px;min-width:var(--hig-search-w);padding:0 7px;gap:6px;
+    flex:0 0 auto;margin-left:auto;width:var(--hig-search-w);height:24px;min-width:0;padding:0 7px;gap:6px;
     border:1px solid var(--hig-hair);border-radius:var(--hig-radius-control);
     background:var(--card);font-size:12px;color:var(--muted);
   }
+  html[data-skin="hig"] .cmd-page{max-width:calc(100% - 2 * (var(--hig-search-w) + 96px))}
   html[data-skin="hig"] .cmd-quick{gap:2px}
   html[data-skin="hig"] .cmd-quick .btn{
     width:var(--hig-toolbar-h);height:var(--hig-toolbar-h);min-width:0;padding:0;
@@ -482,3 +486,149 @@ html[data-skin="hig"] .wb-more-btn{
   height:44px;padding:0 14px;border-radius:var(--hig-radius-card);
   background:var(--card);border:1px solid var(--hig-hair);font-size:var(--hig-fs-body);
 }
+
+/* ==========================================================================
+   十、窄屏补：搜索框内嵌图标、更新页组件表
+   --------------------------------------------------------------------------
+   自检发现两处：
+   1) 搜索框里的放大镜是绝对定位的兄弟节点，HIG 输入框给了不透明白底，
+      图标被压在底下 —— 390 档只剩输入框，看不出这是搜索。
+   2) 更新页组件表在手机档被压成 6 段无标签文字流（组件/路径/版本/状态/按钮
+      逐行堆叠，列语义丢了）。改成每组件一卡：组件名做卡头，其余带行标签。
+   ========================================================================== */
+html[data-skin="hig"] .bk-q .i{z-index:1}
+
+@media (max-width:960px){
+  html[data-skin="hig"] #v-ops .upd-tbl thead{display:none}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody tr{
+    display:block;padding:10px 12px;margin:0 0 10px;border:1px solid var(--hig-hair);
+    border-radius:var(--hig-radius-card);background:var(--card);
+  }
+  html[data-skin="hig"] #v-ops .upd-tbl tbody tr:last-child{margin-bottom:0}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td{
+    display:flex!important;width:auto!important;height:auto;align-items:center;
+    justify-content:space-between;gap:12px;padding:4px 0;border:0;
+  }
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(1){display:block!important;font-weight:600;padding-top:0}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(1)::before{content:""}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(n+2)::before{
+    color:var(--muted);font-size:var(--hig-fs-sec);flex:0 0 auto;
+  }
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(2)::before{content:"路径"}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(3)::before{content:"当前版本"}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(4)::before{content:"可更新"}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(5)::before{content:"状态"}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(6)::before{content:"操作"}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(6){justify-content:flex-end;padding-top:8px}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(6)::before{display:none}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td .btn{flex:0 0 auto}
+}
+
+/* ==========================================================================
+   十一、间距同源（自检发现：同一列里 14 / 24 / 38 三种距离并存）
+   --------------------------------------------------------------------------
+   依据：DPP PO13「块间距只有一个出处」。HIG 的 --sh-gap-card 是 14（kit 的
+   systemSpacing 一档），页列 .view 也已经用 14；但这两个容器把值写死了：
+     .ho-kpi  gap:20    .ho-split gap:24
+   而且 .ho-split 里的卡还带着皮肤层的 margin-bottom:14，与容器 gap 叠加 ——
+   机侧实测 38（24 + 14），正好是「间距叠加」的老问题又长出来一次。
+   既然这条列的唯一定义者是 --sh-gap-card，这里把它接回去。
+   ========================================================================== */
+html[data-skin="hig"] .ho-kpi{gap:var(--sh-gap-card)}
+html[data-skin="hig"] .ho-split{gap:var(--sh-gap-card)}
+/* 嵌套列里的卡不再自带下距：间距只由容器 gap 给（与 .view>/ .view-inner> 同一口径） */
+/* 同样两处：概览的两卡成对、主机状态右侧的系统列，也是「写死 gap + 卡自带下距」，
+   实测 38（24+14）与 34（20+14）。一并接回 --sh-gap-card。 */
+html[data-skin="hig"] .ov-pair,
+html[data-skin="hig"] .ho-side{gap:var(--sh-gap-card)}
+html[data-skin="hig"] .ho-split>.card,
+html[data-skin="hig"] .grid-2>.card,
+html[data-skin="hig"] .grid-3>.card,
+html[data-skin="hig"] .ov-pair>*,
+html[data-skin="hig"] .ho-side>*,
+html[data-skin="hig"] #v-hostopt .grid-2>*{margin-bottom:0}
+
+/* 链接：kit 的 link 是强调色文字，不带下划线；下划线只在 hover 出现。
+   全站只有 .lnk 还挂着下划线，和旁边的按钮/link 风格割裂。 */
+html[data-skin="hig"] .lnk{text-decoration:none;font-weight:500}
+html[data-skin="hig"] .lnk:hover{text-decoration:underline;text-underline-offset:2px}
+
+/* 流量明细 8 列固定宽累计 770 > 1024 档容器 714（实测溢出 56）。
+   宽度是写死在 th 的 inline style 上的，这里必须 !important 让位给内容。 */
+@media (max-width:1100px){
+  html[data-skin="hig"] .tr-tbl th{width:auto!important;white-space:nowrap}
+  /* 表宽不是表头撑的：是那行超长邮箱用户名 td 在 nowrap 下把表格拉到 770。
+     td 允许换行，用户名再长也只占容器宽。 */
+  html[data-skin="hig"] .tr-tbl td{white-space:normal;overflow-wrap:anywhere}
+}
+
+/* ==========================================================================
+   十二、窄屏补（续）：备份表卡片化 + 底栏第 6 格
+   ========================================================================== */
+@media (max-width:960px){
+  /* 备份表 6 列在 390 档表宽 564 / 容器 328，第三列被切在字中间（表头只剩「大」）。
+     「左右滑动查看全部列」只是免责声明，不是可读方案 —— 和更新页同法卡片化。 */
+  html[data-skin="hig"] #v-backups .bk-card{background:transparent;border:0;box-shadow:none;padding:0}
+  html[data-skin="hig"] #v-backups .bk-card .tbl-wrap{overflow:visible}
+  html[data-skin="hig"] #v-backups .bk-card table,
+  html[data-skin="hig"] #v-backups .bk-card tbody,
+  html[data-skin="hig"] #v-backups .bk-card tr,
+  html[data-skin="hig"] #v-backups .bk-card td{display:block;width:auto;min-width:0}
+  html[data-skin="hig"] #v-backups .bk-card thead{display:none}
+  html[data-skin="hig"] #v-backups .bk-card tbody{display:flex;flex-direction:column;gap:var(--sh-gap-card)}
+  html[data-skin="hig"] #v-backups .bk-card tbody tr{
+    display:flex;flex-direction:column;gap:2px;
+    background:var(--card);border:1px solid var(--hig-hair);
+    border-radius:var(--hig-radius-card);padding:10px 12px;
+  }
+  html[data-skin="hig"] #v-backups .bk-card td{
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    height:auto;padding:2px 0;border:0;text-align:left!important;
+    font-size:var(--hig-fs-body);line-height:1.35;
+  }
+  html[data-skin="hig"] #v-backups .bk-card td::before{
+    flex:0 0 auto;color:var(--muted);font-size:var(--hig-fs-sec);font-weight:400;
+  }
+  /* 第 1 格是这张卡的身份（文件名 + 版本），不加标签、整行给足宽度 */
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(1){display:block;padding-bottom:6px}
+  /* 只加粗文件名；下行是「分类 · 组」的副标题，不能跟着一起粗，否则两行同级 */
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(1) .bk-name{font-weight:600}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(1) .bk-sub{
+    margin-top:2px;color:var(--muted);font-size:var(--hig-fs-sec);font-weight:400;
+  }
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(1)::before{display:none}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(2)::before{content:"时间"}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(3)::before{content:"大小"}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(4)::before{content:"来源"}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(5)::before{content:"包含"}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(6){justify-content:flex-end;padding-top:8px}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(6) .lnk+.lnk{margin-left:14px}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(6)::before{display:none}
+
+  /* 底栏：5 个 tab 等分到满宽后，第 6 格（偏好与安全）只剩一个无标签圆图标贴在最右，
+     既不在 tab 的节奏上、也不是一个可读入口。偏好与安全在「设置」页是第一张卡，
+     这里不再重复。 */
+  html[data-skin="hig"] .side-foot{display:none}
+}
+
+/* 概览的动作条：共用层是「4 等分 grid + 12 gap」，HIG 按钮高 24，落到 1440 就是
+   290×24 的条（宽高 12:1），读起来像四个输入框而不是按钮，且「应用全部修订」是
+   唯一会改全局状态的主操作，却和「测速」同视觉。kit 的工具栏是「按内容的按钮 +
+   8 间距」；主操作在这一组里用 accent 填充区分。 */
+@media (min-width:961px){
+  html[data-skin="hig"] .ov-acts{display:flex;justify-content:flex-start;gap:8px}
+  html[data-skin="hig"] .ov-acts>.btn{flex:0 0 auto;height:28px;padding:0 16px}
+}
+html[data-skin="hig"] .ov-acts>.btn[data-act="ovApplyAll"]{
+  background:var(--acc-btn);color:var(--on-acc);border-color:transparent;
+}
+html[data-skin="hig"] .ov-acts>.btn[data-act="ovApplyAll"]:hover{
+  background:color-mix(in srgb,var(--acc-btn) 88%,var(--text));
+}
+
+/* 表头排序箭头只有一个位置：标签右侧。
+   共用层给右对齐列表头加了 .th-sort.rt{flex-direction:row-reverse}，于是同一张表里
+   名称/协议/监听的箭头在右、「用户」的箭头在左（1440 实测两者相差 25px），
+   读起来像多出一列。kit 的表格排序指示器一律紧跟标签，不因对齐方式换边。 */
+html[data-skin="hig"] .th-sort.rt{flex-direction:row}
+html[data-skin="hig"] th.ta-r .th-sort{justify-content:flex-end}

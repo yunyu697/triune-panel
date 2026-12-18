@@ -1867,10 +1867,21 @@ canvas{display:block;width:100%}
 .cell-copy{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0}
 .cell-copy>.mono{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .cell-copy>.btn{flex:0 0 auto}
+/* 空态那一格 colspan 铺满表格：表格比容器宽时文字会跟着表宽走，
+   390 档直接把句子裁在卡外（修订页/更新页实测）。空态允许换行。 */
+.tbl-wrap td[colspan]{white-space:normal;overflow-wrap:anywhere}
 /* 地址列整列为空时收掉：空列不占位，也不留一整列「—」。
    只在没有一条入站配了节点地址时触发（renderInbounds 打 no-addr），配了就自动回来。 */
 #v-inbounds table.no-addr .col-addr{display:none}
 #v-inbounds table.no-addr col.col-addr{visibility:collapse}
+/* 同一个 no-addr 状态必须同时收 th 与 td：只隐藏表头会让 9 个单元格挤进 8 列，
+   协议/监听/用户/状态整排错位（HIG 1440 实测端口被截成 :245…）。 */
+#v-inbounds table.no-addr td[data-col="addr"]{display:none}
+/* 地址列让出来的 190px 要给「状态」：这一列要同时放状态徽章与「内核未装」，
+   84px 装不下，机侧呈现成「停用 …」，原因那半句直接被省略号吃掉（1440 实测）。
+   列宽写在 colgroup 的 inline style 上，必须 !important 才压得住。 */
+#v-inbounds table.no-addr colgroup col:nth-child(8){width:150px!important}
+#v-inbounds table.no-addr td[data-col="st"]{white-space:nowrap;overflow:visible}
 /* 入站列表里那行「→ 1.2.3.4」：长域名必须能断行，否则 320px 下会把
    整张表撑出横向滚动条（见 memory：固定宽 table 的老坑）。 */
 .ib-addr{display:block;font-size:11.5px;font-weight:400;margin-top:2px;overflow-wrap:anywhere}
@@ -2627,12 +2638,16 @@ html[data-skin="hig"]{
   html[data-skin="hig"] .cmd-page #verinfo{font-size:var(--hig-fs-sec)}
   html[data-skin="hig"] .cmd-page #verinfo:not(:empty)::before{content:"·";margin:0 6px}
 
-  /* NSSearchField：白底、1px 边、24 高，不是 iOS 的灰胶囊 */
+  /* NSSearchField：白底、1px 边、24 高，不是 iOS 的灰胶囊。
+     min-width 只够 190，但 flex 会把它撑到可用宽度：1024 档实测宽 769，
+     横向盖住居中的页名（499–525）与状态行（438–586），三块互相遮挡。
+     搜索框定宽不参与拉伸，页名块限宽留出让位空间。 */
   html[data-skin="hig"] .cmd-trigger{
-    margin-left:auto;height:24px;min-width:var(--hig-search-w);padding:0 7px;gap:6px;
+    flex:0 0 auto;margin-left:auto;width:var(--hig-search-w);height:24px;min-width:0;padding:0 7px;gap:6px;
     border:1px solid var(--hig-hair);border-radius:var(--hig-radius-control);
     background:var(--card);font-size:12px;color:var(--muted);
   }
+  html[data-skin="hig"] .cmd-page{max-width:calc(100% - 2 * (var(--hig-search-w) + 96px))}
   html[data-skin="hig"] .cmd-quick{gap:2px}
   html[data-skin="hig"] .cmd-quick .btn{
     width:var(--hig-toolbar-h);height:var(--hig-toolbar-h);min-width:0;padding:0;
@@ -3016,6 +3031,152 @@ html[data-skin="hig"] .wb-more-btn{
   height:44px;padding:0 14px;border-radius:var(--hig-radius-card);
   background:var(--card);border:1px solid var(--hig-hair);font-size:var(--hig-fs-body);
 }
+
+/* ==========================================================================
+   十、窄屏补：搜索框内嵌图标、更新页组件表
+   --------------------------------------------------------------------------
+   自检发现两处：
+   1) 搜索框里的放大镜是绝对定位的兄弟节点，HIG 输入框给了不透明白底，
+      图标被压在底下 —— 390 档只剩输入框，看不出这是搜索。
+   2) 更新页组件表在手机档被压成 6 段无标签文字流（组件/路径/版本/状态/按钮
+      逐行堆叠，列语义丢了）。改成每组件一卡：组件名做卡头，其余带行标签。
+   ========================================================================== */
+html[data-skin="hig"] .bk-q .i{z-index:1}
+
+@media (max-width:960px){
+  html[data-skin="hig"] #v-ops .upd-tbl thead{display:none}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody tr{
+    display:block;padding:10px 12px;margin:0 0 10px;border:1px solid var(--hig-hair);
+    border-radius:var(--hig-radius-card);background:var(--card);
+  }
+  html[data-skin="hig"] #v-ops .upd-tbl tbody tr:last-child{margin-bottom:0}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td{
+    display:flex!important;width:auto!important;height:auto;align-items:center;
+    justify-content:space-between;gap:12px;padding:4px 0;border:0;
+  }
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(1){display:block!important;font-weight:600;padding-top:0}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(1)::before{content:""}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(n+2)::before{
+    color:var(--muted);font-size:var(--hig-fs-sec);flex:0 0 auto;
+  }
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(2)::before{content:"路径"}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(3)::before{content:"当前版本"}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(4)::before{content:"可更新"}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(5)::before{content:"状态"}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(6)::before{content:"操作"}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(6){justify-content:flex-end;padding-top:8px}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td:nth-child(6)::before{display:none}
+  html[data-skin="hig"] #v-ops .upd-tbl tbody td .btn{flex:0 0 auto}
+}
+
+/* ==========================================================================
+   十一、间距同源（自检发现：同一列里 14 / 24 / 38 三种距离并存）
+   --------------------------------------------------------------------------
+   依据：DPP PO13「块间距只有一个出处」。HIG 的 --sh-gap-card 是 14（kit 的
+   systemSpacing 一档），页列 .view 也已经用 14；但这两个容器把值写死了：
+     .ho-kpi  gap:20    .ho-split gap:24
+   而且 .ho-split 里的卡还带着皮肤层的 margin-bottom:14，与容器 gap 叠加 ——
+   机侧实测 38（24 + 14），正好是「间距叠加」的老问题又长出来一次。
+   既然这条列的唯一定义者是 --sh-gap-card，这里把它接回去。
+   ========================================================================== */
+html[data-skin="hig"] .ho-kpi{gap:var(--sh-gap-card)}
+html[data-skin="hig"] .ho-split{gap:var(--sh-gap-card)}
+/* 嵌套列里的卡不再自带下距：间距只由容器 gap 给（与 .view>/ .view-inner> 同一口径） */
+/* 同样两处：概览的两卡成对、主机状态右侧的系统列，也是「写死 gap + 卡自带下距」，
+   实测 38（24+14）与 34（20+14）。一并接回 --sh-gap-card。 */
+html[data-skin="hig"] .ov-pair,
+html[data-skin="hig"] .ho-side{gap:var(--sh-gap-card)}
+html[data-skin="hig"] .ho-split>.card,
+html[data-skin="hig"] .grid-2>.card,
+html[data-skin="hig"] .grid-3>.card,
+html[data-skin="hig"] .ov-pair>*,
+html[data-skin="hig"] .ho-side>*,
+html[data-skin="hig"] #v-hostopt .grid-2>*{margin-bottom:0}
+
+/* 链接：kit 的 link 是强调色文字，不带下划线；下划线只在 hover 出现。
+   全站只有 .lnk 还挂着下划线，和旁边的按钮/link 风格割裂。 */
+html[data-skin="hig"] .lnk{text-decoration:none;font-weight:500}
+html[data-skin="hig"] .lnk:hover{text-decoration:underline;text-underline-offset:2px}
+
+/* 流量明细 8 列固定宽累计 770 > 1024 档容器 714（实测溢出 56）。
+   宽度是写死在 th 的 inline style 上的，这里必须 !important 让位给内容。 */
+@media (max-width:1100px){
+  html[data-skin="hig"] .tr-tbl th{width:auto!important;white-space:nowrap}
+  /* 表宽不是表头撑的：是那行超长邮箱用户名 td 在 nowrap 下把表格拉到 770。
+     td 允许换行，用户名再长也只占容器宽。 */
+  html[data-skin="hig"] .tr-tbl td{white-space:normal;overflow-wrap:anywhere}
+}
+
+/* ==========================================================================
+   十二、窄屏补（续）：备份表卡片化 + 底栏第 6 格
+   ========================================================================== */
+@media (max-width:960px){
+  /* 备份表 6 列在 390 档表宽 564 / 容器 328，第三列被切在字中间（表头只剩「大」）。
+     「左右滑动查看全部列」只是免责声明，不是可读方案 —— 和更新页同法卡片化。 */
+  html[data-skin="hig"] #v-backups .bk-card{background:transparent;border:0;box-shadow:none;padding:0}
+  html[data-skin="hig"] #v-backups .bk-card .tbl-wrap{overflow:visible}
+  html[data-skin="hig"] #v-backups .bk-card table,
+  html[data-skin="hig"] #v-backups .bk-card tbody,
+  html[data-skin="hig"] #v-backups .bk-card tr,
+  html[data-skin="hig"] #v-backups .bk-card td{display:block;width:auto;min-width:0}
+  html[data-skin="hig"] #v-backups .bk-card thead{display:none}
+  html[data-skin="hig"] #v-backups .bk-card tbody{display:flex;flex-direction:column;gap:var(--sh-gap-card)}
+  html[data-skin="hig"] #v-backups .bk-card tbody tr{
+    display:flex;flex-direction:column;gap:2px;
+    background:var(--card);border:1px solid var(--hig-hair);
+    border-radius:var(--hig-radius-card);padding:10px 12px;
+  }
+  html[data-skin="hig"] #v-backups .bk-card td{
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    height:auto;padding:2px 0;border:0;text-align:left!important;
+    font-size:var(--hig-fs-body);line-height:1.35;
+  }
+  html[data-skin="hig"] #v-backups .bk-card td::before{
+    flex:0 0 auto;color:var(--muted);font-size:var(--hig-fs-sec);font-weight:400;
+  }
+  /* 第 1 格是这张卡的身份（文件名 + 版本），不加标签、整行给足宽度 */
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(1){display:block;padding-bottom:6px}
+  /* 只加粗文件名；下行是「分类 · 组」的副标题，不能跟着一起粗，否则两行同级 */
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(1) .bk-name{font-weight:600}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(1) .bk-sub{
+    margin-top:2px;color:var(--muted);font-size:var(--hig-fs-sec);font-weight:400;
+  }
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(1)::before{display:none}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(2)::before{content:"时间"}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(3)::before{content:"大小"}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(4)::before{content:"来源"}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(5)::before{content:"包含"}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(6){justify-content:flex-end;padding-top:8px}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(6) .lnk+.lnk{margin-left:14px}
+  html[data-skin="hig"] #v-backups .bk-card td:nth-child(6)::before{display:none}
+
+  /* 底栏：5 个 tab 等分到满宽后，第 6 格（偏好与安全）只剩一个无标签圆图标贴在最右，
+     既不在 tab 的节奏上、也不是一个可读入口。偏好与安全在「设置」页是第一张卡，
+     这里不再重复。 */
+  html[data-skin="hig"] .side-foot{display:none}
+}
+
+/* 概览的动作条：共用层是「4 等分 grid + 12 gap」，HIG 按钮高 24，落到 1440 就是
+   290×24 的条（宽高 12:1），读起来像四个输入框而不是按钮，且「应用全部修订」是
+   唯一会改全局状态的主操作，却和「测速」同视觉。kit 的工具栏是「按内容的按钮 +
+   8 间距」；主操作在这一组里用 accent 填充区分。 */
+@media (min-width:961px){
+  html[data-skin="hig"] .ov-acts{display:flex;justify-content:flex-start;gap:8px}
+  html[data-skin="hig"] .ov-acts>.btn{flex:0 0 auto;height:28px;padding:0 16px}
+}
+html[data-skin="hig"] .ov-acts>.btn[data-act="ovApplyAll"]{
+  background:var(--acc-btn);color:var(--on-acc);border-color:transparent;
+}
+html[data-skin="hig"] .ov-acts>.btn[data-act="ovApplyAll"]:hover{
+  background:color-mix(in srgb,var(--acc-btn) 88%,var(--text));
+}
+
+/* 表头排序箭头只有一个位置：标签右侧。
+   共用层给右对齐列表头加了 .th-sort.rt{flex-direction:row-reverse}，于是同一张表里
+   名称/协议/监听的箭头在右、「用户」的箭头在左（1440 实测两者相差 25px），
+   读起来像多出一列。kit 的表格排序指示器一律紧跟标签，不因对齐方式换边。 */
+html[data-skin="hig"] .th-sort.rt{flex-direction:row}
+html[data-skin="hig"] th.ta-r .th-sort{justify-content:flex-end}
 
 /* ===== Material 3 · 来自 design/v2/skins/m3.css ===== */
 /* ==========================================================================
@@ -3990,11 +4151,11 @@ html[data-skin="base"] .whoami .av{width:26px;height:26px;border-radius:50%;back
 /* 稿 08 备份：工具条（搜索 200 + 分段 + 右侧动作）→ 表卡吃满 → 策略条 → 页脚。
    页内三块之间统一 16：工具条到表 16、表到策略条 16、策略条到页脚 12，
    页脚是纯文本不加卡片，避免「一张表 + 一句话」被拆成四个同权重的块。 */
-html[data-skin="base"] .bk-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-html[data-skin="base"] .bk-q{position:relative;display:inline-flex;align-items:center;width:200px}
-html[data-skin="base"] .bk-q .i{position:absolute;left:9px;width:14px;height:14px;color:var(--text-2);pointer-events:none}
-html[data-skin="base"] .bk-q .input{height:32px;padding-left:28px;font-size:12.5px}
-html[data-skin="base"] .bk-bar-r{margin-left:auto;display:flex;gap:8px}
+ .bk-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+ .bk-q{position:relative;display:inline-flex;align-items:center;width:200px}
+ .bk-q .i{position:absolute;left:9px;width:14px;height:14px;color:var(--text-2);pointer-events:none}
+ .bk-q .input{height:32px;padding-left:28px;font-size:12.5px}
+ .bk-bar-r{margin-left:auto;display:flex;gap:8px}
 html[data-skin="base"] .bk-card{padding:0}
 /* 备份页两张卡原来各带 16 / 12 的下距，与视图层的 gap 20 叠成 36 与 32（稿只允许 20）。
    卡不属于自己管间距，下距统一交给父级的 gap。 */
@@ -4012,22 +4173,22 @@ html[data-skin="base"] .bk-card td .lnk.dim{color:var(--text-2)}
 html[data-skin="base"] .bk-card td .lnk.dim:hover{color:var(--err)}
 html[data-skin="base"] .bk-sub{font-size:11px;color:var(--text-2);margin-top:2px}
 html[data-skin="base"] .bk-policy{padding:0}
-html[data-skin="base"] .bk-policy-h{display:flex;align-items:center;gap:10px;padding:12px 20px;min-height:46px}
-html[data-skin="base"] .bk-policy-h b{font-size:13px;font-weight:600;flex:0 0 auto}
-html[data-skin="base"] .bk-policy-h .muted{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html[data-skin="base"] .bk-policy-h .lnk{margin-left:auto;flex:0 0 auto;font-size:12.5px}
-html[data-skin="base"] .bk-policy-body{padding:0 20px 16px;border-top:1px solid var(--line-2)}
-html[data-skin="base"] .bk-policy-body[hidden]{display:none}
-html[data-skin="base"] .bk-policy-body>p{margin:12px 0;font-size:12px;line-height:1.7}
+ .bk-policy-h{display:flex;align-items:center;gap:10px;padding:12px 20px;min-height:46px}
+ .bk-policy-h b{font-size:13px;font-weight:600;flex:0 0 auto}
+ .bk-policy-h .muted{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .bk-policy-h .lnk{margin-left:auto;flex:0 0 auto;font-size:12.5px}
+ .bk-policy-body{padding:0 20px 16px;border-top:1px solid var(--line-2)}
+ .bk-policy-body[hidden]{display:none}
+ .bk-policy-body>p{margin:12px 0;font-size:12px;line-height:1.7}
 /* 保留策略那条读数原本一行到底 + 省略号，390 上只露得出「未设上限，全部保留；后台自动…」的一半，
    而它恰恰是全页最需要看全的一句。窄屏让它自己成行、允许多行——先挤标题不挤读数。 */
 @media (max-width:640px){
-  html[data-skin="base"] .bk-policy-h{flex-wrap:wrap;padding:12px 14px;row-gap:2px}
-  html[data-skin="base"] .bk-policy-h .muted{
+   .bk-policy-h{flex-wrap:wrap;padding:12px 14px;row-gap:2px}
+   .bk-policy-h .muted{
     flex:1 1 100%;order:3;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.6;
   }
-  html[data-skin="base"] .bk-policy-h .lnk{margin-left:auto;order:2}
-  html[data-skin="base"] .bk-policy-body{padding:0 14px 16px}
+   .bk-policy-h .lnk{margin-left:auto;order:2}
+   .bk-policy-body{padding:0 14px 16px}
 }
 html[data-skin="base"] .bk-policy-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
 html[data-skin="base"] .bk-foot{font-size:12px;padding:0 2px}
@@ -4052,9 +4213,9 @@ html[data-skin="base"] .bk-foot{font-size:12px;padding:0 2px}
 .ap-tabs button.on .c{color:var(--text-2)}
 html[data-skin="base"] .ap-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:20px}
 html[data-skin="base"] .ap-bar .input{height:32px;font-size:12.5px}
-html[data-skin="base"] .ap-q{width:220px}
-html[data-skin="base"] .ap-sel{width:112px}
-html[data-skin="base"] .ap-note{margin-left:auto;font-size:12px}
+ .ap-q{width:220px}
+ .ap-sel{width:112px}
+ .ap-note{margin-left:auto;font-size:12px}
 /* 工具条右侧的动作贴右：稿 p3 的「导出 CSV」在 x=1396 结束，与表末列同一条线。
    不给 margin-left:auto 时它会紧跟在筛选后面，工具条右半边空一大片。 */
 html[data-skin="base"] .ap-bar-r{margin-left:auto;display:inline-flex;align-items:center;gap:8px}
@@ -4100,37 +4261,37 @@ html[data-skin="base"] .ap-card th:first-child,html[data-skin="base"] .ap-card t
 html[data-skin="base"] .ap-card th:last-child,html[data-skin="base"] .ap-card td:last-child{padding-right:20px}
 html[data-skin="base"] .ap-card tbody tr:hover td{background:var(--hover)}
 html[data-skin="base"] .ap-card td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px;color:var(--text-2)}
-html[data-skin="base"] .ap-log-h{display:flex;align-items:center;gap:10px;padding:14px 20px 12px;border-bottom:1px solid var(--line-2)}
-html[data-skin="base"] .ap-log-h .spacer{flex:1}
-html[data-skin="base"] .ap-log-h b{font-size:13px;font-weight:600}
-html[data-skin="base"] .ap-log-h .muted{font-size:11.5px}
+ .ap-log-h{display:flex;align-items:center;gap:10px;padding:14px 20px 12px;border-bottom:1px solid var(--line-2)}
+ .ap-log-h .spacer{flex:1}
+ .ap-log-h b{font-size:13px;font-weight:600}
+ .ap-log-h .muted{font-size:11.5px}
 html[data-skin="base"] .ap-log{margin:0;padding:12px 20px 16px;border:none;background:none;
   font:400 11.5px/1.7 var(--mono);max-height:360px}
 html[data-skin="base"] .ap-foot{font-size:12px;line-height:1.7;margin:0;padding:0 2px}
 
 /* 稿 05：四个指标卡（值 + 一条 4px 细进度条）→ 左进程表 + 右侧 340 两卡。
    进度条表达「离上限多远」，不做环形图：环形图占地相当于三行字，读不出比例。 */
-html[data-skin="base"] .ho-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
-html[data-skin="base"] .ho-k{background:var(--card);border:1px solid var(--line);border-radius:var(--shape-card);
+ .ho-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+ .ho-k{background:var(--card);border:1px solid var(--line);border-radius:var(--shape-card);
   padding:14px 16px 12px}
-html[data-skin="base"] .ho-k .t{font-size:11.5px;font-weight:600;color:var(--text-2);letter-spacing:.02em}
-html[data-skin="base"] .ho-k .v{margin-top:6px;font:600 20px/1.2 var(--mono);font-variant-numeric:tabular-nums}
-html[data-skin="base"] .ho-k .v small{font-size:11.5px;font-weight:500;color:var(--text-2);margin-left:2px}
-html[data-skin="base"] .ho-k .track{margin-top:10px;height:4px;border-radius:2px;background:var(--hover);overflow:hidden}
-html[data-skin="base"] .ho-k .track i{display:block;height:100%;background:var(--acc);border-radius:2px;
+ .ho-k .t{font-size:11.5px;font-weight:600;color:var(--text-2);letter-spacing:.02em}
+ .ho-k .v{margin-top:6px;font:600 20px/1.2 var(--mono);font-variant-numeric:tabular-nums}
+ .ho-k .v small{font-size:11.5px;font-weight:500;color:var(--text-2);margin-left:2px}
+ .ho-k .track{margin-top:10px;height:4px;border-radius:2px;background:var(--hover);overflow:hidden}
+ .ho-k .track i{display:block;height:100%;background:var(--acc);border-radius:2px;
   transition:width .4s ease}
-html[data-skin="base"] .ho-k .track i.w{background:var(--warn)}
+ .ho-k .track i.w{background:var(--warn)}
 /* 右侧两卡定宽 340（稿 inline flex:0 0 340px）；1100 以下并成一列，
    340 在窄屏会把进程表的「名称」列压到只剩 6 个字。 */
 /* flex:none 是关键：.view 是定高 flex 列，默认 flex-shrink:1 会把这一块
    压到 81px，进程表与右侧两卡直接压到页脚上（表格 315 高、容器 81 高）。
    高度由内容决定，超出就整页滚。 */
-html[data-skin="base"] .ho-split{display:flex;gap:24px;align-items:flex-start;flex:none}
+ .ho-split{display:flex;gap:24px;align-items:flex-start;flex:none}
 /* 进程表 4 列：480 是「名称 190 + 88 + 104 + 104」的底线。
    套 .tr-tbl 会继承流量页那张 8 列表的 900 底线与移动卡片规则，4 列用不上。 */
 html[data-skin="base"] .ho-tbl{table-layout:fixed;min-width:480px}
-html[data-skin="base"] .ho-proc{flex:1;min-width:0}
-html[data-skin="base"] .ho-side{flex:0 0 340px;display:flex;flex-direction:column;gap:20px}
+ .ho-proc{flex:1;min-width:0}
+ .ho-side{flex:0 0 340px;display:flex;flex-direction:column;gap:20px}
 html[data-skin="base"] .ho-kv{padding:6px 20px 12px}
 html[data-skin="base"] .ho-kv .kv{display:flex;align-items:center;justify-content:space-between;gap:12px;
   height:38px;border-bottom:1px solid var(--line-2);font-size:12.5px}
@@ -4138,12 +4299,12 @@ html[data-skin="base"] .ho-kv .kv:last-child{border-bottom:none}
 html[data-skin="base"] .ho-kv .k{color:var(--text-2)}
 html[data-skin="base"] .ho-kv .v{font-weight:500;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:1100px){
-  html[data-skin="base"] .ho-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+   .ho-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
   /* 单列时改成 stretch：align-items:flex-start 下，子项按内容宽（900 的表）定宽，
      卡片右边直接顶出视口——560 实测溢出 362px。 */
-  html[data-skin="base"] .ho-split{flex-direction:column;align-items:stretch}
-  html[data-skin="base"] .ho-side{flex:none;width:100%}
-  html[data-skin="base"] .ho-proc{width:100%}
+   .ho-split{flex-direction:column;align-items:stretch}
+   .ho-side{flex:none;width:100%}
+   .ho-proc{width:100%}
 }
 html[data-skin="base"] .ap-log .lg-ts{color:var(--text-2)}
 html[data-skin="base"] .ap-log .lg-warn{color:var(--warn);font-weight:600}
@@ -4612,7 +4773,7 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
       </div>
 
       <div class="card ap-card ob-hits">
-        <div class="ap-log-h"><b>最近命中</b><span class="muted" id="ob_hit_sub">近 10 分钟 · 抽样 200 条</span>
+        <div class="ap-log-h"><b>最近命中</b><span class="muted" id="ob_hit_sub">当前内核不记录逐条命中</span>
           <span class="spacer"></span>
           <button class="lnk dim" data-act="obDns">查看 DNS 配置</button>
         </div>
@@ -5210,7 +5371,7 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
           <p class="muted">面板会盯着自己的二进制文件：一键脚本 <code>cp</code>、手工 <code>mv</code>、容器里 <code>docker cp</code>、systemd 只换了文件没重启——只要它<b>稳定地</b>变成了另一个版本，几秒内就会自己 exec 过去，监听与数据无缝衔接。同一版本最多试 2 次，失败会留下说明，不会变成重启风暴。容器编排 / supervisor 下想自己决定重启时机时，关掉这个开关。</p>
         </details>
         <div class="frm">
-          <div class="full"><label>新版本二进制 URL</label><input id="up_url" class="input" placeholder="https://.../triune-panel-linux-amd64"></div>
+          <div class="full"><label>新版本二进制 URL</label><input id="up_url" class="input" placeholder="https://.../triune-panel-<平台>-<架构>"></div>
           <div class="full"><label>sha256（可选）</label><input id="up_sha" class="input mono"></div>
         </div>
         <button class="btn primary" data-act="selfUpdate">下载并更新重启</button>
@@ -11629,10 +11790,13 @@ function renderHostStats() {
         ? "没有可显示的进程（内核线程不占内存，已跳过）。"
         : escHtml(L.reason || "这台机器的指标读不到。")}</td></tr>`;
   }
+  /* 平台不支持时，同一句原因已经在进程表空态里说过一次；
+     页尾再说一遍等于同一屏出现两行等义文字。 */
   const foot = $("ho_foot");
-  if (foot) foot.textContent = ok
-    ? `每 10 秒采样 · 来源 /proc · ${S.cpu_count || "—"} 核 · 进程按内存排序取前 12`
-    : (L.reason || "这台机器的指标读不到。");
+  if (foot) {
+    foot.hidden = !ok;
+    if (ok) foot.textContent = `每 10 秒采样 · 来源 /proc · ${S.cpu_count || "—"} 核 · 进程按内存排序取前 12`;
+  }
 }
 
 async function loadHostOpt() {
