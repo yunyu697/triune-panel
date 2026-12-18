@@ -3,7 +3,7 @@
 - kit：Apple Design Resources — macOS UI Kit · macOS 27 (Sketch 2026.3.1) · sha256 `f5aa2f4f319e…`
 - 档位：1440 / 1024 / 390 · 页面：overview,inbounds,traffic,outbounds,ops,hostupd,settings,backups,logs
 - 判据：桌面档 = 与 spec 等值；≤960 档 = 可点区短边 ≥32（DPP §7.14 R4），表头与数据行不比高度
-- 时间：2026-12-18T10:37:49.245Z
+- 时间：2026-12-18T10:43:36.990Z
 
 | 档位 | 对象 | 结果 |
 | --- | --- | --- |

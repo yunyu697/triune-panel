@@ -18,7 +18,11 @@ const ok = (n, cond) => ck(n, true, !!cond);
 const near = (n, want, got, tol = 1) => ck(n, true, Math.abs(got - want) <= tol);
 
 const skins = ["base", "hig", "m3", "ant"];
-const visualH = { base: 25, hig: 24, m3: 32, ant: 28 };
+// 分段里的内段按钮高度（不是凹槽）：断的是「折叠/展开不改变按钮高度」这件事。
+// hig 取官方 kit 登记值——桌面内段 22（凹槽 24），窄屏触控 32（凹槽 34）；
+// 拿凹槽高度当期望会把「内段被撑到与凹槽同高」这个旧实现固化下来。
+const visualH = { base: 25, hig: 22, m3: 32, ant: 28 };
+const visualHMobile = { hig: 32 };
 
 async function openEmail(browser, width, height, skin) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: width === 390 ? 2 : 1 });
@@ -88,7 +92,7 @@ async function measure(page) {
     ok(`${skin} 390 保存按钮在导航上方`, r.pane.b < r.sideTop);
     ok(`${skin} 390 无横向溢出`, r.overflowX === 0);
     for (const h of r.hit) {
-      near(`${skin} 390 「${h.t}」视觉高度不变`, visualH[skin], h.h);
+      near(`${skin} 390 「${h.t}」视觉高度不变`, visualHMobile[skin] ?? visualH[skin], h.h);
       ok(`${skin} 390 「${h.t}」上沿 -3px 可点`, h.up);
       ok(`${skin} 390 「${h.t}」下沿 +3px 可点`, h.down);
     }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.9.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.9.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -2367,7 +2367,10 @@ html[data-skin="base"] .btn.sm{height:28px;padding:0 10px;border-radius:6px}
 html[data-skin="base"] .input,
 html[data-skin="base"] select{
   height:var(--sh-input-h);padding:0 10px;border-radius:var(--sh-input);
-  background:var(--card);border-color:color-mix(in srgb,var(--text) 16%,var(--line));
+  /* 不能只靠一条描边：弹窗面板本身也是 --card，填色抹平后输入框与面板同色，
+     描边只有 1.6:1，看上去就是一格空白。填色 + 描边两条线索都要留住。 */
+  background:color-mix(in srgb,var(--text) 4%,var(--card));
+  border-color:color-mix(in srgb,var(--text) 20%,var(--line));
 }
 /* 分段控件（外观、目标、使用目标这类）：轨道 32、内块 28 / 圆角 6，
    与按钮 32 / chip 28 同一套刻度，不再各写一个尺寸。 */
@@ -2409,6 +2412,12 @@ html[data-skin="base"] .tpop{
 html[data-skin="base"] .cmdbar{
   border-radius:var(--sh-card);padding:9px calc(var(--sh-pad-card) - 4px);
 }
+/* 顶栏标题：稿是「16px 标题 + 12px 一句话副标 + 12px 间距」。
+   原来 .cmd-page 是 inline-flex 但没给 gap，标题和副标直接粘成「修订与日志配置修订历史…」，
+   读起来像一串乱码——加 gap 比加省略号更治本。 */
+html[data-skin="base"] .cmd-page{gap:12px;align-items:baseline}
+html[data-skin="base"] .cmd-page h2{font-size:16px;font-weight:600;letter-spacing:-.01em;max-width:280px}
+html[data-skin="base"] .cmd-page .sub{font-size:12px;color:var(--text-2)}
 
 /* ---------------- 徽标 / 筛选计数 / 筛选 chip / toast 动作 ----------------
    尺寸、内距、字号、圆角属于皮肤外观，四套各写一份，共用层只留 display /
@@ -2428,7 +2437,7 @@ html[data-skin="base"] table{font-size:13px}
 /* 表头不填灰底：v3 里「表头」由 11px 小字 + 一条下分隔线表达，填色会和
    数据行的斑马纹抢层级。sticky 仍需要不透明底，所以给 --card 而不是 --hover。 */
 html[data-skin="base"] th{height:36px;padding:0 12px;font-size:11px;font-weight:600;color:var(--muted);background:var(--card)}
-html[data-skin="base"] tbody td{height:44px;padding:0 12px}
+html[data-skin="base"] tbody td{height:44px;padding:0 14px}
 
 /* ==========================================================================
    骨架（默认 · 顶栏贴顶 + 文字侧栏 + 卡片）
@@ -2462,30 +2471,57 @@ html[data-skin="base"] tbody td{height:44px;padding:0 12px}
     height:var(--st-bar-h);border:none;border-bottom:1px solid var(--line);
     border-radius:0;background:var(--card);box-shadow:none;flex-wrap:nowrap;
   }
-  html[data-skin="base"] .content{max-width:none;margin:0;padding:24px 44px 28px 28px}
+  /* 默认皮肤不再覆盖内容区宽度与左右内边距：
+     原来这里 max-width:none + padding 右 44 / 左 28，一是不对称（左右各多 16px，
+     页心就偏左），二是把页面宽度档全废掉（列表页 1056、概览 1336 都被它压平）。
+     宽度档归 .content 的页型规则管，皮肤只换色与描边。 */
+  html[data-skin="base"] .content{padding-top:24px;padding-bottom:28px}
 
   html[data-skin="base"] .wb-card{padding:var(--dens-pad) calc(var(--dens-pad) + 4px)}
   html[data-skin="base"] .wb-head{margin-bottom:12px}
-  html[data-skin="base"] .side-apply{margin-top:12px;height:36px;border-radius:var(--sh-btn)}
+  /* 默认皮肤按 v3 稿：侧栏只回答「你在哪」，不挂主操作（稿 235）。
+     应用配置的入口在概览第一动作与命令面板（Ctrl K），不再是侧栏那条实心大按钮。
+     其它皮肤保留原位置，HIG 自己会把它搬进工具栏。 */
+  html[data-skin="base"] .side-apply{display:none}
 }
 
 /* 窄屏底栏：桌面 32 是鼠标行高，触屏按 44 才够按；沿用 32 会把 11px 标签压成 5px，
    标签被裁掉只剩半个字，底栏看起来像没对齐。 */
 @media (max-width:960px){
-  html[data-skin="base"] .mnav-item{height:44px;padding:4px 1px}
+  html[data-skin="base"] .mnav-item{height:44px;padding:4px 1px;border-radius:8px}
   /* 窄屏同样是「外壳贴边」：页头不浮、底栏不浮。手机上屏幕只有几百像素宽，
      再给外壳留 8–12px 外边距 + 圆角 + 投影，等于把内容挤窄一档，还多出两块
-     「浮在半空」的灰边。 */
+     「浮在半空」的灰边。（v2.8.1 曾按过期合同把这两处改成浮起卡，与
+     design/v2/skins/base.css 相反，这里按定稿改回。） */
   html[data-skin="base"] .cmdbar{
     width:auto;margin:0;max-width:none;border-radius:0;border:none;
     border-bottom:1px solid var(--line);background:var(--card);box-shadow:none;
-    padding:calc(8px + env(safe-area-inset-top)) 14px 8px;
+    height:auto;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;
   }
+  /* 底栏吃满屏宽。fixed + left/right:0 之后 width:auto 才是「撑满」，
+     写 100% 会与 left/right 打架；高度由 8 + 44 + 8 + 上描边撑出 61，不写死，
+     描边沿用通用的 1px（删掉它会少 1px，与稿的 61 差一档）。 */
   html[data-skin="base"] .side{
+    width:auto;flex:1 1 auto;height:auto;
     border-radius:0;box-shadow:none;background:var(--card);
+    padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
   }
+  /* 账号行与「AD」徽章只在桌面侧栏底部有意义；窄屏位置让给 5 个入口，
+     退出登录已收进「更多」。base 的 .whoami 是 (0,2,1)，这里要抬到 (0,3,1) 才压得住。 */
+  html[data-skin="base"] .side-foot .whoami{display:none}
   html[data-skin="base"] .content{
     padding:16px 16px calc(28px + var(--nav-h,60px));
+  }
+}
+
+/* 手机页头只回答「这是哪一页」：标题 + 搜索。副标题由 3760 那条的媒体包裹挡在桌面，
+   这里再补一层，保证页名不被同排元素压成省略号。 */
+@media (max-width:640px){
+  html[data-skin="base"] .cmdbar{flex-wrap:nowrap}
+  html[data-skin="base"] #pageSub{display:none!important}
+  html[data-skin="base"] .cmd-page{flex:1 1 auto;min-width:0}
+  html[data-skin="base"] .cmd-page h2{
+    max-width:none;overflow:hidden;text-overflow:ellipsis;
   }
 }
 
