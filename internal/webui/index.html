@@ -890,8 +890,13 @@ textarea{min-height:96px;font-family:var(--mono);font-size:12.5px;resize:vertica
    而且和 22px 的行高不成比例。勾选框本体不是触摸目标，真正的靶子是包着它的
    label——所以同时把带勾选框的 label 抬到 ≥24px（HIG/M3 的 24 底线）。 */
 input[type=checkbox],input[type=radio]{width:16px;height:16px;flex:none;margin:0;accent-color:var(--acc)}
-label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;align-items:center;gap:7px;min-height:26px;margin-bottom:6px}
-.sw{position:relative;display:inline-block;width:38px;height:21px;flex:none;vertical-align:middle}
+/* :not(.sw) 不是洁癖：.sw 是「标签本身就是开关」，结构和「勾选框 + 文字」同形
+   （都是 label > input[type=checkbox]），会被下面这条通配到 —— 于是它拿到
+   display:flex / min-height:26 / margin-bottom:6，轨道被撑到 38×26 而 knob 仍按
+   top:3 定位，圆点在胶囊里偏上 2.5px（未选中偏上、选中偏上，看起来就是「开关
+   图标没居中」）。勾选框那类才需要 26 的行高，开关自己定义高度。（DT-1006） */
+label:has(>input[type=checkbox]):not(.sw),label:has(>input[type=radio]):not(.sw){display:flex;align-items:center;gap:7px;min-height:26px;margin-bottom:6px}
+.sw{position:relative;display:inline-block;width:38px;height:21px;flex:none;vertical-align:middle;margin:0}
 .sw input{opacity:0;width:0;height:0}
 .sw i{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--line);border-radius:99px;transition:background var(--t-fast);cursor:pointer}
 .sw i::after{content:"";position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#fff;
@@ -1196,16 +1201,26 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
      再叠一次 nav-h 会把页脚顶到半屏之外。 */
   #v-inbounds .list-foot{padding-bottom:4px}
   #v-inbounds [data-vsect="inbound"] tbody tr:last-child td{border-bottom:none}
-  /* 用户表同款：≤760px 不再让 1040px 的 7 列表格横滑，改成一列卡片。
-     名称 + 开关一行，凭据/订阅各一行，配额与到期并排，动作两列。 */
-  #v-inbounds [data-vsect="user"] thead{display:none}
-  #v-inbounds [data-vsect="user"] tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;
+}
+
+/* 用户表卡片化：阈值 1100，不是 760。
+   7 列定宽合计 736 已超过 1024 档容器 714，table-layout:fixed 下 auto 的名称列被压成 0：
+   表头「名称」宽 0、每行名称 td 宽 0，整列文字直接消失（1024 实测 td.w=0、th.w=0）——
+   这不是「挤」，是丢信息。1100 以上容器 ≥860，名称列还有 ≥120 才回到表格。
+   卡片形态与手机同一套规则，两档共用，避免再开一个 1024 分支。 */
+@media (max-width:1100px){
+  #v-inbounds [data-vsect="user"] .tbl-wrap{overflow:visible;margin:0}
+  #v-inbounds [data-vsect="user"] table,
+  #v-inbounds [data-vsect="user"] tbody{display:block;width:100%}
+  #v-inbounds [data-vsect="user"] thead,
+  #v-inbounds [data-vsect="user"] colgroup{display:none}
+  #v-inbounds [data-vsect="user"] tbody tr{display:grid!important;grid-template-columns:minmax(0,1fr) auto;
     grid-template-areas:"name sw" "cred cred" "sub sub" "quota exp" "acts acts";
     gap:8px 10px;align-items:start;padding:12px 2px;border-bottom:1px solid var(--line);white-space:normal}
-  /* 皮肤层 `.card table td` 的 table-cell 会盖掉裸 td 规则，这里必须压到 !important：
-     否则 td 仍是 table-cell，每格自带的 border-bottom 会在卡片里画出一排横线。 */
-  #v-inbounds [data-vsect="user"] tbody td{display:none!important;border-bottom:0!important;padding:0!important}
-  #v-inbounds [data-vsect="user"] .cl-name{display:block!important;grid-area:name}
+  /* 皮肤层 `.card table td` 的 table-cell 与 44 的行高都会盖掉裸 td 规则，这里必须压到 !important：
+     否则 td 仍是 table-cell，每格自带的 border-bottom 会在卡片里画出一排横线、字段之间撑出 44 的空白。 */
+  #v-inbounds [data-vsect="user"] tbody td{display:none!important;border-bottom:0!important;padding:0!important;height:auto!important}
+  #v-inbounds [data-vsect="user"] .cl-name{display:block!important;grid-area:name;font-size:14px}
   #v-inbounds [data-vsect="user"] .cl-cred{display:block!important;grid-area:cred;font-size:12.5px;color:var(--muted)}
   #v-inbounds [data-vsect="user"] .cl-cred::before{content:"凭据 ";color:var(--muted)}
   #v-inbounds [data-vsect="user"] .cl-sub{display:block!important;grid-area:sub}
@@ -1222,6 +1237,7 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
   #v-inbounds [data-vsect="user"] details.cl-more[open] > .cl-more-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
     position:static;gap:6px;margin:6px 0 0;width:auto;min-width:0;padding:0;background:none;border:0;box-shadow:none}
   #v-inbounds [data-vsect="user"] .cl-more-list .btn{width:100%}
+  #v-inbounds [data-vsect="user"] .cl-sub .cell-copy{align-items:center}
   #v-inbounds [data-vsect="user"] tbody tr.cl-empty-tr{display:block;padding:0;border-bottom:0}
   #v-inbounds [data-vsect="user"] tbody tr.cl-empty-tr td.empty{display:block!important;
     padding:16px 0 18px!important;text-align:center;border-bottom:0!important}
@@ -1285,8 +1301,14 @@ td.ta-r,th.ta-r{text-align:right}
   background:var(--acc-soft);border:1px solid var(--line);font-size:13px}
 .cfg-bulk.hide{display:none}
 .cfg-bulk #cfg_bulk_n{font-weight:600;color:var(--acc-text)}
-/* 表格里的复选框：不加额外内边距，避免把行高撑起来 */
-table input[type=checkbox]{width:16px;height:16px;cursor:pointer;accent-color:var(--acc)}
+/* 表格里的复选框：不加额外内边距，避免把行高撑起来。
+   vertical-align 必须是 middle：默认 baseline 会让 16 的方块坐在 16.25 的行盒基线
+   上，相对格子的竖直中心偏上 2.1px（1440 实测 up 9.88 / dn 14.13）。middle 之后只剩
+   行盒自身的半像素残差，再由下面那条 line-height:0 抹平。（DT-1006） */
+table input[type=checkbox]{width:16px;height:16px;cursor:pointer;accent-color:var(--acc);vertical-align:middle}
+/* 纯勾选格（这一格只装一个勾选框）：行盒压成 0 高，勾选框按 middle 直接对齐格心。
+   只认「直接子元素就是 checkbox」的格子，混排文字的表头不动。 */
+td.ib-sel,th.ta-c:has(>input[type=checkbox]),td.ta-c:has(>input[type=checkbox]){line-height:0}
 th.ta-c,td.ta-c{text-align:center}
 td.num{font-variant-numeric:tabular-nums}
 
@@ -4841,7 +4863,10 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
       </div>
       <div class="card list-card" data-vsect="user">
         <div class="tbl-wrap"><table>
-          <colgroup><col><col style="width:150px"><col style="width:190px"><col style="width:96px"><col style="width:96px"><col style="width:64px"><col style="width:132px"></colgroup>
+          <!-- 启用列 64 装不下 38 的开关：td 左右各 14 内边距，可用只剩 36，
+               开关被裁 2px 并在右侧挤出一个省略号（DT-1006）。66 才是底线，
+               给到 72 留 6 的余量，且仍与 96/96 的相邻定宽列同属 4 的倍数。 -->
+          <colgroup><col><col style="width:150px"><col style="width:190px"><col style="width:96px"><col style="width:96px"><col style="width:72px"><col style="width:132px"></colgroup>
           <thead><tr><th>名称</th><th>凭据</th><th>订阅链接</th><th>配额</th><th>到期</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="cltbody"></tbody>
         </table></div>
