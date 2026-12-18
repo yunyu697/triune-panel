@@ -186,3 +186,5 @@ jobs:
           E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/ui-shape.js
           # CI 没有内核二进制：脚本会跳过 check 并明写 SKIP，结构断言照跑
           E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/block-bt.js
+          # kit 值门禁：机侧 computed 值 vs design/spec/<skin>.json 登记的官方 kit 值
+          E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/kit-values.mjs

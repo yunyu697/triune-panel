@@ -31,6 +31,10 @@ const argOf = (name, dflt) => {
   const i = process.argv.indexOf("--" + name);
   return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : dflt;
 };
+/* --skin：皮肤是探针的输入维度（DPP §7.2 多皮肤）。默认 base；
+   报告按皮肤分文件，避免一套皮肤的读数覆盖另一套。 */
+const SKIN = argOf("skin", "base");
+const SKIN_TAG = SKIN === "base" ? "" : "-" + SKIN;
 const VIEWS = argOf("views", "overview,inbounds,traffic,outbounds,gen,apply,hostopt,ops,backups").split(",");
 const WIDTHS = argOf("widths", "1440,1024,390").split(",").map((x) => x.split("x").map(Number));
 const TOL = 1.5;
@@ -508,7 +512,7 @@ async function main() {
       for (const w of WIDTHS) {
         const width = w[0], height = w[1] || (width <= 640 ? 844 : 900);
         const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: width <= 640, hasTouch: width <= 640 });
-        await ctx.addInitScript(([t]) => { try { localStorage.setItem("triune_token", t); localStorage.setItem("triune_skin", "base"); } catch (_) {} }, [token]);
+        await ctx.addInitScript(([t, sk]) => { try { localStorage.setItem("triune_token", t); localStorage.setItem("triune_skin", sk); } catch (_) {} }, [token, SKIN]);
         const page = await ctx.newPage();
         const tag = String(width) + (suffix || "");
         report.pages[tag] = { viewport: [width, height], views: {} };
@@ -590,7 +594,7 @@ async function main() {
     for (const w of OV_W) {
       const width = w[0], height = w[1] || (width <= 640 ? 844 : 900);
       const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: width <= 640, hasTouch: width <= 640 });
-      await ctx.addInitScript(([t]) => { try { localStorage.setItem("triune_token", t); localStorage.setItem("triune_skin", "base"); } catch (_) {} }, [token]);
+      await ctx.addInitScript(([t, sk]) => { try { localStorage.setItem("triune_token", t); localStorage.setItem("triune_skin", sk); } catch (_) {} }, [token, SKIN]);
       const page = await ctx.newPage();
       for (const ov of OVERLAYS) {
         if (ov.mobileOnly && width > 640) {
@@ -662,13 +666,13 @@ async function main() {
     for (const w of OV_W) {
       const width = w[0], height = w[1] || (width <= 640 ? 844 : 900);
       const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: width <= 640, hasTouch: width <= 640, permissions: ["clipboard-read", "clipboard-write"] });
-      await ctx.addInitScript(([t, sd]) => {
+      await ctx.addInitScript(([t, sd, sk]) => {
         try {
           localStorage.setItem("triune_token", t);
-          localStorage.setItem("triune_skin", "base");
+          localStorage.setItem("triune_skin", sk);
           window.__probe = sd;
         } catch (_) {}
-      }, [token, seed]);
+      }, [token, seed, SKIN]);
       await ctx.route("**/api/updates/versions*", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(MOCK_VERSIONS) }));
       const page = await ctx.newPage();
       const openView = async (v) => {
@@ -845,10 +849,10 @@ async function main() {
     };
 
     fs.mkdirSync(OUT, { recursive: true });
-    fs.writeFileSync(path.join(OUT, "probe.json"), JSON.stringify(report, null, 1) + "\n");
+    fs.writeFileSync(path.join(OUT, `probe${SKIN_TAG}.json`), JSON.stringify(report, null, 1) + "\n");
 
     const md = [];
-    md.push("# 通用不变量探测", "");
+    md.push(`# 通用不变量探测 · ${SKIN}`, "");
     md.push(`- 覆盖：页面 ${report.coverage.pages}（数据态 ×${dataStates}：空态 / 带数据态，后者含超长名称与展开态）· 档位 ${report.coverage.viewports}（${WIDTHS.map((x) => x[0]).join("/")}）· 状态读数 ${states} · 元素 ${elements}`);
     md.push(`- 判据维：${report.coverage.dimsCovered} 条不变量判据有样本 —— T1 截断 / T2 溢出父盒 / T3 触摸 / T4 对比度 / T5 字号（双档） / T6 兄弟重叠 / T7 零间距 / T8 固定层遮挡 · ${report.coverage.dimsNote}`);
     md.push(`- 不在本探针范围（由对稿门禁 design-audit 承担）：几何 x/y/w/h · 底色 · 圆角 · 字号具体值 · 行高 · 内距 · gap · 边框 · 阴影 · 图标尺寸`);
@@ -872,13 +876,13 @@ async function main() {
     for (const x of sx) md.push(`- ${x.width} ${x.view} · ${x.obj} · ${x.got}`);
     md.push("", "## 豁免表", "", "| 对象族 | 理由 | 适用范围 | 判据怎么排除 |", "| --- | --- | --- | --- |");
     for (const e of EXEMPT) md.push(`| ${e.family} | ${e.why} | ${e.scope} | ${e.rule} |`);
-    fs.writeFileSync(path.join(OUT, "probe.md"), md.join("\n") + "\n");
+    fs.writeFileSync(path.join(OUT, `probe${SKIN_TAG}.md`), md.join("\n") + "\n");
 
     console.log("");
     console.log(`覆盖 页面 ${report.coverage.pages} · 元素 ${elements} · 判据维 ${report.coverage.dimsCovered} · 档位 ${report.coverage.viewports} · 状态 ${states} · 主题 ${report.coverage.theme}`);
     console.log(`弹层 ${report.coverage.overlays}`);
     console.log(`红点 ${report.red.length}：` + Object.entries(byKind).map(([k, n]) => `${k} ${n}`).join(" / "));
-    console.log(`报告 design/render-audit/probe.md`);
+    console.log(`报告 design/render-audit/probe${SKIN_TAG}.md`);
     stop();
     process.exit(report.red.length ? 1 : 0);
   } catch (e) {
