@@ -191,7 +191,9 @@ func (m *PipelineManager) renderOpts() RenderOpts {
 		secret = "triune-stats"
 	}
 	lv, _ := m.Settings.Get("core_log_level")
-	return RenderOpts{StatsEnabled: en == "1", StatsSecret: secret, LogLevel: NormalizeLogLevel(lv)}
+	bt, _ := m.Settings.Get("block_bittorrent")
+	return RenderOpts{StatsEnabled: en == "1", StatsSecret: secret,
+		LogLevel: NormalizeLogLevel(lv), BlockBitTorrent: bt == "1"}
 }
 
 // DryRun 渲染并校验，但不落盘、不重启 —— 用于导入草稿预检。

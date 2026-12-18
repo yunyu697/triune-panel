@@ -37,6 +37,12 @@ const externalInSubSetting = "external_in_sub"
 // 用完调回去。
 const SettingCoreLogLevel = "core_log_level"
 
+// SettingBlockBitTorrent 屏蔽 BT 流量（默认关）。
+//
+// 只对 sing-box 生效：它的路由能在嗅探之后按 protocol 命中 bittorrent。
+// 存 "1"/"0"，未设置按关——这是个会改变流量的开关，默认必须是「什么都不做」。
+const SettingBlockBitTorrent = "block_bittorrent"
+
 // SettingRestartFailed 自更新「二进制换了但重启失败」的说明，空值表示没发生过。
 //
 // 只在 exec 失败时写入，进程下次成功启动时清掉（见 cmd/server/main.go）——
@@ -93,6 +99,8 @@ func (a *Server) getSettings(w http.ResponseWriter, r *http.Request) {
 		SettingBackupKeepCount, SettingBackupMaxMB, SettingBackupMaxDays, SettingBackupAutoPrune,
 		// 内核日志级别（见 SettingCoreLogLevel）
 		SettingCoreLogLevel,
+		// 屏蔽 BT 流量（见 SettingBlockBitTorrent）
+		SettingBlockBitTorrent,
 		// 命令工作台布局（见 workbench.go）：跨设备记住卡片顺序与折叠状态
 		SettingWorkbenchLayout} {
 		v, _ := a.Store.GetSetting(k)
@@ -185,6 +193,9 @@ func (a *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		SettingBackupMaxDays: true, SettingBackupAutoPrune: true,
 		// 内核日志级别：只认四档，非法值在保存期就拒掉
 		SettingCoreLogLevel: true,
+		// 屏蔽 BT 流量：只认 "1"/"0"，别把 "true"/"on" 存进库——
+		// 渲染侧按 == "1" 判，存了别的值就是「开了但没生效」。
+		SettingBlockBitTorrent: true,
 		// 工作台布局只影响 UI，但一样要过白名单校验才落库
 		SettingWorkbenchLayout: true,
 	}
@@ -246,6 +257,12 @@ func (a *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		m[SettingCoreLogLevel] = lv
+	}
+	// 屏蔽 BT：只认 "1"/"0"。写进 "true" 这类值时渲染侧按 == "1" 判会当成关，
+	// 界面上开关是开的、实际一条规则都没加，事后无从归因。
+	if v, ok := m[SettingBlockBitTorrent]; ok && v != "" && v != "0" && v != "1" {
+		fail(w, 400, "屏蔽 BT 流量只能是 1 或 0")
+		return
 	}
 	// 规则集下载源同学校验：库里只留合法值，否则生成页读到一个已下线的
 	// 镜像 ID 时会静默退回官方，用户却以为自己在走镜像。

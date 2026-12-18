@@ -91,6 +91,11 @@ func routeUsesBlock(routeJSON string) bool {
 }
 
 // applyGlobal 把导入并转换过的 DNS / 路由段并进文档。
+//
+// 屏蔽 BT 的两条规则**前置**插入：路由按顺序首条命中，若排在 geoip / geosite
+// 之后，一个「国内直连」就把 P2P 流量先放行了，开关看起来是开的、实际只在
+// 少数流量上生效。嗅探规则同样要前置——没有它，规则里的 protocol 字段永远
+// 是空的，等于整条规则不成立。
 func (s *SingBox) applyGlobal(doc map[string]any, opts core.RenderOpts) {
 	if opts.DNSJSON != "" {
 		var d map[string]any
@@ -98,13 +103,43 @@ func (s *SingBox) applyGlobal(doc map[string]any, opts core.RenderOpts) {
 			doc["dns"] = d
 		}
 	}
-	if opts.RouteJSON == "" {
-		return
+	route := map[string]any{}
+	if opts.RouteJSON != "" {
+		var r map[string]any
+		if err := json.Unmarshal([]byte(opts.RouteJSON), &r); err == nil && len(r) > 0 {
+			route = r
+		}
 	}
-	var r map[string]any
-	if err := json.Unmarshal([]byte(opts.RouteJSON), &r); err == nil && len(r) > 0 {
-		doc["route"] = r
+	if opts.BlockBitTorrent {
+		prependBTBlock(route)
 	}
+	if len(route) > 0 {
+		doc["route"] = route
+	}
+}
+
+// prependBTBlock 把「嗅探 → 识别出 bittorrent 就 reject」插到规则最前。
+//
+// 已经在别处写了 sniff 动作就不重复加（sing-box 允许重复，但多一条无意义
+// 规则会让人在只读的「出站与路由」页看到两行一样的 sniff，误以为配置重了）。
+func prependBTBlock(route map[string]any) {
+	rules, _ := route["rules"].([]any)
+	hasSniff := false
+	for _, it := range rules {
+		if m, ok := it.(map[string]any); ok && m["action"] == "sniff" {
+			hasSniff = true
+			break
+		}
+	}
+	head := []any{}
+	if !hasSniff {
+		head = append(head, map[string]any{"action": "sniff"})
+	}
+	head = append(head, map[string]any{
+		"protocol": []any{"bittorrent"},
+		"action":   "reject",
+	})
+	route["rules"] = append(head, rules...)
 }
 
 // renderInbound 渲染单个入站；inbound.Settings 中的键原样并入，

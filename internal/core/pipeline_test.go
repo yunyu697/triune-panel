@@ -483,3 +483,21 @@ func TestPruneRevisionBackupsNoopWhenUnderLimit(t *testing.T) {
 		t.Fatalf("missing dir: want 0 removed, got %d", removed)
 	}
 }
+
+// 设置里的开关要真的走到渲染选项：库里存了 "1"，RenderOptsFor 就得带
+// BlockBitTorrent=true；存别的值（历史脏值、手改库）一律当关——
+// 这个开关会改变流量，宁可少屏蔽也不要「以为开着其实没生效」。
+func TestRenderOptsCarriesBlockBitTorrent(t *testing.T) {
+	m := &PipelineManager{DataDir: t.TempDir(), Settings: mapSettings{"block_bittorrent": "1"}}
+	if o := m.RenderOptsFor("singbox"); !o.BlockBitTorrent {
+		t.Error("设置 block_bittorrent=1 时渲染选项应为真")
+	}
+	m.Settings = mapSettings{"block_bittorrent": "true"}
+	if o := m.RenderOptsFor("singbox"); o.BlockBitTorrent {
+		t.Error("非 1/0 的值应视作关闭")
+	}
+	m.Settings = mapSettings{}
+	if o := m.RenderOptsFor("singbox"); o.BlockBitTorrent {
+		t.Error("未设置时应为关闭（默认什么都不做）")
+	}
+}

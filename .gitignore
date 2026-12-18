@@ -53,6 +53,7 @@ screenshots/mobile-*.png
 !.e2e/toast.js
 !.e2e/ui-legibility.js
 !.e2e/settings-2fa.js
+!.e2e/block-bt.js
 !.e2e/scheme-preview.js
 !.e2e/ui-shape.js
 

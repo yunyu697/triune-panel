@@ -539,3 +539,106 @@ func TestRenderLogLevel(t *testing.T) {
 		}
 	}
 }
+
+// 屏蔽 BT：嗅探规则与 bittorrent reject 必须排在**最前**。
+// 位置错了不会报错，只会在「国内直连」之类的规则先命中时静默放行——
+// 这正是这类开关最难发现的地方：开关是开的，流量照样出去。
+func TestRenderBlockBitTorrentFrontOfRules(t *testing.T) {
+	sb := &SingBox{}
+	in := &model.Inbound{Name: "v", Core: "singbox", Protocol: "vless", Port: 443, Transport: "tcp"}
+	out, err := sb.Render([]core.InboundWithClients{{Inbound: in, Clients: []*model.Client{
+		{Name: "u", Credential: "uuid", Enabled: true},
+	}}}, core.RenderOpts{
+		RouteJSON:       `{"rules":[{"ip_cidr":["10.0.0.0/8"],"action":"reject"}]}`,
+		BlockBitTorrent: true,
+	})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(out, &doc); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	rt, _ := doc["route"].(map[string]any)
+	rules, _ := rt["rules"].([]any)
+	if len(rules) != 3 {
+		t.Fatalf("应为 sniff + bt reject + 导入规则共 3 条，实际 %d：%#v", len(rules), rules)
+	}
+	first, _ := rules[0].(map[string]any)
+	if first["action"] != "sniff" {
+		t.Errorf("首条应为 sniff（没有它 protocol 恒为空）：%#v", first)
+	}
+	second, _ := rules[1].(map[string]any)
+	if second["action"] != "reject" {
+		t.Errorf("第二条应为 reject：%#v", second)
+	}
+	if p, _ := second["protocol"].([]any); len(p) != 1 || p[0] != "bittorrent" {
+		t.Errorf("protocol 应为 bittorrent：%#v", second["protocol"])
+	}
+	if last, _ := rules[2].(map[string]any); last["ip_cidr"] == nil {
+		t.Errorf("导入规则被吞了：%#v", last)
+	}
+}
+
+// 没有任何导入路由时也要能只靠开关建出 route 段；关掉时整段不写。
+func TestRenderBlockBitTorrentStandalone(t *testing.T) {
+	sb := &SingBox{}
+	in := &model.Inbound{Name: "v", Core: "singbox", Protocol: "vless", Port: 443, Transport: "tcp"}
+	ins := []core.InboundWithClients{{Inbound: in, Clients: []*model.Client{
+		{Name: "u", Credential: "uuid", Enabled: true}}}}
+
+	out, err := sb.Render(ins, core.RenderOpts{BlockBitTorrent: true})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	var doc map[string]any
+	_ = json.Unmarshal(out, &doc)
+	rt, ok := doc["route"].(map[string]any)
+	if !ok {
+		t.Fatal("开启后应自建 route 段")
+	}
+	if rules, _ := rt["rules"].([]any); len(rules) != 2 {
+		t.Errorf("应为 sniff + bt reject 两条：%#v", rt["rules"])
+	}
+
+	out, err = sb.Render(ins, core.RenderOpts{})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	doc = map[string]any{}
+	_ = json.Unmarshal(out, &doc)
+	if _, ok := doc["route"]; ok {
+		t.Error("关闭时不应写 route 段")
+	}
+}
+
+// 导入的规则里已经有 sniff 动作时不再重复前置，避免只读页出现两行一样的 sniff。
+func TestRenderBlockBitTorrentNoDuplicateSniff(t *testing.T) {
+	sb := &SingBox{}
+	in := &model.Inbound{Name: "v", Core: "singbox", Protocol: "vless", Port: 443, Transport: "tcp"}
+	out, err := sb.Render([]core.InboundWithClients{{Inbound: in, Clients: []*model.Client{
+		{Name: "u", Credential: "uuid", Enabled: true},
+	}}}, core.RenderOpts{
+		RouteJSON:       `{"rules":[{"action":"sniff"},{"domain_suffix":["a.com"],"action":"reject"}]}`,
+		BlockBitTorrent: true,
+	})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	var doc map[string]any
+	_ = json.Unmarshal(out, &doc)
+	rt, _ := doc["route"].(map[string]any)
+	rules, _ := rt["rules"].([]any)
+	sniffs := 0
+	for _, it := range rules {
+		if m, ok := it.(map[string]any); ok && m["action"] == "sniff" {
+			sniffs++
+		}
+	}
+	if sniffs != 1 {
+		t.Errorf("sniff 应只有一条，实际 %d：%#v", sniffs, rules)
+	}
+	if len(rules) != 3 {
+		t.Errorf("应为 bt reject + 原有两条共 3 条：%#v", rules)
+	}
+}

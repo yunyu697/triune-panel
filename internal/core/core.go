@@ -31,6 +31,15 @@ type RenderOpts struct {
 	// LogLevel 是内核日志级别：debug / info / warn / error，空值按 warn。
 	// 只暴露这四档：内核的 trace 之类会把日志放大一个数量级，不该作为选项。
 	LogLevel string
+	// BlockBitTorrent 让路由段在最前面放一条「嗅探出 bittorrent 就 reject」。
+	//
+	// 只有 sing-box 有能力这么做：它的 route 有 sniff 动作 + protocol 匹配，
+	// 能认出加密 P2P 与 uTP，而 BT 早期那套「按端口判断」早就没用了
+	// （现在随机端口，用户自己在客户端里改一下端口规则就漏了）。
+	// mihomo 的 sniffer 只覆盖 http/tls/quic，没有 BT 协议匹配；xray 的
+	// sniffing 是入站顶层字段、面板自建入站不写它。所以这个开关按内核分叉：
+	// 别的内核渲染时**忽略**它，前端也照实写明「只对 sing-box 生效」。
+	BlockBitTorrent bool
 }
 
 // NormalizeLogLevel 把设置里的原始值收敛到四档，认不出来的按 warn。

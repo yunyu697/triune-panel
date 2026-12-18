@@ -10931,6 +10931,7 @@ async function loadSettings() {
     $("s_metrics_token").value = j.metrics_token || "";
     $("s_warn_pct").value = j.quota_warn_pct || 80;
     $("s_fwauto").checked = j.fw_auto !== "0";
+    $("s_btblock").checked = j.block_bittorrent === "1";
     $("s_compat").checked = j.show_compat_core === "1";
     __compatCore = j.show_compat_core === "1";
     // 未设置 = 默认开启，只有显式 "0" 才是关
@@ -11720,6 +11721,7 @@ async function saveSettings() {
     metrics_token:$("s_metrics_token").value.trim(),
     quota_warn_pct:String(+$("s_warn_pct").value || 80),
     fw_auto:$("s_fwauto").checked?"1":"0",
+    block_bittorrent:$("s_btblock").checked?"1":"0",
     trusted_proxies:$("s_trusted_proxies").value.trim(),
     acme_enabled:$("s_acme").checked?"1":"0", acme_domain:$("s_acme_domain").value, acme_email:$("s_acme_email").value,
     // 凭据框里若还是打码占位符，后端会当成「没改过」跳过（见 putSettings）

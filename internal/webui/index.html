@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v2.8.3 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v2.9.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -5383,6 +5383,10 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
           <summary>云安全组与重启保留</summary>
           <p class="muted">仅管理本机防火墙，云厂商安全组需在控制台另行放行；本机无防火墙时自动跳过。iptables 规则重启后不保留，ufw / firewalld 会持久化。</p>
         </details>
+        <div class="radio-row" style="margin:12px 0 0">
+          <label><input type="checkbox" id="s_btblock"> 屏蔽 BT / P2P 流量</label>
+        </div>
+        <p class="hint" style="margin:6px 0 0">嗅探认出 bittorrent 协议即拒绝，不按端口判断。只对 sing-box 生效：mihomo 没有协议识别能力，xray 需入站自带 sniffing。</p>
         <details class="adv-box">
           <summary>内核二进制路径（高级）</summary>
           <div class="frm" style="margin-top:10px">
