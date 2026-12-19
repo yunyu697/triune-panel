@@ -8971,9 +8971,24 @@ function drawFlowChart(cv, points, tipEl) {
   if (cv.id === "ov_chart" && !empty) {
     const cb = cv.closest(".ov-cb"), stats = cb && cb.querySelector(".ov-stats");
     if (cb) ovH = cb.clientHeight - (stats ? stats.offsetHeight : 0) - 14;
-    if (ovH < 160) ovH = 0;
+    // 卡被 flex 压矮时（1024×768 概览卡只有 166），.ov-cb 自己也是被画布撑高的，
+    // 量出来仍是旧值，于是回退到 268 把画布画到卡外 —— 「更多数据」条就压在曲线上。
+    // 这时改从卡片可用高度倒推。
+    if (ovH < 160) {
+      const cardEl = cv.closest(".wb-card") || cv.closest(".ov-card");
+      if (cardEl) {
+        const cs2 = getComputedStyle(cardEl);
+        const head = cardEl.querySelector(".wb-head, .ov-card-h");
+        const pad = parseFloat(cs2.paddingTop) + parseFloat(cs2.paddingBottom);
+        const avail = cardEl.clientHeight - pad - (head ? head.offsetHeight : 0)
+          - (stats ? stats.offsetHeight : 0) - 24;
+        if (avail > 60) ovH = avail;
+      }
+    }
+    if (ovH < 60) ovH = 0;
   }
-  const s = chartSetup(cv, ovH || (cv.id === "ov_chart" ? (empty ? 84 : 268) : 236)); if (!s) return;
+  // 兜底不再回 268：容器装不下时画 120，宁可矮一点也不能画到卡外。
+  const s = chartSetup(cv, ovH || (cv.id === "ov_chart" ? (empty ? 84 : 120) : 236)); if (!s) return;
   const { ctx, W } = s;
   const H = s.H;
   if (!points || !points.length) return;
