@@ -118,6 +118,10 @@ var ruleCatalog = []ruleSetDef{
 	{ID: "geosite-tiktok", Name: "TikTok", Dir: "geosite", Behavior: "domain", Group: "流媒体影音", Cores: "both", Policy: "PROXY"},
 	{ID: "geosite-spotify", Name: "Spotify", Dir: "geosite", Behavior: "domain", Group: "流媒体影音", Cores: "both", Policy: "PROXY"},
 	{ID: "geosite-hbo", Name: "HBO", Dir: "geosite", Behavior: "domain", Group: "流媒体影音", Cores: "both", Policy: "PROXY"},
+	// Prime Video 在上游是独立集（primevideo.mrs / geosite-primevideo.srs），
+	// 以前流媒体预设漏了它，勾了「流媒体优先」仍看不了剧。
+	// Apple TV+ 上游没有独立集（appletv 404），要覆盖只能用 geosite-apple。
+	{ID: "geosite-primevideo", Name: "Amazon Prime Video", Dir: "geosite", Behavior: "domain", Group: "流媒体影音", Cores: "both", Policy: "PROXY"},
 	{ID: "geosite-bahamut", Name: "巴哈姆特动漫", Dir: "geosite", Behavior: "domain", Group: "流媒体影音", Cores: "both", Policy: "PROXY"},
 	{ID: "geosite-twitch", Name: "Twitch", Dir: "geosite", Behavior: "domain", Group: "流媒体影音", Cores: "both", Policy: "PROXY"},
 	{ID: "geosite-netease", Name: "网易云音乐", Dir: "geosite", Behavior: "domain", Group: "流媒体影音", Cores: "both", Policy: "DIRECT"},
@@ -149,7 +153,15 @@ var ruleCatalog = []ruleSetDef{
 	{ID: "geosite-xbox", Name: "Xbox", Dir: "geosite", Behavior: "domain", Group: "游戏加速", Cores: "both", Policy: "PROXY"},
 	{ID: "geosite-nintendo", Name: "Nintendo", Dir: "geosite", Behavior: "domain", Group: "游戏加速", Cores: "both", Policy: "PROXY"},
 	{ID: "geosite-blizzard", Name: "暴雪战网", Dir: "geosite", Behavior: "domain", Group: "游戏加速", Cores: "both", Policy: "PROXY"},
-	{ID: "geosite-mihoyo", Name: "米哈游（HoYoPlay）", Dir: "geosite", Behavior: "domain", Group: "游戏加速", Cores: "both", Policy: "PROXY"},
+	// 米哈游三条集的关系（上游数据就是拆开的两份）：
+	//   mihoyo      = include:hoyoverse + include:mihoyo-cn（合并集，旧配置还在用它）
+	//   hoyoverse   = 国际服：hoyoverse.com / hoyolab.com / genshinimpact.com 等
+	//   mihoyo-cn   = 国服：mihoyo.com / miyoushe.com / bhsr.com / yuanshen.com 等
+	// 合并集一律 PROXY 会把国服域名也绕去代理：国服玩家多绕一个海外 RTT，还容易被
+	// 登录风控判成异地。预设已改用细分两条，合并集只为兼容旧配置保留。
+	{ID: "geosite-hoyoverse", Name: "米哈游国际服（HoYoverse）", Dir: "geosite", Behavior: "domain", Group: "游戏加速", Cores: "both", Policy: "PROXY"},
+	{ID: "geosite-mihoyo-cn", Name: "米哈游国服", Dir: "geosite", Behavior: "domain", Group: "游戏加速", Cores: "both", Policy: "DIRECT"},
+	{ID: "geosite-mihoyo", Name: "米哈游（合并集，含国服）", Dir: "geosite", Behavior: "domain", Group: "游戏加速", Cores: "both", Policy: "PROXY"},
 	{ID: "geosite-github", Name: "GitHub", Dir: "geosite", Behavior: "domain", Group: "开发与技术", Cores: "both", Policy: "PROXY"},
 	{ID: "geosite-gitlab", Name: "GitLab", Dir: "geosite", Behavior: "domain", Group: "开发与技术", Cores: "both", Policy: "PROXY"},
 	{ID: "geosite-docker", Name: "Docker Hub", Dir: "geosite", Behavior: "domain", Group: "开发与技术", Cores: "both", Policy: "PROXY"},
@@ -215,7 +227,6 @@ var scenarioPresets = []scenarioDef{
 			{ID: "geosite-cn", Policy: "DIRECT"},
 			{ID: "geoip-cn", Policy: "DIRECT"},
 			{ID: "geosite-private", Policy: "DIRECT"},
-			{ID: "geosite-microsoft", Policy: "DIRECT"},
 			{ID: "geosite-google", Policy: "PROXY"},
 		},
 	},
@@ -232,10 +243,11 @@ var scenarioPresets = []scenarioDef{
 			{ID: "geosite-hbo", Policy: "PROXY"},
 			{ID: "geosite-bahamut", Policy: "PROXY"},
 			{ID: "geosite-twitch", Policy: "PROXY"},
+			{ID: "geosite-primevideo", Policy: "PROXY"},
+			{ID: "geosite-apple", Policy: "PROXY"},
 			{ID: "geosite-cn", Policy: "DIRECT"},
 			{ID: "geoip-cn", Policy: "DIRECT"},
 			{ID: "geosite-private", Policy: "DIRECT"},
-			{ID: "geosite-microsoft", Policy: "DIRECT"},
 		},
 	},
 	{
@@ -250,7 +262,8 @@ var scenarioPresets = []scenarioDef{
 			{ID: "geosite-xbox", Policy: "PROXY"},
 			{ID: "geosite-nintendo", Policy: "PROXY"},
 			{ID: "geosite-blizzard", Policy: "PROXY"},
-			{ID: "geosite-mihoyo", Policy: "PROXY"},
+			{ID: "geosite-hoyoverse", Policy: "PROXY"},
+			{ID: "geosite-mihoyo-cn", Policy: "DIRECT"},
 			{ID: "geosite-category-enhance-gaming", Policy: "PROXY"},
 			{ID: "geosite-category-flight-simulator", Policy: "PROXY"},
 			{ID: "geosite-cn", Policy: "DIRECT"},

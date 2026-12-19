@@ -8,6 +8,29 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 
 ---
 
+## v2.9.8
+
+### 分流规则：修掉三类真实错配
+
+- **米哈游国服被绕去代理**：上游 `mihoyo` 是「国际服 + 国服」的合并集，一律 PROXY 会让国服玩家多绕一个海外 RTT，还容易被登录风控判成异地。拆成 `geosite-hoyoverse`（国际服，PROXY）与 `geosite-mihoyo-cn`（国服，DIRECT），游戏预设改用细分两条；合并集保留给旧配置，名字里写明「含国服」。
+- **「流媒体优先」漏了 Prime Video**：上游有独立的 `primevideo` 集，以前预设没勾，选了预设仍看不了剧。现已补上；Apple TV+ 上游没有独立集（`appletv` 404），改用 `geosite-apple` 覆盖整类内容。
+- **Office / Store 内容被内置直连**：`balanced`、`streaming` 两个预设置 `geosite-microsoft: DIRECT`，把 Office、OneDrive、Store 的应用内容也一起直连，与「内容服务不内置直连」的准入判据冲突。已从预设移除；系统更新 / 登录 / 激活仍由内置系统规则兜底，能力不丢。
+
+### 开代理后苹果与微软服务出错：补中国区变体
+
+上游 `apple` / `microsoft` 名单里有一批标了 `@cn` 的中国区专属域名，默认规则集不含，只靠规则集兜不住。走代理的表现不是「慢」，是**功能直接不可用**：
+
+- **Siri 后端**（`guzzoni.apple.com` 等）：一直转圈或回「出错了」
+- **iMessage / FaceTime 注册**（`init.ess.apple.com` 等）：设置里一直「正在激活」
+- **Apple 更新目录**（`swcatalog.apple.com`）：检查更新时转圈
+- **Apple 定位、天气与私有 DNS**：天气显示国外城市、地图落点漂移、局域网设备发现异常
+- **世纪互联中国区登录**（`microsoftonline.cn` / `msftauth.cn` 等）：Office / Teams / OneDrive 在国内账号下登不上，换个账号又能登
+- **Windows 更新交付优化**（`delivery.mp.microsoft.com`）：检查更新能查到、下载一直 0%
+
+以上域名现已进系统直连清单，且排在所有规则集之前；同时进 `fake-ip-filter`，保证体检脚本看到的是真实 IP，不会把「已直连」误判成「进了代理」。
+
+**纯配置生成逻辑，重新生成并应用配置后生效；内嵌界面标记已升到 v2.9.8。**
+
 ## v2.9.7
 
 ### 全量自查：240 屏与 144 个弹层屏的缺陷一次修完

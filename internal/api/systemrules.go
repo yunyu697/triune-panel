@@ -89,6 +89,12 @@ var systemClasses = []systemClass{
 			// 更新与 Apple ID 共用的 CDN（updates / updates-http / fcs-keys-pub-prod /
 			// appleid.cdn-apple 全在这条后缀下）。上游新增 CDN 主机名时无需再逐条补。
 			"DOMAIN-SUFFIX,cdn-apple.com,DIRECT",
+			// 更新目录：检查更新先问 swcatalog「有什么新版本」，再按 mesu/swcdn 取包。
+			// 只收目录与 mesu 的中国区 CNAME，下载 CDN 仍交给规则集决定。
+			"DOMAIN,swcatalog.apple.com,DIRECT",
+			"DOMAIN-SUFFIX,swcatalog-cdn.apple.com.akadns.net,DIRECT",
+			"DOMAIN,mesu-china.apple.com.akadns.net,DIRECT",
+			"DOMAIN,mesu-cdn.apple.com.akadns.net,DIRECT",
 		},
 	},
 	{
@@ -106,7 +112,7 @@ var systemClasses = []systemClass{
 		},
 	},
 	{
-		Key: "apple-loc", Name: "Apple 定位与区域判定", Expect: "direct",
+		Key: "apple-loc", Name: "Apple 定位、天气与 DNS 归属", Expect: "direct",
 		Probes: []string{"gs-loc.apple.com", "gsp-ssl.ls.apple.com"},
 		URL:    "https://gs-loc.apple.com/",
 		Hint:   "「查找我的」定位漂到国外，时区与 App Store 区域判定跟着错",
@@ -117,6 +123,17 @@ var systemClasses = []systemClass{
 			"DOMAIN,gs-loc.apple.com,DIRECT",    // 定位主入口
 			"DOMAIN-SUFFIX,ls.apple.com,DIRECT", // 定位服务后端（gsp-ssl.ls 等）
 			"DOMAIN-SUFFIX,ls-apple.com,DIRECT", // 地区变体
+			// 天气、地图与私有 DNS 同属「你在哪」这一层：走代理后天气显示国外城市、
+			// 地图默认落点漂到节点所在国，私有 DNS 把解析判成海外（局域网设备发现异常）。
+			// 这几条在上游 apple 名单里都标了 @cn，geosite-apple 默认集不含。
+			"DOMAIN-SUFFIX,weather-data.apple.com,DIRECT",
+			"DOMAIN-SUFFIX,weather-map.apple.com,DIRECT",
+			"DOMAIN-SUFFIX,weather-map2.apple.com,DIRECT",
+			"DOMAIN-SUFFIX,weatherkit.apple.com,DIRECT",
+			"DOMAIN-SUFFIX,apple-dns.net,DIRECT",
+			"DOMAIN-SUFFIX,apple-dns.com,DIRECT",
+			"DOMAIN-SUFFIX,apple-dns.cn,DIRECT",
+			"DOMAIN-SUFFIX,appledns.cn,DIRECT",
 		},
 	},
 	{
@@ -155,8 +172,42 @@ var systemClasses = []systemClass{
 		},
 	},
 	{
+		Key: "apple-messaging", Name: "iMessage / FaceTime 注册", Expect: "direct",
+		// 裸 ess.apple.com 不解析，注册入口是 init.ess.apple.com。
+		Probes: []string{"init.ess.apple.com"},
+		// 注册接口不说 HTTP：只查解析归属。
+		URL:  "",
+		Hint: "iMessage / FaceTime 一直「正在激活」，或能开但发不出、收不到",
+		Sets: []string{"geosite-apple"},
+		// 设备先向 ESS 领身份，再走 APNs 长连接。这几个主机在上游 apple 名单里都是
+		// @cn（中国区专属），geosite-apple 默认集不含；走代理时注册请求落在海外，
+		// 激活会失败——表现是设置里一直转圈，不是报错。
+		Rules: []string{
+			"DOMAIN,init.ess.apple.com,DIRECT",
+			"DOMAIN,init-kt.apple.com,DIRECT",
+			"DOMAIN,init-p01md.apple.com,DIRECT",
+			"DOMAIN,init-p01st.push.apple.com,DIRECT",
+		},
+	},
+	{
+		Key: "apple-siri", Name: "Siri 后端", Expect: "direct",
+		Probes: []string{"guzzoni.apple.com"},
+		URL:    "",
+		Hint:   "Siri 一直转圈或回「出错了」，语音识别与朗读直接不可用",
+		Sets:   []string{"geosite-apple"},
+		// guzzoni 是 Siri 的请求入口（识别与合成都在它后面），上游标 @cn。
+		// 走代理后请求落到海外节点，Siri 直接不可用；它不是「慢」，是整条链路拒绝。
+		Rules: []string{
+			"DOMAIN,guzzoni.apple.com,DIRECT",
+			"DOMAIN-SUFFIX,guzzoni.smoot.apple.com,DIRECT",
+			"DOMAIN-SUFFIX,siri.apple.com,DIRECT",
+			"DOMAIN,swallow.apple.com,DIRECT",
+			"DOMAIN,sequoia.apple.com,DIRECT",
+		},
+	},
+	{
 		Key: "ms-login", Name: "Microsoft 账号登录", Expect: "direct",
-		Probes: []string{"login.live.com", "login.microsoftonline.com"},
+		Probes: []string{"login.live.com", "login.microsoftonline.com", "login.partner.microsoftonline.cn"},
 		URL:    "https://login.live.com/",
 		Hint:   "OneDrive / Office / Teams 登不上，或反复要求重新登录",
 		Sets:   []string{"geosite-microsoft", "geosite-onedrive"},
@@ -172,6 +223,16 @@ var systemClasses = []systemClass{
 			"DOMAIN-SUFFIX,msftauth.net,DIRECT",        // 登录页脚本与资源 CDN
 			"DOMAIN-SUFFIX,msauth.net,DIRECT",
 			"DOMAIN-SUFFIX,msftauthimages.net,DIRECT", // 登录页图形验证码
+			// 世纪互联运营的中国区登录：域名是 .cn，上面那几条 .com 后缀一条都盖不住。
+			// 漏掉时表现是「Office / Teams / OneDrive 在国内账号下登不上，换个账号又能登」。
+			"DOMAIN-SUFFIX,microsoftonline.cn,DIRECT",
+			"DOMAIN-SUFFIX,msftauth.cn,DIRECT",
+			"DOMAIN-SUFFIX,msauth.cn,DIRECT",
+			"DOMAIN-SUFFIX,msftauthimages.cn,DIRECT",
+			"DOMAIN,microsoftonline-p.net.cn,DIRECT",
+			"DOMAIN,microsoftonline-p-i.cn,DIRECT",
+			"DOMAIN,microsoftonline-m.cn,DIRECT",
+			"DOMAIN,microsoftonline-m-i.cn,DIRECT",
 		},
 	},
 	{
@@ -191,6 +252,9 @@ var systemClasses = []systemClass{
 			"DOMAIN-SUFFIX,update.microsoft.com,DIRECT",         // 旧版更新端点
 			"DOMAIN-SUFFIX,activation.sls.microsoft.com,DIRECT", // 激活
 			"DOMAIN-SUFFIX,licensing.mp.microsoft.com,DIRECT",   // 授权
+			// 交付优化（Delivery Optimization）：更新的实际取包通道，不在 windowsupdate.com
+			// 后缀下。漏掉时检查更新能查到、下载一直 0%，或反复重试到超时。
+			"DOMAIN-SUFFIX,delivery.mp.microsoft.com,DIRECT",
 		},
 	},
 	{
