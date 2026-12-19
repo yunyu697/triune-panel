@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-19T03:58:11.329Z",
+ "checkedAt": "2026-12-19T04:50:58.715Z",
  "bin": "dist/triune-panel-darwin-arm64",
  "exempt": [
   {
@@ -1069,7 +1069,7 @@
      "zero": [],
      "fixed": [],
      "scrollx": [],
-     "body": 49,
+     "body": 50,
      "label": 0,
      "touchOk": 0,
      "touchAll": 0,
@@ -1077,8 +1077,8 @@
       "T1": 100,
       "T2": 96,
       "T3": 0,
-      "T4": 49,
-      "T5": 49,
+      "T4": 50,
+      "T5": 50,
       "T6": 90,
       "T7": 8,
       "T8": 1029
@@ -2597,7 +2597,7 @@
  },
  "scrollx": [],
  "readability": {
-  "body": 2108,
+  "body": 2109,
   "label": 27,
   "touchOk": 220,
   "touchAll": 220,
