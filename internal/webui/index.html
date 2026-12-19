@@ -309,6 +309,7 @@ html[data-mode="dark"] .login-wrap{--lb-a:#123a78;--lb-b:#071427;--lb-glow:.13;-
   -webkit-backdrop-filter:none;backdrop-filter:none;
   box-shadow:0 40px 90px -40px rgba(3,18,46,.62),0 2px 8px rgba(3,18,46,.14),
              inset 0 1px 0 var(--glass-hi)}
+.lf-foot{margin-top:14px;text-align:center;font-size:12px;line-height:1.5;color:var(--muted)}
 /* 浏览器自动填充会给输入框盖一层淡黄（Chrome 的 :-webkit-autofill），在品牌蓝
    和白卡的组合上尤其刺眼。用 inset 大阴影把底色刷回输入框自己的填充色，
    文字色也跟着走——否则记住密码的用户一进登录页就是两个米黄方块。 */
@@ -4621,6 +4622,7 @@ html body .card table td:first-child{padding-left:0}
       <div id="forgot_hint" style="margin:10px 0 0;display:flex;justify-content:center">
         <button type="button" class="qh" data-qh="忘记密码？在服务器上执行 sudo triune-panel reset-password 即可重置。无需登录面板，也不影响其它设备已经登录的会话。" aria-label="忘记密码怎么办">?</button>
       </div>
+      <div class="lf-foot"><span id="login_ver">Triune Panel</span><span id="login_last" class="hide"></span></div>
     </div>
   </div>
 

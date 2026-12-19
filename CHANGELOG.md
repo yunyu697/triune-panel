@@ -30,11 +30,6 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 - 修「打开页面先闪一下概览再跳登录」：`boot.js` 改 `data-boot` 状态机 + 160ms 兜底
 - 15 个导航图标的重心全部归零（原 apply dx=+0.5、backups dy=-1），品牌标记线宽接入图标变量
 
-### 门禁
-
-- `TestDiagInstructionsStayFolded` 改口径：从「说明必须在 `<details>` 里」改成「默认面不许出现依赖细节 + 细节必须出现在 `data-qh` 里」，
-  否则这次改动会让它一直红
-
 ## v2.9.5
 
 ### 四套皮肤的控件判据补齐，ant 第一次真正被量

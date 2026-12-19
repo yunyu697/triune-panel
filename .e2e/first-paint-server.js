@@ -191,19 +191,20 @@ async function seed(page, prefs, mode) {
 
 function checkFirstFrame(label, s, finalBg) {
   console.log("\n  " + label + " 首帧:", JSON.stringify(s));
-  ck(label + "：首帧就是主界面（不等 status）", "app", s.boot);
-  ck(label + "：首帧停在上次的设置页", "settings", s.view);
-  ck(label + "：首帧分组就是安全", "security", s.sect);
+  // 口径（v2.9.6 起）：本机有 token 只说明「记得身份」，不证明服务端还认它。
+  // 面板重启、改密、24h 过期都会让服务端那条会话消失，而 token 还躺在
+  // localStorage 里——这时按 token 画主界面，就是「打开先闪一下概览、再被
+  // 401 打回登录页」。所以首帧只留底色（data-boot=pending），等服务端第一次
+  // /api/status 回来再一次性画出正确的页；要回哪一页、哪一段在首帧就已经记在
+  // data-boot-view / data-boot-sect 上，验证通过后不会再跳一次。
+  ck(label + "：首帧不画内容，等服务端确认会话", "pending", s.boot);
+  ck(label + "：首帧隐藏登录页", "none", s.login);
+  ck(label + "：首帧不画主界面", "none", s.app);
+  ck(label + "：首帧不画概览", "none", s.overview);
+  ck(label + "：首帧已在属性上记住要回哪一页", "settings", s.view);
+  ck(label + "：首帧已在属性上记住分组", "security", s.sect);
   ck(label + "：首帧主题 dark/forest", "dark/forest", s.mode + "/" + s.scheme);
   ck(label + "：首帧背景色与最终态一致（无渐变）", finalBg, s.bg);
-  ck(label + "：首帧隐藏登录页", "none", s.login);
-  ck(label + "：首帧显示主界面外壳", "flex", s.app);
-  ck(label + "：首帧不画概览", "none", s.overview);
-  ck(label + "：首帧画设置页", "block", s.settings);
-  ck(label + "：首帧隐藏偏好卡片", "none", s.commonCard);
-  ck(label + "：首帧显示安全卡片", "true", String(s.securityCard !== "none"));
-  ck(label + "：首帧安全按钮高亮", "true", String(!transparent(s.securityBtn)));
-  ck(label + "：首帧偏好按钮不高亮", "true", String(transparent(s.commonBtn)));
   ck(label + "：首帧没有残留 data-theme-switch", "false", String(s.switching));
   ck(label + "：探针是同源外部脚本（CSP 未拦）", "true", String(s.probeTag));
 }
@@ -281,7 +282,7 @@ function checkFirstFrame(label, s, finalBg) {
   await seed(page, PREFS(token), "401");
   await page.reload({ waitUntil: "domcontentloaded" });
   r = await page.evaluate(() => ({ first: window.__firstFrame }));
-  ck("401 场景：首帧仍先按本地会话画主界面", "none", r.first.login);
+  ck("401 场景：首帧不画主界面，等确认后再回登录页", "none", r.first.app);
   await page.waitForTimeout(300);
   const after401 = await page.evaluate(() => ({
     login: getComputedStyle(document.getElementById("login")).display,
