@@ -207,7 +207,13 @@ step "匿名版本索引（面板更新检查走的就是这条）"
 # 更不能拿带 token 的结果冒充「匿名可见」：那会掩盖 v1.2.9 那种
 # 「鉴权接口全正常、匿名列表整条漏掉」的真实故障。
 IDX_DEGRADED=0
-if ! IDX="$(get_anon "$API/releases?per_page=30" 2>/dev/null)"; then
+# 退出码不可靠：curl 8.14.1 上 `-f --retry 3` 撞 403 会往 stderr 报 (22)，
+# 却仍退 0 且 stdout 为空（2026-12-19 实测）。只信内容：不是 JSON 数组就当没拿到，
+# 否则空串会一路冲进 python3，变成一屏 traceback，把人往「脚本坏了」引。
+IDX_RAW="$(get_anon "$API/releases?per_page=30" 2>/dev/null || true)"
+if printf '%s' "$IDX_RAW" | head -c 1 | grep -q '\['; then
+  IDX="$IDX_RAW"
+else
   if rate_limited; then
     skip "匿名版本列表不可读：匿名 API 已限流（x-ratelimit-remaining: 0），匿名可见性本轮未证"
     IDX_DEGRADED=1
@@ -235,7 +241,12 @@ ck "匿名列表不为空" "true" "$IDX_OK"
 ck "没有残留的草稿 Release" "" "$DRAFTS"
 fi
 LATEST_DEGRADED=0
-if ! LATEST_JSON="$(get_anon "$API/releases/latest" 2>/dev/null)"; then
+# 同上一段：curl 的退出码在 403+--retry 下不可信，只看内容是不是 JSON 对象。
+LATEST_RAW="$(get_anon "$API/releases/latest" 2>/dev/null || true)"
+if printf '%s' "$LATEST_RAW" | head -c 1 | grep -q '{'; then
+  LATEST="$(printf '%s' "$LATEST_RAW" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tag_name",""))')" \
+    || die "解析 /releases/latest 失败"
+else
   if rate_limited; then
     skip "/releases/latest 不可读：匿名 API 已限流，未证"
     LATEST_DEGRADED=1
@@ -243,9 +254,6 @@ if ! LATEST_JSON="$(get_anon "$API/releases/latest" 2>/dev/null)"; then
     bad "/releases/latest 不可读，且不是限流（需要排查）"
   fi
   LATEST=""
-else
-  LATEST="$(printf '%s' "$LATEST_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tag_name",""))')" \
-    || die "解析 /releases/latest 失败"
 fi
 if [[ $LATEST_DEGRADED -eq 0 ]]; then
   ck "/releases/latest 指向 ${VER}" "$VER" "$LATEST"
