@@ -8,3 +8,10 @@
 
 /* 顶栏是 .main 纵向 flex 的直接子项：不锁 flex-shrink 会被内容压扁 */
 html[data-skin] .cmdbar{flex:0 0 auto}
+
+/* 内容区宽度只有一个声明处（DPP 1.43.0 RL18）。
+   四套皮肤的规则块整体包在 @media (min-width:961px) 里，于是窄档 `.content` 的
+   `max-width:none` 落空、回落到默认 1240px——视口窄于 1240 时它不生效、肉眼看不出差别，
+   但「同皮肤同档 maxWidth 只有一种值」这条判据读到的就成了两个值（1672 是 none、390 是 1240px）。
+   用 html[data-skin] 通配补一次，一处挡全部皮肤（同 RL17 挡特异性的写法）。 */
+@media (max-width:960px){ html[data-skin] .content{max-width:none} }

@@ -617,7 +617,10 @@ html[data-skin="hig"] .lnk:hover{text-decoration:underline;text-underline-offset
    8 间距」；主操作在这一组里用 accent 填充区分。 */
 @media (min-width:961px){
   html[data-skin="hig"] .ov-acts{display:flex;justify-content:flex-start;gap:8px}
-  html[data-skin="hig"] .ov-acts>.btn{flex:0 0 auto;height:28px;padding:0 16px}
+  /* 高度 24 = kit pushButtonRg.height（design/spec/hig.json）。曾写 28，
+     kit-values 在 1672/1440/1024 三档各报一次「内容区按钮 高 28（期望 24）」：
+     这四颗是 regular push button，不是 large。 */
+  html[data-skin="hig"] .ov-acts>.btn{flex:0 0 auto;height:24px;padding:0 16px}
 }
 html[data-skin="hig"] .ov-acts>.btn[data-act="ovApplyAll"]{
   background:var(--acc-btn);color:var(--on-acc);border-color:transparent;

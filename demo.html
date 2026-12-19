@@ -2027,9 +2027,12 @@ canvas{display:block;width:100%}
 .ov-alert .oa-ops{display:flex;gap:14px;flex:none}
 .ov-alert .lnk{border:0;background:none;padding:0;color:var(--acc-text);font:inherit;font-size:13px;cursor:pointer}
 .ov-alert .lnk.q{color:var(--muted)}
-/* 四个动作等分一行，高度 40：它们是同一档的「推进一步」，不该有大有小 */
-.ov-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.ov-acts .btn{height:40px;justify-content:center}
+/* 四个动作同一档「推进一步」：高度统一 40、宽度由内容定，不参与拉伸。
+   2026-12-19 从「grid 四等分」改为 flex 自适应：内容区吃满（1672 档 1592 宽）时，
+   四等分会把每颗按钮拉到 ~390 宽，而按钮里只有 6 个字——按钮是操作，不是栅格单元。
+   判据：宽屏下按钮宽 ≤ 内容宽 + 内距，两侧不铺满；窄档仍两列（见 @media 880 段）。 */
+.ov-acts{display:flex;flex-wrap:wrap;gap:12px}
+.ov-acts .btn{flex:0 0 auto;height:40px;justify-content:center}
 /* 双卡 1:1 且等高：flex:1 1 0 让两卡分同一份宽度，height 由同一行决定 */
 .ov-pair{display:flex;gap:24px;flex:1;min-height:0}
 .ov-pair>.ov-card{flex:1 1 0;min-width:0;margin-bottom:0;display:flex;flex-direction:column;min-height:0}
@@ -2054,7 +2057,7 @@ canvas{display:block;width:100%}
 .ov-foot{display:flex;align-items:center;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
 .ov-foot .dotline{margin-left:auto;font-size:11.5px;color:var(--muted)}
 @media (max-width:880px){
-  .ov-acts{grid-template-columns:1fr 1fr}
+  .ov-acts .btn{flex:1 1 calc(50% - 6px)}
   .ov-pair{flex-direction:column}
   /* 竖排后卡片不能再让 flex 缩：父级是 column 容器，卡默认 flex-shrink:1，
      会被压到 min-height:220 以下，卡里的 6 行 KV 与页脚溢出到卡外，
@@ -2521,11 +2524,15 @@ html[data-skin="base"] tbody td{height:44px;padding:0 14px}
     height:var(--st-bar-h);border:none;border-bottom:1px solid var(--line);
     border-radius:0;background:var(--card);box-shadow:none;flex-wrap:nowrap;
   }
-  /* 默认皮肤不再覆盖内容区宽度与左右内边距：
-     原来这里 max-width:none + padding 右 44 / 左 28，一是不对称（左右各多 16px，
-     页心就偏左），二是把页面宽度档全废掉（列表页 1056、概览 1336 都被它压平）。
-     宽度档归 .content 的页型规则管，皮肤只换色与描边。 */
-  html[data-skin="base"] .content{padding-top:24px;padding-bottom:28px}
+  /* 内容区宽度与内距由皮肤层决定，页型规则不插手（DPP 1.43.0 RL18）。
+     历史：这里曾写「宽度档归 .content 的页型规则管，皮肤只换色与描边」——那句话本身
+     就是页型宽度档（概览/设置 1336、列表页曾有 1056）的制度依据，2026-12-19 作废：
+     它让 base 被拉宽 68、HIG/M3/Ant 各少 48/128/40，四套皮肤各错各的，1440 以下还看不出来。
+     现在这里只声明一件事：吃满 + 左 28 / 右 44。右侧 44 不是笔误，给常驻滚动条留位，
+     两侧不对称是有意的；不要再按「页心偏左」把它改平（那样滚动条会压到最右一列）。
+     这条必须留在 961 的媒体里：不限媒体写死会把窄档 calc(28px + --nav-h) 整段盖掉，
+     表现是「滚到底最后一张卡被底部导航条压住」。 */
+  html[data-skin="base"] .content{padding:24px 44px 28px 28px;max-width:none}
 
   html[data-skin="base"] .wb-card{padding:var(--dens-pad) calc(var(--dens-pad) + 4px)}
   html[data-skin="base"] .wb-head{margin-bottom:12px}
@@ -3201,7 +3208,10 @@ html[data-skin="hig"] .lnk:hover{text-decoration:underline;text-underline-offset
    8 间距」；主操作在这一组里用 accent 填充区分。 */
 @media (min-width:961px){
   html[data-skin="hig"] .ov-acts{display:flex;justify-content:flex-start;gap:8px}
-  html[data-skin="hig"] .ov-acts>.btn{flex:0 0 auto;height:28px;padding:0 16px}
+  /* 高度 24 = kit pushButtonRg.height（design/spec/hig.json）。曾写 28，
+     kit-values 在 1672/1440/1024 三档各报一次「内容区按钮 高 28（期望 24）」：
+     这四颗是 regular push button，不是 large。 */
+  html[data-skin="hig"] .ov-acts>.btn{flex:0 0 auto;height:24px;padding:0 16px}
 }
 html[data-skin="hig"] .ov-acts>.btn[data-act="ovApplyAll"]{
   background:var(--acc-btn);color:var(--on-acc);border-color:transparent;
@@ -4390,6 +4400,13 @@ html[data-skin="ant"] .wb-more-btn{
 /* 顶栏是 .main 纵向 flex 的直接子项：不锁 flex-shrink 会被内容压扁 */
 html[data-skin] .cmdbar{flex:0 0 auto}
 
+/* 内容区宽度只有一个声明处（DPP 1.43.0 RL18）。
+   四套皮肤的规则块整体包在 @media (min-width:961px) 里，于是窄档 `.content` 的
+   `max-width:none` 落空、回落到默认 1240px——视口窄于 1240 时它不生效、肉眼看不出差别，
+   但「同皮肤同档 maxWidth 只有一种值」这条判据读到的就成了两个值（1672 是 none、390 是 1240px）。
+   用 html[data-skin] 通配补一次，一处挡全部皮肤（同 RL17 挡特异性的写法）。 */
+@media (max-width:960px){ html[data-skin] .content{max-width:none} }
+
 /* SKINS:END */
 /* ---- 块间距的唯一出处 ----
    皮肤层给 .card 也塞了一份 margin-bottom:var(--sh-gap-card)，而页面列又给了 gap，
@@ -4433,12 +4450,9 @@ html[data-skin="base"] .cmdbar .cmd-status{gap:12px;margin-left:0;font:600 11.5p
 /* 版本号在顶栏（`#verinfo`），品牌区不再重复。这里原来把 #verinfo 也藏了，
    而同期又把 `.logo .logo-v` 显出来——两处都写，结果版本号只出现在品牌区，
    与 v3「版本只留顶栏一处」相反。藏品牌区、留顶栏。 */
-/* 稿的左右内距（左 28 右 44）只属于桌面壳层：窄屏下底部还要给固定导航条让位，
-   一旦不限媒体地写死，960 以下的 calc(28px + --nav-h) 会被这条整段盖掉，
-   表现就是「滚到底最后一张卡被导航条压住」。 */
-@media (min-width:961px){
-  html[data-skin="base"] .content{padding:24px 44px 28px 28px;max-width:1200px}
-}
+/* base 的内容区内距与宽度声明已回写源 design/v2/skins/base.css:144
+   （源是唯一出口，DPP §7.2 R5：补丁只改在生成物上，下次按源重建就丢）。
+   这里不再重复声明——同一件事写两遍，就是这次「四套皮肤各错各的」的成因。 */
 html[data-skin="base"] .ov-pair{gap:24px}
 /* 稿 01 页没有「上次登录」这一行：登录 IP 归到偏好与安全的账号条，不占概览首屏。 */
 html[data-skin="base"] #last_login_line{display:none!important}

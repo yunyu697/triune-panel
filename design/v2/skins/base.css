@@ -133,11 +133,15 @@ html[data-skin="base"] tbody td{height:44px;padding:0 14px}
     height:var(--st-bar-h);border:none;border-bottom:1px solid var(--line);
     border-radius:0;background:var(--card);box-shadow:none;flex-wrap:nowrap;
   }
-  /* 默认皮肤不再覆盖内容区宽度与左右内边距：
-     原来这里 max-width:none + padding 右 44 / 左 28，一是不对称（左右各多 16px，
-     页心就偏左），二是把页面宽度档全废掉（列表页 1056、概览 1336 都被它压平）。
-     宽度档归 .content 的页型规则管，皮肤只换色与描边。 */
-  html[data-skin="base"] .content{padding-top:24px;padding-bottom:28px}
+  /* 内容区宽度与内距由皮肤层决定，页型规则不插手（DPP 1.43.0 RL18）。
+     历史：这里曾写「宽度档归 .content 的页型规则管，皮肤只换色与描边」——那句话本身
+     就是页型宽度档（概览/设置 1336、列表页曾有 1056）的制度依据，2026-12-19 作废：
+     它让 base 被拉宽 68、HIG/M3/Ant 各少 48/128/40，四套皮肤各错各的，1440 以下还看不出来。
+     现在这里只声明一件事：吃满 + 左 28 / 右 44。右侧 44 不是笔误，给常驻滚动条留位，
+     两侧不对称是有意的；不要再按「页心偏左」把它改平（那样滚动条会压到最右一列）。
+     这条必须留在 961 的媒体里：不限媒体写死会把窄档 calc(28px + --nav-h) 整段盖掉，
+     表现是「滚到底最后一张卡被底部导航条压住」。 */
+  html[data-skin="base"] .content{padding:24px 44px 28px 28px;max-width:none}
 
   html[data-skin="base"] .wb-card{padding:var(--dens-pad) calc(var(--dens-pad) + 4px)}
   html[data-skin="base"] .wb-head{margin-bottom:12px}
