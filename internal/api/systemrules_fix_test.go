@@ -30,6 +30,20 @@ func TestAppleMicrosoftCnVariantsAreDirect(t *testing.T) {
 		"DOMAIN-SUFFIX,msftauth.cn,DIRECT",
 		"DOMAIN-SUFFIX,mp.microsoft.com,DIRECT",
 		"DOMAIN-SUFFIX,storeedge.microsoft.com,DIRECT",
+		// v3.0.0：deploy/check-cn-drift.py 巡检出的 11 条缺口
+		"DOMAIN-SUFFIX,apple-dns.com.cn,DIRECT",
+		"DOMAIN-SUFFIX,appledns.com.cn,DIRECT",
+		"DOMAIN-SUFFIX,weather-data.apple.com.akadns.net,DIRECT",
+		"DOMAIN-SUFFIX,swscan-cdn.apple.com.akadns.net,DIRECT",
+		"DOMAIN-SUFFIX,swdist.apple.com.akadns.net,DIRECT",
+		"DOMAIN-SUFFIX,swcdn.g.aaplimg.com,DIRECT",
+		"DOMAIN,init.gc.apple.com,DIRECT",
+		"DOMAIN-SUFFIX,init.gc-lb.apple.com.akadns.net,DIRECT",
+		"DOMAIN-SUFFIX,guzzoni-apple-com.v.aaplimg.com,DIRECT",
+		"DOMAIN,microsoftonline-i.cn,DIRECT",
+		"DOMAIN,microsoftonline-p.cn,DIRECT",
+		"DOMAIN-SUFFIX,microsoftonline-p-i.net.cn,DIRECT",
+		"DOMAIN-SUFFIX,msauthimages.cn,DIRECT",
 	}
 	for _, w := range want {
 		if !hasSystemRule(systemDirectRules, w) {

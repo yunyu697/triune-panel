@@ -8,6 +8,31 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 
 ---
 
+## v3.0.0
+
+### 分流可解释：一个域名落到哪条规则，能直接算出来
+
+- 新增 `ExplainRoute`（`internal/api/routeexplain.go`）：按产物顺序对域名求解，返回策略、命中第几条、规则原文与类型（精确 / 后缀 / 关键字 / 规则集 / MATCH）。IP、端口、进程类规则不参与——域名在解析前不知道 IP 与端口；嗅探补回域名的情形也不在范围内（KL-12）。
+- 回归用例全部来自真实故障单，不是构造样例：红果首屏（`log5-applog` / `log.zijieapi.com`）、微软商店（4 个主机）、Siri 与 iMessage 注册（4 个主机）、米哈游国服 / 国际服、未收录域名兜底、后缀边界（`notapple.com` 不匹配 `apple.com`）。以后同类故障先补一行用例，代码改坏了会先红。
+- 与上游巡检分工写进代码注释：求解器判「面板自己的顺序与豁免」，集合内容是否漂移交给巡检脚本。
+
+### 上游 `@cn` 漂移巡检：跑出 288 条，补掉 11 条真缺口
+
+`deploy/check-cn-drift.py` 对比 v2fly `apple` / `microsoft` 名单里的 `@cn` 条目与系统直连清单，按「系统·更新·激活·认证·推送·DNS·天气」判据分桶：不像系统服务的 199 条（品牌站、官网、商店广告、内容）不报成缺口，避免噪声淹没真问题。
+
+首次运行找出 14 条疑似缺口，逐条核解析后补 11 条，1 条按判据排除（`applesiri.cn` 无 A 记录，是品牌站；Siri 后端是 `guzzoni`，已收）：
+
+- Apple 私有 DNS 的 `.com.cn` 变体：`apple-dns.com.cn`、`appledns.com.cn`
+- 天气接口的 akadns 别名：`weather-data.apple.com.akadns.net`
+- 更新链路三个别名：`swscan-cdn.apple.com.akadns.net`、`swdist.apple.com.akadns.net`、`swcdn.g.aaplimg.com`
+- iMessage 中国区入口：`init.gc.apple.com`、`init.gc-lb.apple.com.akadns.net`
+- Siri 的 CDN 别名：`guzzoni-apple-com.v.aaplimg.com`（与 `guzzoni.apple.com` 同组国内 IP）
+- 微软登录遗漏变体：`microsoftonline-i.cn`、`microsoftonline-p.cn`、`microsoftonline-p-i.net.cn`、`msauthimages.cn`
+
+巡检现在报「疑似系统服务但未覆盖：0 条」。它只报差集，不自动加规则——哪些域名算系统服务必须人判断，整类放开会把 iCloud 与内容服务一起拉成直连。
+
+**重新生成并应用配置后生效。**
+
 ## v2.9.9
 
 ### 微软商店直连（更正 v2.9.8 的一处判断错误）

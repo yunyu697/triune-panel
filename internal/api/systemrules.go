@@ -95,6 +95,11 @@ var systemClasses = []systemClass{
 			"DOMAIN-SUFFIX,swcatalog-cdn.apple.com.akadns.net,DIRECT",
 			"DOMAIN,mesu-china.apple.com.akadns.net,DIRECT",
 			"DOMAIN,mesu-cdn.apple.com.akadns.net,DIRECT",
+			// 同批 akadns CNAME 与 CDN 别名（巡检出的缺口）：swscan 查目录、swdist 分发元数据、
+			// swcdn.g 取包。它们都在 *.aaplimg.com / *.akadns.net 下，前面的 apple.com 后缀一条都盖不住。
+			"DOMAIN-SUFFIX,swscan-cdn.apple.com.akadns.net,DIRECT",
+			"DOMAIN-SUFFIX,swdist.apple.com.akadns.net,DIRECT",
+			"DOMAIN-SUFFIX,swcdn.g.aaplimg.com,DIRECT",
 		},
 	},
 	{
@@ -136,6 +141,11 @@ var systemClasses = []systemClass{
 			"DOMAIN-SUFFIX,apple-dns.com,DIRECT",
 			"DOMAIN-SUFFIX,apple-dns.cn,DIRECT",
 			"DOMAIN-SUFFIX,appledns.cn,DIRECT",
+			// 中国区还有一组 .com.cn 变体（deploy/check-cn-drift.py 巡检出的缺口）。
+			"DOMAIN-SUFFIX,apple-dns.com.cn,DIRECT",
+			"DOMAIN-SUFFIX,appledns.com.cn,DIRECT",
+			// 天气接口的 akadns CNAME 不在 weather-data.apple.com 后缀下，单独收。
+			"DOMAIN-SUFFIX,weather-data.apple.com.akadns.net,DIRECT",
 		},
 	},
 	{
@@ -190,6 +200,9 @@ var systemClasses = []systemClass{
 			"DOMAIN,init-kt.apple.com,DIRECT",
 			"DOMAIN,init-p01md.apple.com,DIRECT",
 			"DOMAIN,init-p01st.push.apple.com,DIRECT",
+			// init.gc（中国区）入口与它的负载均衡别名，与 init.ess 是同一层。
+			"DOMAIN,init.gc.apple.com,DIRECT",
+			"DOMAIN-SUFFIX,init.gc-lb.apple.com.akadns.net,DIRECT",
 		},
 	},
 	{
@@ -207,6 +220,8 @@ var systemClasses = []systemClass{
 			"DOMAIN-SUFFIX,siri.apple.com,DIRECT",
 			"DOMAIN,swallow.apple.com,DIRECT",
 			"DOMAIN,sequoia.apple.com,DIRECT",
+			// guzzoni 的 CDN 别名：解析到与 guzzoni.apple.com 同一组中国区 IP。
+			"DOMAIN-SUFFIX,guzzoni-apple-com.v.aaplimg.com,DIRECT",
 		},
 	},
 	{
@@ -237,6 +252,12 @@ var systemClasses = []systemClass{
 			"DOMAIN,microsoftonline-p-i.cn,DIRECT",
 			"DOMAIN,microsoftonline-m.cn,DIRECT",
 			"DOMAIN,microsoftonline-m-i.cn,DIRECT",
+			// 巡检出的遗漏：i / p 两个变体与 p-i 的 .net.cn 版，以及 msauthimages.cn
+			//（与已收的 msftauthimages.cn 是同一套验证码图资源）。
+			"DOMAIN,microsoftonline-i.cn,DIRECT",
+			"DOMAIN,microsoftonline-p.cn,DIRECT",
+			"DOMAIN-SUFFIX,microsoftonline-p-i.net.cn,DIRECT",
+			"DOMAIN-SUFFIX,msauthimages.cn,DIRECT",
 		},
 	},
 	{
