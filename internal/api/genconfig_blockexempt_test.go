@@ -279,3 +279,34 @@ func TestBlockExemptInRuleSnapshot(t *testing.T) {
 		}
 	}
 }
+
+// 系统直连规则（苹果 / 微软 / 商店等）是后来加的，插入位置在豁免之后。
+// 这条锁死「豁免永远排在系统直连之前」：以后再加系统规则时若插到豁免前面，
+// applog 仍有更高优先级的直连，不会因为新规则把顺序挤乱而失效。
+func TestBlockExemptStillPrecedesSystemDirectRules(t *testing.T) {
+	g := genMihomo("main-router", testNodes(), adSets(), nil, new([]string), genOpts{})
+	rules := mihomoRuleList(t, g)
+
+	exemptIdx, sysIdx, adIdx := -1, -1, -1
+	for i, r := range rules {
+		if r == "DOMAIN-KEYWORD,applog,DIRECT" && exemptIdx < 0 {
+			exemptIdx = i
+		}
+		if r == "DOMAIN-SUFFIX,mp.microsoft.com,DIRECT" && sysIdx < 0 {
+			sysIdx = i
+		}
+		if strings.HasPrefix(r, "RULE-SET,geosite-category-ads-all,") && adIdx < 0 {
+			adIdx = i
+		}
+	}
+	if exemptIdx < 0 || sysIdx < 0 || adIdx < 0 {
+		t.Fatalf("测试前提不成立：豁免 #%d 系统直连 #%d 广告集 #%d\n实际规则: %v",
+			exemptIdx, sysIdx, adIdx, rules)
+	}
+	if exemptIdx > sysIdx {
+		t.Errorf("豁免排到了系统直连之后（豁免 #%d、系统 #%d）——加系统规则时把插入点挤乱了", exemptIdx, sysIdx)
+	}
+	if sysIdx > adIdx {
+		t.Errorf("系统直连排到了规则集之后（系统 #%d、广告集 #%d），等于没插", sysIdx, adIdx)
+	}
+}
