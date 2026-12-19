@@ -48,7 +48,15 @@ const TOUCH_EXEMPT_HEIGHT = new Set(["表头", "表格行"]);
    不是数值不符。判据改为「不低于 40」，被撑高的行单独列出来供人核（不判红）。 */
 const LOWER_BOUND_ONLY = new Set(["表格行"]);
 
-const CASES = [
+/* 测点表有两种来源，优先用 spec 自带的 measure 段：
+   —— 皮肤之间的组件名不同（HIG 叫 pushButton，M3 叫 filledButton，Fluent 又会是别的），
+   把「选择器 → 读哪个字段」写死在脚本里，等于只有一套皮肤能核（DPP §7.1 每个皮肤一套数值）。
+   measure 每项：{label, selector, h?, r?, fs?}，值是 spec 内的点路径，不写具体数字——
+   数字仍然只有一处（§7.2 第 6 步：禁止手写尺寸期望值）。
+   没有 measure 段时退回内置默认表（HIG 兼容，历史报告可比）。 */
+const at = (obj, p) => p.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
+// 惰性求值：HIG 的键名在别的皮肤 spec 里不存在，顶层直接算会当场抛 TypeError。
+const DEFAULT_CASES = () => ([
   ["内容区按钮", ".content .btn:not(.sm):not(.xs):not(.icon)", { h: spec.controls.pushButtonRg.height, r: spec.controls.pushButtonRg.radius }],
   ["分段凹槽", ".content .seg", { h: spec.controls.segmentedRg.height, r: spec.controls.segmentedRg.radius }],
   ["分段内段", ".content .seg button", { h: spec.controls.segmentedRg.innerHeight }],
@@ -58,7 +66,26 @@ const CASES = [
   ["卡片", ".content .card", { r: spec.surfaces.card.radius }],
   ["正文", ".content td, .content .card .row .lbl", { fs: spec.type.body.size }],
   ["次要文字", ".content .hint, .content .sub", { fs: spec.type.secondary.size }],
-];
+]);
+const fromMeasure = (spec.measure || []).map((m) => [
+  m.label,
+  m.selector,
+  {
+    h: m.h ? at(spec, m.h) : undefined,
+    r: m.r ? at(spec, m.r) : undefined,
+    fs: m.fs ? at(spec, m.fs) : undefined,
+  },
+]);
+const CASES = fromMeasure.length ? fromMeasure : DEFAULT_CASES();
+for (const [name, , want] of CASES) {
+  // 引用字段写错时要当场红，不能静默变成 undefined 然后整条判据消失。
+  for (const k of ["h", "r", "fs"]) {
+    if (want[k] === undefined && (fromMeasure.length ? (spec.measure.find((m) => m.label === name) || {})[k] : false)) {
+      console.log(`spec.measure「${name}」的 ${k} 字段引用无效：${spec.measure.find((m) => m.label === name)[k]}`);
+      process.exit(2);
+    }
+  }
+}
 
 const MEASURE = (cases) => {
   const out = {};
@@ -162,7 +189,14 @@ try {
       }
       if (want.r !== undefined) {
         const rs = [...new Set(vals.map((x) => x.r))];
-        if (!(rs.length === 1 && Math.abs(rs[0] - want.r) <= 0.6)) jumps.push(`圆角 ${rs.join("/")}（期望 ${want.r}）`);
+        // kit 里写 "full" 的组件（M3 的 filled / segmented / FAB 一类）没有固定数值，
+        // 判据是「圆角不小于半高」——写死 999 会把「浏览器算出 20」的合法全圆判红。
+        if (want.r === "full") {
+          const floor = want.h !== undefined ? want.h / 2 - 1 : 20;
+          if (!rs.every((v) => v >= floor)) jumps.push(`圆角 ${rs.join("/")}（期望 ≥${floor}，kit 记 full）`);
+        } else if (!(rs.length === 1 && Math.abs(rs[0] - want.r) <= 0.6)) {
+          jumps.push(`圆角 ${rs.join("/")}（期望 ${want.r}）`);
+        }
       }
       if (want.fs !== undefined) {
         const fsz = [...new Set(vals.map((x) => x.fs))];

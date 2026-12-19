@@ -114,7 +114,8 @@ html[data-skin="m3"] .login-aside{
   html[data-skin="m3"] #nav .nav-item .badge{display:none}
   /* 轨道底部：备份 / 偏好仍在 #nav，靠 auto margin 落底 */
   html[data-skin="m3"] #nav .nav-item[data-v="backups"]{
-    margin-top:auto;padding-top:9px;border-top:1px solid var(--m3-line);border-radius:0;
+    margin-top:auto;height:66px;padding-top:14px;
+    border-top:1px solid var(--m3-line);border-radius:0;
   }
 
   /* top app bar：64 高，标题 22/400，右侧 48 圆图标动作 */
@@ -130,7 +131,7 @@ html[data-skin="m3"] .login-aside{
   html[data-skin="m3"] .cmd-page{align-self:flex-end;padding-bottom:2px}
   html[data-skin="m3"] .cmd-page #pageSub{display:none}
   html[data-skin="m3"] .cmd-trigger{
-    margin:0 4px 2px auto;width:48px;height:48px;min-width:0;padding:0;justify-content:center;
+    flex:0 0 auto;margin:0 4px 2px auto;width:48px;height:48px;min-width:0;padding:0;justify-content:center;
     border:0;border-radius:50%;background:transparent;color:var(--muted);
   }
   html[data-skin="m3"] .cmd-trigger>span:not(.ci){display:none}
@@ -233,18 +234,29 @@ html[data-skin="m3"] textarea:focus{
 }
 
 /* Segmented button：40 高，容器全圆，选中 tonal + 1px 指示环 */
+/* M3 segmented button：一段即一键。容器 40 只做外框与裁切，段自身撑满，
+   选中段用 secondaryContainer 整块填充（M3 无「凹槽里塞一个小胶囊」这种形态）。
+   原来照搬 HIG 的 3px padding + 32 内段 + inset 指示环，段被压扁且选中态像 HIG。 */
 html[data-skin="m3"] .seg,
 html[data-skin="m3"] .mode-seg{
-  height:40px;padding:3px;
+  height:40px;padding:0;
   border:1px solid color-mix(in srgb,var(--text) 14%,transparent);
   border-radius:var(--m3-radius-full);background:transparent;
+  overflow:hidden;
 }
 html[data-skin="m3"] .seg button,
-html[data-skin="m3"] .mode-seg button{height:32px;padding:0 16px;border-radius:var(--m3-radius-full);font-size:var(--m3-fs-label)}
+html[data-skin="m3"] .mode-seg button{
+  height:38px;padding:0 16px;border-radius:0;
+  font-size:var(--m3-fs-label);background:transparent;box-shadow:none;
+}
+/* 段间 1px 分隔线（M3 用 outline 分隔各段） */
+html[data-skin="m3"] .seg button+button,
+html[data-skin="m3"] .mode-seg button+button{
+  border-left:1px solid color-mix(in srgb,var(--text) 14%,transparent);
+}
 html[data-skin="m3"] .seg button.on,
 html[data-skin="m3"] .mode-seg button.on{
-  background:var(--acc-soft);color:var(--acc-text);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent);
+  background:var(--acc-soft);color:var(--acc-text);box-shadow:none;
 }
 
 /* ==========================================================================
@@ -274,12 +286,35 @@ html[data-skin="m3"] .quick:hover{box-shadow:none}
 /* ==========================================================================
    四、表格
    ========================================================================== */
-html[data-skin="m3"] table th{
+/* 只写 `table th` / `tbody td` 会被共用层的 `.card.list-card thead th{height:40px}`
+   （特异性 0,2,2）和 `.card.list-card tbody td{height:44px;font-size:13px}` 盖掉——
+   皮肤写了值、机侧却读不到，正是 DPP §7.2 R 组要抓的情形。
+   这里把卡片表与证书表的复合选择器一并列出，保证皮肤值真的落到元素上。 */
+html[data-skin="m3"] table th,
+html[data-skin="m3"] .card.list-card thead th,
+html[data-skin="m3"] .cert-tbl th{
   height:48px;padding-top:0;padding-bottom:0;
   background:var(--m3-th);font-size:var(--m3-fs-label);font-weight:500;
   border-color:var(--m3-line-strong);
 }
-html[data-skin="m3"] tbody td{height:56px;padding-top:0;padding-bottom:0;font-size:var(--m3-fs-body)}
+html[data-skin="m3"] tbody td,
+html[data-skin="m3"] .card.list-card tbody td,
+html[data-skin="m3"] .cert-tbl td{
+  height:56px;padding-top:0;padding-bottom:0;
+}
+/* 单元格字号按语义分两档，不再一刀切：
+   mono / muted 是「值、日期、地址」这类次要信息 → Body Small 12；
+   其余是正文 → Body Medium 14。
+   一刀切写 14 会把 .mono/.muted 的 12 顶掉，属于「皮肤自己把次要层级抹平」。 */
+html[data-skin="m3"] tbody td:not(.mono):not(.muted),
+html[data-skin="m3"] .card.list-card tbody td:not(.mono):not(.muted),
+html[data-skin="m3"] .cert-tbl td:not(.mono):not(.muted){font-size:var(--m3-fs-body)}
+html[data-skin="m3"] tbody td.mono,
+html[data-skin="m3"] tbody td.muted,
+html[data-skin="m3"] .card.list-card tbody td.mono,
+html[data-skin="m3"] .card.list-card tbody td.muted,
+html[data-skin="m3"] .cert-tbl td.mono,
+html[data-skin="m3"] .cert-tbl td.muted{font-size:var(--m3-fs-caption)}
 html[data-skin="m3"] .upd-tbl td{border-color:color-mix(in srgb,var(--line) 92%,transparent)}
 html[data-skin="m3"] .upd-tbl tbody tr:hover{background:color-mix(in srgb,var(--text) 5%,transparent)}
 
@@ -316,13 +351,13 @@ html[data-skin="m3"] .ib-q-n.on{
 }
 html[data-skin="m3"] .toast{
   border:0;border-left-width:0;border-radius:var(--m3-radius-md);
-  padding:11px 14px;font-size:12.5px;box-shadow:var(--m3-elev2);
+  padding:11px 14px;font-size:var(--m3-fs-body);box-shadow:var(--m3-elev2);
 }
 html[data-skin="m3"] .toast.err{background:color-mix(in srgb,var(--err) 10%,var(--card))}
 html[data-skin="m3"] .toast.ok{background:color-mix(in srgb,var(--ok) 10%,var(--card))}
 html[data-skin="m3"] .toast.warn{background:color-mix(in srgb,var(--warn) 12%,var(--card))}
-html[data-skin="m3"] .toast b{font-size:13px}
-html[data-skin="m3"] .toast-act{height:32px;border-radius:var(--m3-radius-full);padding:0 16px;font-size:13px}
+html[data-skin="m3"] .toast b{font-size:var(--m3-fs-body)}
+html[data-skin="m3"] .toast-act{height:32px;border-radius:var(--m3-radius-full);padding:0 16px;font-size:var(--m3-fs-label)}
 
 /* ==========================================================================
    六、登录：舞台 + 大卡 + 三枚能力块
@@ -406,7 +441,7 @@ html[data-skin="m3"] .la-feature .la-ico{
   width:28px;height:28px;border-radius:9px;
   background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc-text);
 }
-html[data-skin="m3"] .la-feature b{font-size:12.5px;font-weight:600}
+html[data-skin="m3"] .la-feature b{font-size:var(--m3-fs-body);font-weight:600}
 html[data-skin="m3"] .la-feature .la-note{font-size:11px;line-height:1.5;color:color-mix(in srgb,var(--muted) 90%,transparent)}
 
 /* ==========================================================================
@@ -463,4 +498,232 @@ html[data-skin="m3"]{
 html[data-skin="m3"] .wb-more-btn{
   height:56px;padding:0 20px;border-radius:var(--m3-radius-md);
   background:var(--card);border:1px solid var(--sh-edge);font-size:var(--m3-fs-body);
+}
+
+/* ==========================================================================
+   十四、字号档位归位
+   --------------------------------------------------------------------------
+   共用层用的是 11.5 / 12.5 / 13 / 13.5 这类字号，M3 kit 的 VARIABLE 表里没有
+   这几档（Body Small 12 / Body Medium 14 / Title 16 / App Bar 22）。皮肤既然
+   「数值只取 kit」，就得把这些非档位值归到最近档：
+     11.5、辅助型 12.5、辅助型 13 → 12（Body Small · Label Medium）
+     正文与控件型 12.5 / 13 / 13.5 → 14（Body Medium · Label Large）
+   表格单元格不在此列：单元格字号由「四、表格」里的两档规则统一管，避免两条
+   规则在不同特异性下互相顶（.upd-tbl td:nth-child(3) 曾把 mono 版本号顶成 14）。
+   ========================================================================== */
+
+html[data-skin="m3"] .chip,
+html[data-skin="m3"] label,
+html[data-skin="m3"] .step,
+html[data-skin="m3"] .kv .k,
+html[data-skin="m3"] .kv .v,
+html[data-skin="m3"] .mc .lb,
+html[data-skin="m3"] .ib-addr,
+html[data-skin="m3"] .kpi-delta,
+html[data-skin="m3"] .tag-empty,
+html[data-skin="m3"] .la-eyebrow,
+html[data-skin="m3"] .subnav .nv,
+html[data-skin="m3"] .mirror-msg,
+html[data-skin="m3"] .vsec-tabs .c,
+html[data-skin="m3"] .gn-fld>label,
+html[data-skin="m3"] .gn-log .diff,
+html[data-skin="m3"] .ov-ch .muted,
+html[data-skin="m3"] .card h3 .hint,
+html[data-skin="m3"] .set-tabs-hint,
+html[data-skin="m3"] .kpi-val .unit,
+html[data-skin="m3"] .ring-card .st,
+html[data-skin="m3"] .inb-pick .meta,
+html[data-skin="m3"] .ov-stats .ms-l,
+html[data-skin="m3"] .axis-seg button,
+html[data-skin="m3"] .upwait-steps li,
+html[data-skin="m3"] .mini-stats .ms-l,
+html[data-skin="m3"] .cert-paths .mono,
+html[data-skin="m3"] .ov-foot .dotline,
+html[data-skin="m3"] .wb-head h3 .hint,
+html[data-skin="m3"] .upwait-hint code,
+html[data-skin="m3"] .hint-more>summary,
+html[data-skin="m3"] .list-toolbar .lt-n,
+html[data-skin="m3"] .set-group>.gh .gh-acts .btn{font-size:var(--m3-fs-caption)}
+
+html[data-skin="m3"] .btn,
+html[data-skin="m3"] .ib-m,
+html[data-skin="m3"] .ib-q,
+html[data-skin="m3"] table,
+html[data-skin="m3"] .drift,
+html[data-skin="m3"] .empty,
+html[data-skin="m3"] .gn-ro,
+html[data-skin="m3"] .toast,
+html[data-skin="m3"] .quick,
+html[data-skin="m3"] .whoami,
+html[data-skin="m3"] .mc .vl,
+html[data-skin="m3"] .btn.sm,
+html[data-skin="m3"] .sel-sm,
+html[data-skin="m3"] .ap-sum,
+html[data-skin="m3"] .certtxt,
+html[data-skin="m3"] textarea,
+html[data-skin="m3"] .ib-sort,
+html[data-skin="m3"] .tag-chip,
+html[data-skin="m3"] .cfg-bulk,
+html[data-skin="m3"] .tpop-h b,
+html[data-skin="m3"] .ap-res-h,
+html[data-skin="m3"] .cmd-item,
+html[data-skin="m3"] .ov-alert,
+html[data-skin="m3"] .login-sub,
+html[data-skin="m3"] .theme-btn,
+html[data-skin="m3"] .cmd-empty,
+html[data-skin="m3"] .todo-tx b,
+html[data-skin="m3"] .more-item,
+html[data-skin="m3"] .hero-txt p,
+html[data-skin="m3"] .seg button,
+html[data-skin="m3"] .ib-batch-n,
+html[data-skin="m3"] .upwait-sub,
+html[data-skin="m3"] .cmd-trigger,
+html[data-skin="m3"] .cmd-page h2,
+html[data-skin="m3"] .la-feature b,
+html[data-skin="m3"] .acct-bar .av,
+html[data-skin="m3"] .rank-row .nm,
+html[data-skin="m3"] .rank-row .vl,
+html[data-skin="m3"] .op-certbar-t,
+html[data-skin="m3"] .checks label,
+html[data-skin="m3"] .release-notes,
+html[data-skin="m3"] .set-group>.gh,
+html[data-skin="m3"] .set-row label,
+html[data-skin="m3"] .ov-alert .lnk,
+html[data-skin="m3"] .inb-pick label,
+html[data-skin="m3"] .cmd-quick .btn,
+html[data-skin="m3"] .ov-stats .ms-v,
+html[data-skin="m3"] .mode-seg button,
+html[data-skin="m3"] .adv-box>summary,
+html[data-skin="m3"] .radio-row label,
+html[data-skin="m3"] .vsec-tabs button,
+html[data-skin="m3"] .smtp-more-toggle,
+html[data-skin="m3"] .ap-detail summary,
+html[data-skin="m3"] .scn-card .scn-t b,
+html[data-skin="m3"] .input,select,textarea,
+html[data-skin="m3"] .list-toolbar .lt-sel select,
+html[data-skin="m3"] .list-toolbar input[type=search],
+html[data-skin="m3"] .release-notes h1,.release-notes h2,.release-notes h3,.release-notes h4{font-size:var(--m3-fs-body)}
+
+/* .hint 是卡头副标题与字段说明，共用层只给 .card h3 .hint 写过字号，
+   p.hint / span.hint 这类形态没有规则，会继承成 14，看起来和正文一样重。 */
+html[data-skin="m3"] .hint{font-size:var(--m3-fs-caption)}
+
+@media (max-height:760px){
+html[data-skin="m3"] .la-desc{font-size:var(--m3-fs-body)}
+}
+
+@media (max-width:960px){
+html[data-skin="m3"] .la-foot,
+  html[data-skin="m3"] .tbl-hint{font-size:var(--m3-fs-caption)}
+html[data-skin="m3"] .la-desc,
+  html[data-skin="m3"] .side-apply{font-size:var(--m3-fs-body)}
+}
+
+@media (max-width:640px){
+html[data-skin="m3"] .top-pill{font-size:var(--m3-fs-caption)}
+}
+
+@media (max-width:760px){
+html[data-skin="m3"] .upd-tbl .sel-sm,
+  html[data-skin="m3"] .upd-tbl .btn.sm{font-size:var(--m3-fs-caption)}
+html[data-skin="m3"] #v-inbounds [data-vsect="inbound"] [data-col="proto"]{font-size:var(--m3-fs-body)}
+}
+
+@media (max-width:1100px){
+html[data-skin="m3"] #v-inbounds [data-vsect="user"] .cl-exp,
+  html[data-skin="m3"] #v-inbounds [data-vsect="user"] .cl-cred,
+  html[data-skin="m3"] #v-inbounds [data-vsect="user"] .cl-quota{font-size:var(--m3-fs-body)}
+}
+
+/* ==========================================================================
+   十五、卡片页脚（概览「运行状态」卡）
+   --------------------------------------------------------------------------
+   字号归到 12 后，「查看主机状态 + 每 5 秒刷新」在 1440/1024 只剩不到一行宽，
+   硬挤会把 .ov-cb 撑出 30px 以上。这里允许换行，并让说明文字独占第二行靠右。
+   ========================================================================== */
+html[data-skin="m3"] .ov-cb{min-width:0}
+/* 页脚保持单行：卡片高度被视口固定（.ov-pair flex:1），页脚换成两行会把
+   内容顶出卡片底部 43px。宽度不够时让两端各自省略，而不是撑宽或换行。 */
+html[data-skin="m3"] .ov-foot{gap:0 12px;min-width:0}
+html[data-skin="m3"] .ov-foot>a,
+html[data-skin="m3"] .ov-foot .dotline{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 统计行不能换行：.ov-pair 的高度被视口固定，换行会顶到卡底。
+   改用 12 的组间距（M3 的 4dp 栅格里 12 是合法档），给「N 运行中 / N 已停止」
+   这类会变长的文案留出余量；纯靠字号 12/14 + 12 间距，横向刚好不溢出。 */
+html[data-skin="m3"] .ov-stats{gap:12px}
+html[data-skin="m3"] .ov-ch{gap:8px}
+/* 键值行上下 7px 是共用层给 13px 字号的密度；M3 把值字收到 12/14 后，
+   5 行累计多出 30px，把「证书」列顶出卡底 22px。按 M3 的 4dp 栅格收成 4px。 */
+html[data-skin="m3"] .kv{padding:4px 0}
+
+/* ==========================================================================
+   十六、列表页：操作列与工具栏密度
+   --------------------------------------------------------------------------
+   1) 操作列：共用层的 colgroup 内联宽度是按 32 高小按钮给的（入站 120、
+      用户 132）。M3 的按钮是 40 高、左右各 24 内距，「编辑 + 更多」要 160，
+      132 会把「更多」裁在单元格里。这里把这类表的最后一列放到 168（4dp 栅格）。
+   2) 工具栏：M3 kit 没有「表格工具栏」这个组件，用 density -2 的 40 作为工具条
+      控件高度（kit 里 Button segment 的 40 档），比共用层 32 更符合 M3 的呼吸。
+   ========================================================================== */
+html[data-skin="m3"] #v-inbounds table colgroup col:last-child{width:168px!important}
+html[data-skin="m3"] .list-toolbar input[type=search],
+html[data-skin="m3"] .list-toolbar .lt-sel select,
+html[data-skin="m3"] .list-toolbar .btn.sm,
+html[data-skin="m3"] .ib-q,
+html[data-skin="m3"] .ib-sort,
+html[data-skin="m3"] .sel-sm{height:40px}
+
+/* 导航与侧栏底部（仅桌面 rail；≤960px 是顶部横排/底栏，这些规则必须隔离，
+   否则 390 档的 side-foot 被改成竖排，底栏图标会挤成一坨）。 */
+@media (min-width:961px){
+  /* 导航滚动：rail item 56 高，11 个入口在 900 高窗口里放不下。#nav 本来就能滚，
+     但滚到一半的那一行看着像「被裁坏了」，底部 16px 渐隐说明「还有内容」。 */
+  html[data-skin="m3"] #nav{
+    -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 16px),transparent 100%);
+    mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 16px),transparent 100%);
+  }
+  /* 侧栏底部：稿上「偏好与安全」占一整行。rail 只有 80 宽，横排图标+六字标签会
+     撑到 123px 溢进主区（实测 pill 左边界 0、文字右边界 123）。改成与 nav-item
+     同形态：76 宽、图标上标签下、居中；主题/登出收成 40 圆按钮竖排，落在轨道内。 */
+  html[data-skin="m3"] .side-foot{
+    display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;
+    padding:8px 0 0;margin-top:0;box-sizing:border-box;
+  }
+  html[data-skin="m3"] .side-foot .side-set{
+    flex:0 0 auto;align-self:center;width:76px;height:56px;margin:0;padding:0;
+    flex-direction:column;justify-content:center;align-items:center;gap:3px;
+    border-radius:var(--shape-nav);font-size:12px;line-height:1.1;text-align:center;
+  }
+  html[data-skin="m3"] .side-foot .side-set svg{width:32px;height:32px;padding:4px;box-sizing:border-box}
+  html[data-skin="m3"] .side-foot .theme-btn{
+    width:40px;height:40px;padding:0;border-radius:999px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  html[data-skin="m3"] .side-foot .side-tools{
+    display:flex;flex-direction:column;align-items:center;gap:4px;width:auto;height:auto;
+  }
+}
+
+/* 概览卡头在 390 会把「入站流量」压成两行（4 字拆行）：标题、副标题被
+   .ov-r 的段控件挤到只剩 60px。窄屏改成可换行，标题与副标题不拆字。 */
+@media (max-width:640px){
+  html[data-skin="m3"] .ov-ch{flex-wrap:wrap;row-gap:6px}
+  html[data-skin="m3"] .ov-ch b,
+  html[data-skin="m3"] .ov-ch .muted{flex:0 0 auto;white-space:nowrap}
+  html[data-skin="m3"] .ov-ch .ov-r{margin-left:auto}
+}
+
+/* 桌面矮窗（1024×768）装不下 11 个 56 高的 rail 项：logo 42 + nav 602 + 底部 150
+   = 794 > 768，foot 被压扁，「偏好与安全」的标签被裁掉一半。按 M3 的 density
+   -2 档收一档：item 48、图标 28、底部动作 36。只改高度断点，不改宽度档。 */
+@media (min-width:961px) and (max-height:840px){
+  html[data-skin="m3"] #nav .nav-item{height:48px;margin-bottom:2px}
+  html[data-skin="m3"] #nav .nav-item svg{width:28px;height:28px;padding:2px}
+  html[data-skin="m3"] #nav .nav-item.on::after{width:48px;height:28px}
+  html[data-skin="m3"] #nav .nav-item[data-v="backups"]{height:56px;padding-top:8px}
+  html[data-skin="m3"] .side-foot{padding-top:4px;gap:2px}
+  html[data-skin="m3"] .side-foot .side-set{height:48px}
+  html[data-skin="m3"] .side-foot .side-set svg{width:28px;height:28px;padding:2px}
+  html[data-skin="m3"] .side-foot .theme-btn{width:36px;height:36px}
+  html[data-skin="m3"] .side-foot .side-tools{gap:2px}
 }

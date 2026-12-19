@@ -39,6 +39,13 @@
       "lineHeight": 32,
       "weight": 400,
       "style": "M3/headline4"
+    },
+    "secondary": {
+      "size": 12,
+      "lineHeight": 16,
+      "weight": 400,
+      "style": "M3/bodySmall",
+      "kitRef": "VARIABLE Static/Body Small/Size=12 · Static/Body Small/Line Height=16"
     }
   },
   "controls": {
@@ -89,7 +96,8 @@
     "segmentedButton": {
       "height": 40,
       "radius": "full",
-      "note": "segmented button 段高 40，容器全圆"
+      "note": "M3 segmented button 是「一段即一键」：容器 40、1px 描边、段撑满 40，选中段用 secondaryContainer 填充；不是 HIG 那种「凹槽 + 内嵌块」。innerHeight 38 = 40 减去上下 1px 描边，供门禁判「段是否被 padding 压扁」。",
+      "innerHeight": 38
     },
     "iconButton": {
       "height": 48,
@@ -111,6 +119,16 @@
       "height": 32,
       "width": 52,
       "note": "M3 switch 52×32"
+    },
+    "tableHeader": {
+      "height": 48,
+      "status": "deviation",
+      "reason": "M3 Community kit 未提供 Data table 组件；表头取 listItem 56 的紧凑档 48（4dp 栅格内 56-8），已在 DEVIATIONS 登记"
+    },
+    "tableRow": {
+      "height": 56,
+      "status": "deviation",
+      "reason": "同上；数据行沿用 listItem 56（kit 单行 List item 360×56）"
     }
   },
   "surfaces": {
@@ -148,5 +166,67 @@
     "level2": "0 1px 2px text 10% + 0 2px 6px text 8%",
     "level3": "0 4px 8px text 10% + 0 8px 24px text 12%",
     "note": "M3 tonal surface 优先，elevation 只用于 FAB / dialog / popover"
-  }
+  },
+  "measure": [
+    {
+      "label": "内容区按钮",
+      "selector": ".content .btn:not(.sm):not(.xs):not(.icon)",
+      "h": "controls.filledButton.height",
+      "r": "controls.filledButton.radius"
+    },
+    {
+      "label": "分段凹槽",
+      "selector": ".content .seg",
+      "h": "controls.segmentedButton.height",
+      "r": "controls.segmentedButton.radius"
+    },
+    {
+      "label": "分段内段",
+      "selector": ".content .seg button",
+      "h": "controls.segmentedButton.innerHeight"
+    },
+    {
+      "label": "输入框",
+      "selector": ".content input.input, .content .input",
+      "h": "controls.filledTextField.height",
+      "r": "controls.filledTextField.radius"
+    },
+    {
+      "label": "表头",
+      "selector": "thead th",
+      "h": "controls.tableHeader.height"
+    },
+    {
+      "label": "表格行",
+      "selector": "tbody td",
+      "h": "controls.tableRow.height"
+    },
+    {
+      "label": "卡片",
+      "selector": ".content .card",
+      "r": "surfaces.card.radius"
+    },
+    {
+      "label": "正文",
+      "selector": "td:not(.mono):not(.muted), .card .row .lbl:not(.mono):not(.muted)",
+      "fs": "type.body.size",
+      "note": "mono/muted 单元格属次要文字（M3 Body Small 12/16），不计入 Body Medium 14"
+    },
+    {
+      "label": "次要文字",
+      "selector": "td.mono, td.muted, .hint, .sub",
+      "fs": "type.secondary.size",
+      "note": "等宽值、辅助信息、日期等次要单元格与提示文案"
+    },
+    {
+      "label": "开关",
+      "selector": "label.sw",
+      "h": "controls.switch.height"
+    },
+    {
+      "label": "勾选框",
+      "selector": "tbody input[type=checkbox]",
+      "h": "controls.checkbox.height"
+    }
+  ]
 }
