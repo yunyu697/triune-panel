@@ -47,10 +47,12 @@
       "artboard": "3D405393-5CCD-4005-BD22-40E2500A2CF1 Genera通用组件-Buttons按钮"
     },
     "buttonSmall": {
-      "height": 24,
+      "height": 20,
       "frame": "58×24",
       "layer": "General/Button/Primary/Light/Small/Default",
-      "guid": "224C1BF1-2D10-4021-AD05-BEA38149DE54"
+      "guid": "224C1BF1-2D10-4021-AD05-BEA38149DE54",
+      "note": "kit Small 为 24（58×24），应用把它用在表格行内的操作按钮上：行高 54 里放 24 会顶满上下留白，稿 .btn.sm 明确 20。取稿值，按 §8 登记偏离。",
+      "kitHeight": 24
     },
     "buttonLarge": {
       "height": 40,
@@ -319,7 +321,8 @@
     {
       "label": "表格行",
       "selector": "tbody td",
-      "h": "controls.tableRow.height"
+      "h": "controls.tableRow.height",
+      "note": "含空态格：空态行与数据行同高，表格在有/无数据时不跳高度"
     },
     {
       "label": "卡片",
@@ -330,7 +333,12 @@
       "label": "正文",
       "selector": "td:not(.mono):not(.muted):not(.empty), .card .row .lbl:not(.mono):not(.muted)",
       "fs": "type.body.size",
-      "note": "等宽值、辅助信息、空态提示按次要文字计（与 m3 的 measure 同口径），不混进正文"
+      "note": "≤960 的表格卡片化会把「角色」等列降为辅助文字（`.adm-tbl tbody td:nth-child(2)` 12.5px + muted 色，index.html:1553），那是手机档的信息分层，不是正文基准失效；正文在 390 另有卡片正文口径，本轮未登记",
+      "onlyWidths": [
+        1672,
+        1440,
+        1024
+      ]
     },
     {
       "label": "顶栏",
@@ -356,6 +364,17 @@
       "h": "controls.menuItem.height",
       "note": "一级导航项 = Menu 一级项；高 40 / 圆角 6 与 controls.menuItem、radius.control 同一处",
       "r": "radius.control"
+    }
+  ],
+  "deviation": [
+    {
+      "date": "2026-12-19",
+      "element": "ant / controls.buttonSmall（表格行内小按钮）",
+      "contract": 24,
+      "impl": 20,
+      "source": "design/v2/panel.html:3300 `html[data-skin=\"ant\"] .btn.sm{height:20px;padding:0 8px}`",
+      "reason": "按 antd 的 Small 按钮 24 是用于表单/小工具条；本应用的 .btn.sm 是表格行内操作（导出、新建入站），行高 54 内放 24 会顶满、上下无留白；稿已明确 20 并在稿里落地，故取稿值登记偏离，而不是反过来把实现改成 24。",
+      "approved": "用户 2026-12-19「按建议走」"
     }
   ]
 }

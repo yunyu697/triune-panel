@@ -248,13 +248,25 @@ html[data-skin="ant"] .side-apply{
 /* ==========================================================================
    五、表格
    ========================================================================== */
-html[data-skin="ant"] .upd-tbl th{
+/* 表头是通用控件，必须在无条件选择器上定义一次。
+   原来这里写的是 `.upd-tbl th`，只覆盖「更新」页那一张表，其余九页的 th 落回共用层
+   `padding:11px 12px` + 12px 字 = 40px，出现「同一种表头，更新页 54、入站页 40」。
+   契约 tableHeader=54（kit 表头 260×54），所以把厚度提到通用层，页型只改结构不改尺寸。 */
+/* 只写 `thead th` / `tbody td` 会被共用层压掉：`.card.list-card thead th{height:40px}`
+   与 `.card.list-card tbody td{height:44px;font-size:13px}` 都是（0,2,2），
+   而 `html[data-skin="ant"] thead th` 只有（0,1,2）。皮肤写了值、机侧读不到，
+   实测就是「更新页表头 54、入站页表头 40」。这里按 M3 的成熟写法把复合选择器一并列出。 */
+html[data-skin="ant"] thead th,
+html[data-skin="ant"] .card.list-card thead th,
+html[data-skin="ant"] .cert-tbl th{
   height:54px;padding-top:0;padding-bottom:0;
   font-size:14px;font-weight:600;letter-spacing:0;
   color:var(--text);border-color:var(--ant-hair);
   background:color-mix(in srgb,var(--text) 2%,var(--card));
 }
-html[data-skin="ant"] tbody td{height:54px;padding-top:0;padding-bottom:0}
+html[data-skin="ant"] tbody td,
+html[data-skin="ant"] .card.list-card tbody td,
+html[data-skin="ant"] .cert-tbl td{height:54px;padding-top:0;padding-bottom:0}
 html[data-skin="ant"] .upd-tbl td{border-color:var(--ant-hair)}
 html[data-skin="ant"] td b{line-height:1.25}
 html[data-skin="ant"] .ib-addr{line-height:1.3;margin-top:1px}

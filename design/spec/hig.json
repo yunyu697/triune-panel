@@ -188,7 +188,8 @@
     {
       "label": "表格行",
       "selector": "tbody td",
-      "h": "controls.tableRow.height"
+      "h": "controls.tableRow.height",
+      "note": "含空态格：空态行与数据行同高，表格在有/无数据时不跳高度"
     },
     {
       "label": "卡片",
