@@ -12,7 +12,7 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 
 ### M3 皮肤按官方 kit 对齐（第三套皮肤）
 
-数值唯一出处是 Material 3 Design Kit (Community) 的 `canvas.fig`（87,523 节点），登记在 `design/spec/m3.json`，门禁 `kit-values` 按 spec 自动核值。这一轮真正的问题都不是「写错了数」，而是「写了但没生效」「单看合规、合起来装不下」：
+数值唯一出处是 Material 3 Design Kit (Community) 的 `canvas.fig`（87,523 节点），登记在 `design/spec/m3.json`，由 `design/render-audit` 的数值校验脚本按 spec 逐档核对。这一轮真正的问题都不是「写错了数」，而是「写了但没生效」「单看合规、合起来装不下」：
 
 - **表头 48 / 表格行 56 落空**：皮肤 `table th`（特异性 0,1,2）被共用层 `.card.list-card thead th`（0,2,2）压住，量出来仍是 40/44。修法是让皮肤规则显式并列共用层的复合选择器，不是加 `!important`。
 - **正文字号 14/13/12.5/12 混排**：共用层 107 条 11.5–13.5 半档，M3 kit 只有 12/14/16/22。按语义归两档——正文与控件 14（Body Medium）、次要文字 12（Body Small）；归位段一律不含 `td`，单元格字号只由表格章节一处管，否则两条规则互顶。
@@ -26,7 +26,7 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 
 偏离登记在 `design/DEVIATIONS.md`：kit 无 Data table 组件，表头 48 / 行 56 取最接近的 Menu list item 200×56 并按 4dp 栅格减 8；kit 无工具栏密度档，工具栏 40 按「同排等高」取 Button 值；分段内段 38 = 容器 40 − 上下 1px 描边。
 
-门禁读数：`kit-values` 11 对象 × 3 档不一致 0；`ui-probe` 54 页 / 3779 元素 / 117 状态红点 0；图标居中 182 样本 0；新增 `_talign` 列对齐（`dL` 与 `dR` 双向）0。逐页对稿报告见 `design/render-audit/m3-report.md`。
+核对结果：`kit-values` 11 个对象 × 3 档不一致 0；`ui-probe` 54 页 / 3779 元素 / 117 状态红点 0；图标居中 182 样本 0；新增 `_talign` 列对齐（`dL` 与 `dR` 双向）0。逐页对稿报告见 `design/render-audit/m3-report.md`。
 
 ---
 
