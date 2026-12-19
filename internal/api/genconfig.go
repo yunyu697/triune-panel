@@ -216,7 +216,6 @@ var ruleSetIndex = func() map[string]ruleSetDef {
 	return m
 }()
 
-// scenarioPresets 场景预设（最常用的几种）
 // scenarioPresets 场景预设（按使用场景一键套用规则集与策略）
 var scenarioPresets = []scenarioDef{
 	{
@@ -227,6 +226,9 @@ var scenarioPresets = []scenarioDef{
 			{ID: "geosite-cn", Policy: "DIRECT"},
 			{ID: "geoip-cn", Policy: "DIRECT"},
 			{ID: "geosite-private", Policy: "DIRECT"},
+			// 微软整体直连：更新、商店、Office 登录共用同一套国内 CDN 与世纪互联节点，
+			// 走代理时商店打不开、更新卡 0% 是最高频的报障。系统直连规则再兜一层。
+			{ID: "geosite-microsoft", Policy: "DIRECT"},
 			{ID: "geosite-google", Policy: "PROXY"},
 		},
 	},
@@ -245,6 +247,7 @@ var scenarioPresets = []scenarioDef{
 			{ID: "geosite-twitch", Policy: "PROXY"},
 			{ID: "geosite-primevideo", Policy: "PROXY"},
 			{ID: "geosite-apple", Policy: "PROXY"},
+			{ID: "geosite-microsoft", Policy: "DIRECT"},
 			{ID: "geosite-cn", Policy: "DIRECT"},
 			{ID: "geoip-cn", Policy: "DIRECT"},
 			{ID: "geosite-private", Policy: "DIRECT"},

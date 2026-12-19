@@ -10,7 +10,7 @@ import (
 //  1. 中国区变体没有被系统直连清单覆盖。上游 apple / microsoft 名单里，
 //     Siri（guzzoni）、iMessage 注册（init.ess）、更新目录（swcatalog）、
 //     天气与私有 DNS、世纪互联的 microsoftonline.cn / msftauth.cn，以及
-//     Delivery Optimization（delivery.mp.microsoft.com）都标了 @cn——
+//     交付优化与商店分发（*.mp.microsoft.com，含 storeedgefd.dsx / delivery）都标了 @cn——
 //     默认规则集不含它们，只靠 geosite-apple / geosite-microsoft 兜不住。
 //     走代理的表现不是「慢」，是激活转圈、登录登不上、更新下载 0%。
 //
@@ -28,7 +28,8 @@ func TestAppleMicrosoftCnVariantsAreDirect(t *testing.T) {
 		"DOMAIN-SUFFIX,apple-dns.net,DIRECT",
 		"DOMAIN-SUFFIX,microsoftonline.cn,DIRECT",
 		"DOMAIN-SUFFIX,msftauth.cn,DIRECT",
-		"DOMAIN-SUFFIX,delivery.mp.microsoft.com,DIRECT",
+		"DOMAIN-SUFFIX,mp.microsoft.com,DIRECT",
+		"DOMAIN-SUFFIX,storeedge.microsoft.com,DIRECT",
 	}
 	for _, w := range want {
 		if !hasSystemRule(systemDirectRules, w) {
@@ -135,8 +136,9 @@ func TestGamingPresetSplitsMihoyo(t *testing.T) {
 	}
 }
 
-// 流媒体：漏 Prime Video 等于预设名不副实；microsoft 整类不该被强制直连。
-func TestStreamingPresetCoversPrimeAndDropsMicrosoftDirect(t *testing.T) {
+// 流媒体：漏 Prime Video 等于预设名不副实；微软整类直连——开代理时
+// 商店打不开、更新卡 0% 是最高频报障，实测优于走代理（微软在国内有完整 CDN）。
+func TestStreamingPresetCoversPrimeAndKeepsMicrosoftDirect(t *testing.T) {
 	p := presetByID(t, "streaming")
 	if pol, ok := presetPolicy(p, "geosite-primevideo"); !ok || pol != "PROXY" {
 		t.Errorf("streaming 预设应含 geosite-primevideo=PROXY，实际 %q ok=%v", pol, ok)
@@ -144,20 +146,20 @@ func TestStreamingPresetCoversPrimeAndDropsMicrosoftDirect(t *testing.T) {
 	if pol, ok := presetPolicy(p, "geosite-apple"); !ok || pol != "PROXY" {
 		t.Errorf("streaming 预设应含 geosite-apple=PROXY（Apple TV+ 只有整类集），实际 %q ok=%v", pol, ok)
 	}
-	if _, ok := presetPolicy(p, "geosite-microsoft"); ok {
-		t.Error("streaming 预设仍在强制直连 geosite-microsoft：Office / Store 内容会被一起直连")
+	if pol, ok := presetPolicy(p, "geosite-microsoft"); !ok || pol != "DIRECT" {
+		t.Errorf("streaming 预设应含 geosite-microsoft=DIRECT（否则商店加载不出、更新卡 0%%），实际 %q ok=%v", pol, ok)
 	}
 }
 
-func TestBalancedPresetDoesNotForceMicrosoftContentDirect(t *testing.T) {
+func TestBalancedPresetKeepsMicrosoftDirect(t *testing.T) {
 	p := presetByID(t, "balanced")
-	if _, ok := presetPolicy(p, "geosite-microsoft"); ok {
-		t.Error("balanced 预设仍在强制直连 geosite-microsoft：与「内容服务不内置直连」的准入判据冲突")
+	if pol, ok := presetPolicy(p, "geosite-microsoft"); !ok || pol != "DIRECT" {
+		t.Errorf("balanced 预设应含 geosite-microsoft=DIRECT，实际 %q ok=%v", pol, ok)
 	}
-	// 系统更新 / 登录 / 激活由 systemClasses 兜底，删掉整类不丢这些能力。
-	for _, w := range []string{"DOMAIN-SUFFIX,windowsupdate.com,DIRECT", "DOMAIN,login.live.com,DIRECT"} {
+	// 系统类再兜一层：即便用户自己把 microsoft 设成 PROXY，更新与商店也直连。
+	for _, w := range []string{"DOMAIN-SUFFIX,windowsupdate.com,DIRECT", "DOMAIN-SUFFIX,mp.microsoft.com,DIRECT"} {
 		if !hasSystemRule(systemDirectRules, w) {
-			t.Errorf("系统类没兜住 %s：删预设里的整类直连会丢能力", w)
+			t.Errorf("系统类没兜住 %s", w)
 		}
 	}
 }
@@ -174,7 +176,7 @@ func TestCnVariantsExcludedFromFakeIP(t *testing.T) {
 			got[s] = true
 		}
 	}
-	for _, want := range []string{"+.microsoftonline.cn", "+.delivery.mp.microsoft.com", "+.apple-dns.net"} {
+	for _, want := range []string{"+.microsoftonline.cn", "+.mp.microsoft.com", "+.apple-dns.net"} {
 		if !got[want] {
 			t.Errorf("fake-ip-filter 缺 %s：直连域名会拿到假 IP", want)
 		}

@@ -240,25 +240,29 @@ var systemClasses = []systemClass{
 		},
 	},
 	{
-		Key: "win-update", Name: "Windows 更新 / 激活", Expect: "direct",
+		Key: "win-update", Name: "Windows 更新 / 应用商店", Expect: "direct",
 		// 裸 windowsupdate.com 没有 A 记录（实测 NXDOMAIN），必须用真实子域，
 		// 否则体检会报「解析失败」，看起来像规则坏了。
 		Probes: []string{"download.windowsupdate.com", "activation.sls.microsoft.com"},
 		URL:    "https://windowsupdate.microsoft.com/",
-		Hint:   "更新龟速或报 0x8024402c 一类错误；激活提示「环境异常」",
+		Hint:   "更新龟速或报 0x8024402c；商店页面空白、转圈、下载卡 0%；激活提示「环境异常」",
 		Sets:   []string{"geosite-microsoft"},
-		// 更新由 Microsoft CDN 按地域就近下发，走代理等于绕到远端节点再回源，
-		// 轻则龟速、重则 0x8024402c 一类报错；激活与授权走代理会被判「异常环境」。
-		// 注意：**不含** mp.microsoft.com 的应用内容分发（Store 应用下载属于内容服务，
-		// 由用户勾选的规则集决定），只收操作系统更新与激活。
+		// 更新与商店共用同一套微软 CDN（*.mp.microsoft.com）：走代理等于绕到远端节点
+		// 再回源，轻则龟速、重则 0x8024402c 一类报错；商店更直接——页面空白、
+		// 「正在加载」不结束、应用下载卡 0%。激活与授权走代理会被判「异常环境」。
+		// 上游 microsoft 名单里这一批条目都标了 @cn，即微软自己认定该在中国区就近访问。
 		Rules: []string{
 			"DOMAIN-SUFFIX,windowsupdate.com,DIRECT",            // download./ctldl./au.download. 全在内
 			"DOMAIN-SUFFIX,update.microsoft.com,DIRECT",         // 旧版更新端点
 			"DOMAIN-SUFFIX,activation.sls.microsoft.com,DIRECT", // 激活
-			"DOMAIN-SUFFIX,licensing.mp.microsoft.com,DIRECT",   // 授权
-			// 交付优化（Delivery Optimization）：更新的实际取包通道，不在 windowsupdate.com
-			// 后缀下。漏掉时检查更新能查到、下载一直 0%，或反复重试到超时。
-			"DOMAIN-SUFFIX,delivery.mp.microsoft.com,DIRECT",
+			// mp.microsoft.com 一条盖住：licensing（授权）、delivery / fe3.delivery（交付优化取包）、
+			// displaycatalog（商店目录）、purchase（商店购买）、storeedgefd.dsx（商店详情）。
+			// 少任何一段，表现都是「能查到更新/能打开商店，但下载或详情永远卡住」。
+			"DOMAIN-SUFFIX,mp.microsoft.com,DIRECT",
+			// 商店前端与其分流入口，不在 mp.microsoft.com 下。
+			"DOMAIN-SUFFIX,storeedge.microsoft.com,DIRECT",
+			// 商店应用的分发回源（prss 是微软全球下载 CDN，只直连商店这一条主机）。
+			"DOMAIN-SUFFIX,storecorefulfillment.download.prss.microsoft.com,DIRECT",
 		},
 	},
 	{

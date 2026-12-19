@@ -8,6 +8,22 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 
 ---
 
+## v2.9.9
+
+### 微软商店直连（更正 v2.9.8 的一处判断错误）
+
+v2.9.8 把 `geosite-microsoft` 从 balanced / streaming 预设里删掉了，理由是「Office / Store 内容一律直连会让海外商店变慢」。**这个判断是错的**：开代理时微软商店不是慢，是**加载不出来**——页面空白、「正在加载」不结束、应用下载卡 0%。微软在国内有完整 CDN 与世纪互联节点，整类直连的实际表现优于走代理。
+
+- balanced / streaming 预设恢复 `geosite-microsoft: DIRECT`。
+- `win-update` 类扩成「Windows 更新 / 应用商店」，新增三条直连：
+  - `mp.microsoft.com`（一条盖住 licensing 授权、delivery / fe3.delivery 交付优化取包、displaycatalog 商店目录、purchase 购买、storeedgefd.dsx 商店详情）
+  - `storeedge.microsoft.com`（商店前端与分流入口）
+  - `storecorefulfillment.download.prss.microsoft.com`（商店应用分发回源，只直连这一条主机，不整域直连 prss）
+- 系统类优先级高于规则集：即使用户自己把 `geosite-microsoft` 设成 PROXY，更新与商店也走直连；这些域名同时进 fake-ip-filter，体检看到真实 IP。
+- 上游 `microsoft` 名单里这一批条目都标了 `@cn`（`dl.delivery.mp.microsoft.com`、`storeedge.microsoft.com`、`storeedgefd.dsx.mp.microsoft.com`、`storecorefulfillment.download.prss.microsoft.com`），即微软自己认定该在中国区就近访问。
+
+**重新生成并应用配置后生效。**
+
 ## v2.9.8
 
 ### 分流规则：修掉三类真实错配
