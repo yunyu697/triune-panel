@@ -1,0 +1,47 @@
+{
+  "skin": "base",
+  "standard": "项目自定形态（无第三方 kit 依据）",
+  "kit": {
+    "name": "none",
+    "note": "默认形态由稿侧定稿，不来自任何官方 kit；因此本文件登记的是「现状值 + 出处行号」，不是「kit 值」。任何改动都必须在 note 里写清改的理由。"
+  },
+  "type": {
+    "body": "14/20",
+    "secondary": "12/16",
+    "note": "与共用层字号档位一致，见 DPP §7.15 RL13 白名单"
+  },
+  "spacing": {
+    "grid": 4,
+    "pagePadX": 28,
+    "pagePadYTop": 24,
+    "pagePadBottom": 48,
+    "maxWidth": 1240,
+    "maxWidthOverview": 1336,
+    "maxWidthSettings": 1336,
+    "cardPad": 16,
+    "cardGap": 20,
+    "note": "默认形态（html 无 data-skin）：index.html:432 .content{padding:24px 28px calc(48px + safe-area);max-width:1240px}；概览与设置宽档 :438/:443 改 1336。"
+  },
+  "spacingBaseSkin": {
+    "pagePadTop": 24,
+    "pagePadXLeft": 28,
+    "pagePadXRight": 44,
+    "pagePadBottom": 28,
+    "maxWidth": 1200,
+    "cardGap": 20,
+    "cardPad": 16,
+    "note": "data-skin=base：index.html:4265 .content{padding:24px 44px 28px 28px;max-width:1200px}。右侧 44 是有意预留的滚动条宽度，不是笔误；窄屏 :2387 收到 16，上下按 :2353 覆盖。"
+  },
+  "spacingMobile": {
+    "pagePadX": 16,
+    "pagePadYTop": 18,
+    "pagePadBottomExpr": "calc(28px + var(--nav-h,60px))",
+    "note": "≤880 档由共用层 index.html:505 统一覆盖：.content{padding:18px max(16px,safe-area-right) calc(28px+nav-h) max(16px,safe-area-left)}。四套皮肤在手机档不再有差异，左右 16 是安全区下限，底部 28+nav-h 是给底部导航条让位。",
+    "baseSkinPadTop": 16,
+    "baseSkinNote": "data-skin=base 在 ≤880 另有 :2387 覆盖：.content{padding:16px 16px calc(28px+nav-h)}，顶部 16 而非共用层 18。16 是 4 的倍数，属等比收边；18 是共用层给顶栏的余量。两者都登记在案，不作为不一致处理。"
+  },
+  "deviation": [
+    "cardGap 20 与 HIG 14 / M3 16 / Ant 16 不同：默认皮肤更松，属既有定稿。",
+    "左右内距 28 与 HIG 20 / M3 16 / Ant 24 不同，无统一标准，四套各自定值——这正是本轮要补登记的原因。"
+  ]
+}

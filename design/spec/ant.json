@@ -260,5 +260,15 @@
       "input": "controlHeight 32"
     },
     "modalWidth": "antd 默认 520；设计 kit Basic 480，作为紧凑基础弹窗；应用复杂表单保留内联 640/820"
+  },
+  "spacing": {
+    "grid": 4,
+    "pagePadX": 24,
+    "pagePadYTop": 24,
+    "pagePadBottom": 24,
+    "maxWidth": null,
+    "cardPad": 24,
+    "cardGap": 16,
+    "note": "pagePad 24 = antd paddingLG；cardPad 24 = paddingLG；cardGap 16 = padding。出处 index.html:3871 .content{padding:24px;max-width:none} 与 ant.css 的 SHAPE 块。"
   }
 }
