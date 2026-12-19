@@ -39,6 +39,12 @@ if (!fs.existsSync(specPath)) {
 }
 const spec = JSON.parse(fs.readFileSync(specPath, "utf8"));
 
+/* 内容区宽度：登记在 spec.spacing.maxWidth（默认形态）与 spec.spacingBaseSkin.maxWidth（base 皮肤）。
+   这是 DPP 1.43.0 RL18 的机侧判据——同一皮肤同一档的 N 个页面，computed maxWidth 只能有 1 种取值，
+   且必须等于登记值。页型宽度档（body:has(#v-xxx.active) .content{max-width:...}）一加就会红。 */
+const specMaxW = SKIN === "base" && spec.spacingBaseSkin ? spec.spacingBaseSkin.maxWidth : spec.spacing?.maxWidth;
+const WANT_MAXW = specMaxW === "none" || specMaxW == null ? "none" : `${specMaxW}px`;
+
 /* 触屏档的判据与桌面不同：桌面比 kit 原值，触屏比「可点区下限 32」。
    表格表头与数据行在触屏不是点击目标（表格横向滚动、行本身不可点），
    只比字号，不比高度。 */
@@ -57,7 +63,7 @@ const LOWER_BOUND_ONLY = new Set(["表格行"]);
 const at = (obj, p) => p.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
 // 惰性求值：HIG 的键名在别的皮肤 spec 里不存在，顶层直接算会当场抛 TypeError。
 const DEFAULT_CASES = () => ([
-  ["内容区按钮", ".content .btn:not(.sm):not(.xs):not(.icon)", { h: spec.controls.pushButtonRg.height, r: spec.controls.pushButtonRg.radius }],
+  ["内容区按钮", ".content .btn:not(.sm):not(.xs):not(.icon)", { h: spec.controls?.pushButtonRg?.height, r: spec.controls?.pushButtonRg?.radius }],
   ["分段凹槽", ".content .seg", { h: spec.controls.segmentedRg.height, r: spec.controls.segmentedRg.radius }],
   ["分段内段", ".content .seg button", { h: spec.controls.segmentedRg.innerHeight }],
   ["输入框", ".content input.input, .content .input", { h: spec.controls.textFieldRg.height, r: spec.controls.textFieldRg.radius }],
@@ -76,7 +82,9 @@ const fromMeasure = (spec.measure || []).map((m) => [
     fs: m.fs ? at(spec, m.fs) : undefined,
   },
 ]);
-const CASES = fromMeasure.length ? fromMeasure : DEFAULT_CASES();
+/* base 皮肤没有 controls 段（它不来自任何官方 kit，登记的是现状值），
+   此时只跑「内容区宽度」这一项，不要拿 HIG 的键名去取 base 的 spec —— 会当场抛 TypeError。 */
+const CASES = fromMeasure.length ? fromMeasure : spec.controls?.pushButtonRg ? DEFAULT_CASES() : [];
 for (const [name, , want] of CASES) {
   // 引用字段写错时要当场红，不能静默变成 undefined 然后整条判据消失。
   for (const k of ["h", "r", "fs"]) {
@@ -158,6 +166,7 @@ try {
       try { localStorage.setItem("triune_token", t); localStorage.setItem("triune_skin", sk); } catch (_) {}
     }, [token, SKIN]);
     const page = await ctx.newPage();
+    const contentW = [];
     const agg = {};
     for (const v of VIEWS) {
       await page.goto(base + "/", { waitUntil: "domcontentloaded" });
@@ -165,6 +174,13 @@ try {
       await page.reload({ waitUntil: "domcontentloaded" });
       await page.waitForSelector("#app:not(.hide)", { timeout: 20000 });
       await page.waitForTimeout(320);
+      const cw = await page.evaluate(() => {
+        const c = document.querySelector(".content");
+        if (!c) return null;
+        const cs = getComputedStyle(c);
+        return { maxW: cs.maxWidth, w: Math.round(c.getBoundingClientRect().width), l: Math.round(c.getBoundingClientRect().left) };
+      });
+      if (cw) contentW.push({ view: v, ...cw });
       const got = await page.evaluate(MEASURE, CASES);
       for (const [name] of CASES) {
         if (!got[name]) continue;
@@ -173,6 +189,19 @@ try {
       }
     }
     const narrow = width <= 960;
+    {
+      const seen = [...new Set(contentW.map((x) => x.maxW))];
+      if (seen.length === 1 && seen[0] === WANT_MAXW) rows.push({ width, name: "内容区宽度", ok: true });
+      else {
+        red++;
+        rows.push({
+          width,
+          name: "内容区宽度",
+          jumps: `maxWidth 取到 ${seen.length || 0} 种：${seen.join(" / ") || "（没取到 .content）"}（期望只有 ${WANT_MAXW} 一种）`,
+          why: contentW.map((x) => `maxWidth=${x.maxW} 宽=${x.w} 左=${x.l}`),
+        });
+      }
+    }
     for (const [name, , want] of CASES) {
       const vals = agg[name] || [];
       if (!vals.length) { rows.push({ width, name, skip: "该档没有这类对象" }); continue; }
@@ -231,6 +260,7 @@ md.push(`# kit 值核对 · ${SKIN}`, "");
 md.push(`- kit：${spec.kit?.name || "?"} · ${spec.kit?.version || "?"} · sha256 \`${(spec.kit?.sha256 || "").slice(0, 12)}…\``);
 md.push(`- 档位：${WIDTHS.join(" / ")} · 页面：${VIEWS.join(",")}`);
 md.push(`- 判据：桌面档 = 与 spec 等值；≤960 档 = 可点区短边 ≥${TOUCH_MIN}（DPP §7.14 R4），表头与数据行不比高度`);
+md.push(`- 内容区宽度：期望 computed maxWidth = \`${WANT_MAXW}\`，且 ${VIEWS.length} 个页面只有 1 种取值（DPP §7.15 RL18）`);
 md.push(`- 时间：${new Date().toISOString()}`, "");
 md.push("| 档位 | 对象 | 结果 |", "| --- | --- | --- |");
 for (const x of rows) {
@@ -249,7 +279,7 @@ if (bad.length) {
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, `kit-values${SKIN === "hig" ? "" : "-" + SKIN}.md`), md.join("\n") + "\n");
 
-console.log(`kit ${spec.kit?.version || "?"} · 档位 ${WIDTHS.join("/")} · 对象 ${CASES.length} · 不一致 ${red}`);
+console.log(`kit ${spec.kit?.version || "?"} · 档位 ${WIDTHS.join("/")} · 对象 ${CASES.length} + 内容区宽度 · 不一致 ${red}`);
 for (const x of bad) console.log(`  ✗ ${x.width} ${x.name}: ${x.jumps}`);
 console.log(`报告 design/render-audit/kit-values${SKIN === "hig" ? "" : "-" + SKIN}.md`);
 process.exit(red ? 1 : 0);

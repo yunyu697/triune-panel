@@ -25,10 +25,10 @@
     "pagePadXLeft": 28,
     "pagePadXRight": 44,
     "pagePadBottom": 28,
-    "maxWidth": 1200,
+    "maxWidth": "none",
     "cardGap": 20,
     "cardPad": 16,
-    "note": "data-skin=base：index.html:4265 .content{padding:24px 44px 28px 28px;max-width:1200px}。右侧 44 是有意预留的滚动条宽度，不是笔误；窄屏 :2387 收到 16，上下按 :2353 覆盖。"
+    "note": "data-skin=base：index.html base 皮肤 .content{padding:24px 44px 28px 28px;max-width:none}。右侧 44 是有意预留的滚动条宽度，不是笔误；窄屏收 16，上下按断点覆盖。2026-12-19 把 max-width 从 1200 改成 none：1200 在稿里没有依据（稿 :2166 写 none），也没有 §8 偏离登记，而它是四套皮肤里唯一的定值——自研皮肤反倒比三套设计语言更窄，反常且无解释。改后四套一致吃满，「宽屏元素组被拉散」改由控件自身 max-width 处理，不再靠收窄容器。"
   },
   "spacingMobile": {
     "pagePadX": 16,

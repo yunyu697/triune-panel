@@ -137,10 +137,10 @@
     "pagePadX": 20,
     "pagePadYTop": 16,
     "pagePadBottom": 24,
-    "maxWidth": null,
+    "maxWidth": "none",
     "cardPad": 16,
     "cardGap": 14,
-    "note": "cardGap 14 为 4 的倍数（8pt 派生）；pagePad 20/16/24 取自 index.html:2526 .content{padding:16px 20px 24px;max-width:none}，kit 无页面留白节点，属工程定值。"
+    "note": "cardGap 14 为 4 的倍数（8pt 派生）；pagePad 20/16/24 取自 index.html:2526 .content{padding:16px 20px 24px;max-width:none}，kit 无页面留白节点，属工程定值。 maxWidth 登记 \"none\"（吃满）。依据有两处，互相独立：① design/source/<kit>.html 的参考稿里内容区是 `flex:1` 吃满，没有宽度上限；② design/v2/panel.html 定稿里本皮肤 `.content{max-width:none}`（base :2166、hig :2312、m3 :2805、ant :3216）。页型宽度档已于 2026-12-19 移除，宽度只由这一层决定，改它就等于改设计语言，必须走 §8 偏离登记。门禁见 .e2e/kit-values.mjs 的「内容区宽度」一项。"
   },
   "states": {
     "hover": "text 色 6% 叠底",

@@ -158,10 +158,10 @@
     "pagePadX": 16,
     "pagePadYTop": 8,
     "pagePadBottom": 96,
-    "maxWidth": null,
+    "maxWidth": "none",
     "cardPad": 16,
     "cardGap": 16,
-    "note": "pagePadX 16 来自 M3 spacing 栅格；上下 8/96 取自 index.html:3202 .content{padding:8px 16px 96px;max-width:none}，底部 96 是给手机底栏留位。"
+    "note": "pagePadX 16 来自 M3 spacing 栅格；上下 8/96 取自 index.html:3202 .content{padding:8px 16px 96px;max-width:none}，底部 96 是给手机底栏留位。 maxWidth 登记 \"none\"（吃满）。依据有两处，互相独立：① design/source/<kit>.html 的参考稿里内容区是 `flex:1` 吃满，没有宽度上限；② design/v2/panel.html 定稿里本皮肤 `.content{max-width:none}`（base :2166、hig :2312、m3 :2805、ant :3216）。页型宽度档已于 2026-12-19 移除，宽度只由这一层决定，改它就等于改设计语言，必须走 §8 偏离登记。门禁见 .e2e/kit-values.mjs 的「内容区宽度」一项。"
   },
   "elevation": {
     "level0": "none",

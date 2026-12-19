@@ -266,9 +266,9 @@
     "pagePadX": 24,
     "pagePadYTop": 24,
     "pagePadBottom": 24,
-    "maxWidth": null,
+    "maxWidth": "none",
     "cardPad": 24,
     "cardGap": 16,
-    "note": "pagePad 24 = antd paddingLG；cardPad 24 = paddingLG；cardGap 16 = padding。出处 index.html:3871 .content{padding:24px;max-width:none} 与 ant.css 的 SHAPE 块。"
+    "note": "pagePad 24 = antd paddingLG；cardPad 24 = paddingLG；cardGap 16 = padding。出处 index.html:3871 .content{padding:24px;max-width:none} 与 ant.css 的 SHAPE 块。 maxWidth 登记 \"none\"（吃满）。依据有两处，互相独立：① design/source/<kit>.html 的参考稿里内容区是 `flex:1` 吃满，没有宽度上限；② design/v2/panel.html 定稿里本皮肤 `.content{max-width:none}`（base :2166、hig :2312、m3 :2805、ant :3216）。页型宽度档已于 2026-12-19 移除，宽度只由这一层决定，改它就等于改设计语言，必须走 §8 偏离登记。门禁见 .e2e/kit-values.mjs 的「内容区宽度」一项。"
   }
 }
