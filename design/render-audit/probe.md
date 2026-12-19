@@ -1,10 +1,10 @@
 # 通用不变量探测 · base
 
-- 覆盖：页面 54/54（数据态 ×2：空态 / 带数据态，后者含超长名称与展开态）· 档位 3/3（1440/1024/390）· 状态读数 117 · 元素 3801
+- 覆盖：页面 54/54（数据态 ×2：空态 / 带数据态，后者含超长名称与展开态）· 档位 3/3（1440/1024/390）· 状态读数 117 · 元素 3771
 - 判据维：8/8 条不变量判据有样本 —— T1 截断 / T2 溢出父盒 / T3 触摸 / T4 对比度 / T5 字号（双档） / T6 兄弟重叠 / T7 零间距 / T8 固定层遮挡 · 8 条不变量判据全部有样本
 - 不在本探针范围（由对稿门禁 design-audit 承担）：几何 x/y/w/h · 底色 · 圆角 · 字号具体值 · 行高 · 内距 · gap · 边框 · 阴影 · 图标尺寸
 - 判据门槛：触摸 32px（触屏档，桌面 24–30 不判红）· 对比度 4.5:1（大字 3:1）· 正文 11px / 标签档 9.5–10.5px 且需命中登记族（DPP §7.14 R1–R3）· 溢出容差 1.5px · 重叠面积 >8px² · 遮挡需先把目标滚到可视区正中再量，>50% 覆盖才算
-- 字号：正文 2129 处 ≥11px · 标签 27 处 9.5–10.5px（已入表 1 族：label-text）· 触控 220/220 达标（其中 0 处位于首屏外，按控件自己声明的热区计，命中校验由 .e2e/settings-2fa.js 在滚到可见后做）
+- 字号：正文 2108 处 ≥11px · 标签 27 处 9.5–10.5px（已入表 1 族：label-text）· 触控 220/220 达标（其中 0 处位于首屏外，按控件自己声明的热区计，命中校验由 .e2e/settings-2fa.js 在滚到可见后做）
 - 主题：不适用（单主题） · 弹层：20/21 层真打开（mClient,mInbound,mExport,mHttps,themePop,cmdOverlay,moreSheet,mQR,mView,mCheck,mSwitch,mDest,mConfirm,mSaveCfg,mSaveTag,mVersions,mDrift,mRollback,mApply,mAdminPass）· 其中流程走到 13 · 条件未开 1（mMustChange）· 真失败 0（无）· 无独立入口未走 0（无）
 - 流程层：13/14 层走到（mQR,mView,mCheck,mSwitch,mDest,mConfirm,mSaveCfg,mSaveTag,mVersions,mDrift,mRollback,mApply,mAdminPass）· 未走到 1（mMustChange）
   - 1440 mQR · 元素 10 · 红点 0
@@ -35,7 +35,7 @@
   - 390 mAdminPass · 元素 7 · 红点 0
   - 1440 mMustChange · 未开：首登强制改密只在「未改密的首次登录」出现，探针既定流程登录后立即改密
   - 390 mMustChange · 未开：首登强制改密只在「未改密的首次登录」出现，探针既定流程登录后立即改密
-- 时间：2026-12-19T02:35:54.989Z
+- 时间：2026-12-19T03:58:11.329Z
 
 | 判据 | 条数 |
 | --- | --- |

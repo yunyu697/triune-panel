@@ -3,7 +3,7 @@
 - kit：Material 3 Design Kit · Material 3 Design Kit (Community) · sha256 `…`
 - 档位：1440 / 1024 / 390 · 页面：overview,inbounds,traffic,outbounds,ops,hostupd,settings,backups,logs
 - 判据：桌面档 = 与 spec 等值；≤960 档 = 可点区短边 ≥32（DPP §7.14 R4），表头与数据行不比高度
-- 时间：2026-12-19T01:16:51.611Z
+- 时间：2026-12-19T04:00:45.311Z
 
 | 档位 | 对象 | 结果 |
 | --- | --- | --- |
