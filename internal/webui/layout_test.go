@@ -481,16 +481,33 @@ func TestMobileInputFontPreventsIOSZoom(t *testing.T) {
 // 整屏表单才看得见。操作条必须吸附在滚动容器底部。
 // bottom 取 0：负值（曾用 -18px / -24px）是把条压进容器底部内边距，代价是滚到底时
 // 最后一行被条盖掉一半；那条内边距改用 .foot::after 补色，既不露缝也不吃内容。
-func TestMobileModalFootSticky(t *testing.T) {
-	css := string(indexHTML)
-	if !strings.Contains(css, ".modal .foot{position:sticky;bottom:0") {
-		t.Error("窄屏弹窗操作条缺 sticky：小屏上「保存」按钮落在视口外")
+// 弹层操作条在三段式下不再吸附，靠 flex 列常驻底部。
+// 早先是「整块滚动 + .foot sticky + 负 bottom」：正文每屏多 4px 滚动，
+// 未滚到底时按钮条压在正文最后一行上（新增入站 390 实测 base −15px / m3 −210px）。
+// 判据因此从「有没有 sticky」改成「滚动是否只发生在正文层」——改回整块滚动必须报红。
+func TestModalScrollsInBodyNotWholeBox(t *testing.T) {
+	css := stripCSSComments(string(indexHTML))
+	for _, frag := range []string{
+		"display:flex;flex-direction:column;overflow:hidden",                                  // .modal 是列，自己不滚
+		".modal>.mbody{flex:1 1 auto;min-height:0;overflow-y:auto",                            // 只有正文滚
+		".modal .foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:9px;margin:0;", // 操作条不滚
+	} {
+		if !strings.Contains(css, frag) {
+			t.Errorf("弹层三段式缺 %q：正文会整块滚或操作条被卷走", frag)
+		}
 	}
-	if !strings.Contains(css, ".modal .foot::after{content:\"\"") || !strings.Contains(css, ".modal .foot::after{height:18px}") {
-		t.Error("吸附条底部补色缺 ::after：条与容器底边会漏一条空白")
+	for _, bad := range []string{
+		".modal .foot{position:sticky", // 操作条吸附会压字
+		".modal .foot::after{",         // 吸附时代的补色伪元素
+	} {
+		if strings.Contains(css, bad) {
+			t.Errorf("操作条回到吸附时代（%q）：正文最后一行会被盖住", bad)
+		}
 	}
-	if strings.Contains(css, ".modal .foot{position:sticky;bottom:-") {
-		t.Error("吸附条 bottom 又写成负值：滚到底时最后一行会被盖住")
+	// 每个弹层都真的被 .mbody 包住，否则那个弹层仍是整块滚（18 个里漏一个就报）。
+	all := string(indexHTML)
+	if n, m := strings.Count(all, `class="modal"`), strings.Count(all, `class="mbody"`); n != m || n == 0 {
+		t.Errorf("弹层 %d 个、mbody %d 个：有弹层没包正文层，仍是整块滚动", n, m)
 	}
 }
 
