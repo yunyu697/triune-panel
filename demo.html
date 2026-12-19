@@ -4542,10 +4542,16 @@ html[data-skin="base"] .ap-card th:first-child,html[data-skin="base"] .ap-card t
 html[data-skin="base"] .ap-card th:last-child,html[data-skin="base"] .ap-card td:last-child{padding-right:20px}
 html[data-skin="base"] .ap-card tbody tr:hover td{background:var(--hover)}
 html[data-skin="base"] .ap-card td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px;color:var(--text-2)}
- .ap-log-h{display:flex;align-items:center;gap:10px;padding:14px 20px 12px;border-bottom:1px solid var(--line-2)}
- .ap-log-h .spacer{flex:1}
- .ap-log-h b{font-size:13px;font-weight:600}
- .ap-log-h .muted{font-size:11.5px}
+ /* 这一行是「区块标题 + 一句说明 + 右端一个口径开关」。三处都是 flex 子项，
+   默认 flex-shrink:1 且中文可在任意字符间断行：窗口一窄，「入口 → 路由」被压成
+   「入口 → 路 / 由」、「按匹配顺序」压成「按匹配顺 / 序」。这不是排版决定，是压缩
+   的副作用。标签一律不拆字，装不下时整段换行到第二行（flex-wrap），可伸缩的只有
+   spacer。内核下拉按最长选项（sing-box）取值：文字 60 + 箭头与内距，取 180。 */
+ .ap-log-h{display:flex;align-items:center;gap:10px;padding:14px 20px 12px;border-bottom:1px solid var(--line-2);flex-wrap:wrap;row-gap:6px}
+ .ap-log-h .spacer{flex:1 1 0;min-width:0}
+ .ap-log-h b{font-size:13px;font-weight:600;flex:0 0 auto;white-space:nowrap}
+ .ap-log-h .muted{font-size:11.5px;flex:0 0 auto;white-space:nowrap}
+ .ap-log-h .ob-sel{flex:0 0 auto;width:180px;min-width:0}
 html[data-skin="base"] .ap-log{margin:0;padding:12px 20px 16px;border:none;background:none;
   font:400 11.5px/1.7 var(--mono);max-height:360px}
 html[data-skin="base"] .ap-foot{font-size:12px;line-height:1.7;margin:0;padding:0 2px}
