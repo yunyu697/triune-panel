@@ -1707,6 +1707,8 @@ html[data-skin="hig"] #qh-pop{background:var(--glass,var(--card));backdrop-filte
 }
 
 /* ============ Toast ============ */
+/* 浮层开着时 toast 落到底部：顶部会和弹层标题、关闭按钮抢位置。 */
+body[data-overlay] .toasts{top:auto;bottom:calc(124px + env(safe-area-inset-bottom))}
 .toasts{position:fixed;top:calc(18px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));
   z-index:200;display:flex;flex-direction:column;gap:9px;pointer-events:none}
 /* 手机横幅：左右各留 12px，别让长提示（导入结果、错误信息）顶出屏幕 */
@@ -4825,8 +4827,8 @@ html body .card table td:first-child{padding-left:0}
 
       <!-- 四个快捷动作一行：都在这一屏里能把事推进一步，不跳页完成 -->
       <div class="ov-acts">
-        <button class="btn" data-ov-act data-act="ovApplyAll">应用全部修订</button>
-        <button class="btn" data-ov-act data-act="ovRestartCore">重启内核</button>
+        <button class="btn need-admin" data-ov-act data-act="ovApplyAll">应用全部修订</button>
+        <button class="btn need-admin" data-ov-act data-act="ovRestartCore">重启内核</button>
         <button class="btn" data-ov-act data-act="ovSpeedTest">测速</button>
         <button class="btn" data-ov-act data-act="ovNewBackup">新建备份</button>
       </div>
@@ -5202,7 +5204,7 @@ html body .card table td:first-child{padding-left:0}
           <button class="btn sm" data-act="ibBatchAll">全选</button>
           <button class="btn sm" data-act="ibBatchEnable">启用</button>
           <button class="btn sm" data-act="ibBatchDisable">停用</button>
-          <button class="btn sm danger" data-act="ibBatchDel">删除</button>
+          <button class="btn sm danger need-admin" data-act="ibBatchDel">删除</button>
           <button class="btn sm" data-act="ibBatchExit">取消</button>
         </div>
         <div class="tbl-wrap"><table>
@@ -5555,7 +5557,7 @@ html body .card table td:first-child{padding-left:0}
           <div class="full"><label>新版本二进制 URL</label><input id="up_url" class="input" placeholder="https://.../triune-panel-<平台>-<架构>"></div>
           <div class="full"><label>sha256（可选）</label><input id="up_sha" class="input mono"></div>
         </div>
-        <button class="btn primary" data-act="selfUpdate">下载并更新重启</button>
+        <button class="btn primary need-admin" data-act="selfUpdate">下载并更新重启</button>
         <span class="spacer"></span>
         <button class="btn" data-act="loadPanelBackups">查看历史备份</button>
       </div>

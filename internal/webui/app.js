@@ -1155,6 +1155,10 @@ function syncBodyLock(){
   // 浮层，漏掉任一个窄屏上手指一拖背后的文档就跟着滚。
   const layer = document.querySelector(".cmd-overlay.show,.more-sheet.show") ? "hidden" : "";
   document.body.style.overflow = modal || layer;
+  // 浮层开着时把 toast 挪到下方：顶部 toast 会盖住弹层标题和右上关闭按钮，
+  // 提示还没看完，用户先找不到自己开的是哪个弹层、也点不到关。
+  const anyOverlay = !!document.querySelector(".overlay.show,.cmd-overlay.show,.more-sheet.show");
+  document.body.toggleAttribute("data-overlay", anyOverlay);
 }
 function ask(title, text) {
   return new Promise(resolve => {
@@ -2907,7 +2911,7 @@ function renderBackupTable() {
       <td>${escHtml(contents || "—")}</td>
       <td class="ta-r">
         <button class="lnk" data-act="restoreBackup" data-args="${escJson([e.key])}">恢复</button>
-        <button class="lnk dim" data-act="deleteOneBackup" data-args="${escJson([e.key])}">删除</button>
+        <button class="lnk dim need-admin" data-act="deleteOneBackup" data-args="${escJson([e.key])}">删除</button>
       </td>
     </tr>`;
   }).join("");
@@ -3726,7 +3730,7 @@ function renderClients() {
       <button class="btn sm" title="复制这条用户的完整凭据，便于手工导入客户端" data-act="copyCred" data-args="${escJson([c.credential])}">复制凭据</button>
       <button class="btn sm" title="生成订阅/节点二维码，手机扫码即用" data-act="userQRSub" data-args="${escJson([c.sub_token,c.name])}">二维码</button>
       <button class="btn sm" title="重置后旧订阅链接立即失效" data-act="resetSubToken" data-args="${escJson([c.id])}">重置订阅</button>
-      <button class="btn sm danger" data-act="delClient" data-args="${escJson([c.id])}">删除</button></div></details>`;
+      <button class="btn sm danger need-admin" data-act="delClient" data-args="${escJson([c.id])}">删除</button></div></details>`;
     const ops = m
       ? '<span class="muted" style="font-size:12px">只读</span>'
       : `<button class="btn sm" data-act="openClientModal" data-args="${escJson([c.id])}">编辑</button>${more}`;
@@ -3910,7 +3914,7 @@ function renderInbounds() {
         ${i.draft ? `<button class="btn sm" data-act="promoteInbound" data-args="${escJson([i.id])}">取消草稿</button>` : ""}
         <button class="btn sm" data-act="cloneInbound" data-args="${escJson([i.id])}" title="同协议换个端口再建一条，TLS/传输设置一并带过去">复制</button>
         <button class="btn sm" data-act="openExportModal" data-args="${escJson([i.id])}">导出</button>
-        <button class="btn sm danger" data-act="delInbound" data-args="${escJson([i.id])}">删除</button></div></details></td></tr>`;
+        <button class="btn sm danger need-admin" data-act="delInbound" data-args="${escJson([i.id])}">删除</button></div></details></td></tr>`;
   }).join("") || (filtered
     ? `<tr class="ib-empty-tr"><td colspan="9" class="empty">没有符合条件的入站，换个词或把筛选清空</td></tr>`
     : `<tr class="ib-empty-tr"><td colspan="9" class="empty">还没有入站，点右上角「新建入站」建一条</td></tr>`);
@@ -7010,7 +7014,7 @@ function renderSavedConfigs() {
         <button class="btn sm" data-act="regenerateConfig" data-args="${escJson([c.id])}"
                 title="用保存时的参数重新生成，节点变了也不用重新点一遍">重新生成</button>
         <button class="btn sm" data-act="editConfig" data-args="${escJson([c.id])}">改名</button>
-        <button class="btn sm danger" data-act="deleteConfig" data-args="${escJson([c.id])}">删除</button>
+        <button class="btn sm danger need-admin" data-act="deleteConfig" data-args="${escJson([c.id])}">删除</button>
       </td></tr>`;
   }).join("") || `<tr><td colspan="8" class="empty">还没有保存的配置。到「配置生成」页生成后点「保存配置」。</td></tr>`;
 
@@ -9713,7 +9717,7 @@ function extRow(n) {
     <td style="white-space:normal">${state}</td>
     <td class="ta-r" style="white-space:nowrap">
       <button class="btn sm" data-act="editExternal" data-args="${escJson([n.id])}">编辑</button>
-      <button class="btn sm danger" data-act="delExternal" data-args="${escJson([n.id])}">删除</button>
+      <button class="btn sm danger need-admin" data-act="delExternal" data-args="${escJson([n.id])}">删除</button>
     </td></tr>`;
 }
 
@@ -11334,7 +11338,7 @@ async function loadComponents() {
       <td><span class="badge b-ok">运行中</span></td>
       <td><div class="upd-acts">
         <button class="btn sm" data-act="fetchVersions" data-args='["panel"]'>版本列表</button>
-        <button class="btn sm" data-act="panelRollbackDlg">回滚</button></div></td></tr>`);
+        <button class="btn sm need-admin" data-act="panelRollbackDlg">回滚</button></div></td></tr>`);
     for (const c of compData.cores) {
       const st = c.running ? '<span class="badge b-ok">运行中</span>'
         : c.version_error ? `<span class="badge b-warn" title="${escHtml(c.version_error)}">二进制异常</span>`
@@ -11345,7 +11349,7 @@ async function loadComponents() {
              ${channelOptions(c.component)}</select>
            <button class="btn sm" data-act="fetchVersions" data-args="${escJson([c.component,true])}" aria-label="一键安装 ${escHtml(c.component)}">一键安装</button>`;
       const rb = c.backups && c.backups.length
-        ? `<button class="btn sm" data-act="coreRollbackDlg" data-args="${escJson([c.component])}">回滚(${c.backups.length})</button>` : "";
+        ? `<button class="btn sm need-admin" data-act="coreRollbackDlg" data-args="${escJson([c.component])}">回滚(${c.backups.length})</button>` : "";
       rows.push(`<tr>
         <td><b>${escHtml(c.component)}</b></td>
         <td class="muted mono upd-bin" title="${escHtml(c.bin || "")}">${escHtml(c.bin || "未配置路径")}</td>
@@ -12028,7 +12032,7 @@ async function loadAdmins() {
       if (a.role !== "owner") {
         ops.push(`<button class="btn sm" data-act="toggleAdmin" data-args="${escJson([a.id,!a.enabled])}">${a.enabled ? "停用" : "启用"}</button>`);
         ops.push(`<button class="btn sm" data-act="resetAdminPassword" data-args="${escJson([a.id,a.username])}">重置密码</button>`);
-        ops.push(`<button class="btn sm danger" data-act="deleteAdmin" data-args="${escJson([a.id,a.username])}">删除</button>`);
+        ops.push(`<button class="btn sm danger need-admin" data-act="deleteAdmin" data-args="${escJson([a.id,a.username])}">删除</button>`);
       } else {
         ops.push('<span class="muted" style="font-size:12px">受保护</span>');
       }
