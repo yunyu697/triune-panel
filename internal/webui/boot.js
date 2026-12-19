@@ -94,7 +94,13 @@ var BOOT_RADII = ["sharp", "normal", "soft"];
   var density = "comfortable", radius = "normal";
   try {
     if (window.localStorage) {
-      if (localStorage.getItem("triune_token")) boot = "app";
+      /* 有 token 只证明「本机记得身份」，不证明服务端还认它：面板重启（发版必
+         重启）、改密、24h 过期都会让服务端那条内存会话消失，而 localStorage
+         里的 token 还在。直接按 token 画主界面，就是用户反复看到的那一幕——
+         打开先闪一下概览页，再被 401 打回登录页。
+         所以先落 pending：首帧两层都不画（只留 body 底色），等 app.js 第一次
+         /api/status 回来，showApp() 或 showLogin() 各自撤标记。 */
+      if (localStorage.getItem("triune_token")) boot = "pending";
       view = localStorage.getItem("triune_view") || "";
       // 旧页面名先展开成「合并后的页 + 那一段」。别名本身已经指明要看哪一段，
       // 下面按存储恢复分段时不再覆盖它——否则会退回到默认段。
@@ -137,6 +143,15 @@ var BOOT_RADII = ["sharp", "normal", "soft"];
 
   var root = document.documentElement;
   root.setAttribute("data-boot", boot);
+  /* pending 的兜底：正常情况下 app.js 拿到第一次 /api/status 就会 showApp() 或
+     showLogin()，顺手撤掉标记。万一那个往返卡住（弱网、代理劫持、服务端半死），
+     160ms 后按本地会话乐观显示主界面——退化成旧行为，也好过让用户对着纯底色
+     干等。160ms 是「本地访问几乎无感、远程访问还不至于被当成卡死」的折中。 */
+  if (boot === "pending") {
+    setTimeout(function () {
+      if (root.getAttribute("data-boot") === "pending") root.setAttribute("data-boot", "app");
+    }, 160);
+  }
   // 主题与登录态无关：登录页也用同一套配色，深色偏好下不该先亮一帧。
   root.setAttribute("data-mode", mode);
   root.setAttribute("data-scheme", scheme);
@@ -146,17 +161,17 @@ var BOOT_RADII = ["sharp", "normal", "soft"];
   else root.setAttribute("data-radius", radius);
   // 概览是 HTML 默认页，不需要标记；只有停在别处时才需要首帧纠偏，
   // 这样「属性存在但值没匹配上」的风险面只剩这一种情况，且已被白名单挡住。
-  if (boot === "app" && view !== "overview" && BOOT_VIEWS.indexOf(view) >= 0) {
+  if (boot !== "guest" && view !== "overview" && BOOT_VIEWS.indexOf(view) >= 0) {
     root.setAttribute("data-boot-view", view);
   }
   // 只在设置页打：别的页面里带着它，CSS 会白藏一遍设置页的卡片。
   // common 也要打——否则首帧是「三组卡片全显示」，app.js 收起来时又是一跳。
-  if (boot === "app" && view === "settings") {
+  if (boot !== "guest" && view === "settings") {
     root.setAttribute("data-boot-sect", sect);
   }
   // 合并页的页内分段：同样只在目标页打。别的页面带着它，CSS 会白藏一遍
   // 那一页里同名属性的卡片。
-  if (boot === "app" && vsect && BOOT_VIEW_SECTS[view]) {
+  if (boot !== "guest" && vsect && BOOT_VIEW_SECTS[view]) {
     root.setAttribute("data-boot-vsec", view + ":" + vsect);
   }
 })();

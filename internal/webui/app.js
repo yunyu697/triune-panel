@@ -167,12 +167,14 @@ const ICONS = {
   clients:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   traffic:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
   import:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
-  apply:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  /* 重心校准：apply 原 bbox 中心 x=12.5，整体左移 0.5 回到网格中心 */
+  apply:'<g transform="translate(-.5 0)"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></g>',
   configs:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   audit:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/>',
   // 备份管理：叠放的磁盘 + 时钟，和「配置管理」的下载托盘区分开
-  backups:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v6c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 11v6c0 1.7 4 3 9 3s9-1.3 9-3v-6"/><path d="M12 12v4l2.5 1.5"/>',
+  /* 重心校准：backups 原 bbox 中心 y=11，整体下移 1 回到网格中心 */
+  backups:'<g transform="translate(0 1)"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v6c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 11v6c0 1.7 4 3 9 3s9-1.3 9-3v-6"/><path d="M12 12v4l2.5 1.5"/></g>',
   // 主机状态：主板 + 体检折线（不叫「优化」——这一页主要是来看结果的）
   hostopt:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M6 12l3-4 3 3 4-5"/>',
   // 更新与证书：环形箭头（升级）。与「备份管理」的磁盘叠层区分开。
@@ -12292,3 +12294,52 @@ if (DEMO) {
       .catch(() => {});
   }
 } else if (!UPD_HANDOFF) showLogin();
+
+/* 问号提示（.qh + data-qh）：解释性文字收进按钮，悬停 / 键盘聚焦 / 点击时展开。
+   气泡是 body 下的一层 fixed 元素：卡片与表格都是 overflow 容器，挂在按钮内部的
+   绝对定位气泡会被裁掉，而且滚动时位置就错了。这里只做三件事——把按钮矩形换成
+   气泡矩形、贴边夹取、下方放不下就翻到上方；滚动与 Esc 一律收起。 */
+(() => {
+  const pop = document.createElement("div");
+  pop.id = "qh-pop";
+  pop.setAttribute("role", "tooltip");
+  document.body.appendChild(pop);
+  let cur = null;
+
+  const hide = () => { cur = null; pop.classList.remove("on"); };
+
+  const show = el => {
+    const text = el.getAttribute("data-qh");
+    if (!text) return;
+    cur = el;
+    pop.textContent = text;
+    pop.classList.add("on");
+    const r = el.getBoundingClientRect();
+    const b = pop.getBoundingClientRect();
+    const left = Math.max(8, Math.min(r.left + r.width / 2 - b.width / 2, innerWidth - b.width - 8));
+    let top = r.bottom + 8;
+    if (top + b.height > innerHeight - 8) top = r.top - b.height - 8;
+    pop.style.left = left + "px";
+    pop.style.top = Math.max(8, top) + "px";
+  };
+
+  document.addEventListener("pointerover", e => {
+    const el = e.target.closest && e.target.closest(".qh");
+    if (el && el !== cur) show(el);
+  });
+  document.addEventListener("pointerout", e => {
+    const el = e.target.closest && e.target.closest(".qh");
+    if (el && !el.contains(e.relatedTarget)) hide();
+  });
+  document.addEventListener("focusin", e => {
+    const el = e.target.closest && e.target.closest(".qh");
+    if (el) show(el);
+  });
+  document.addEventListener("focusout", e => {
+    if (e.target.closest && e.target.closest(".qh")) hide();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && cur) hide();
+  });
+  addEventListener("scroll", hide, true);
+})();

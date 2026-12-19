@@ -350,94 +350,87 @@ func TestTableHeaderRoundsOnlyTop(t *testing.T) {
 	}
 }
 
-// TestLoginSplitLayoutIsGuarded 把登录页「左侧中间登录 + 右侧同材质品牌面板」
-// 的最终效果参数钉住。三条最容易在后续改样式时被顺手破坏的约束：
-//  1. #login 必须是 flex —— boot.js 首帧显隐、view-restore / first-paint-server
-//     的 e2e 都按 computedStyle(#login).display === "flex" 判，改 grid 会假红；
-//  2. 玻璃只叠在文末守卫块里，基础规则必须是不透明实底（X5 兜底）；登录卡片
-//     和背景模糊圆都不能带入场动画 / filter 离屏层——2x DPR 下它们会和
-//     backdrop-filter 抢合成层，把卡片下半截的表单整个吞掉（实测）；
-//  3. 登录表单的 id / data-act 一个都不能少。右侧面板是纯展示，重排 DOM 时
-//     漏掉任何一个都会让登录直接失效，而不是报个错让人看见。
-func TestLoginSplitLayoutIsGuarded(t *testing.T) {
+// TestLoginCenteredLayoutIsGuarded 把登录页「品牌底 + 居中登录卡」的最终效果
+// 参数钉住。四条最容易在后续改样式时被顺手破坏的约束：
+//  1. #login 必须是 flex 且真的居中 —— boot.js 首帧显隐、view-restore /
+//     first-paint-server 的 e2e 都按 computedStyle(#login).display === "flex" 判，
+//     改 grid 会连带着假红；居中靠 align-items + justify-content 两条，少一条
+//     卡片就滑到角落里，而截图对比根本不会跑到登录页去看。
+//  2. 品牌底只有品牌蓝与白：变量定义在 .login-wrap 上、深色模式另给一组。
+//     缺了深色那组，整屏 #1b6de0 在暗房里自发光，会把卡片本身压下去。
+//  3. 背景层必须 absolute + z-index:0 + pointer-events:none：少了最后一条，
+//     那层会把登录表单的点击全部吃掉，表现为「按钮点了没反应」。
+//  4. 玻璃只叠在文末守卫块里，基础规则必须是不透明实底（X5 兜底）；不许入场动画
+//     与 filter 模糊圆——2x DPR 下会和卡片阴影抢合成层。
+func TestLoginCenteredLayoutIsGuarded(t *testing.T) {
 	html := string(indexHTML)
 	css := stripCSSComments(html)
 
-	// 1. 两栏：左栏固定 44% 且内部居中，右栏吃掉剩余宽度并填到整屏高度
+	// 1. 居中 + 品牌蓝渐变底
 	wrap := cssRule(t, css, ".login-wrap")
 	for _, frag := range []string{
-		"display:flex", "align-items:stretch",
-		"gap:var(--float-gap)", "padding:var(--float-gap)",
-		"background-color:transparent", // 露出 body 点阵，玻璃才有东西可糊
-		"radial-gradient(circle at 1px 1px,var(--grid) 1px",
+		"display:flex", "align-items:center", "justify-content:center",
+		"background:linear-gradient(135deg,var(--lb-a),var(--lb-b))",
 	} {
 		if !strings.Contains(wrap, frag) {
-			t.Errorf("登录页两栏布局缺 %q：悬浮玻璃与最终效果图不一致", frag)
+			t.Errorf("登录页不再是居中单栏（.login-wrap 缺 %q）", frag)
+		}
+	}
+
+	// 2. 品牌底色板：浅色一组、深色一组，都不跟 data-scheme 走
+	for _, frag := range []string{
+		"--lb-a:#2b7ceb", "--lb-b:#0f4fa8",
+		`html[data-mode="dark"] .login-wrap{--lb-a:#123a78`,
+	} {
+		if !strings.Contains(css, frag) {
+			t.Errorf("登录页品牌底色板缺 %q：深色下会整屏发光 / 浅色下没有品牌蓝", frag)
+		}
+	}
+
+	// 3. 背景层：铺满、压在卡片之下、不吃指针
+	bg := cssRule(t, css, ".lb-bg")
+	for _, frag := range []string{"position:absolute", "top:0", "bottom:0", "left:0",
+		"z-index:0", "pointer-events:none"} {
+		if !strings.Contains(bg, frag) {
+			t.Errorf("品牌背景层缺 %q：会把登录表单的点击吃掉或盖住卡片", frag)
 		}
 	}
 	left := cssRule(t, css, ".login-left")
-	for _, frag := range []string{"flex:0 0 44%", "align-items:center", "justify-content:center"} {
-		if !strings.Contains(left, frag) {
-			t.Errorf("登录卡片没落在左侧中间（.login-left 缺 %q）", frag)
-		}
-	}
-	aside := cssRule(t, css, ".login-aside")
-	for _, frag := range []string{"flex:1 1 0", "var(--float-shadow)", "var(--r-xl)",
-		"flex-direction:column", "overflow:hidden"} {
-		if !strings.Contains(aside, frag) {
-			t.Errorf("右侧品牌面板缺 %q：右半屏会显得空 / 浮不起来", frag)
-		}
-	}
-	if !strings.Contains(cssRule(t, css, ".login-card"), "var(--float-shadow)") {
-		t.Error("登录卡片没用 --float-shadow：与主界面的玻璃卡片不同材质")
+	if !strings.Contains(left, "position:relative") || !strings.Contains(left, "z-index:1") {
+		t.Error("登录卡片层没压在背景之上（.login-left 缺 position:relative / z-index:1）")
 	}
 
-	// 2. 玻璃是「增强」：基础实底 + 文末守卫块叠加，且只能在那里叠加
-	cardBase := cssRule(t, css, ".login-card")
-	asideBase := cssRule(t, css, ".login-aside")
-	if strings.Contains(cardBase, "var(--glass)") || strings.Contains(asideBase, "var(--glass)") {
-		t.Error("登录页基础规则直接写了 var(--glass)：X5 没有 backdrop-filter，表单会透出背景")
+	// 4. 卡片：不透明实底、品牌底专用阴影、不播入场动画
+	card := cssRule(t, css, ".login-card")
+	if strings.Contains(card, "var(--glass)") {
+		t.Error("登录卡片基础规则直接写了 var(--glass)：X5 没有 backdrop-filter，表单会透出背景")
 	}
-	if !strings.Contains(css, ".login-card,.login-aside{") {
-		t.Error("玻璃守卫块没带上登录卡片与品牌面板：登录页会退回两块实色板")
+	if !strings.Contains(card, "rgba(3,18,46,") {
+		t.Error("登录卡片没用品牌底专用阴影：白卡压在品牌蓝上会像一张贴纸")
 	}
-	// 3. 合成层防线：入场动画 / filter 模糊圆都必须不存在
+	if !strings.Contains(css, ".login-card{") || !strings.Contains(strings.Split(css, "backdrop-filter")[0], ".login-card{") {
+		t.Error("玻璃守卫块没带上登录卡片：登录页会退成一块实色板")
+	}
 	for _, bad := range []string{"animation:float", "animation:pop", "@keyframes float"} {
 		if strings.Contains(css, bad) {
-			t.Errorf("登录页又引入了 %q：2x DPR 下会与 backdrop-filter 抢合成层，表单下半截会消失", bad)
+			t.Errorf("登录页又引入了 %q：2x DPR 下会与卡片阴影抢合成层", bad)
 		}
 	}
-	// 4. 窄屏与矮窗口
-	block := cssBlock(t, css, "@media (max-width:960px){")
-	for _, frag := range []string{
-		".login-wrap{flex-direction:column", ".login-aside{order:-1",
-		".la-features,.la-orbit,.la-safe{display:none}",
-	} {
-		if !strings.Contains(block, frag) {
-			t.Errorf("窄屏登录页缺 %q：手机上会把表单挤到要滚两屏", frag)
-		}
-	}
+
+	// 5. 矮窗口只收紧卡片内距，不再靠压缩右栏文案腾高度
 	if !strings.Contains(css, "@media (max-height:760px){") {
-		t.Error("缺矮窗口收紧规则：笔记本半屏时登录页会被说明文字撑出整页滚动条")
+		t.Error("缺矮窗口收紧规则：笔记本半屏时卡片会被内距撑出滚动条")
 	}
-	// 5. 右侧必须有实质内容，且登录表单的挂钩一个都不能丢
-	if n := strings.Count(html, `class="la-feature"`); n != 3 {
-		t.Errorf("右侧特性条有 %d 条（应为 3）：右半屏会显得空", n)
-	}
+
+	// 6. 背景层的品牌几何必须在，且表单挂钩一个都不能丢
 	for _, frag := range []string{
-		`class="la-orbit"`, `class="la-foot"`, `class="login-aside"`,
-		`id="lu"`, `id="lp"`, `id="lcode"`, `id="l2fa_row"`, `id="l2fa_resend"`,
-		`id="forgot_hint"`, `id="demoTag"`, `id="login_ver"`, `id="login_last"`,
+		`class="lb-bg"`, `class="lb-mark"`, `id="lu"`, `id="lp"`, `id="lcode"`,
+		`id="l2fa_row"`, `id="l2fa_resend"`, `id="forgot_hint"`, `id="demoTag"`,
 		`data-act="login"`, `data-enter="login"`, `data-act="loginResend"`,
 	} {
 		if !strings.Contains(html, frag) {
-			t.Errorf("登录页重排后丢了 %q：登录流程会失效", frag)
+			t.Errorf("登录页重排后丢了 %q：品牌底缺件或登录流程会失效", frag)
 		}
-	}
-	// 说明文字必须单独认 class：图标本身也是 span，写 .la-feature span 会把它
-	// 一起 margin-left:auto 推到中间（浅色截图里三行图标全歪了）。
-	if !strings.Contains(css, ".la-feature .la-note{") {
-		t.Error("特性条说明没用 .la-note：图标会被 margin-left:auto 推到中间")
 	}
 }
 
@@ -881,8 +874,9 @@ func TestAuth2FAMethodSwitchShowsOnePane(t *testing.T) {
 	}
 }
 
-// 排障卡的长说明属于解释层，默认面只留「做什么」和两个动作。
-// opkg 安装、脚本在哪跑这些内容必须进折叠组，不能继续占卡片正文。
+// 排障卡的长说明属于解释层，默认面只留「做什么」和动作。
+// opkg 安装、脚本在哪跑这些内容必须收进问号气泡（data-qh），不能继续占卡片正文；
+// 说明也不能是默认展开的裸段落。
 func TestDiagInstructionsStayFolded(t *testing.T) {
 	html := string(indexHTML)
 	i := strings.Index(html, `id="set_card_diag"`)
@@ -897,19 +891,22 @@ func TestDiagInstructionsStayFolded(t *testing.T) {
 	}
 	card := html[i : i+end]
 	act := strings.Index(card, `data-act="downloadCheckScript"`)
-	fold := strings.Index(card, `<details class="hint-more"`)
-	opkg := strings.Index(card, `opkg update`)
-	closeFold := strings.Index(card[fold:], `</details>`)
-	if act < 0 || fold < 0 || opkg < 0 {
-		t.Fatalf("排障卡结构不完整：act=%d fold=%d opkg=%d", act, fold, opkg)
+	qh := strings.Index(card, `class="qhrow"`)
+	if act < 0 || qh < 0 {
+		t.Fatalf("排障卡结构不完整：act=%d qh=%d", act, qh)
 	}
-	if fold < act {
-		t.Error("说明折叠组跑到动作前面：默认面又被长文占满")
+	if qh < act {
+		t.Error("说明问号跑到动作前面：默认面又被长文占满")
 	}
-	if closeFold < 0 || opkg > fold+closeFold {
-		t.Error("opkg 安装说明不在折叠组内：默认面仍会看到依赖细节")
+	// 动作到问号之间是默认面，不该出现依赖细节。
+	if face := card[act:qh]; strings.Contains(face, "opkg") || strings.Contains(face, "OpenWrt") || strings.Contains(face, "dig") {
+		t.Error("依赖细节仍在默认面：应只留在 data-qh 气泡里")
 	}
-	if strings.Contains(card[:fold], `OpenWrt`) {
-		t.Error("OpenWrt 说明仍在折叠组之前")
+	// 细节必须在气泡内容里，否则说明等于被删掉。
+	if tail := card[qh:]; !strings.Contains(tail, "opkg update") {
+		t.Error("opkg 安装说明不在问号气泡里：说明内容丢失")
+	}
+	if strings.Contains(card, `<details class="hint-more"`) {
+		t.Error("排障卡仍有展开组：说明应直接收进问号")
 	}
 }

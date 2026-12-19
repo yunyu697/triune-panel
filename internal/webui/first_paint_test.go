@@ -37,8 +37,9 @@ func TestFirstPaintTheme(t *testing.T) {
 			t.Errorf("boot.js 缺少 %q：主题会等 app.js 才生效，刷新时仍闪", s)
 		}
 	}
-	// 主题对未登录也要生效（登录页同样用这套配色），不能塞在 boot==="app" 分支里。
-	mi, ai := strings.Index(boot, `setAttribute("data-mode"`), strings.Index(boot, `if (boot === "app"`)
+	// 主题对未登录也要生效（登录页同样用这套配色），不能塞在登录态分支里。
+	// 登录态分支现在写作 `boot !== "guest"`（pending 也算非 guest，见 boot.js）。
+	mi, ai := strings.Index(boot, `setAttribute("data-mode"`), strings.Index(boot, `if (boot !== "guest"`)
 	if mi < 0 || ai < 0 || mi > ai {
 		t.Error("boot.js 的主题设置必须放在登录态判断之前，否则登录页也会闪")
 	}

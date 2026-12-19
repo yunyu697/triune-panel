@@ -35,7 +35,7 @@ func TestFirstPaintSettingsSection(t *testing.T) {
 	for _, s := range []string{
 		`localStorage.getItem("triune_settings_sect")`,
 		`BOOT_SECTS.indexOf(savedSect) >= 0`,
-		`boot === "app" && view === "settings"`,
+		`boot !== "guest" && view === "settings"`,
 		`setAttribute("data-boot-sect", sect)`,
 	} {
 		if !strings.Contains(boot, s) {

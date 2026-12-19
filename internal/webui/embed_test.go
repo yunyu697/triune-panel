@@ -68,10 +68,14 @@ func TestFirstPaintBootGuard(t *testing.T) {
 	if !strings.Contains(head, `<script src="/assets/boot.js"></script>`) {
 		t.Error("index.html 的 <head> 里没有同步加载 boot.js（首屏仍会闪登录页）")
 	}
-	// 2) CSS 必须据此在首帧把登录页藏掉、把主界面显示出来。
+	// 2) CSS 必须据此在首帧把登录页藏掉、把主界面显示出来；存着 token 但还没
+	//    跟服务端确认过的那一帧（pending）两层都要藏：否则服务端会话已消失时，
+	//    用户会先看见一帧概览再被打回登录页。
 	for _, rule := range []string{
 		`html[data-boot="app"] #login{display:none!important}`,
 		`html[data-boot="app"] #app{display:flex!important}`,
+		`html[data-boot="pending"] #login{display:none!important}`,
+		`html[data-boot="pending"] #app{display:none!important}`,
 	} {
 		if !strings.Contains(html, rule) {
 			t.Errorf("index.html 缺少首屏规则 %q", rule)
