@@ -1056,13 +1056,24 @@ function labelize(root){
       // 最后一道：用 id 当名字，至少读屏不会只报「编辑框」
       if (ctl.id) ctl.setAttribute("aria-label", ctl.id.replace(/_/g, " "));
     });
+  // 3) 窄屏卡片化的表格：表头在 700 以下被隐藏，值里又没有字段名，
+  //    「admin（我） 正常 超级管理员 已开启」四个短词混排，看不出谁是谁。
+  //    把表头文字写到每个 td 的 data-th，供 CSS 的 td::before 显示。
+  scope.querySelectorAll("table.adm-tbl").forEach(t => {
+    const ths = Array.prototype.map.call(t.querySelectorAll("thead th"), th => clean(th.textContent));
+    t.querySelectorAll("tbody tr").forEach(tr => {
+      Array.prototype.forEach.call(tr.children, (td, i) => {
+        if (ths[i] && !td.hasAttribute("data-th")) td.setAttribute("data-th", ths[i]);
+      });
+    });
+  });
 }
 function openModal(id){
   const ov = $(id);
   if (!lastOpenOverlay()) FOCUS_BACK = document.activeElement;
   ov.classList.add("show");
   // 上次关掉时停在中段的弹窗，再打开应该从头看；顺带重算表格横滑提示
-  const m = ov.querySelector(".modal"); if (m) m.scrollTop = 0;
+  const m = ov.querySelector(".modal>.mbody") || ov.querySelector(".modal"); if (m) m.scrollTop = 0;
   markScrollableTables();
   syncBodyLock();
   labelize(ov);
@@ -9604,7 +9615,7 @@ function renderOutbounds(j) {
     const rows = rules.map(r => `
       <div class="ob-rule">
         <span class="chip ghost">${r.index}</span>
-        <span class="ob-cond" title="${escHtml(r.summary || "")}">${escHtml(r.summary || "—")}</span>
+        <span class="ob-cond" title="${escHtml(r.summary || "—")}">${escHtml(r.summary || "—")}</span>
         <span class="ob-arrow">→</span>
         <span class="mono">${escHtml(r.outbound || "—")}</span>
         <span class="ob-src">${r.source === "panel" ? "面板" : "导入"}</span>
@@ -9612,7 +9623,7 @@ function renderOutbounds(j) {
     rows.push(`
       <div class="ob-rule">
         <span class="chip ghost">默认</span>
-        <span class="ob-cond">其余流量</span>
+        <span class="ob-cond" title="其余流量">其余流量</span>
         <span class="ob-arrow">→</span>
         <span class="mono">final · ${escHtml((outs[0] && outs[0].tag) || "direct")}</span>
         <span class="ob-src">内置</span>
@@ -12017,6 +12028,8 @@ async function loadAdmins() {
         <td class="muted ta-r" style="font-size:12px">${a.last_login ? escHtml(a.last_login) : "—"}</td>
         <td class="ta-r">${ops.join(" ")}</td></tr>`;
     }).join("");
+    // 表格是刚写进去的：卡片形态要靠 labelize 把 thead 文字抄成 data-th。
+    labelize();
   } catch (e) { toast(e.message, "err"); }
 }
 

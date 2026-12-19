@@ -423,8 +423,11 @@ html[data-boot-vsec="gen:saved"] .vsec-seg button[data-vsec-go="saved"]{
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 42%,transparent)}
 .muted{color:var(--muted);font-size:12px}
 .mono{font-family:var(--mono);font-size:12px}
-/* 正文里的行内跳转：长得像链接，行为是按钮（不占一个按钮的体量） */
-.lnk{border:none;background:none;color:var(--acc-text);font:inherit;cursor:pointer;padding:0;white-space:nowrap;
+/* 正文里的行内跳转：长得像链接，行为是按钮（不占一个按钮的体量）。
+   原来是 28×22 / 27×22 / 26×16 / 25×20 四种互不相同的尺寸 = 同族不同档；
+   这里统一最小高度 24、字随上下文、横向不留白。 */
+.lnk{border:none;background:none;color:var(--acc-text);font:inherit;cursor:pointer;padding:0 1px;white-space:nowrap;
+  display:inline-flex;align-items:center;min-height:24px;
   text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px}
 .lnk:hover{color:var(--acc)}
 /* 强调色只走一个色相：渐变只做同一色相的明度过渡，不再蓝→紫跨色相。 */
@@ -713,6 +716,11 @@ html[data-skin="base"] .view-inner>.card{margin-bottom:0}
 .card h3{font-size:15px;font-weight:650;margin-bottom:15px;display:flex;align-items:center;gap:9px;letter-spacing:.2px}
 .card h3 .spacer{flex:1}
 .card h3 .hint{font-size:11.5px;font-weight:400;color:var(--muted)}
+/* 问号并入标题行后不再需要额外外边距：标题是 flex + gap:9px，再加 6px 会变成 15px */
+.card h3 .qh,.modal h3 .qh{margin-left:0}
+/* 标题在 flex 里被问号拉高：16px 圆比 15px 字高，把标题行撑到 22px。
+   视觉上问号只要与字顶对齐，不必撑行高。 */
+.card h3 .qh,.modal h3 .qh{align-self:center;height:16px}
 /* 分段条：只有一行标签，不套外壳、不吸顶。
    曾经给它做过玻璃卡片（描边 + 圆角 + 浮起阴影 + 钉在顶栏下面），结果每页
    顶上多出一块「另一个系统的顶栏」：整页是圆角卡片铺在点阵底上，中间夹一条
@@ -756,6 +764,14 @@ html[data-skin] .list-toolbar input[type=search]{padding-left:30px}
 .list-toolbar .lt-sel select{height:32px;padding:0 26px 0 10px;border-radius:var(--r);
   border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
 .list-toolbar .lt-acts{margin-left:auto;display:flex;align-items:center;gap:8px}
+/* 390：搜索 240 定宽独占一行，两个筛选挤第二行左侧、右侧空近 200px，动作被推到第三行。
+   窄屏改「搜索整行 / 两个筛选等分 / 动作右对齐」，每行都吃满。 */
+@media (max-width:640px){
+  .list-toolbar .lt-q{flex:1 1 100%;width:auto}
+  .list-toolbar .lt-sel{flex:1 1 0;min-width:0}
+  .list-toolbar .lt-sel select{width:100%}
+  .list-toolbar .lt-acts{flex:1 1 100%;justify-content:flex-end}
+}
 
 /* 表卡：自己吃满剩余高度，行少时余量留在表内，不落在页面背景上（稿 362） */
 .card.list-card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden;margin-bottom:0}
@@ -779,7 +795,9 @@ html[data-skin] .list-toolbar input[type=search]{padding-left:30px}
 .list-foot{flex:none;display:flex;align-items:center;gap:8px;padding:0 4px;
   font-size:12px;color:var(--muted)}
 /* 表头排序：只有名称 / 协议 / 监听 / 用户能排，其余列是读数不是账本 */
-.th-sort{appearance:none;border:none;background:none;padding:0;font:inherit;font-size:12px;
+/* 表头排序的命中区只有 19px 高（低于 WCAG 2.5.8 的 24）。补纵向内边距到 35px，
+   表头行本身 40，撑不满、不动布局。 */
+.th-sort{appearance:none;border:none;background:none;padding:8px 0;font:inherit;font-size:12px;
   color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
 .th-sort:hover{color:var(--text)}
 .th-sort.rt{flex-direction:row-reverse}
@@ -995,6 +1013,8 @@ html[data-skin] .mini-stats.empty>div{padding:8px 14px;background:transparent;bo
 /* 按钮里的文案不允许折行：折行只说明容器给的空间不够，应让容器换行而不是把「复制链接」
    压成「复制链 / 接」。nowrap 后按钮按 min-content 撑开，由 .foot 的 flex-wrap 接住。 */
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--text);
+  /* HIG 的小按钮 20、Ant 20，都低于 WCAG 2.2 2.5.8 的 24 下限；24 本身在两家 kit 的档位里，统一抬到 24。 */
+  min-height:24px;
   border-radius:var(--r-sm);padding:7px 14px;font-size:13.5px;cursor:pointer;font-family:var(--font);position:relative;overflow:hidden;white-space:nowrap;
   transition:background var(--t-fast),border-color var(--t-fast),transform .08s,color var(--t-fast),box-shadow var(--t-fast)}
 .btn:hover{background:var(--hover);border-color:color-mix(in srgb,var(--acc) 28%,var(--line))}
@@ -1229,6 +1249,13 @@ label:has(>input[type=checkbox]):not(.sw),label:has(>input[type=radio]):not(.sw)
   border-radius:var(--r-sm);background:var(--warn-soft);color:var(--text);font-size:12.5px}
 .drift[hidden]{display:none}
 .drift-dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none}
+/* 圆点原先是独立的 flex item：390 换行后它独占一行，悬在文字上方 16px。
+   改成正文首行的行内伪元素，永远跟着第一行文字居中，不参与换行。 */
+.drift>i.drift-dot{display:none}
+.drift>span[id]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--warn);margin-right:9px;vertical-align:middle;transform:translateY(-1px)}
+/* 390 换行后动作钮掉到下一行最左，和上面的正文左边缘打架；换行时必须贴右。 */
+.drift>.btn{margin-left:auto}
 .drift #ibDriftText,.drift #ibRunText{flex:1 1 auto;min-width:0}
 /* 内核未装时页面顶部已经有一条总说明；行内再逐条挂「运行：内核未装」
    只会把同一事实重复四遍。行内只留「配置：…」，运行态由总说明负责。 */
@@ -1437,7 +1464,7 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
   #v-traffic .tr-tbl td{display:block;border:none;padding:0;min-width:0;height:auto;
     white-space:normal;text-align:left}
   #v-traffic .tr-tbl td.num{white-space:nowrap}
-  #v-traffic .tr-tbl .tr-rank{position:absolute;left:0;top:10px;width:18px;font-size:.82em}
+  #v-traffic .tr-tbl .tr-rank{position:absolute;left:0;top:10px;width:18px;font-size:11px} /* .82em 在 12.5 父级下是 10.25px，低于 11 字阶下限 */
   #v-traffic .tr-tbl .tr-user{grid-area:user;overflow-wrap:anywhere}
   #v-traffic .tr-tbl .tr-status{grid-area:status;justify-self:end;align-self:center}
   #v-traffic .tr-tbl .tr-total{grid-area:total;justify-self:end;font-weight:700;
@@ -1504,6 +1531,10 @@ td.num{font-variant-numeric:tabular-nums}
    收起时又是另一档），固定 px 会把「操作」列压成 0、按钮溢出卡片。
    百分比在 table-layout:fixed 下按表格宽度等比缩放，任何宽度都稳。 */
 .upd-tbl th,.upd-tbl td{padding:11px 10px}
+/* 行线：列表卡（.card.list-card）的表有，这张表一直漏着，四行以上就读不清归属 */
+.upd-tbl thead th{border-bottom:1px solid var(--line)}
+.upd-tbl tbody td{border-bottom:1px solid var(--line)}
+.upd-tbl tbody tr:last-child td{border-bottom:0}
 .upd-tbl th:nth-child(1){width:13%}
 .upd-tbl th:nth-child(2){width:20%}
 .upd-tbl th:nth-child(3){width:23%}
@@ -1631,21 +1662,28 @@ html[data-skin="base"] .upd-acts .sel-sm{height:30px}
 @media (max-width:960px){.overlay{backdrop-filter:none;-webkit-backdrop-filter:none}}
 /* vh 在手机上是「地址栏收起」的高度，弹窗底部会被地址栏吃掉；dvh 跟着可视区变。
    两行都留，不认识 dvh 的老浏览器取前一行。 */
-.modal{width:100%;max-width:580px;max-height:86vh;max-height:86dvh;overflow-y:auto;background:var(--card);border:1px solid var(--line);
-  border-radius:var(--r-xl);box-shadow:var(--shadow-lg);padding:24px;
+/* 三段式：标题固定、正文滚动、操作条常驻。旧做法是整块滚动 + 操作条 sticky，
+   未滚到底时按钮条压在正文最后一行上（新增入站 390 实测 base −15px / m3 −210px），
+   给内容补内距只能救「滚到底」，救不了「刚打开」。 */
+.modal{width:100%;max-width:580px;max-height:86vh;max-height:86dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r-xl);box-shadow:var(--shadow-lg);padding:0;
   transform:translateY(16px) scale(.97);transition:transform var(--t)}
 .overlay.show .modal{transform:none}
-.modal h3{font-size:16px;margin-bottom:16px;letter-spacing:.2px}
+.modal>h3{flex:none;font-size:16px;margin:0;padding:22px 24px 14px;letter-spacing:.2px}
+.modal>.mbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 24px 20px}
+.modal>.mbody>*:last-child{margin-bottom:0}
 /* 底部操作条在**所有**视口都吸附：桌面弹窗内容常年超出 86vh（入站弹窗实测
    内容 1210–1483px / 可视 824px），不吸附时「保存」落在视口外，用户得盲滚到底。
    手机一直是 sticky，这里提到通用层，手机块只覆盖内距与描边。
    bottom 取负的容器内距，让操作条贴在滚动容器底边而不是内距之上。 */
 /* 吸附条贴滚动容器底边，下方 24px 内距用伪元素补色：负 bottom 会把条压进容器内距，
    滚到底时最后一行只剩一半可见。 */
-.modal .foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:9px;margin-top:20px;
-  position:sticky;bottom:0;z-index:1;background:var(--card);
-  padding:12px 0 4px;border-top:1px solid var(--line)}
-.modal .foot::after{content:"";position:absolute;left:0;right:0;top:100%;height:24px;background:var(--card)}
+/* HIG / Ant 弹层里的小按钮是 20~22 高，低于 WCAG 2.2 2.5.8 的 24 下限。
+   24 本身就在两套 kit 的控件档位里（HIG 有 24），所以直接抬到 24，不另造尺寸。 */
+.modal .btn,.modal .foot button{min-height:24px}
+.modal .foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:9px;margin:0;
+  flex:none;position:static;z-index:1;background:var(--card);
+  padding:14px 24px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .modal pre{background:var(--hover);border:1px solid var(--line);border-radius:var(--r-sm);padding:13px;font-family:var(--mono);
   font-size:12px;overflow:auto;max-height:46vh;white-space:pre-wrap;word-break:break-all}
 
@@ -1711,7 +1749,14 @@ html[data-skin="base"] .upd-acts .sel-sm{height:30px}
     padding:12px 14px;height:auto}
   #v-settings .adm-tbl tbody td{display:block;height:auto;min-height:0;padding:0;border:0;
     white-space:normal;text-align:left;line-height:1.6}
-  .adm-tbl tbody td:nth-child(1){flex:1 1 auto;order:1;font-size:14px;min-width:0}
+  /* 表头在卡片形态被隐藏，字段名必须回到值前面，否则角色/两步验证/登录时间四个短词混排。
+     data-th 由 app.js 的 labelize 从 thead 抄下来；操作列不加前缀（按钮自带语义）。 */
+  #v-settings .adm-tbl tbody td[data-th]:not(:nth-child(6))::before{
+    content:attr(data-th);display:inline;margin-right:6px;
+    font-size:11.5px;font-weight:400;color:var(--muted)}
+  /* 换行点写死，不交给内容宽度：账号独占首行，角色/状态/两步验证同排，
+     上次登录与操作各占一行。否则「（我）」这类后缀一变，四个皮肤的首行内容就不一样。 */
+  .adm-tbl tbody td:nth-child(1){flex:1 1 100%;order:1;font-size:14px;min-width:0}
   .adm-tbl tbody td:nth-child(3){flex:0 0 auto;order:2}
   .adm-tbl tbody td:nth-child(2){flex:0 0 auto;order:3;font-size:12.5px;color:var(--muted)}
   .adm-tbl tbody td:nth-child(4){flex:0 0 auto;order:4}
@@ -1779,14 +1824,16 @@ html[data-skin="base"] .upd-acts .sel-sm{height:30px}
 /* 问号提示：解释性文字不再占版面，收进 16px 的「?」，悬停 / 键盘聚焦时在浮动层展开。
    气泡必须 fixed 定位——设置页的卡片是 overflow 容器，绝对定位会被裁掉；
    位置由 JS 贴边夹取，下方放不下就翻到按钮上方，窄屏与触摸（点击聚焦）同样可用。 */
-.qh{flex:none;display:inline-grid;place-items:center;width:16px;height:16px;margin-left:6px;
+/* 视觉仍是 16px 的小圆，热区扩到 24×24（WCAG 2.2 AA 下限）：伪元素外扩 4px，
+   不参与布局，348 处一次生效。字号 10 → 11：10px 是全站唯一低于字阶下限的字号。 */
+.qh{position:relative;flex:none;display:inline-grid;place-items:center;width:16px;height:16px;margin-left:6px;
   padding:0;border:1px solid var(--line);border-radius:50%;background:none;color:var(--muted);
-  font-family:inherit;font-size:10px;font-weight:600;line-height:1;cursor:help;
+  font-family:inherit;font-size:11px;font-weight:600;line-height:1;cursor:help;
   vertical-align:middle;transition:color .12s,border-color .12s}
+.qh::after{content:"";position:absolute;inset:-4px;border-radius:50%}
 .qh:hover,.qh:focus-visible{color:var(--acc);border-color:var(--acc);outline:none}
 .qh:focus-visible{box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 32%,transparent)}
-/* 原来整段灰字的占位：改成一个贴右的问号，行高与原来那行的上间距持平 */
-.qhr{display:flex;justify-content:flex-end;margin:-2px 0 10px}
+/* 问号一律并入标题行（.card h3 / .modal h3），不再单独占一行。 */
 .qhrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px;font-size:12.5px;line-height:1.5;color:var(--muted)}
 #qh-pop{position:fixed;z-index:220;max-width:min(340px,calc(100vw - 24px));
   padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);
@@ -1828,10 +1875,10 @@ html[data-skin="hig"] #qh-pop{background:var(--glass,var(--card));backdrop-filte
    滚动时不会从按钮下方露出半截内容。 */
 @media (max-width:640px){
   .overlay{padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
-  .modal{max-height:100%;padding:18px 16px;border-radius:18px}
-  .modal .foot{position:sticky;bottom:0;z-index:1;background:var(--card);
-    padding:12px 0 0;margin-top:16px;border-top:1px solid var(--line)}
-  .modal .foot::after{height:18px}
+  .modal{max-height:100%;padding:0;border-radius:18px}
+  .modal>h3{padding:16px 16px 10px}
+  .modal>.mbody{padding:8px 16px 16px}
+  .modal .foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom));margin:0;background:var(--card)}
   .modal pre{max-height:40dvh}
 }
 
@@ -2045,6 +2092,13 @@ canvas{display:block;width:100%}
 .ov-alert[hidden]{display:none}
 .ov-alert .oa-t{flex:1;min-width:0}
 .ov-alert .oa-ops{display:flex;gap:14px;flex:none}
+/* 390：正文与两个动作抢同一行，句子被切成「内核里／跑的仍是」。
+   窄屏改两行——正文整行、动作右对齐一行。 */
+@media (max-width:640px){
+  .ov-alert{flex-wrap:wrap;gap:8px 12px;padding:10px 12px}
+  .ov-alert .oa-t{flex:1 1 100%}
+  .ov-alert .oa-ops{width:100%;justify-content:flex-end;gap:16px}
+}
 .ov-alert .lnk{border:0;background:none;padding:0;color:var(--acc-text);font:inherit;font-size:13px;cursor:pointer}
 .ov-alert .lnk.q{color:var(--muted)}
 /* 四个动作同一档「推进一步」：高度统一 40、宽度由内容定，不参与拉伸。
@@ -3022,8 +3076,11 @@ html[data-skin="hig"] #forgot_hint code{
    ========================================================================== */
 @media (max-width:960px){
   /* iOS 导航条：标题 + 图标动作一行，状态压成 24 高的第二行 */
+  /* 顶栏在 390 曾是一张浮起白卡（margin 12/16 + 12 圆角 + 358 宽），而 base/ant 是贴边通栏：
+     挖掉 32px 横向、28px 纵向只装一个标题，窄屏最贵的就是这两项。统一为贴边通栏。 */
   html[data-skin="hig"] .cmdbar{
-    position:static;left:auto;right:auto;
+    position:static;left:auto;right:auto;width:auto;max-width:none;margin:0;
+    border:0;border-bottom:1px solid var(--hig-hair);border-radius:0;box-shadow:none;
     height:auto;min-height:0;padding:4px 6px;gap:2px;flex-wrap:wrap;
     background:color-mix(in srgb,var(--card) 94%,transparent);
   }
@@ -3216,10 +3273,13 @@ html[data-skin="hig"] .lnk:hover{text-decoration:underline;text-underline-offset
   html[data-skin="hig"] #v-backups .bk-card td:nth-child(6) .lnk+.lnk{margin-left:14px}
   html[data-skin="hig"] #v-backups .bk-card td:nth-child(6)::before{display:none}
 
-  /* 底栏：5 个 tab 等分到满宽后，第 6 格（偏好与安全）只剩一个无标签圆图标贴在最右，
-     既不在 tab 的节奏上、也不是一个可读入口。偏好与安全在「设置」页是第一张卡，
-     这里不再重复。 */
-  html[data-skin="hig"] .side-foot{display:none}
+  /* 底栏入口数量三皮肤必须一致：base 与 m3 都是「5 tab + 1 个主题入口」。
+     HIG 曾整块 display:none，窄屏下 HIG 用户没有切明暗 / 皮肤 / 配色的入口，
+     属入口缺失而不是形态差异。这里恢复，压成与 tab 同高的无边框图标位。 */
+  html[data-skin="hig"] .side-foot{width:52px;align-items:center;justify-content:center;
+    border-top:0;padding:0}
+  html[data-skin="hig"] .side-foot .theme-btn{width:44px;height:44px;padding:0;
+    justify-content:center;border-radius:12px}
 }
 
 /* 概览的动作条：共用层是「4 等分 grid + 12 gap」，HIG 按钮高 24，落到 1440 就是
@@ -3344,9 +3404,9 @@ html[data-skin="m3"] .login-aside{
   html[data-skin="m3"] #nav{width:100%;display:flex;flex-direction:column;align-items:center}
   html[data-skin="m3"] #nav .nav-item{
     flex-direction:column;justify-content:flex-start;gap:3px;position:relative;
-    width:72px;height:56px;padding:4px 0;margin:0 0 4px;
+    width:72px;height:60px;padding:4px 0;margin:0 0 4px;
     border-radius:0;background:transparent;
-    font-size:var(--m3-fs-caption);line-height:1.1;font-weight:500;
+    font-size:var(--m3-fs-caption);line-height:1.4;font-weight:500;
     text-align:center;color:var(--muted);
   }
   /* 指示器 32 高：图标占 32 槽位（内缩 4 留出 24 字形），标签从 32+4 之后开始，
@@ -3363,8 +3423,10 @@ html[data-skin="m3"] .login-aside{
   }
   html[data-skin="m3"] #nav .nav-item .badge{display:none}
   /* 轨道底部：备份 / 偏好仍在 #nav，靠 auto margin 落底 */
+  /* 66 高装不下 14(pad) + 32(图标) + 3(gap) + 17(标签)：标签被 flex 压到 12px、字被裁。
+     按内容取 72（14+32+3+17+4 再加余量）。 */
   html[data-skin="m3"] #nav .nav-item[data-v="backups"]{
-    margin-top:auto;height:66px;padding-top:14px;
+    margin-top:auto;height:72px;padding-top:14px;
     border-top:1px solid var(--m3-line);border-radius:0;
   }
 
@@ -3699,7 +3761,10 @@ html[data-skin="m3"] .la-feature .la-note{font-size:11px;line-height:1.5;color:c
    ========================================================================== */
 @media (max-width:960px){
   /* M3 移动 top app bar：标题 + 48 图标动作一行，状态 chip 压到第二行 */
+  /* 与 HIG 同一问题：390 下顶栏是 16/12 外边距 + 12 圆角的浮起卡，
+     和 base/ant 的贴边通栏不是一种形态。统一贴边。 */
   html[data-skin="m3"] .cmdbar{
+    width:auto;max-width:none;margin:0;border-radius:0;box-shadow:none;
     height:auto;min-height:0;padding:4px 8px;gap:0;flex-wrap:wrap;align-items:center;
     background:var(--m3-nav);
   }
@@ -3963,10 +4028,13 @@ html[data-skin="m3"] .sel-sm{height:40px}
    = 794 > 768，foot 被压扁，「偏好与安全」的标签被裁掉一半。按 M3 的 density
    -2 档收一档：item 48、图标 28、底部动作 36。只改高度断点，不改宽度档。 */
 @media (min-width:961px) and (max-height:840px){
-  html[data-skin="m3"] #nav .nav-item{height:48px;margin-bottom:2px}
-  html[data-skin="m3"] #nav .nav-item svg{width:28px;height:28px;padding:2px}
-  html[data-skin="m3"] #nav .nav-item.on::after{width:48px;height:28px}
-  html[data-skin="m3"] #nav .nav-item[data-v="backups"]{height:56px;padding-top:8px}
+  /* 52 高 = 4(pad) + 24(图标) + 3(gap) + 17(标签) + 4(下沿)。
+     48 时内容区只剩 44，标签被压到 13px、字被裁；nav 有 580 可用，9 项 × 54 = 486，装得下。 */
+  html[data-skin="m3"] #nav .nav-item{height:52px;margin-bottom:2px}
+  html[data-skin="m3"] #nav .nav-item svg{width:24px;height:24px;padding:0}
+  html[data-skin="m3"] #nav .nav-item.on::after{width:48px;height:24px;top:4px}
+  /* 8+24+3+17+4 下沿 +1 border = 57，52 装不下；按内容取 56 并把上沿收到 6 */
+  html[data-skin="m3"] #nav .nav-item[data-v="backups"]{height:56px;padding-top:6px}
   html[data-skin="m3"] .side-foot{padding-top:4px;gap:2px}
   html[data-skin="m3"] .side-foot .side-set{height:48px}
   html[data-skin="m3"] .side-foot .side-set svg{width:28px;height:28px;padding:2px}
@@ -4510,8 +4578,10 @@ html[data-skin="base"] .bk-card{padding:0}
    卡不属于自己管间距，下距统一交给父级的 gap。 */
 html[data-skin="base"] .bk-card .tbl-wrap{max-height:none;overflow:visible}
 html[data-skin="base"] .bk-card table{width:100%}
+/* 表头底色原写 var(--bg-2,#f7f8fa)——--bg-2 全站没有定义，永远取回退的浅灰：
+   深色模式下深色字压浅灰底，11.5px 表头实测 2.10。改用 --hover（两模式都有值）。 */
 html[data-skin="base"] .bk-card th{font-size:11.5px;font-weight:500;color:var(--text-2);
-  padding:9px 12px;background:var(--bg-2,#f7f8fa)}
+  padding:9px 12px;background:var(--hover)}
 html[data-skin="base"] .bk-card td{font-size:12.5px;padding:10px 12px;border-top:1px solid var(--line-2)}
 html[data-skin="base"] .bk-card tbody tr:hover td{background:var(--hover)}
 html[data-skin="base"] .bk-name{font:500 12.5px/1.4 var(--mono)}
@@ -4990,7 +5060,7 @@ html body .card table td:first-child{padding-left:0}
             <div class="todo-list" id="wbTodo"></div>
           </div>
           <div class="card wb-more-card" data-wb="rank">
-            <h3>流量排行 <span class="muted" style="font-weight:400">按用户合计</span></h3>
+            <h3>流量排行 <span class="muted" style="font-weight:400">按用户合计</span> <button type="button" class="qh" data-qh="记录登录（含失败与来源 IP）、改密、设置变更、入站/用户增删改、应用与回滚、内核切换、版本更新等关键操作。 只记「改了什么」不记「值是什么」——密码、密钥、SMTP 口令不会出现在这里。 超过 90 天的记录由面板自动清理。" aria-label="说明">?</button></h3>
             <div class="rank" id="ov_rank"></div>
           </div>
         </div>
@@ -5069,7 +5139,6 @@ html body .card table td:first-child{padding-left:0}
           </select>
           <button class="btn sm" data-act="loadAudit">刷新</button>
         </h3>
-        <div class="qhr"><button type="button" class="qh" data-qh="记录登录（含失败与来源 IP）、改密、设置变更、入站/用户增删改、应用与回滚、内核切换、版本更新等关键操作。 只记「改了什么」不记「值是什么」——密码、密钥、SMTP 口令不会出现在这里。 超过 90 天的记录由面板自动清理。" aria-label="说明">?</button></div>
         <div class="tbl-wrap"><table>
           <thead><tr><th style="width:150px">时间</th><th style="width:110px">操作人</th><th style="width:130px">动作</th><th>对象</th><th style="width:130px">来源</th><th style="width:70px">结果</th><th>详情</th></tr></thead>
           <tbody id="autbody"><tr><td colspan="7" class="muted">加载中…</td></tr></tbody>
@@ -5206,7 +5275,6 @@ html body .card table td:first-child{padding-left:0}
           <h3>网络参数<span class="spacer"></span>
             <button class="btn sm" data-act="hoExport">导出报告</button>
           </h3>
-          <div class="qhr"><button type="button" class="qh" data-qh="面板只会写下面这六个键，写入 /etc/sysctl.d/99-triune-bbr.conf。 应用前先备份每个键的原值，写完回读复检，不符自动整体回滚。" aria-label="说明">?</button></div>
           <p class="muted hide" id="ho_platform_note" style="margin:-4px 0 12px;font-size:12px;line-height:1.6"></p>
           <div class="frm" id="ho_form" style="margin-bottom:0">
             <div><label>拥塞控制</label>
@@ -5240,7 +5308,6 @@ html body .card table td:first-child{padding-left:0}
         <h3>主机网络体检<span class="spacer"></span>
           <button class="btn sm" data-act="loadHostOpt">重新检测</button>
         </h3>
-        <div class="qhr"><button type="button" class="qh" data-qh="检测本身只读：不创建文件、不改 sysctl、不重启任何服务。 检测覆盖 BBR 支持、时钟同步、文件描述符、conntrack 水位与 sysctl 覆盖。 能由面板安全代劳的项会带一个修复按钮——修复前先记原值，写完回读复检， 不符自动恢复原状，之后随时可以回退。" aria-label="说明">?</button></div>
         <p class="muted" style="margin:0 0 2px">检测对象</p>
         <div id="ho_meta_ctx" style="margin-bottom:12px"></div>
         <div id="ho_checks"></div>
@@ -5250,8 +5317,7 @@ html body .card table td:first-child{padding-left:0}
       </div>
 
       <div class="card" data-vsect="tune">
-        <h3>手动执行 / 验证命令</h3>
-        <div class="qhr"><button type="button" class="qh" data-qh="不放心让面板写系统配置时，复制下列命令自己执行即可；效果与面板的应用完全一致。" aria-label="说明">?</button></div>
+        <h3>手动执行 / 验证命令 <button type="button" class="qh" data-qh="不放心让面板写系统配置时，复制下列命令自己执行即可；效果与面板的应用完全一致。" aria-label="说明">?</button></h3>
         <pre id="ho_cmds" style="white-space:pre-wrap;word-break:break-all"></pre>
       </div>
     </section>
@@ -5313,7 +5379,7 @@ html body .card table td:first-child{padding-left:0}
           <!-- 9 列（稿 336–355）：勾选 / 名称 / 地址 / 协议 / 监听 / 用户 / 下行 / 状态 / 操作。
                名称吃剩余宽度，其余定宽；数字列右对齐等宽，扫一眼就能竖着对账。
                排序挂在表头上（稿的工具条只放筛选），点一下换个账本，不额外占一个下拉。 -->
-          <colgroup><col style="width:44px"><col><col class="col-addr" style="width:190px"><col style="width:150px"><col style="width:116px"><col style="width:72px"><col style="width:104px"><col style="width:84px"><col style="width:120px"></colgroup>
+          <colgroup><col style="width:44px"><col><col class="col-addr" style="width:190px"><col style="width:150px"><col style="width:116px"><col style="width:72px"><col style="width:104px"><col style="width:84px"><col style="width:132px"></colgroup>
           <thead><tr>
             <th class="ib-selcol" aria-label="选择" title="勾选这一行用于批量操作"></th>
             <th><button class="th-sort" data-act="ibSortBy" data-args='["name"]' aria-label="按名称排序">名称<i class="th-i" aria-hidden="true"></i></button></th>
@@ -5413,28 +5479,24 @@ html body .card table td:first-child{padding-left:0}
       </div>
       <div id="gn_list">
       <div class="card" data-vsect="nodes">
-        <h3>订阅输出<span class="spacer"></span><span class="muted" id="ext_sw_state" style="font-size:12.5px"></span></h3>
-        <div class="qhr"><button type="button" class="qh" data-qh="外部节点是全局的：打开后，每一个用户的订阅里都会带上下面这些节点。 它们既不受本机配额约束、也不经过本机内核（是别人的服务器），所以默认关闭。 自己一个人用请保持关闭；只有做「多订阅合并」——比如把自己的服务器和机场节点并成一个订阅发出去——才需要打开。" aria-label="说明">?</button></div>
+        <h3>订阅输出<span class="spacer"></span><span class="muted" id="ext_sw_state" style="font-size:12.5px"></span><button type="button" class="qh" data-qh="外部节点是全局的：打开后，每一个用户的订阅里都会带上下面这些节点。 它们既不受本机配额约束、也不经过本机内核（是别人的服务器），所以默认关闭。 自己一个人用请保持关闭；只有做「多订阅合并」——比如把自己的服务器和机场节点并成一个订阅发出去——才需要打开。 开关只影响订阅输出，不动本机任何内核配置。" aria-label="说明">?</button></h3>
         <div class="radio-row" style="margin:0">
           <label><input type="checkbox" id="ext_in_sub" data-act="saveExtInSub" data-args='[]' data-el="checked"> 把外部节点混入所有用户的订阅（立即生效，无需应用配置）</label>
         </div>
-        <div class="qhr"><button type="button" class="qh" data-qh="开关只影响订阅输出，不动本机任何内核配置——外部节点从来不会被渲染进服务端配置。" aria-label="说明">?</button></div>
       </div>
       <div class="card" data-vsect="nodes">
-        <h3>分享链接<span class="muted" style="font-weight:400">（导入为外部节点）</span></h3>
-        <div class="qhr"><button type="button" class="qh" data-qh="粘贴 vless:// vmess:// trojan:// ss:// hysteria2:// tuic:// 链接（可多条，或整段 base64 订阅）。 分享链接是客户端视角的快照，没有 Reality 私钥、证书与多用户，反推不出服务端—— 要建入站请用「入站 → 新增入站」里的「从 JSON 填入」。" aria-label="说明">?</button></div>
+        <h3>分享链接<span class="muted" style="font-weight:400">（导入为外部节点）</span> <button type="button" class="qh" data-qh="粘贴 vless:// vmess:// trojan:// ss:// hysteria2:// tuic:// 链接（可多条，或整段 base64 订阅）。 分享链接是客户端视角的快照，没有 Reality 私钥、证书与多用户，反推不出服务端—— 要建入站请用「入站 → 新增入站」里的「从 JSON 填入」。" aria-label="说明">?</button></h3>
         <textarea id="im_text" class="input" placeholder="在此粘贴链接..."></textarea>
         <div style="margin-top:12px"><button class="btn primary" data-act="doImport">解析并导入</button></div>
         <div id="immsg" style="margin-top:8px"></div>
       </div>
       <div class="card" data-vsect="nodes">
-        <h3>订阅 URL 聚合<span class="muted" style="font-weight:400">（拉取远端订阅并入外部节点）</span></h3>
+        <h3>订阅 URL 聚合<span class="muted" style="font-weight:400">（拉取远端订阅并入外部节点）</span> <button type="button" class="qh" data-qh="支持 base64 链接列表、明文分享链接与 Clash YAML；已存在的节点自动跳过。" aria-label="说明">?</button></h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <input id="iu_url" class="input" style="flex:1;min-width:260px" placeholder="https://provider.example.com/api/v1/client/subscribe?token=...">
           <input id="iu_prefix" class="input" style="width:140px" placeholder="节点名前缀（可选）">
           <button class="btn primary" data-act="importSubURL">拉取并导入</button>
         </div>
-        <div class="qhr"><button type="button" class="qh" data-qh="支持 base64 链接列表、明文分享链接与 Clash YAML；已存在的节点自动跳过。" aria-label="说明">?</button></div>
         <div id="iumsg" style="margin-top:8px;font-size:12.5px"></div>
       </div>
       <div class="card" data-vsect="nodes">
@@ -5448,7 +5510,7 @@ html body .card table td:first-child{padding-left:0}
     
       </div>
       <div class="card" data-vsect="generate">
-        <h3>目标与内核<span class="spacer"></span><button type="button" class="qh" data-qh="决定 TUN / DNS 劫持 / 嗅探等模板" aria-label="说明">?</button></h3>
+        <h3>目标与内核<span class="spacer"></span><button type="button" class="qh" data-qh="决定 TUN / DNS 劫持 / 嗅探等模板 .lan / .local / .home.arpa / .localdomain 这几类名字只有你局域网里的解析器答得出来， 公网 DNS 一律查不到——要用 nas.lan、路由器、打印机这类主机名，填上这台机器的地址 （通常是主路由，如 10.0.0.1；换了端口就写 10.0.0.1:5353）。 不用这类名字就留空，产物里不会多出任何东西。 别填这份配置自己会用的地址：主路由 / 旁路由目标下内核把 DNS 挂在自己的 :53 上， 填它等于让查询绕回自己，全屋一个名字都解析不出来。 自动把导出节点所用的服务器地址写成最高优先级 DIRECT 规则。主路由 / 旁路由 / TUN 接管全机流量后，代理客户端连节点服务器本身的那条连接也会被送进隧道，形成回环—— 配置能正常加载、节点却永远连不上。地址由「偏好与安全 → 节点公开地址」自动带出，无需手填； 关闭后按原有规则分流。" aria-label="说明">?</button></h3>
         <div class="frm frm-2">
           <div><label>配置内核</label>
             <div class="seg" id="g_core_seg">
@@ -5482,14 +5544,12 @@ html body .card table td:first-child{padding-left:0}
                  style="margin-top:3px;accent-color:var(--acc);flex:none">
           <span style="font-size:13.5px">绕过节点服务器（自动直连）</span>
         </label>
-        <div class="qhr"><button type="button" class="qh" data-qh="自动把导出节点所用的服务器地址写成最高优先级 DIRECT 规则。主路由 / 旁路由 / TUN 接管全机流量后，代理客户端连节点服务器本身的那条连接也会被送进隧道，形成回环—— 配置能正常加载、节点却永远连不上。地址由「偏好与安全 → 节点公开地址」自动带出，无需手填； 关闭后按原有规则分流。" aria-label="说明">?</button></div>
         <label style="display:block;margin-top:16px">局域网 DNS
           <button type="button" class="qh" data-qh="留空 = 这些名字问公网，解析不了" aria-label="说明">?</button>
         </label>
         <input id="gen_lan_dns" class="input mono" style="max-width:240px"
                placeholder="10.0.0.1（留空 = 不设置）"
                data-act="genOptionChanged" data-args='[]' data-el="value">
-        <div class="qhr"><button type="button" class="qh" data-qh=".lan / .local / .home.arpa / .localdomain 这几类名字只有你局域网里的解析器答得出来， 公网 DNS 一律查不到——要用 nas.lan、路由器、打印机这类主机名，填上这台机器的地址 （通常是主路由，如 10.0.0.1；换了端口就写 10.0.0.1:5353）。 不用这类名字就留空，产物里不会多出任何东西。 别填这份配置自己会用的地址：主路由 / 旁路由目标下内核把 DNS 挂在自己的 :53 上， 填它等于让查询绕回自己，全屋一个名字都解析不出来。" aria-label="说明">?</button></div>
       </div>
 
       <div class="card" data-vsect="generate">
@@ -5523,9 +5583,8 @@ html body .card table td:first-child{padding-left:0}
     
       <div class="card" data-vsect="generate">
         <details class="rules-fold">
-          <summary><h3>自定义规则<span class="spacer"></span><span class="hint">展开编辑</span></h3></summary>
+          <summary><h3>自定义规则<span class="spacer"></span><span class="hint">展开编辑</span> <button type="button" class="qh" data-qh="这里的规则优先生效：生成的配置里自定义规则排在所有规则集之前， 写一条就能盖掉下面任何勾选（标签是常驻的写库资产，与下方规则集无关）。 每行一条，语法 类型,值,策略，策略可选 DIRECT / PROXY / REJECT。 类型：DOMAIN、DOMAIN-SUFFIX、DOMAIN-KEYWORD、IP-CIDR、IP-CIDR6、GEOSITE、GEOIP。 示例：DOMAIN-SUFFIX,example.com,DIRECT、IP-CIDR,1.2.3.0/24,PROXY、GEOSITE,bilibili,DIRECT" aria-label="说明">?</button></h3></summary>
           <div class="rules-body">
-            <div class="qhr"><button type="button" class="qh" data-qh="这里的规则优先生效：生成的配置里自定义规则排在所有规则集之前， 写一条就能盖掉下面任何勾选（标签是常驻的写库资产，与下方规则集无关）。 每行一条，语法 类型,值,策略，策略可选 DIRECT / PROXY / REJECT。 类型：DOMAIN、DOMAIN-SUFFIX、DOMAIN-KEYWORD、IP-CIDR、IP-CIDR6、GEOSITE、GEOIP。 示例：DOMAIN-SUFFIX,example.com,DIRECT、IP-CIDR,1.2.3.0/24,PROXY、GEOSITE,bilibili,DIRECT" aria-label="说明">?</button></div>
             <textarea id="gen_rules" class="input mono" aria-label="自定义分流规则（每行一条，类型,值,策略）" style="min-height:96px" placeholder="DOMAIN-SUFFIX,corp.example.com,DIRECT&#10;DOMAIN-KEYWORD,baidu,DIRECT"></textarea>
             <div class="tag-bar">
               <span class="muted" style="font-size:12.5px;white-space:nowrap">规则标签</span>
@@ -5546,7 +5605,7 @@ html body .card table td:first-child{padding-left:0}
         <div id="gen_cover" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px"></div>
         <details class="rules-fold">
           <summary>
-            <h3>规则集<span class="spacer"></span><span class="hint" id="gen_sets_count"></span><span class="hint">展开调整</span></h3>
+            <h3>规则集<span class="spacer"></span><span class="hint" id="gen_sets_count"></span><span class="hint">展开调整</span> <button type="button" class="qh" data-qh="强制直连、冲突顺序与内核差异：苹果系统更新 / Apple ID 登录、Microsoft 账号登录、Windows 更新与激活、系统连通性检测等关键服务域名始终强制直连，不受这里的策略影响——它们走代理会导致更新失败、登录被判异地或系统误判「无网络」。 OneDrive 只强制直连登录 / 认证，文件同步仍按你勾选的规则集走（勾 OneDrive = 代理就是代理，这是刻意的分寸：同步走代理只是慢，不是坏）。 想代理 App Store / Apple Music 等内容服务可勾选「Apple 服务」。 另外 NTP（时间同步）与局域网 / 组播流量也按类别直连——前者走代理会让系统时间漂移、TLS 证书随机报错，后者关系到投屏 / 打印机 / 智能家居的设备发现。 反过来也有始终强制走代理的：GitHub 全系（含 raw / objects / githubassets，以及 SSH 走的 IP 段）直连必然握手超时，所以即使你把这里的 GitHub 规则集改成「直连」也不会生效。 另外 MediaFire 全站已内置直连（含 download 下载节点），勾「海外 CDN = 代理」也照样直连。 勾选需要的规则集并指定策略（DIRECT 直连 / PROXY 代理 / REJECT 拦截）。 默认策略按规则集推荐值带出：国内站点 / 私有网络 DIRECT、广告与追踪 REJECT、境外服务 PROXY，勾选后仍可逐条改。 同名域名被多条规则集覆盖时，按 REJECT → PROXY → DIRECT 的固定顺序命中，不按勾选先后—— 所以「Microsoft 设 DIRECT、OneDrive 设 PROXY」时重叠部分走的是 PROXY；想让某站直连，得把覆盖它的规则集都改成 DIRECT，或用上面的自定义规则显式覆盖。 每个分组标题右侧有本组「全选 / 清空」；顶部的「全选 / 清空」作用于当前搜索结果。 两者都会自动跳过本内核不可用的规则集——标记「仅 mihomo」「仅 singbox」的规则集在另一内核的上游并不存在，切换内核时会自动置灰。" aria-label="说明">?</button></h3>
           </summary>
           <div class="rules-body">
             <div class="rules-tools">
@@ -5555,7 +5614,6 @@ html body .card table td:first-child{padding-left:0}
               <input id="gen_set_search" class="input" aria-label="搜索规则集" style="width:180px;min-width:0;max-width:100%;flex:0 1 180px;padding:5px 10px;font-size:12.5px"
                      placeholder="搜索规则集…" data-act="filterSets">
             </div>
-            <div class="qhr"><button type="button" class="qh" data-qh="强制直连、冲突顺序与内核差异：苹果系统更新 / Apple ID 登录、Microsoft 账号登录、Windows 更新与激活、系统连通性检测等关键服务域名始终强制直连，不受这里的策略影响——它们走代理会导致更新失败、登录被判异地或系统误判「无网络」。 OneDrive 只强制直连登录 / 认证，文件同步仍按你勾选的规则集走（勾 OneDrive = 代理就是代理，这是刻意的分寸：同步走代理只是慢，不是坏）。 想代理 App Store / Apple Music 等内容服务可勾选「Apple 服务」。 另外 NTP（时间同步）与局域网 / 组播流量也按类别直连——前者走代理会让系统时间漂移、TLS 证书随机报错，后者关系到投屏 / 打印机 / 智能家居的设备发现。 反过来也有始终强制走代理的：GitHub 全系（含 raw / objects / githubassets，以及 SSH 走的 IP 段）直连必然握手超时，所以即使你把这里的 GitHub 规则集改成「直连」也不会生效。 另外 MediaFire 全站已内置直连（含 download 下载节点），勾「海外 CDN = 代理」也照样直连。 勾选需要的规则集并指定策略（DIRECT 直连 / PROXY 代理 / REJECT 拦截）。 默认策略按规则集推荐值带出：国内站点 / 私有网络 DIRECT、广告与追踪 REJECT、境外服务 PROXY，勾选后仍可逐条改。 同名域名被多条规则集覆盖时，按 REJECT → PROXY → DIRECT 的固定顺序命中，不按勾选先后—— 所以「Microsoft 设 DIRECT、OneDrive 设 PROXY」时重叠部分走的是 PROXY；想让某站直连，得把覆盖它的规则集都改成 DIRECT，或用上面的自定义规则显式覆盖。 每个分组标题右侧有本组「全选 / 清空」；顶部的「全选 / 清空」作用于当前搜索结果。 两者都会自动跳过本内核不可用的规则集——标记「仅 mihomo」「仅 singbox」的规则集在另一内核的上游并不存在，切换内核时会自动置灰。" aria-label="说明">?</button></div>
             <div class="mirror-bar">
               <span class="muted" style="font-size:12.5px;white-space:nowrap">下载源</span>
               <select id="gen_mirror" class="input" style="width:auto" data-act="genMirrorSet" data-el="value"></select>
@@ -5572,9 +5630,8 @@ html body .card table td:first-child{padding-left:0}
 
       <div class="card" data-vsect="generate">
         <details class="rules-fold">
-          <summary><h3>自定义规则集<span class="spacer"></span><span class="hint">展开设置</span></h3></summary>
+          <summary><h3>自定义规则集<span class="hint">展开设置</span><span class="spacer"></span><button type="button" class="qh" data-qh="添加远程规则订阅（mihomo 支持 .mrs/.yaml/.txt，sing-box 建议 .srs）。" aria-label="说明">?</button></h3></summary>
           <div class="rules-body">
-            <div class="qhr"><button type="button" class="qh" data-qh="添加远程规则订阅（mihomo 支持 .mrs/.yaml/.txt，sing-box 建议 .srs）。" aria-label="说明">?</button></div>
             <div id="gen_csets"></div>
             <button class="btn sm" data-act="addCustomSetRow">+ 添加规则集</button>
           </div>
@@ -5587,7 +5644,6 @@ html body .card table td:first-child{padding-left:0}
                  placeholder="搜索名称 / 备注…" data-act="renderSavedConfigs">
           <button class="btn sm" data-act="loadSavedConfigs">刷新</button>
         </h3>
-        <div class="qhr"><button type="button" class="qh" data-qh="保存时会把生成参数一并记下，节点或用户变了可以点「重新生成」拿到新版， 再决定覆盖还是另存。配置里含节点凭据，只读账号看不到这一页。" aria-label="说明">?</button></div>
         <!-- 批量操作条：选中至少一份才出现，隐藏时不留空行，表格不会跳。
              全选的语义与搜索框联动——只勾「当前筛选结果」，避免把看不见的条目
              一起删掉。 -->
@@ -5622,13 +5678,11 @@ html body .card table td:first-child{padding-left:0}
           证书<span class="c" id="cert_n">—</span></button>
       </div>
       <div class="card" data-vsect="update" id="set_card_update">
-        <h3>组件更新与版本管理</h3>
-        <div class="qhr"><button type="button" class="qh" data-qh="面板与三个内核均可更新/降级到任意版本。安装走可执行验证 → 配置校验 → 备份 → 原子替换 → 重启健康检查，任一环节失败自动回滚。" aria-label="说明">?</button></div>
+        <h3>组件更新与版本管理 <button type="button" class="qh" data-qh="安装位置与版本来源：装到哪里：未配置路径的内核，一键安装会装进面板专用目录 data/bin/&lt;内核&gt;/，与系统里其他服务在用的二进制完全隔离，不改 /usr/local/bin，也不影响任何其他服务。 版本列表来自 GitHub Releases；面板默认读官方仓库（可在下面改成你自己的 fork）。装/更新弹窗里能选下载镜像并一键测速，默认走官方地址；下面填的是默认镜像，弹窗里没选时才用它。面板的任意版本列表也可改用版本索引清单 panel_update_index。 面板与三个内核均可更新/降级到任意版本。安装走可执行验证 → 配置校验 → 备份 → 原子替换 → 重启健康检查，任一环节失败自动回滚。" aria-label="说明">?</button></h3>
         <div class="tbl-wrap"><table class="upd-tbl">
           <thead><tr><th>组件</th><th>路径</th><th>当前版本</th><th>可更新</th><th>状态</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="updtbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
         </table></div>
-        <div class="qhr"><button type="button" class="qh" data-qh="安装位置与版本来源：装到哪里：未配置路径的内核，一键安装会装进面板专用目录 data/bin/&lt;内核&gt;/，与系统里其他服务在用的二进制完全隔离，不改 /usr/local/bin，也不影响任何其他服务。 版本列表来自 GitHub Releases；面板默认读官方仓库（可在下面改成你自己的 fork）。装/更新弹窗里能选下载镜像并一键测速，默认走官方地址；下面填的是默认镜像，弹窗里没选时才用它。面板的任意版本列表也可改用版本索引清单 panel_update_index。" aria-label="说明">?</button></div>
         <details class="adv-box">
           <summary>下载源与 GitHub 配额</summary>
           <div class="frm" style="margin-top:10px">
@@ -5646,8 +5700,8 @@ html body .card table td:first-child{padding-left:0}
         </details>
       </div>
 <div class="card" data-vsect="update">
-        <h3>面板自更新</h3>
-        <p class="muted" style="margin-bottom:12px">当前版本 <b id="curver"></b>。更新流程：下载 → 可执行验证 → sha256 校验 → 备份旧文件 → 原子替换 → 无缝重启，数据与配置不受影响。</p>
+        <h3>面板自更新 <button type="button" class="qh" data-qh="更新流程：下载 → 可执行验证 → sha256 校验 → 备份旧文件 → 原子替换 → 无缝重启，数据与配置不受影响。 自动切换与手动重启说明：面板会盯着自己的二进制文件：一键脚本 cp、手工 mv、容器里 docker cp、systemd 只换了文件没重启——只要它稳定地变成了另一个版本，几秒内就会自己 exec 过去，监听与数据无缝衔接。同一版本最多试 2 次，失败会留下说明，不会变成重启风暴。容器编排 / supervisor 下想自己决定重启时机时，关掉这个开关。" aria-label="说明">?</button></h3>
+        <p class="muted" style="margin-bottom:12px">当前版本 <b id="curver"></b></p>
         <!-- 「二进制换了、进程没换」必须看得见，而且要**自己修**：以前这种情况
              界面一切正常、只有版本号不动，用户只能自己 readlink /proc/<pid>/exe 去查，
              查出来还得手动重启。现在守望者会自己切过去，这里只是把过程说清楚。 -->
@@ -5667,7 +5721,6 @@ html body .card table td:first-child{padding-left:0}
         <div class="radio-row" style="margin:12px 0 0">
           <label><input type="checkbox" id="s_autoswitch" data-act="saveAutoSwitch" data-args='[]' data-el="checked"> 二进制换了新版本时自动切换（不用手动重启）</label>
         </div>
-        <div class="qhr"><button type="button" class="qh" data-qh="自动切换与手动重启说明：面板会盯着自己的二进制文件：一键脚本 cp、手工 mv、容器里 docker cp、systemd 只换了文件没重启——只要它稳定地变成了另一个版本，几秒内就会自己 exec 过去，监听与数据无缝衔接。同一版本最多试 2 次，失败会留下说明，不会变成重启风暴。容器编排 / supervisor 下想自己决定重启时机时，关掉这个开关。" aria-label="说明">?</button></div>
         <div class="frm">
           <div class="full"><label>新版本二进制 URL</label><input id="up_url" class="input" placeholder="https://.../triune-panel-<平台>-<架构>"></div>
           <div class="full"><label>sha256（可选）</label><input id="up_sha" class="input mono"></div>
@@ -5698,7 +5751,7 @@ html body .card table td:first-child{padding-left:0}
         <span class="r"><a class="lnk" data-act="certAlertGo">查看原因</a></span>
       </div>
       <div class="card" data-vsect="cert" id="set_card_cert">
-        <h3>ACME 证书（Let's Encrypt）<span class="spacer"></span><span class="badge b-idle hide" id="cert_badge"></span></h3>
+        <h3>ACME 证书（Let's Encrypt）<span class="spacer"></span><span class="badge b-idle hide" id="cert_badge"></span> <button type="button" class="qh" data-qh="三个条件取「或」，任一命中即可清理；每个分类至少保留最新一份，不会把回滚能力清空。 数值填 0 表示不限制。自动清理默认关闭，只有打开开关并设了上限才会在后台执行。" aria-label="说明">?</button></h3>
         <div class="frm">
           <div><label>域名</label><input id="s_acme_domain" class="input" placeholder="example.com, *.example.com"></div>
           <div><label>邮箱</label><input id="s_acme_email" class="input"></div>
@@ -5762,7 +5815,6 @@ html body .card table td:first-child{padding-left:0}
           <button class="lnk" data-act="toggleBackupPolicy" aria-expanded="false" id="bk_policy_toggle">修改</button>
         </div>
         <div class="bk-policy-body" id="bk_policy_body" hidden>
-          <div class="qhr"><button type="button" class="qh" data-qh="三个条件取「或」，任一命中即可清理；每个分类至少保留最新一份，不会把回滚能力清空。 数值填 0 表示不限制。自动清理默认关闭，只有打开开关并设了上限才会在后台执行。" aria-label="说明">?</button></div>
           <div class="frm">
             <div><label for="bk_keep">每类保留份数（0 = 不限）</label><input id="bk_keep" class="input" type="number" min="0" step="1" value="0"></div>
             <div><label for="bk_maxmb">总占用上限 MB（0 = 不限）</label><input id="bk_maxmb" class="input" type="number" min="0" step="1" value="0"></div>
@@ -5822,7 +5874,6 @@ html body .card table td:first-child{padding-left:0}
         <h3>管理员账号<span class="spacer"></span>
           <span class="muted" style="font-weight:400;font-size:12px">角色：超级管理员 &gt; 管理员 &gt; 只读</span>
         </h3>
-        <div class="qhr"><button type="button" class="qh" data-qh="每个账号独立密码、独立 TOTP。审计日志里的「操作人」就是这里的用户名—— 多人共用一个密码的时代结束了。 管理员能改配置但不能管账号；只读只能看状态、入站与流量。" aria-label="说明">?</button></div>
         <div class="tbl-wrap"><table class="adm-tbl">
           <!-- 列宽取稿（账号吃剩余 / 角色 120 / 状态 96 / 两步验证 96 / 上次登录 150 / 操作 88）。
                th 上写 width 会被内容撑开，必须落成 colgroup 才真的定住。 -->
@@ -5830,7 +5881,7 @@ html body .card table td:first-child{padding-left:0}
           <thead><tr><th>账号</th><th>角色</th><th>状态</th><th>两步验证</th><th class="ta-r">上次登录</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="admbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
         </table></div>
-        <div class="frm" style="margin-top:14px">
+        <div class="frm" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
           <div><label>新管理员用户名</label><input id="adm_user" class="input" placeholder="2~32 位字母数字或 . _ -"></div>
           <div><label>角色</label>
             <select id="adm_role" class="input">
@@ -5849,7 +5900,6 @@ html body .card table td:first-child{padding-left:0}
           <span class="muted" style="font-weight:400;font-size:12px" id="sess_count"></span>
           <button class="btn sm" data-act="loadSessions">刷新</button>
         </h3>
-        <div class="qhr"><button type="button" class="qh" data-qh="当前在线的登录会话。标着「本机」的就是你现在用的这个浏览器。 发现陌生 IP 或设备，直接踢下线——不必再靠改密码把全部设备一起踢掉。 面板重启后所有会话失效，需要重新登录。" aria-label="说明">?</button></div>
         <div class="tbl-wrap"><table>
           <thead><tr><th>设备</th><th>账号</th><th>IP</th><th>登录时间</th><th>最后活跃</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="sessbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
@@ -5865,14 +5915,13 @@ html body .card table td:first-child{padding-left:0}
       <!-- 账号与安全 · 改密。用户名与上次登录已经在账号条上，这里不再重复：
            同一屏里同一事实出现两次，两处稍微不一致就成了「到底信哪个」。 -->
       <div class="card" data-sect="security" id="set_card_pwd">
-        <h3>修改密码<span class="spacer"></span><button type="button" class="qh" data-qh="改完本账号的在线会话全部失效" aria-label="说明">?</button></h3>
+        <h3>修改密码<span class="spacer"></span><button type="button" class="qh" data-qh="改完本账号的在线会话全部失效 改密后本账号的在线会话全部失效（其他管理员不受影响），需要用新密码重新登录。" aria-label="说明">?</button></h3>
         <div class="frm">
           <div><label>原密码<span class="muted" style="font-weight:400">（首次登录设密码时可留空）</span></label>
             <input id="me_old" class="input" type="password" autocomplete="current-password" placeholder="当前密码"></div>
           <div><label>新密码</label><input id="me_new" class="input" type="password" autocomplete="new-password" placeholder="至少 8 位"></div>
         </div>
         <input type="hidden" id="me_user"><input type="hidden" id="me_last">
-        <div class="qhr"><button type="button" class="qh" data-qh="改密后本账号的在线会话全部失效（其他管理员不受影响），需要用新密码重新登录。" aria-label="说明">?</button></div>
         <div style="margin-top:14px"><button class="btn primary" data-act="changeMyPassword">修改密码</button></div>
       </div>
 
@@ -5880,14 +5929,12 @@ html body .card table td:first-child{padding-left:0}
            因此仍放在 need-admin 里，避免露出会 403 的入口。 -->
       <div class="need-admin">
       <div class="card" data-sect="security">
-        <h3>登录二次验证（2FA）<span class="spacer"></span><span class="hint" id="fa_mode"></span></h3>
-        <div class="qhr"><button type="button" class="qh" data-qh="在账号密码之外追加一道验证，失败同样计入防爆破锁定。两种方式二选一。" aria-label="说明">?</button></div>
+        <h3>登录二次验证（2FA）<span class="spacer"></span><span class="hint" id="fa_mode"></span> <button type="button" class="qh" data-qh="登录时发送 6 位验证码（5 分钟有效），需配置可发信的 SMTP 通道。 验证器 App →「添加账号 / 扫描二维码」，对着左侧扫一下即可。 设备扫不了码时，再手动输入下方密钥。设备时间不准会让动态口令一直被判错。 验证器 App 每 30 秒生成一个 6 位口令；设备时间需准确。 在账号密码之外追加一道验证，失败同样计入防爆破锁定。两种方式二选一。" aria-label="说明">?</button></h3>
         <div class="seg sm" id="fa_method" role="group" aria-label="二次验证方式">
           <button class="on" data-act="faMethod" data-args='["totp"]' data-method="totp" aria-pressed="true">验证器 App</button>
           <button data-act="faMethod" data-args='["email"]' data-method="email" aria-pressed="false">邮箱验证码</button>
         </div>
         <div id="fa_pane_totp" style="margin-top:12px">
-          <div class="qhr"><button type="button" class="qh" data-qh="验证器 App 每 30 秒生成一个 6 位口令；设备时间需准确。" aria-label="说明">?</button></div>
           <div id="fa_totp_box" class="hide" style="margin:8px 0">
             <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 12px">
               <!-- 二维码全在本地用 qr.js 画，密钥不出浏览器；白底 + 静区保证扫码识别率 -->
@@ -5896,7 +5943,6 @@ html body .card table td:first-child{padding-left:0}
                              border:1px solid var(--line);border-radius:10px;image-rendering:pixelated"></canvas>
               <div style="flex:1;min-width:170px">
                 <b style="font-size:13px">扫一扫绑定</b>
-                <div class="qhr"><button type="button" class="qh" data-qh="验证器 App →「添加账号 / 扫描二维码」，对着左侧扫一下即可。 设备扫不了码时，再手动输入下方密钥。设备时间不准会让动态口令一直被判错。" aria-label="说明">?</button></div>
                 <p class="muted" id="fa_totp_qr_msg" style="font-size:12px;margin:8px 0 0"></p>
                 <button class="btn sm" style="margin-top:8px" data-act="faCopyUri">复制绑定 URI</button>
               </div>
@@ -5915,7 +5961,6 @@ html body .card table td:first-child{padding-left:0}
           <div class="qhrow"><span>支持哪些 App、扫不了码怎么办</span><button type="button" class="qh" data-qh="Google / Microsoft Authenticator、1Password、FreeOTP 等均支持。生成后可扫码，也可手动输入密钥；设备时间不准会让口令一直被判错。" aria-label="说明">?</button></div>
         </div>
         <div id="fa_pane_email" class="hide" style="margin-top:12px">
-          <div class="qhr"><button type="button" class="qh" data-qh="登录时发送 6 位验证码（5 分钟有效），需配置可发信的 SMTP 通道。" aria-label="说明">?</button></div>
           <div class="frm smtp-main">
             <div><label>收件邮箱</label><input id="s_auth_email" class="input" placeholder="me@example.com"></div>
             <div><label>SMTP 服务器</label><input id="s_smtp_host" class="input" placeholder="smtp.qq.com"></div>
@@ -5951,7 +5996,6 @@ html body .card table td:first-child{padding-left:0}
         <h3>面板 HTTPS<span class="spacer"></span>
           <span class="badge b-idle" id="tls_state">—</span>
         </h3>
-        <div class="qhr"><button type="button" class="qh" data-qh="不需要域名：面板自己签一张证书（含本机全部 IP），直接在 https://服务器IP:端口 上加密，登录密码与 token 不再明文过网。 自签只保证「路上没人看得懂」，不保证「对面就是这台机器」——浏览器会提示「不安全」， 需要在设备上手动信任；首次信任前请对照下面的 SHA-256 指纹。 想彻底没有警告：把域名证书或商业 IP 证书放到 data/tls/panel.crt 与 data/tls/panel.key，面板识别出不是自己签的，重启也不会覆盖。" aria-label="说明">?</button></div>
         <div class="tbl-wrap"><table>
           <tbody>
             <tr><th style="width:140px">实际监听</th><td id="tls_active">—</td></tr>
@@ -5981,7 +6025,6 @@ html body .card table td:first-child{padding-left:0}
           </select>
           <button class="btn sm" data-act="loadLoginHistory">刷新</button>
         </h3>
-        <div class="qhr"><button type="button" class="qh" data-qh="来自审计的登录记录（保留 90 天）：成功与失败次数、来源 IP、最近一次成功 / 失败。 来源 IP 只统计成功的登录——失败尝试多半来自扫描器，混进来会让人误以为自己的账号被人用过。" aria-label="说明">?</button></div>
         <div class="tbl-wrap"><table>
           <thead><tr><th>账号</th><th>成功 / 失败</th><th>来源 IP</th><th>最近成功</th><th>最近失败</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="lhbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
@@ -5991,7 +6034,7 @@ html body .card table td:first-child{padding-left:0}
 
       <div class="need-admin">
       <div class="card" id="set_card_basic" data-sect="prefs">
-        <h3>基础设置<span class="spacer"></span><button type="button" class="qh" data-qh="连接地址与访问控制" aria-label="说明">?</button></h3>
+        <h3>基础设置<span class="spacer"></span><button type="button" class="qh" data-qh="连接地址与访问控制 兼容内核说明：mihomo 支持的协议 sing-box 全都支持，而且缺少 vless / reality —— 它在面板里的意义只有「接管机器上已经在跑的 mihomo」，选它不是另一种选择、而是纯降级。所以默认不提供，避免新建入站时选到一个能力更弱的内核还不知道。已存在的 mihomo 入站不受这个开关影响，照常渲染与运行。 指标端点说明：指标访问令牌：填了才会开启 /metrics（Prometheus 格式），采集时用 Authorization: Bearer &lt;令牌&gt;。留空 = 该端点关闭（返回 403），避免升级后凭空多出一个「知道地址就能看用户列表和流量」的接口。 嗅探认出 bittorrent 协议即拒绝，不按端口判断。只对 sing-box 生效：mihomo 没有协议识别能力，xray 需入站自带 sniffing。 云安全组与重启保留：仅管理本机防火墙，云厂商安全组需在控制台另行放行；本机无防火墙时自动跳过。iptables 规则重启后不保留，ufw / firewalld 会持久化。 新增 / 删除 / 改端口时同步本机 ufw · firewalld · iptables。 填错会怎样：登录来源与防爆破：不填的话登录来源一律是代理 IP，防爆破会变成「一个人输错五次，所有人一起被锁」。仅当直连对端落在这些网段内才采信 X-Forwarded-For / X-Real-IP；留空 = 不信任任何代理。 可信反向代理网段：挂在 nginx / Caddy 后必填；只采信这些网段来的 X-Forwarded-For。" aria-label="说明">?</button></h3>
         <div class="frm">
           <div><label>节点公开地址（订阅生成用）</label><input id="s_host" class="input" placeholder="如 vps.example.com"></div>
           <div><label>服务器公网 IP <span class="muted" style="font-weight:400">（可选）</span></label>
@@ -6001,17 +6044,12 @@ html body .card table td:first-child{padding-left:0}
           <div><label>流量告警阈值 <span class="muted" style="font-weight:400">（% · 越过后发邮件）</span></label>
             <input id="s_warn_pct" class="input" type="number" min="1" max="100" value="80"></div>
         </div>
-        <div class="qhr"><button type="button" class="qh" data-qh="可信反向代理网段：挂在 nginx / Caddy 后必填；只采信这些网段来的 X-Forwarded-For。" aria-label="说明">?</button></div>
-        <div class="qhr"><button type="button" class="qh" data-qh="填错会怎样：登录来源与防爆破：不填的话登录来源一律是代理 IP，防爆破会变成「一个人输错五次，所有人一起被锁」。仅当直连对端落在这些网段内才采信 X-Forwarded-For / X-Real-IP；留空 = 不信任任何代理。" aria-label="说明">?</button></div>
         <div class="radio-row" style="margin:0">
           <label><input type="checkbox" id="s_fwauto"> 入站端口自动放行防火墙</label>
         </div>
-        <div class="qhr"><button type="button" class="qh" data-qh="新增 / 删除 / 改端口时同步本机 ufw · firewalld · iptables。" aria-label="说明">?</button></div>
-        <div class="qhr"><button type="button" class="qh" data-qh="云安全组与重启保留：仅管理本机防火墙，云厂商安全组需在控制台另行放行；本机无防火墙时自动跳过。iptables 规则重启后不保留，ufw / firewalld 会持久化。" aria-label="说明">?</button></div>
         <div class="radio-row" style="margin:12px 0 0">
           <label><input type="checkbox" id="s_btblock"> 屏蔽 BT / P2P 流量</label>
         </div>
-        <div class="qhr"><button type="button" class="qh" data-qh="嗅探认出 bittorrent 协议即拒绝，不按端口判断。只对 sing-box 生效：mihomo 没有协议识别能力，xray 需入站自带 sniffing。" aria-label="说明">?</button></div>
         <details class="adv-box">
           <summary>内核二进制路径（高级）</summary>
           <div class="frm" style="margin-top:10px">
@@ -6033,18 +6071,15 @@ html body .card table td:first-child{padding-left:0}
           <div class="radio-row" style="margin:10px 0 0">
             <label><input type="checkbox" id="s_stats"> 开启流量统计（应用后生效，仅监听 127.0.0.1）</label>
           </div>
-          <div class="qhr"><button type="button" class="qh" data-qh="指标端点说明：指标访问令牌：填了才会开启 /metrics（Prometheus 格式），采集时用 Authorization: Bearer &lt;令牌&gt;。留空 = 该端点关闭（返回 403），避免升级后凭空多出一个「知道地址就能看用户列表和流量」的接口。" aria-label="说明">?</button></div>
           <div class="radio-row" style="margin:6px 0 0">
             <label><input type="checkbox" id="s_compat" data-act="saveCompatCore" data-args='[]' data-el="checked"> 显示兼容内核（mihomo）</label>
           </div>
-          <div class="qhr"><button type="button" class="qh" data-qh="兼容内核说明：mihomo 支持的协议 sing-box 全都支持，而且缺少 vless / reality —— 它在面板里的意义只有「接管机器上已经在跑的 mihomo」，选它不是另一种选择、而是纯降级。所以默认不提供，避免新建入站时选到一个能力更弱的内核还不知道。已存在的 mihomo 入站不受这个开关影响，照常渲染与运行。" aria-label="说明">?</button></div>
         </details>
         <div class="card-actions savebar" data-savebar="set_card_basic" hidden>
           <button class="btn primary" data-act="saveSettings">保存设置</button><button type="button" class="qh" data-qh="基础项与高级项一起保存" aria-label="说明">?</button></div>
       </div>
       <div class="card" id="set_card_notify" data-sect="notify">
-        <h3>变更通知<span class="spacer"></span><span class="muted" style="font-weight:400;font-size:12px" id="nt_state"></span></h3>
-        <div class="qhr"><button type="button" class="qh" data-qh="改配置时推一条摘要：谁、何时、改了什么；设置项带字段级 diff，敏感值只写「已变更」。" aria-label="说明">?</button></div>
+        <h3>变更通知<span class="spacer"></span><span class="muted" style="font-weight:400;font-size:12px" id="nt_state"></span> <button type="button" class="qh" data-qh="通知通道、脱敏与测试说明：邮件复用下方「登录二次验证」里的 SMTP 通道；Webhook 是 POST 一个 JSON。敏感值（密码 / 密钥 / 令牌）只写「已变更」，不推明文；「发送测试」只验证当前配置，不会保存。 改配置时推一条摘要：谁、何时、改了什么；设置项带字段级 diff，敏感值只写「已变更」。" aria-label="说明">?</button></h3>
         <div class="frm">
           <div><label>收件邮箱<span class="muted" style="font-weight:400">（留空 = 不发邮件）</span></label>
             <input id="s_notify_email" class="input" placeholder="ops@example.com"></div>
@@ -6053,7 +6088,6 @@ html body .card table td:first-child{padding-left:0}
           <div class="full"><label>订阅哪些事件<span class="muted" style="font-weight:400">（全不选 = 默认集合，不含登录）</span></label>
             <div class="checks" id="nt_events"></div></div>
         </div>
-        <div class="qhr"><button type="button" class="qh" data-qh="通知通道、脱敏与测试说明：邮件复用下方「登录二次验证」里的 SMTP 通道；Webhook 是 POST 一个 JSON。敏感值（密码 / 密钥 / 令牌）只写「已变更」，不推明文；「发送测试」只验证当前配置，不会保存。" aria-label="说明">?</button></div>
         <div class="card-actions savebar" data-savebar="set_card_notify" hidden>
           <button class="btn primary" data-act="saveNotify" aria-label="保存「变更通知」设置">保存通知设置</button>
           <button class="btn" data-act="testNotify">发送测试</button>
@@ -6066,7 +6100,6 @@ html body .card table td:first-child{padding-left:0}
         <h3>排障：诊断摘要与规则体检<span class="spacer"></span>
           <button class="btn sm primary" data-act="copyDiagSummary">复制诊断摘要</button>
         </h3>
-        <div class="qhr"><button type="button" class="qh" data-qh="诊断摘要记录版本、内核与配置路径、内置规则条数和配置是否落后；要确认分流是否按规则走，再到跑配置的设备上执行体检脚本。" aria-label="说明">?</button></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <button class="btn" data-act="downloadCheckScript">下载规则体检脚本</button>
           <span class="muted" id="diag_msg" style="font-size:12.5px"></span>
@@ -6156,6 +6189,7 @@ html body .card table td:first-child{padding-left:0}
 <div class="overlay" id="mClient" data-act="closeModal" data-args='["mClient"]' data-self="1">
   <div class="modal">
     <h3 id="cltitle">新增用户</h3>
+    <div class="mbody">
     <div class="frm">
       <div><label>名称</label><input id="cl_name" class="input"></div>
       <div><label>凭据（UUID/密码）</label>
@@ -6166,7 +6200,8 @@ html body .card table td:first-child{padding-left:0}
       <div><label>到期时间（留空=永久）</label><input id="cl_exp" class="input" type="datetime-local"></div>
       <div class="full"><label>关联入站</label><div class="checks" id="cl_inbs"></div></div>
     </div>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mClient"]'>取消</button>
       <button class="btn primary" data-act="saveClient">保存</button>
     </div>
@@ -6177,6 +6212,7 @@ html body .card table td:first-child{padding-left:0}
 <div class="overlay" id="mSaveCfg" data-act="closeModal" data-args='["mSaveCfg"]' data-self="1">
   <div class="modal" style="max-width:480px">
     <h3 id="sc_title">保存配置</h3>
+    <div class="mbody">
     <div class="frm">
       <div class="full"><label>名称</label>
         <input id="sc_name" class="input" placeholder="例如：家宽-主路由" maxlength="64"></div>
@@ -6184,7 +6220,8 @@ html body .card table td:first-child{padding-left:0}
         <input id="sc_note" class="input" placeholder="例如：改端口前的备份"></div>
     </div>
     <p class="muted" id="sc_meta" style="font-size:12.5px;margin-top:10px"></p>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mSaveCfg"]'>取消</button>
       <button class="btn primary" id="sc_ok" data-act="submitSaveConfig">保存</button>
     </div>
@@ -6194,14 +6231,15 @@ html body .card table td:first-child{padding-left:0}
 <!-- 存为规则标签 -->
 <div class="overlay" id="mSaveTag" data-act="closeModal" data-args='["mSaveTag"]' data-self="1">
   <div class="modal" style="max-width:480px">
-    <h3>存为规则标签</h3>
+    <h3>存为规则标签 <button type="button" class="qh" data-qh="会把输入框里的规则去重后存成可复用的标签，下次点一下就能套用。" aria-label="说明">?</button></h3>
+    <div class="mbody">
     <div class="frm">
       <div class="full"><label>标签名称</label>
         <input id="st_name" class="input" placeholder="例如：公司内网" maxlength="32"></div>
     </div>
-    <div class="qhr"><button type="button" class="qh" data-qh="会把输入框里的规则去重后存成可复用的标签，下次点一下就能套用。" aria-label="说明">?</button></div>
     <p class="muted" id="st_meta" style="font-size:12.5px;margin-top:6px"></p>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mSaveTag"]'>取消</button>
       <button class="btn primary" data-act="saveRuleTag">保存</button>
     </div>
@@ -6212,6 +6250,7 @@ html body .card table td:first-child{padding-left:0}
 <div class="overlay" id="mInbound" data-act="closeModal" data-args='["mInbound"]' data-self="1">
   <div class="modal" style="max-width:640px">
     <h3 id="ibtitle">新增入站</h3>
+    <div class="mbody">
     <div class="frm">
       <!-- 从 JSON 填入：解析结果逐项回填下面的表单，字段都还能再改 -->
       <div class="full">
@@ -6286,7 +6325,8 @@ html body .card table td:first-child{padding-left:0}
     <p class="muted" id="ib_hint" style="font-size:12.5px;margin:0 0 4px"></p>
     <!-- 体检结论画在这里：端口是否真被占、证书能否用、协议组合是否成立 -->
     <div class="full" id="ib_pf" style="display:none"></div>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mInbound"]'>取消</button>
       <button class="btn" data-act="ibPreflightNow">体检</button>
       <button class="btn primary" data-act="saveInbound">保存</button>
@@ -6297,11 +6337,11 @@ html body .card table td:first-child{padding-left:0}
 <!-- 入站 导出弹窗 -->
 <div class="overlay" id="mExport" data-act="closeModal" data-args='["mExport"]' data-self="1">
   <div class="modal" style="max-width:560px">
-    <h3>导出 <span id="ex_name" style="font-weight:600"></span></h3>
+    <h3>导出 <span id="ex_name" style="font-weight:600"></span> <button type="button" class="qh" data-qh="分享链接为该入站下所有有效用户逐一生成（每人一条）；草稿、停用或已过期用户不会导出。" aria-label="说明">?</button></h3>
+    <div class="mbody">
     <div id="ex_warn" class="hide" style="margin-bottom:10px;padding:10px 12px;border-radius:8px;
       background:rgba(196,127,23,.12);border:1px solid rgba(196,127,23,.45);
       font-size:12.5px;line-height:1.6"></div>
-    <div class="qhr"><button type="button" class="qh" data-qh="分享链接为该入站下所有有效用户逐一生成（每人一条）；草稿、停用或已过期用户不会导出。" aria-label="说明">?</button></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <button class="btn primary" data-act="exportInboundCopy">复制分享链接</button>
       <button class="btn" data-act="exportInboundQR">生成二维码</button>
@@ -6311,7 +6351,8 @@ html body .card table td:first-child{padding-left:0}
     </div>
     <textarea id="ex_links" class="input mono" readonly
       style="min-height:140px;font-size:12px" placeholder="点击「复制分享链接」在此预览"></textarea>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mExport"]'>关闭</button>
     </div>
   </div>
@@ -6321,12 +6362,14 @@ html body .card table td:first-child{padding-left:0}
 <div class="overlay" id="mQR" data-act="closeModal" data-args='["mQR"]' data-self="1">
   <div class="modal" style="max-width:420px">
     <h3>扫码导入 <span id="qr_name" style="font-weight:600;font-size:15px"></span></h3>
+    <div class="mbody">
     <div id="qr_list" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
     <div style="display:flex;justify-content:center;background:#fff;padding:12px;border-radius:10px">
       <canvas id="qr_canvas" width="264" height="264"></canvas>
     </div>
     <p class="muted mono" id="qr_hint" style="font-size:11.5px;margin:10px 0 0;word-break:break-all"></p>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn" data-act="qrCopy">复制链接</button>
       <button class="btn" data-act="qrDownload">下载 PNG</button>
       <button class="btn primary" data-act="closeModal" data-args='["mQR"]'>关闭</button>
@@ -6337,10 +6380,8 @@ html body .card table td:first-child{padding-left:0}
 <!-- REALITY 握手目标择优 -->
 <div class="overlay" id="mDest" data-act="closeModal" data-args='["mDest"]' data-self="1">
   <div class="modal" style="max-width:820px">
-    <h3>Reality 握手目标择优</h3>
-    <div class="qhr"><button type="button" class="qh" data-qh="从这台服务器逐个真握手，量的是客户端握手实际要走的那段网络。 判据三条：能连上、支持 TLS 1.3、证书与 SNI 对得上——三者缺一，看上去能连、 实际会露馅或根本用不了。每行一个目标，可写成 域名 或 域名:端口，最多 16 个。" aria-label="说明">?</button></div>
-    <div class="qhr"><button type="button" class="qh" data-qh="另外一句实话：延迟低不等于安全。被大量面板填成默认值的目标（例如 www.apple.com）反而更容易被针对性封锁，xray 在启动时也会这么提醒。 优先选离服务器近、别人不常填、且证书正常的大站。" aria-label="说明">?</button></div>
-    <div class="qhr"><button type="button" class="qh" data-qh="「取 SNI」会读该目标的证书，把里面每个域名逐个真握手验证一遍——REALITY 只认 serverNames 里的名字，而该填哪些只能问证书。验过的可以一键并入。" aria-label="说明">?</button></div>
+    <h3>Reality 握手目标择优 <button type="button" class="qh" data-qh="「取 SNI」会读该目标的证书，把里面每个域名逐个真握手验证一遍——REALITY 只认 serverNames 里的名字，而该填哪些只能问证书。验过的可以一键并入。 另外一句实话：延迟低不等于安全。被大量面板填成默认值的目标（例如 www.apple.com）反而更容易被针对性封锁，xray 在启动时也会这么提醒。 优先选离服务器近、别人不常填、且证书正常的大站。 从这台服务器逐个真握手，量的是客户端握手实际要走的那段网络。 判据三条：能连上、支持 TLS 1.3、证书与 SNI 对得上——三者缺一，看上去能连、 实际会露馅或根本用不了。每行一个目标，可写成 域名 或 域名:端口，最多 16 个。" aria-label="说明">?</button></h3>
+    <div class="mbody">
     <div class="frm">
       <div class="full"><label>候选目标</label>
         <textarea id="dest_list" class="input mono" style="min-height:110px;font-size:12px"></textarea></div>
@@ -6348,7 +6389,8 @@ html body .card table td:first-child{padding-left:0}
     <p class="muted" id="dest_msg" style="font-size:12.5px;margin:8px 0 0"></p>
     <div id="dest_result"></div>
     <div id="dest_sni"></div>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mDest"]'>关闭</button>
       <button class="btn primary" data-act="runDestProbe">开始测速</button>
     </div>
@@ -6359,8 +6401,10 @@ html body .card table td:first-child{padding-left:0}
 <div class="overlay" id="mCheck" data-act="closeModal" data-args='["mCheck"]' data-self="1">
   <div class="modal" style="max-width:540px">
     <h3>入站自检 <span id="ck_name" style="font-weight:600"></span></h3>
+    <div class="mbody">
     <div id="ck_body" style="min-height:80px;font-size:13.5px"><span class="muted">检测中…</span></div>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn" data-act="checkInboundRun">重新检测</button>
       <button class="btn primary" data-act="closeModal" data-args='["mCheck"]'>关闭</button>
     </div>
@@ -6372,8 +6416,10 @@ html body .card table td:first-child{padding-left:0}
 <div class="overlay" id="mDrift" data-act="closeModal" data-args='["mDrift"]' data-self="1">
   <div class="modal" style="max-width:640px">
     <h3>规则漂移 <span id="dr_name" style="font-weight:600"></span></h3>
+    <div class="mbody">
     <div id="dr_body" style="min-height:60px;font-size:13.5px"><span class="muted">加载中…</span></div>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn primary" data-act="closeModal" data-args='["mDrift"]'>关闭</button>
     </div>
   </div>
@@ -6383,8 +6429,8 @@ html body .card table td:first-child{padding-left:0}
      预检 / 对比的结果就地展开在下面，不再叠第二层弹窗。 -->
 <div class="overlay" id="mApply" data-act="closeModal" data-args='["mApply"]' data-self="1">
   <div class="modal" style="max-width:600px">
-    <h3>应用配置</h3>
-    <div class="qhr"><button type="button" class="qh" data-qh="渲染 → 内核校验 → 原子替换 → 重启内核。校验不通过时，运行中的配置一个字节都不会变； 通过后该内核会重启一次（1–2 秒中断）。" aria-label="说明">?</button></div>
+    <h3>应用配置 <button type="button" class="qh" data-qh="渲染 → 内核校验 → 原子替换 → 重启内核。校验不通过时，运行中的配置一个字节都不会变； 通过后该内核会重启一次（1–2 秒中断）。" aria-label="说明">?</button></h3>
+    <div class="mbody">
     <div class="frm" style="margin-bottom:12px">
       <div class="ap-core"><label>内核</label>
         <select id="ap_core" class="input"><option>singbox</option><option>xray</option><option>mihomo</option></select>
@@ -6404,7 +6450,8 @@ html body .card table td:first-child{padding-left:0}
         <pre class="log" id="ap_pre"></pre>
       </details>
     </div>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn danger" data-act="rollback">回滚上一份备份</button>
       <button class="btn primary" id="ap_btn_apply" data-act="applyCfg">应用</button>
     </div>
@@ -6415,11 +6462,13 @@ html body .card table td:first-child{padding-left:0}
 <div class="overlay" id="mAdminPass" data-act="closeModal" data-args='["mAdminPass"]' data-self="1">
   <div class="modal" style="max-width:480px">
     <h3>初始密码（只显示这一次）</h3>
+    <div class="mbody">
     <p class="muted" style="font-size:13px;margin-bottom:10px">
       账号 <b id="ap_user"></b> 的密码如下。关闭本窗口后无法再次查看，只能重新重置。
       请立刻抄下来并通过安全渠道交给本人，首次登录后建议让对方自行修改。</p>
     <div class="input mono" id="ap_pass" style="font-size:15px;letter-spacing:.5px;user-select:all;padding:12px;text-align:center"></div>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn primary" data-act="closeModal" data-args='["mAdminPass"]'>我已保存</button>
     </div>
   </div>
@@ -6428,8 +6477,8 @@ html body .card table td:first-child{padding-left:0}
 <!-- 切换内核 弹窗 -->
 <div class="overlay" id="mSwitch" data-act="closeModal" data-args='["mSwitch"]' data-self="1">
   <div class="modal" style="max-width:480px">
-    <h3>切换内核</h3>
-    <div class="qhr"><button type="button" class="qh" data-qh="只迁移选中的这一条入站，其它入站的归属不变——sing-box 与 xray 本来就是 同时运行的独立进程，不是二选一。 流程：预检新内核 → 旧内核收缩（迁走的这条从配置里消失、端口随之释放）→ 启动新内核 → 健康检查。收缩失败会直接中止，新内核一个字节都不动；新内核启动失败会 自动回滚。旧内核上剩下的入站只在收缩重启时断约 1~2 秒。" aria-label="说明">?</button></div>
+    <h3>切换内核 <button type="button" class="qh" data-qh="只迁移选中的这一条入站，其它入站的归属不变——sing-box 与 xray 本来就是 同时运行的独立进程，不是二选一。 流程：预检新内核 → 旧内核收缩（迁走的这条从配置里消失、端口随之释放）→ 启动新内核 → 健康检查。收缩失败会直接中止，新内核一个字节都不动；新内核启动失败会 自动回滚。旧内核上剩下的入站只在收缩重启时断约 1~2 秒。" aria-label="说明">?</button></h3>
+    <div class="mbody">
     <div class="frm">
       <div class="full"><label>切换入站</label><input id="sw_inbound" class="input" disabled></div>
       <div class="full"><label>目标内核</label>
@@ -6437,7 +6486,8 @@ html body .card table td:first-child{padding-left:0}
       </div>
     </div>
     <pre class="log hide" id="sw_preview" style="max-height:200px;overflow:auto"></pre>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mSwitch"]'>取消</button>
       <button class="btn" data-act="previewSwitch">预检</button>
       <button class="btn primary" id="sw_go" data-act="doSwitch">预检并切换</button>
@@ -6448,8 +6498,8 @@ html body .card table td:first-child{padding-left:0}
 <!-- 版本选择弹窗 -->
 <div class="overlay" id="mVersions" data-act="closeModal" data-args='["mVersions"]' data-self="1">
   <div class="modal" style="max-width:480px">
-    <h3 id="vs_title">更新 <span id="vs_component"></span></h3>
-    <div class="qhr"><button type="button" class="qh" data-qh="选择任意版本（含降级）。更新全程安全保护，失败自动回滚。" aria-label="说明">?</button></div>
+    <h3 id="vs_title">更新 <span id="vs_component"></span> <button type="button" class="qh" data-qh="选择任意版本（含降级）。更新全程安全保护，失败自动回滚。" aria-label="说明">?</button></h3>
+    <div class="mbody">
     <div class="frm">
       <div class="full"><label>分支（稳定版不含 alpha / beta / rc）</label>
         <div class="seg sm" id="vs_chan"></div></div>
@@ -6471,7 +6521,8 @@ html body .card table td:first-child{padding-left:0}
       </div>
       <div class="full"><label>sha256（可选）</label><input id="vs_sha" class="input mono"></div>
     </div>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mVersions"]'>取消</button>
       <button class="btn primary" id="vs_confirm" data-act="confirmVersionUpdate">更新到选中版本</button>
     </div>
@@ -6482,10 +6533,12 @@ html body .card table td:first-child{padding-left:0}
 <div class="overlay" id="mRollback" data-act="closeModal" data-args='["mRollback"]' data-self="1">
   <div class="modal" style="max-width:420px">
     <h3>回滚面板版本</h3>
+    <div class="mbody">
     <div class="frm">
       <div class="full"><label>历史备份（版本-时间）</label><select id="rb_select" class="input"></select></div>
     </div>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mRollback"]'>取消</button>
       <button class="btn primary" data-act="doPanelRollback">回滚并重启</button>
     </div>
@@ -6495,14 +6548,15 @@ html body .card table td:first-child{padding-left:0}
 <!-- 首次登录强制改密弹窗（不可点击遮罩关闭） -->
 <div class="overlay" id="mMustChange">
   <div class="modal" style="max-width:420px">
-    <h3>请先修改默认密码</h3>
-    <div class="qhr"><button type="button" class="qh" data-qh="检测到管理密码仍是出厂默认。为防止公网扫描爆破，请设置新密码后继续使用。保存后当前会话会失效，需要用新密码重新登录一次。" aria-label="说明">?</button></div>
+    <h3>请先修改默认密码 <button type="button" class="qh" data-qh="检测到管理密码仍是出厂默认。为防止公网扫描爆破，请设置新密码后继续使用。保存后当前会话会失效，需要用新密码重新登录一次。" aria-label="说明">?</button></h3>
+    <div class="mbody">
     <div class="frm">
       <div class="full"><label>新密码（至少 8 位）</label><input id="mc_pass" class="input" type="password" autocomplete="new-password"></div>
       <div class="full"><label>确认新密码</label><input id="mc_pass2" class="input" type="password" autocomplete="new-password"
         data-enter="submitMustChange"></div>
     </div>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn" data-act="logout">取消登录</button>
       <button class="btn primary" data-act="submitMustChange">保存并重新登录</button>
     </div>
@@ -6512,13 +6566,14 @@ html body .card table td:first-child{padding-left:0}
 <!-- HTTPS 一键引导弹窗 -->
 <div class="overlay" id="mHttps" data-act="closeModal" data-args='["mHttps"]' data-self="1">
   <div class="modal" style="max-width:480px">
-    <h3>一键启用 HTTPS</h3>
-    <div class="qhr"><button type="button" class="qh" data-qh="通过 Let's Encrypt 自动签发证书（HTTP-01 验证）。要求：域名已解析到本服务器，且面板能临时占用 :80 端口（验证完成后释放）。签发结果稍后可在证书卡片查看。" aria-label="说明">?</button></div>
+    <h3>一键启用 HTTPS <button type="button" class="qh" data-qh="通过 Let's Encrypt 自动签发证书（HTTP-01 验证）。要求：域名已解析到本服务器，且面板能临时占用 :80 端口（验证完成后释放）。签发结果稍后可在证书卡片查看。" aria-label="说明">?</button></h3>
+    <div class="mbody">
     <div class="frm">
       <div class="full"><label>面板域名</label><input id="hs_domain" class="input" placeholder="panel.example.com"></div>
       <div class="full"><label>邮箱（证书通知）</label><input id="hs_email" class="input" placeholder="you@example.com"></div>
     </div>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mHttps"]'>取消</button>
       <button class="btn primary" data-act="submitHTTPS">保存并开始签发</button>
     </div>
@@ -6529,8 +6584,10 @@ html body .card table td:first-child{padding-left:0}
 <div class="overlay" id="mConfirm" data-act="closeModal" data-args='["mConfirm"]' data-self="1">
   <div class="modal" style="max-width:400px">
     <h3 id="cf_title">确认</h3>
+    <div class="mbody">
     <p id="cf_text" style="font-size:13.5px;white-space:pre-line"></p>
-    <div class="foot">
+        </div>
+<div class="foot">
       <button class="btn" data-act="closeModal" data-args='["mConfirm"]'>取消</button>
       <button class="btn primary" id="cf_ok">确定</button>
     </div>
@@ -6541,8 +6598,10 @@ html body .card table td:first-child{padding-left:0}
 <div class="overlay" id="mView" data-act="closeModal" data-args='["mView"]' data-self="1">
   <div class="modal">
     <h3 id="vw_title">详情</h3>
+    <div class="mbody">
     <pre id="vw_body"></pre>
-    <div class="foot"><button class="btn primary" data-act="closeModal" data-args='["mView"]'>关闭</button></div>
+        </div>
+<div class="foot"><button class="btn primary" data-act="closeModal" data-args='["mView"]'>关闭</button></div>
   </div>
 </div>
 
@@ -9956,13 +10015,24 @@ function labelize(root){
       // 最后一道：用 id 当名字，至少读屏不会只报「编辑框」
       if (ctl.id) ctl.setAttribute("aria-label", ctl.id.replace(/_/g, " "));
     });
+  // 3) 窄屏卡片化的表格：表头在 700 以下被隐藏，值里又没有字段名，
+  //    「admin（我） 正常 超级管理员 已开启」四个短词混排，看不出谁是谁。
+  //    把表头文字写到每个 td 的 data-th，供 CSS 的 td::before 显示。
+  scope.querySelectorAll("table.adm-tbl").forEach(t => {
+    const ths = Array.prototype.map.call(t.querySelectorAll("thead th"), th => clean(th.textContent));
+    t.querySelectorAll("tbody tr").forEach(tr => {
+      Array.prototype.forEach.call(tr.children, (td, i) => {
+        if (ths[i] && !td.hasAttribute("data-th")) td.setAttribute("data-th", ths[i]);
+      });
+    });
+  });
 }
 function openModal(id){
   const ov = $(id);
   if (!lastOpenOverlay()) FOCUS_BACK = document.activeElement;
   ov.classList.add("show");
   // 上次关掉时停在中段的弹窗，再打开应该从头看；顺带重算表格横滑提示
-  const m = ov.querySelector(".modal"); if (m) m.scrollTop = 0;
+  const m = ov.querySelector(".modal>.mbody") || ov.querySelector(".modal"); if (m) m.scrollTop = 0;
   markScrollableTables();
   syncBodyLock();
   labelize(ov);
@@ -18504,7 +18574,7 @@ function renderOutbounds(j) {
     const rows = rules.map(r => `
       <div class="ob-rule">
         <span class="chip ghost">${r.index}</span>
-        <span class="ob-cond" title="${escHtml(r.summary || "")}">${escHtml(r.summary || "—")}</span>
+        <span class="ob-cond" title="${escHtml(r.summary || "—")}">${escHtml(r.summary || "—")}</span>
         <span class="ob-arrow">→</span>
         <span class="mono">${escHtml(r.outbound || "—")}</span>
         <span class="ob-src">${r.source === "panel" ? "面板" : "导入"}</span>
@@ -18512,7 +18582,7 @@ function renderOutbounds(j) {
     rows.push(`
       <div class="ob-rule">
         <span class="chip ghost">默认</span>
-        <span class="ob-cond">其余流量</span>
+        <span class="ob-cond" title="其余流量">其余流量</span>
         <span class="ob-arrow">→</span>
         <span class="mono">final · ${escHtml((outs[0] && outs[0].tag) || "direct")}</span>
         <span class="ob-src">内置</span>
@@ -20917,6 +20987,8 @@ async function loadAdmins() {
         <td class="muted ta-r" style="font-size:12px">${a.last_login ? escHtml(a.last_login) : "—"}</td>
         <td class="ta-r">${ops.join(" ")}</td></tr>`;
     }).join("");
+    // 表格是刚写进去的：卡片形态要靠 labelize 把 thead 文字抄成 data-th。
+    labelize();
   } catch (e) { toast(e.message, "err"); }
 }
 
