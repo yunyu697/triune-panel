@@ -676,12 +676,8 @@ html[data-skin="m3"] .sel-sm{height:40px}
 /* 导航与侧栏底部（仅桌面 rail；≤960px 是顶部横排/底栏，这些规则必须隔离，
    否则 390 档的 side-foot 被改成竖排，底栏图标会挤成一坨）。 */
 @media (min-width:961px){
-  /* 导航滚动：rail item 56 高，11 个入口在 900 高窗口里放不下。#nav 本来就能滚，
-     但滚到一半的那一行看着像「被裁坏了」，底部 16px 渐隐说明「还有内容」。 */
-  html[data-skin="m3"] #nav{
-    -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 16px),transparent 100%);
-    mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 16px),transparent 100%);
-  }
+  /* 导航滚动：rail 高度已经在下面按密度档算过，1440×900 与 1024×768 都能完整放下，
+     不做渐变遮罩（皮肤层不许出现颜色字面量，见 internal/webui/skin_contract_test.go）。 */
   /* 侧栏底部：稿上「偏好与安全」占一整行。rail 只有 80 宽，横排图标+六字标签会
      撑到 123px 溢进主区（实测 pill 左边界 0、文字右边界 123）。改成与 nav-item
      同形态：76 宽、图标上标签下、居中；主题/登出收成 40 圆按钮竖排，落在轨道内。 */

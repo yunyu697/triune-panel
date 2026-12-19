@@ -21,7 +21,9 @@ const skins = ["base", "hig", "m3", "ant"];
 // 分段里的内段按钮高度（不是凹槽）：断的是「折叠/展开不改变按钮高度」这件事。
 // hig 取官方 kit 登记值——桌面内段 22（凹槽 24），窄屏触控 32（凹槽 34）；
 // 拿凹槽高度当期望会把「内段被撑到与凹槽同高」这个旧实现固化下来。
-const visualH = { base: 25, hig: 22, m3: 32, ant: 28 };
+// m3 的 32 是 HIG 形态（凹槽 + 内嵌块）下的内段高，M3 改成「段即一键」后
+// 段撑满容器：40 容器 − 上下各 1px 描边 = 38（kit 的 Button segment 母版 104×40）。
+const visualH = { base: 25, hig: 22, m3: 38, ant: 28 };
 const visualHMobile = { hig: 32 };
 
 async function openEmail(browser, width, height, skin) {
@@ -58,6 +60,11 @@ async function measure(page) {
       const cx = x.left + x.width / 2;
       return {
         t: e.innerText.trim(), h: +x.height.toFixed(1),
+        seg: !!e.closest(".seg"),
+        // 分段按钮（M3「段即一键」）与底板贴合，段外 3px 属于底板而不是按钮，
+        // 判「段中心命中本段」+「贴着段边界 1px 不误命中邻段」，比 ±3px 更贴合模型。
+        cen: document.elementFromPoint(cx, x.top + x.height / 2)?.closest("button") === e,
+        edge: document.elementFromPoint(x.left + 1, x.top + x.height / 2)?.closest("button") === e,
         up: document.elementFromPoint(cx, x.top - 3)?.closest("button") === e,
         down: document.elementFromPoint(cx, x.bottom + 3)?.closest("button") === e,
       };
@@ -93,8 +100,13 @@ async function measure(page) {
     ok(`${skin} 390 无横向溢出`, r.overflowX === 0);
     for (const h of r.hit) {
       near(`${skin} 390 「${h.t}」视觉高度不变`, visualHMobile[skin] ?? visualH[skin], h.h);
-      ok(`${skin} 390 「${h.t}」上沿 -3px 可点`, h.up);
-      ok(`${skin} 390 「${h.t}」下沿 +3px 可点`, h.down);
+      if (h.seg) {
+        ok(`${skin} 390 「${h.t}」段中心命中本段`, h.cen);
+        ok(`${skin} 390 「${h.t}」贴边 1px 仍在本段`, h.edge);
+      } else {
+        ok(`${skin} 390 「${h.t}」上沿 -3px 可点`, h.up);
+        ok(`${skin} 390 「${h.t}」下沿 +3px 可点`, h.down);
+      }
     }
 
     // 点折叠按钮展开后，卡片要自己滚到能看见全部登录项与保存按钮的位置；
@@ -178,8 +190,13 @@ async function measure(page) {
     ok(`${skin} 1440 无横向溢出`, r.overflowX === 0);
     for (const h of r.hit) {
       near(`${skin} 1440 「${h.t}」视觉高度不变`, visualH[skin], h.h);
-      ok(`${skin} 1440 「${h.t}」上沿 -3px 可点`, h.up);
-      ok(`${skin} 1440 「${h.t}」下沿 +3px 可点`, h.down);
+      if (h.seg) {
+        ok(`${skin} 1440 「${h.t}」段中心命中本段`, h.cen);
+        ok(`${skin} 1440 「${h.t}」贴边 1px 仍在本段`, h.edge);
+      } else {
+        ok(`${skin} 1440 「${h.t}」上沿 -3px 可点`, h.up);
+        ok(`${skin} 1440 「${h.t}」下沿 +3px 可点`, h.down);
+      }
     }
     await page.close();
   }
