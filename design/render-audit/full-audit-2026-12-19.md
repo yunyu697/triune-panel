@@ -306,3 +306,19 @@
 **为什么 240 屏矩阵没抓到**：`neg/clip/ovf` 判的是**兄弟元素之间的间距**与**自身上下文裁切**，而「画布超出父卡、盖住后面的兄弟行」是**后绘制元素覆盖**——它不改兄弟间距（间距仍是 24），也不触发父级 `scrollWidth/Height`（父级 overflow 默认 visible）。这条已作为判据缺口补进 UFA 的「裁切与命中区」：**父级 overflow 为 visible 时，必须单独比一次「子元素矩形是否越出父矩形」**，不能只靠滚动量。
 
 复验：264 屏 `neg=0 / clip=0 / ovf=0 / tiny=0`，与 9.3 一致，无回归。
+
+### 9.7 判据补一条并自证抓得住
+
+`audit.mjs` 新增第 3.5 段「子矩形越出父矩形」：遍历 `canvas / img / svg / video / iframe`，父级 `overflow` 三向都是 `visible` 时比矩形，越出 >2px 记 `spill`。
+
+**反证**：取 `02cd879` 的 `demo.html`（修复前）同参数跑——
+
+| 屏 | 修复前 | 修复后 |
+| --- | --- | --- |
+| m3 / light / 1440 / overview | `spill=1`（越界 41px） | `spill=0` |
+| m3 / light / 1024 / overview | `spill=1`（越界 173px） | `spill=0` |
+| m3 / light / 390 / overview | `spill=0` | `spill=0` |
+
+判据不是「改了代码所以变绿」，而是同一判据在旧产物上先报红、在新产物上报绿。
+
+264 屏终版读数（`results-all.json`）：`neg=0 / clip=0 / ovf=0 / spill=0`；`smallTargets` 计入既有豁免表（表格行内 checkbox 等 UA 控件、分段控件同组）。
