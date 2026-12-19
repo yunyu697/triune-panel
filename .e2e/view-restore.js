@@ -71,14 +71,16 @@ const ck = (n, want, got) => {
     }));
   };
 
-  // ---- 1. 上次停在「节点与配置」，刷新首帧就应该是它 ----
+  // ---- 1. 上次停在「节点与配置」，首帧不画内容，属性上记住要回哪 ----
+  // v2.9.6 起：本机有 token 只证明「记得身份」，不证明服务端还认它。首帧先留底色
+  // （data-boot=pending），等 /api/status 回来再一次性画对页——否则失效会话就是
+  // 「打开先闪一下概览、再被 401 打回登录页」。要回哪页哪段，首帧就写在属性上了。
   let r = await reloadWith("demo-token", "gen");
-  ck("首帧 boot=app", "app", r.first.boot);
+  ck("首帧 boot=pending（等服务端确认会话）", "pending", r.first.boot);
   ck("首帧 data-boot-view=gen", "gen", r.first.view);
   ck("首帧登录页已隐藏", "none", r.first.login);
-  ck("首帧主界面已显示", "flex", r.first.app);
+  ck("首帧主界面未画", "none", r.first.app);
   ck("首帧概览页隐藏", "none", r.first.overview);
-  ck("首帧节点与配置页显示", "block", r.first.gen);
   ck("最终停在节点与配置页", "v-gen", r.now.active);
   ck("最终标题正确", "节点与配置", r.now.title);
   ck("data-boot 已撤", "null", String(r.now.boot));
@@ -86,18 +88,17 @@ const ck = (n, want, got) => {
 
   // ---- 2. 换一页，同样成立 ----
   r = await reloadWith("demo-token", "settings");
-  ck("首帧设置页显示", "block", r.first.settings);
   ck("首帧概览页仍隐藏", "none", r.first.overview);
   ck("最终停在设置页", "v-settings", r.now.active);
 
-  // ---- 3. 没有偏好 / 非法值 → 安静退回概览，不能白屏 ----
+  // ---- 3. 没有偏好 / 非法值 → 最终安静退回概览，不能白屏 ----
   r = await reloadWith("demo-token", null);
   ck("无偏好时不打标记", "null", String(r.first.view));
-  ck("无偏好时首帧概览可见", "flex", r.first.overview);
+  ck("无偏好时首帧不画主界面", "none", r.first.app);
   ck("无偏好时最终在概览", "v-overview", r.now.active);
   r = await reloadWith("demo-token", "not-a-view");
   ck("非法值不打标记", "null", String(r.first.view));
-  ck("非法值首帧概览可见", "flex", r.first.overview);
+  ck("非法值首帧不画主界面", "none", r.first.app);
   ck("非法值最终在概览", "v-overview", r.now.active);
 
   // ---- 4. 未登录：首屏不纠偏，登录页照常显示 ----
@@ -106,8 +107,9 @@ const ck = (n, want, got) => {
   ck("未登录时首帧登录页可见", "flex", r.first.login);
   ck("未登录时首帧主界面隐藏", "none", r.first.app);
 
-  // ---- 4b. 登录页两栏布局（与最终效果设计图同源）----
-  // demo 启动会直接进主界面，showLogin() 是产品自己的入口，切回来量真实布局。
+  // ---- 4b. 登录页：单栏居中 + LOGO 蓝白抽象底 ----
+  // 原来是「左表单 + 右品牌面板」两栏，右栏已去掉，改为一张居中的卡片压在同色系
+  // 抽象底上。这里量的是新形态：卡片居中、背景铺满且不拦鼠标、页面不溢出。
   const lg = await evalStable(page, () => {
     window.showLogin();
     const rect = s => {
@@ -116,30 +118,32 @@ const ck = (n, want, got) => {
       const b = e.getBoundingClientRect();
       return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) };
     };
+    const bg = document.querySelector(".lb-bg");
     return {
       display: getComputedStyle(document.getElementById("login")).display,
-      card: rect(".login-card"), aside: rect(".login-aside"), orbit: rect(".la-orbit"),
-      cardBlur: getComputedStyle(document.querySelector(".login-card")).backdropFilter,
-      asideBlur: getComputedStyle(document.querySelector(".login-aside")).backdropFilter,
-      features: document.querySelectorAll(".la-feature").length,
+      card: rect(".login-card"),
+      bgSvg: bg && bg.querySelector("svg") ? Math.round(bg.querySelector("svg").getBoundingClientRect().width) : 0,
+      bgHit: bg ? getComputedStyle(bg).pointerEvents : "missing",
+      aside: document.querySelector(".login-aside") ? "yes" : "no",
+      cardBg: getComputedStyle(document.querySelector(".login-card")).backgroundColor,
+      pageBg: getComputedStyle(document.body).backgroundColor,
       formWide: ["lu", "lp"].every(id => document.getElementById(id).getBoundingClientRect().width > 100),
       overX: document.documentElement.scrollWidth - innerWidth,
       overY: document.documentElement.scrollHeight - innerHeight
     };
   });
-  ck("登录页仍是 flex 两栏", "flex", lg.display);
-  ck("登录卡片在左半区", true, lg.card.x + lg.card.w / 2 < 720);
-  ck("登录卡片垂直居中", true, Math.abs(lg.card.y + lg.card.h / 2 - 450) < 20);
-  ck("右侧品牌面板比卡片宽且填满高度", true, lg.aside.w > lg.card.w && lg.aside.h > 800);
-  ck("左右两块不重叠", true, lg.aside.x >= lg.card.x + lg.card.w);
-  ck("右侧三条特性都渲染", 3, lg.features);
-  ck("右侧几何图占据剩余高度", true, lg.orbit.h > 150);
-  ck("登录卡片与品牌面板都是磨砂玻璃", true,
-    lg.cardBlur.includes("blur") && lg.asideBlur.includes("blur"));
+  ck("登录页仍是 flex 容器", "flex", lg.display);
+  ck("登录卡片水平居中", true, Math.abs(lg.card.x + lg.card.w / 2 - 720) <= 2);
+  ck("登录卡片垂直居中", true, Math.abs(lg.card.y + lg.card.h / 2 - 450) <= 30);
+  ck("卡片宽度按设计取 392", 392, lg.card.w);
+  ck("蓝白抽象底已铺满", true, lg.bgSvg > 1400);
+  ck("背景不拦鼠标", "none", lg.bgHit);
+  ck("不再有右栏品牌面板", "no", lg.aside);
+  ck("卡片与页面底色不同（有卡片感）", true, lg.cardBg !== lg.pageBg);
   ck("登录表单完整可见", true, lg.formWide);
   ck("登录页无横向/纵向溢出", true, lg.overX <= 1 && lg.overY <= 1);
 
-  // 手机端：品牌页头在上、表单在下，几何图与磨砂都收起
+  // 手机端：仍是居中一栏，背景不拦触摸
   const mp = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   mp.on("pageerror", e => errors.push(e.message));
   await mp.goto(URL);
@@ -147,17 +151,16 @@ const ck = (n, want, got) => {
   const lm = await mp.evaluate(() => {
     window.showLogin();
     const card = document.querySelector(".login-card").getBoundingClientRect();
-    const aside = document.querySelector(".login-aside").getBoundingClientRect();
+    const bg = document.querySelector(".lb-bg");
     return {
-      asideTop: Math.round(aside.top), cardTop: Math.round(card.top),
-      orbit: getComputedStyle(document.querySelector(".la-orbit")).display,
-      blur: getComputedStyle(document.querySelector(".login-card")).backdropFilter,
+      w: Math.round(card.width), mid: Math.round(card.left + card.width / 2),
+      bgHit: bg ? getComputedStyle(bg).pointerEvents : "missing",
       overX: document.documentElement.scrollWidth - innerWidth
     };
   });
-  ck("手机端品牌页头在登录卡片上方", true, lm.asideTop < lm.cardTop);
-  ck("手机端收起几何图", "none", lm.orbit);
-  ck("手机端不上磨砂", "none", lm.blur);
+  ck("手机端卡片宽度按设计留边", 358, lm.w);
+  ck("手机端卡片水平居中", 195, lm.mid);
+  ck("手机端背景不拦触摸", "none", lm.bgHit);
   ck("手机端登录页无横向溢出", true, lm.overX <= 1);
   await mp.close();
 
