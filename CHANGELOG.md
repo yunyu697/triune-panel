@@ -18,7 +18,7 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 
 ### 开代理后苹果与微软服务出错：补中国区变体
 
-上游 `apple` / `microsoft` 名单里有一批标了 `@cn` 的中国区专属域名，默认规则集不含，只靠规则集兜不住。走代理的表现不是「慢」，是**功能直接不可用**：
+上游 `apple` / `microsoft` 名单里有一批标了 `@cn` 的中国区专属域名。两个上游规则集（MetaCubeX / SagerNet）实测都收了它们，但**只有勾选 `geosite-apple` / `geosite-microsoft` 才生效**——没勾、或把它设成 PROXY 时这些服务就落到代理上。走代理的表现不是「慢」，是**功能直接不可用**：
 
 - **Siri 后端**（`guzzoni.apple.com` 等）：一直转圈或回「出错了」
 - **iMessage / FaceTime 注册**（`init.ess.apple.com` 等）：设置里一直「正在激活」

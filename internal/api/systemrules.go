@@ -125,7 +125,9 @@ var systemClasses = []systemClass{
 			"DOMAIN-SUFFIX,ls-apple.com,DIRECT", // 地区变体
 			// 天气、地图与私有 DNS 同属「你在哪」这一层：走代理后天气显示国外城市、
 			// 地图默认落点漂到节点所在国，私有 DNS 把解析判成海外（局域网设备发现异常）。
-			// 这几条在上游 apple 名单里都标了 @cn，geosite-apple 默认集不含。
+			// 这几条在上游 apple 名单里都标了 @cn。两个上游规则集（MetaCubeX / SagerNet）
+			// 实测都收了它们，但只有用户勾了 geosite-apple 才生效；内置之后不依赖勾选，
+			// 而且排在规则集之前——用户把 apple 设成 PROXY 时这些域名仍然直连。
 			"DOMAIN-SUFFIX,weather-data.apple.com,DIRECT",
 			"DOMAIN-SUFFIX,weather-map.apple.com,DIRECT",
 			"DOMAIN-SUFFIX,weather-map2.apple.com,DIRECT",
@@ -180,7 +182,8 @@ var systemClasses = []systemClass{
 		Hint: "iMessage / FaceTime 一直「正在激活」，或能开但发不出、收不到",
 		Sets: []string{"geosite-apple"},
 		// 设备先向 ESS 领身份，再走 APNs 长连接。这几个主机在上游 apple 名单里都是
-		// @cn（中国区专属），geosite-apple 默认集不含；走代理时注册请求落在海外，
+		// @cn（中国区专属）。上游规则集虽然也收了它们，但只有勾选 geosite-apple 才生效；
+		// 内置后不依赖勾选，且排在规则集之前。走代理时注册请求落在海外，
 		// 激活会失败——表现是设置里一直转圈，不是报错。
 		Rules: []string{
 			"DOMAIN,init.ess.apple.com,DIRECT",
@@ -196,6 +199,7 @@ var systemClasses = []systemClass{
 		Hint:   "Siri 一直转圈或回「出错了」，语音识别与朗读直接不可用",
 		Sets:   []string{"geosite-apple"},
 		// guzzoni 是 Siri 的请求入口（识别与合成都在它后面），上游标 @cn。
+		// 与 iMessage 注册同理：规则集里也有，但只在勾选后才生效，内置是为了不依赖勾选。
 		// 走代理后请求落到海外节点，Siri 直接不可用；它不是「慢」，是整条链路拒绝。
 		Rules: []string{
 			"DOMAIN,guzzoni.apple.com,DIRECT",
