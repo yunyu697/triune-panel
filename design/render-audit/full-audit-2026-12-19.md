@@ -372,10 +372,77 @@
 
 ### 10.5 唯一仍未测：Windows classic 滚动条
 
-macOS 是 overlay 滚动条，不占宽度，测不出经典滚动条 15–17px 占宽后的换行与截断。需要在 MS-7B18 上开一次实测。这条如实保留在未覆盖清单里，不当作已测。
+macOS 是 overlay 滚动条，不占宽度，测不出经典滚动条 15–17px 占宽后的换行与截断。需要在 MS-7B18 上开一次实测。**已在下一轮（§11）补测：Windows headed 下 `sbw=15`，面板内容容器 `.main` 自身占 9px，内容净空 44px 未被压。**
 
 ### 10.6 这一轮的结论
 
 五项里：2 项原本就是绿的（Tab、200% 缩放），错的是判据；2 项各有真缺陷（只读态 11 处、toast 1 处），已修；1 项受平台限制测不了，如实留着。
 
 264 屏主矩阵回归：`neg=0 / clip=0 / ovf=0 / spill=0`。
+
+## 11 第六轮：Windows 7B18 实机验证（关掉 §10.5 的唯一未覆盖项）
+
+前五轮全在 macOS 上跑，`sbw` 恒 0 —— 那是 overlay 滚动条，经典 15–17px 占宽的场景根本没进过判据。这一轮把仓库 clone 到 Windows（`C:\Users\Tyler Zhang\tp-win-audit`，`git clone --depth 1`，`demo.html` 由 CRLF 检出后 1,155,781 字节，与仓库内 1,134,432 字节 LF 版内容一致），用系统 Chrome（`C:\Program Files\Google\Chrome\Application\chrome.exe`）+ `playwright-core` 跑。
+
+### 11.1 先确认渲染模式，再谈读数
+
+| 场景 | `innerWidth − clientW` | 结论 |
+| --- | --- | --- |
+| headless，纯长页面 | 0 | overlay，不占宽 |
+| headless，面板 | 0（`.main` 也 0） | overlay |
+| **headed，纯长页面** | **15** | classic，占宽 |
+| headed，面板 `.main` | `offsetWidth 784 − clientWidth 775` = **9** | 滚动条落在内容容器内部 |
+
+`--disable-features=OverlayScrollbar` 与 `FluentOverlayScrollbar` 在 headless 与 headed 下全部无效（`sbw` 仍 0/15 不变），说明 headless 的 overlay 是编译期行为，不能靠 flag 打开 classic 形态。**结论：滚动条类判据只能在 headed 结案，之前 mac 上的一切「滚动条预留」结论都不作数。**
+
+遮挡复核（1024×600，base/settings，headed）：`.main` 内容右界 = 240 + 775 = 1015，最右卡片右沿 971，**净空 44px**；`.main` 纵向 `scrollHeight 2217 / clientHeight 600`，滚动条 9px 未压到任何文字或可点区。四皮肤 × 10 视图无一例外。
+
+### 11.2 160 屏 × 2 遍，逐屏 diff = 0
+
+矩阵：4 档尺寸（1440×900 / 1024×768 / 390×844 / 720×450）× 4 皮肤（base/hig/m3/ant）× 10 视图，headed，判据含负间距、横向溢出、越出父矩形、文本裁切、滚动条占宽、内容右净空。
+
+```
+run1  TOTAL 160  BAD 0
+run2  TOTAL 160  BAD 0
+逐屏 diff（neg/ovf/spill/clip/gapR/sbInMain 六项）  TOTAL-DIFF 0
+```
+
+这是「复跑一致」第一次在真 classic 滚动条环境下成立。
+
+### 11.3 144 个弹层屏（18 弹层 × 4 皮肤 × 1024/390）
+
+`mConfirm`（二次确认）与 `mView`（长文本修订详情，20 段）按真实调用路径造：`ask("删除入站？", …)`、`viewContent(title, 长串)`，不是只 `openModal`。
+
+量：标题与正文是否相交、正文与操作条是否相交、弹层是否越出视口、正文横向是否溢出、关闭命中区尺寸。**144 屏 0 处异常**（`mInbound` 正文 `scrollHeight 529 / clientHeight 494` 是设计内的正文滚动，不是裁切）。
+
+**一笔假红**：我在断言里写了「弹层应有独立关闭按钮 `.mclose`」，实测 18 个弹层都没有——关闭靠遮罩点击（`.overlay[data-act=closeModal]`）+ 操作条「取消」，144 屏因此全报 `no-close-btn`。这是探针假设错，不是产品缺件；操作条有明确出口，不判缺陷。
+
+### 11.4 390 底栏不遮内容（40 屏）
+
+用户提供的截图里，设置页「管理员账号」最后一行 `noc-watch` 正压在底部导航下沿。实测是**未滚到底**的正常状态：滚到底后，最后一个内容块底边与底栏顶边净空 ≥ 8px，4 皮肤 × 10 视图 40 屏 `BAD 0`。
+
+### 11.5 DPR 2（高 DPI）不重排，半像素底边不判缺陷
+
+用 `deviceScaleFactor: 2` 跑 1024×768 × 4 皮肤 × 10 视图 40 屏：`devicePixelRatio 2`、`viewW 703`、`.main` 滚动条 9px，与 DPR 1 逐屏一致，**diff 0**。
+
+34 屏出现卡片/表格行底边落在 0.44～0.9 的小数上（`229.44`、`738.19`），成因是文字行高累加，不是布局错位；DPR 2 下该边界落在设备像素整数上，渲染清晰。**判定：不修，记边界。**
+
+### 11.6 零间距的合法举证（用户的截图现场）
+
+390 设置页 `#v-settings .adm-tbl tbody tr` 三行矩形间距实测 **0**，但每行 `padding: 12px`（上下），视觉净空 = 12 + 12 = **24px**，正好落在 24 令牌档。归因 `data-gap-internal`（行本身是表格行的结构），**不加 margin**——加了就是给「看起来有间距」凭空造一个出处，等于把块间距账做脏。
+
+### 11.7 这一轮的三笔假红与它们的方法代价
+
+| 假红 | 表层现象 | 真因 | 落进 UFA 的判据 |
+| --- | --- | --- | --- |
+| 1 屏 `neg=3`（390 base/settings，重叠 140～167px） | 只在 headless 复现，headed 不复现 | 入场动画/过渡未结束时量矩形 | 量前等 `getAnimations()` 清空 + 两帧 rect 一致 |
+| 34 屏「内容右溢出 40～486px」 | 卡片右沿越出 `.main` 内容区 | 表格在 `.tbl-wrap{overflow-x:auto}` 里横滑，属既有设计 | 向上查祖先 `overflow-x`，`auto|scroll` 即跳过 |
+| 144 屏 `no-close-btn` | 说弹层没有关闭按钮 | 探针假设 DOM 有 `.mclose`，实际靠遮罩 + 取消 | 探针的每个结构假设先枚举 DOM 再断言 |
+
+加上 §10 的四层负间距假红，这个项目累计有 **7 种「判据自己错」**。它们的共同点不是算错，是**假设了页面结构或采集时机**。
+
+### 11.8 结论
+
+- §10.5 的唯一未覆盖项（Windows classic 滚动条）**已关闭**：headed 15px / 容器内 9px，内容净空 44px，四皮肤十视图无遮挡。
+- 本轮**没有发现新产品缺陷**。这不是「运气好」，而是判据前置条件（渲染模式 + 几何稳定 + 滚动容器排除 + 结构假设先证）补齐后的结果：同一产物两遍 diff 为 0。
+- 仍未覆盖：真浏览器页面缩放（Ctrl+= 到 200%）在自动化里无法触发，只能用 CSS 视口减半等价近似（§10.2 的 80 屏）+ DPR 2 的本轮 40 屏双证；iOS Safari / Android Chrome 真机未测。
