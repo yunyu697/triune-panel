@@ -61,18 +61,6 @@ const LOWER_BOUND_ONLY = new Set(["表格行"]);
    数字仍然只有一处（§7.2 第 6 步：禁止手写尺寸期望值）。
    没有 measure 段时退回内置默认表（HIG 兼容，历史报告可比）。 */
 const at = (obj, p) => p.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
-// 惰性求值：HIG 的键名在别的皮肤 spec 里不存在，顶层直接算会当场抛 TypeError。
-const DEFAULT_CASES = () => ([
-  ["内容区按钮", ".content .btn:not(.sm):not(.xs):not(.icon)", { h: spec.controls?.pushButtonRg?.height, r: spec.controls?.pushButtonRg?.radius }],
-  ["分段凹槽", ".content .seg", { h: spec.controls.segmentedRg.height, r: spec.controls.segmentedRg.radius }],
-  ["分段内段", ".content .seg button", { h: spec.controls.segmentedRg.innerHeight }],
-  ["输入框", ".content input.input, .content .input", { h: spec.controls.textFieldRg.height, r: spec.controls.textFieldRg.radius }],
-  ["表头", "thead th", { h: spec.controls.tableHeader.height }],
-  ["表格行", "tbody td", { h: spec.controls.tableRow.height }],
-  ["卡片", ".content .card", { r: spec.surfaces.card.radius }],
-  ["正文", ".content td, .content .card .row .lbl", { fs: spec.type.body.size }],
-  ["次要文字", ".content .hint, .content .sub", { fs: spec.type.secondary.size }],
-]);
 const fromMeasure = (spec.measure || []).map((m) => [
   m.label,
   m.selector,
@@ -82,9 +70,18 @@ const fromMeasure = (spec.measure || []).map((m) => [
     fs: m.fs ? at(spec, m.fs) : undefined,
   },
 ]);
-/* base 皮肤没有 controls 段（它不来自任何官方 kit，登记的是现状值），
-   此时只跑「内容区宽度」这一项，不要拿 HIG 的键名去取 base 的 spec —— 会当场抛 TypeError。 */
-const CASES = fromMeasure.length ? fromMeasure : spec.controls?.pushButtonRg ? DEFAULT_CASES() : [];
+/* 测点只来自 spec.measure，没有任何兜底。
+   旧版这里是「没有 measure 就退回内置 HIG 表，否则空表」——HIG 的键名（pushButtonRg /
+   segmentedRg / textFieldRg）在别的皮肤 spec 里根本不存在，于是条件为假、整张表被静默跳过：
+   ant 的 kit-values 报告只有 14 行、只跑了内容区宽度，读起来全绿，实际一个控件都没核。
+   现在缺 measure 就显式报「未覆盖」并以 2 退出，不许把「没核」写成「通过」（2026-12-19）。 */
+const CASES = fromMeasure;
+/* 有些控件在窄档会整体变形（例如 ant 的 .cmdbar 在 ≤960 变成两层：状态行单独一行，
+   总高 46 而不是桌面顶栏 56）。这类项用 onlyWidths 声明适用档位，
+   免得把「窄档本来就是另一种形态」误报成「数值不对」（2026-12-19）。 */
+const ONLY_WIDTHS = new Map((spec.measure || []).filter((m) => m.onlyWidths).map((m) => [m.label, m.onlyWidths]));
+const UNCOVERED = CASES.length === 0;
+if (UNCOVERED) console.log(`若 ${SKIN} 的 spec 没有 measure 段：本皮肤只核「内容区宽度」，控件判据未覆盖（不算通过）`);
 for (const [name, , want] of CASES) {
   // 引用字段写错时要当场红，不能静默变成 undefined 然后整条判据消失。
   for (const k of ["h", "r", "fs"]) {
@@ -203,6 +200,8 @@ try {
       }
     }
     for (const [name, , want] of CASES) {
+      const ow = ONLY_WIDTHS.get(name);
+      if (ow && !ow.includes(width)) { rows.push({ width, name, skip: `该项只核 ${ow.join("/")} 档（窄档形态不同）` }); continue; }
       const vals = agg[name] || [];
       if (!vals.length) { rows.push({ width, name, skip: "该档没有这类对象" }); continue; }
       const jumps = [];
@@ -259,6 +258,7 @@ const md = [];
 md.push(`# kit 值核对 · ${SKIN}`, "");
 md.push(`- kit：${spec.kit?.name || "?"} · ${spec.kit?.version || "?"} · sha256 \`${(spec.kit?.sha256 || "").slice(0, 12)}…\``);
 md.push(`- 档位：${WIDTHS.join(" / ")} · 页面：${VIEWS.join(",")}`);
+md.push(`- 测点：${CASES.length} 项（来自 spec.measure，选择器与字段引用都登记在皮肤自己的契约里${UNCOVERED ? "；**未覆盖，只跑了内容区宽度**" : ""}）`);
 md.push(`- 判据：桌面档 = 与 spec 等值；≤960 档 = 可点区短边 ≥${TOUCH_MIN}（DPP §7.14 R4），表头与数据行不比高度`);
 md.push(`- 内容区宽度：期望 computed maxWidth = \`${WANT_MAXW}\`，且 ${VIEWS.length} 个页面只有 1 种取值（DPP §7.15 RL18）`);
 md.push(`- 时间：${new Date().toISOString()}`, "");
@@ -282,4 +282,4 @@ fs.writeFileSync(path.join(OUT, `kit-values${SKIN === "hig" ? "" : "-" + SKIN}.m
 console.log(`kit ${spec.kit?.version || "?"} · 档位 ${WIDTHS.join("/")} · 对象 ${CASES.length} + 内容区宽度 · 不一致 ${red}`);
 for (const x of bad) console.log(`  ✗ ${x.width} ${x.name}: ${x.jumps}`);
 console.log(`报告 design/render-audit/kit-values${SKIN === "hig" ? "" : "-" + SKIN}.md`);
-process.exit(red ? 1 : 0);
+process.exit(UNCOVERED ? 2 : red ? 1 : 0);

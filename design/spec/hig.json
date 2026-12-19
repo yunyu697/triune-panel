@@ -108,6 +108,14 @@
     "menuBar": {
       "height": 24,
       "note": "kit Menu Bar 母版"
+    },
+    "collapseHeader": {
+      "height": 44,
+      "radius": 12,
+      "layer": "内容区 .wb-more-btn（「更多数据」折叠入口，整行可点）",
+      "source": "design/v2/panel.html:2644  html[data-skin=hig] .wb-more-btn{height:44px;border-radius:var(--hig-radius-card)}  → 实测 44/r12",
+      "status": "deviation",
+      "reason": "应用自有控件，四套设计语言都没有对应母版；高度按各自的「分组末尾一行入口」定位取值，同一皮肤内只有这一个值"
     }
   },
   "surfaces": {
@@ -147,5 +155,69 @@
     "pressed": "text 色 10% 叠底",
     "selected": "acc 色 14–16% 叠底 + 文字 acc-text",
     "focusRing": "acc 3.5px 28% 外环 + 1px acc 边"
-  }
+  },
+  "measure": [
+    {
+      "label": "内容区按钮",
+      "selector": ".content .btn:not(.sm):not(.xs):not(.icon)",
+      "h": "controls.pushButtonRg.height",
+      "r": "controls.pushButtonRg.radius"
+    },
+    {
+      "label": "分段凹槽",
+      "selector": ".content .seg",
+      "h": "controls.segmentedRg.height",
+      "r": "controls.segmentedRg.radius"
+    },
+    {
+      "label": "分段内段",
+      "selector": ".content .seg button",
+      "h": "controls.segmentedRg.innerHeight"
+    },
+    {
+      "label": "输入框",
+      "selector": ".content input.input, .content .input",
+      "h": "controls.textFieldRg.height",
+      "r": "controls.textFieldRg.radius"
+    },
+    {
+      "label": "表头",
+      "selector": "thead th",
+      "h": "controls.tableHeader.height"
+    },
+    {
+      "label": "表格行",
+      "selector": "tbody td",
+      "h": "controls.tableRow.height"
+    },
+    {
+      "label": "卡片",
+      "selector": ".content .card",
+      "r": "surfaces.card.radius"
+    },
+    {
+      "label": "正文",
+      "selector": "td:not(.mono):not(.muted):not(.empty), .card .row .lbl:not(.mono):not(.muted)",
+      "fs": "type.body.size",
+      "note": "等宽值、辅助信息、空态提示按次要文字计（与 m3 的 measure 同口径），不混进正文"
+    },
+    {
+      "label": "次要文字",
+      "selector": ".content .hint, .content .sub",
+      "fs": "type.secondary.size"
+    },
+    {
+      "label": "折叠卡头",
+      "selector": ".content .wb-more-btn",
+      "h": "controls.collapseHeader.height",
+      "r": "controls.collapseHeader.radius",
+      "note": "「更多数据」折叠入口；四套高度 44/44/56/48，各自稿里都写了显式值"
+    },
+    {
+      "label": "侧栏项",
+      "selector": ".side .nav-item",
+      "h": "controls.sidebarRow.height",
+      "note": "一级导航项，值来自形状变量 --sh-nav-h"
+    }
+  ]
 }

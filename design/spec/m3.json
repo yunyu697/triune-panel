@@ -129,6 +129,14 @@
       "height": 56,
       "status": "deviation",
       "reason": "同上；数据行沿用 listItem 56（kit 单行 List item 360×56）"
+    },
+    "collapseHeader": {
+      "height": 56,
+      "radius": 12,
+      "layer": "内容区 .wb-more-btn（「更多数据」折叠入口，整行可点）",
+      "source": "design/v2/panel.html:3112  html[data-skin=m3] .wb-more-btn{height:56px;border-radius:var(--m3-radius-md)}  → 实测 56/r12",
+      "status": "deviation",
+      "reason": "应用自有控件，M3 无对应母版；56 与 M3 卡片头同档，稿 :3112 写明「56 高的 tonal 行」"
     }
   },
   "surfaces": {
@@ -230,6 +238,14 @@
       "label": "勾选框",
       "selector": "tbody input[type=checkbox]",
       "h": "controls.checkbox.height"
+    },
+    {
+      "label": "折叠卡头",
+      "selector": ".content .wb-more-btn",
+      "h": "controls.collapseHeader.height",
+      "r": "controls.collapseHeader.radius",
+      "note": "「更多数据」折叠入口；四套高度 44/44/56/48，各自稿里都写了显式值"
     }
-  ]
+  ],
+  "note_sidebarRow": "m3 侧栏是 navigation rail + list 两种形态：rail 行 56（controls.navigationRailItem）、list 行更高，没有单一值，故不登记 sidebarRow、不进 measure"
 }

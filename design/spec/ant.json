@@ -129,6 +129,21 @@
     "sidebar": {
       "width": 256,
       "note": "Menu 容器 256，kit 侧边导航整宽"
+    },
+    "collapseHeader": {
+      "height": 48,
+      "radius": 8,
+      "layer": "内容区 .wb-more-btn（「更多数据」折叠入口，整行可点）",
+      "source": "design/v2/panel.html:3546  html[data-skin=ant] .wb-more-btn{height:48px;border-radius:var(--ant-radius-card)}  → 实测 48/r8",
+      "status": "deviation",
+      "reason": "应用自有控件，四套设计语言都没有对应母版；高度按各自的「分组末尾一行入口」定位取值，同一皮肤内只有这一个值"
+    },
+    "segmentedRg": {
+      "height": 32,
+      "radius": 6,
+      "layer": "内容区 .seg（分段控件凹槽）",
+      "source": "antd 5.29.3 theme token controlHeight 32 / borderRadius 6；稿 design/v2/panel.html:3130 SHAPE 块 --sh-btn-h:32px 与之一致",
+      "status": "kit"
     }
   },
   "radius": {
@@ -270,5 +285,77 @@
     "cardPad": 24,
     "cardGap": 16,
     "note": "pagePad 24 = antd paddingLG；cardPad 24 = paddingLG；cardGap 16 = padding。出处 index.html:3871 .content{padding:24px;max-width:none} 与 ant.css 的 SHAPE 块。 maxWidth 登记 \"none\"（吃满）。依据有两处，互相独立：① design/source/<kit>.html 的参考稿里内容区是 `flex:1` 吃满，没有宽度上限；② design/v2/panel.html 定稿里本皮肤 `.content{max-width:none}`（base :2166、hig :2312、m3 :2805、ant :3216）。页型宽度档已于 2026-12-19 移除，宽度只由这一层决定，改它就等于改设计语言，必须走 §8 偏离登记。门禁见 .e2e/kit-values.mjs 的「内容区宽度」一项。"
-  }
+  },
+  "measure": [
+    {
+      "label": "内容区按钮",
+      "selector": ".content .btn:not(.sm):not(.xs):not(.icon)",
+      "h": "controls.buttonDefault.height",
+      "r": "radius.control"
+    },
+    {
+      "label": "小按钮",
+      "selector": ".content .btn.sm",
+      "h": "controls.buttonSmall.height",
+      "r": "radius.control"
+    },
+    {
+      "label": "分段凹槽",
+      "selector": ".content .seg",
+      "h": "controls.segmentedRg.height",
+      "r": "controls.segmentedRg.radius"
+    },
+    {
+      "label": "输入框",
+      "selector": ".content input.input, .content .input",
+      "h": "controls.inputMedium.height",
+      "r": "radius.control"
+    },
+    {
+      "label": "表头",
+      "selector": "thead th",
+      "h": "controls.tableHeader.height"
+    },
+    {
+      "label": "表格行",
+      "selector": "tbody td",
+      "h": "controls.tableRow.height"
+    },
+    {
+      "label": "卡片",
+      "selector": ".content .card",
+      "r": "radius.card"
+    },
+    {
+      "label": "正文",
+      "selector": "td:not(.mono):not(.muted):not(.empty), .card .row .lbl:not(.mono):not(.muted)",
+      "fs": "type.body.size",
+      "note": "等宽值、辅助信息、空态提示按次要文字计（与 m3 的 measure 同口径），不混进正文"
+    },
+    {
+      "label": "顶栏",
+      "selector": ".cmdbar",
+      "h": "controls.toolbar.height",
+      "onlyWidths": [
+        1672,
+        1440,
+        1024
+      ],
+      "note": "≤960 顶栏变两层（图标行 + 状态行），总高 46 属另一种形态，不作为 56 的偏差"
+    },
+    {
+      "label": "折叠卡头",
+      "selector": ".content .wb-more-btn",
+      "h": "controls.collapseHeader.height",
+      "r": "controls.collapseHeader.radius",
+      "note": "「更多数据」折叠入口；四套高度 44/44/56/48，各自稿里都写了显式值"
+    },
+    {
+      "label": "侧栏项",
+      "selector": ".side .nav-item",
+      "h": "controls.menuItem.height",
+      "note": "一级导航项 = Menu 一级项；高 40 / 圆角 6 与 controls.menuItem、radius.control 同一处",
+      "r": "radius.control"
+    }
+  ]
 }

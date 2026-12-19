@@ -41,5 +41,38 @@
   "deviation": [
     "cardGap 20 与 HIG 14 / M3 16 / Ant 16 不同：默认皮肤更松，属既有定稿。",
     "左右内距 28 与 HIG 20 / M3 16 / Ant 24 不同，无统一标准，四套各自定值——这正是本轮要补登记的原因。"
+  ],
+  "controls": {
+    "collapseHeader": {
+      "height": 44,
+      "radius": 12,
+      "layer": "内容区 .wb-more-btn（「更多数据」折叠入口，整行可点）",
+      "source": "design/v2/panel.html:2194  html[data-skin=base] .wb-more-btn{height:44px;border-radius:var(--r-lg)}  → 实测 44/r12",
+      "status": "deviation",
+      "reason": "应用自有控件，四套设计语言都没有对应母版；高度按各自的「分组末尾一行入口」定位取值，同一皮肤内只有这一个值"
+    },
+    "sidebarRow": {
+      "height": 32,
+      "radius": 8,
+      "layer": "侧栏 .nav-item（一级导航项）",
+      "source": "design/v2/panel.html:2055  .nav-item{height:var(--sh-nav-h)=32px;border-radius:var(--sh-nav)=8px}  → 实测 32/r8",
+      "status": "deviation",
+      "reason": "应用自有控件；值来自形状变量 --sh-nav-h / --shape-nav，与所在皮肤的控件档一致"
+    }
+  },
+  "measure": [
+    {
+      "label": "折叠卡头",
+      "selector": ".content .wb-more-btn",
+      "h": "controls.collapseHeader.height",
+      "r": "controls.collapseHeader.radius",
+      "note": "「更多数据」折叠入口；四套高度 44/44/56/48，各自稿里都写了显式值"
+    },
+    {
+      "label": "侧栏项",
+      "selector": ".side .nav-item",
+      "h": "controls.sidebarRow.height",
+      "note": "一级导航项，值来自形状变量 --sh-nav-h"
+    }
   ]
 }
