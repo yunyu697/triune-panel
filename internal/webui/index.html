@@ -431,16 +431,22 @@ body[data-role="admin"] .need-owner{display:none!important}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
 .content{padding:24px 28px calc(48px + env(safe-area-inset-bottom));max-width:1240px;width:100%;margin:0 auto;
   flex:1;min-height:0;display:flex;flex-direction:column}
-/* ============ 页型宽度档（稿 319/360/720） ============
-   每一页的宽度由「这一页放什么」决定，不是全站一个 1240：
-   概览 1280 放双卡，列表页 ≤1000 让表行不散，设置页吃满留给段导航 + 内容。
-   用 :has 挂在当前页上，切页就换宽度，别再多一层包裹。 */
-body:has(#v-overview.active) .content{max-width:1336px}
-/* 02/03 原来被单独压到 1056，比稿（1440-240-28-44=1128）窄 72，
-   同屏两张卡的表头与页脚比别的页左右各缩一圈。宽度只留 1240/1336 两档。 */
-/* 设置型与概览型同为 1280：段导航 180 + 列表段吃满（稿 720）。1240 会让正文右侧
-   比导航多缩 40，页心左右不再对称。 */
-body:has(#v-settings.active) .content{max-width:1336px}
+/* ============ 内容区宽度归皮肤层，页型不改宽度 ============
+   宽度是皮肤规范的一部分（DPP：每套皮肤一套数值）：默认形态看下面 .content 的 1240，
+   各皮肤看自己的 html[data-skin] .content（hig :2532 / m3 :3208 / ant :3877 / base :4271）。
+   要改某页或某皮肤的宽度，只改对应那一层，不要再拿 :has 挂页型。
+
+   历史（2026-12-19 移除）：这里原有两条页型覆盖
+     body:has(#v-overview.active) .content{max-width:1336px}
+     body:has(#v-settings.active) .content{max-width:1336px}
+   它们经 :has() 里的 ID 把特异性抬到 (1,2,2)，压过皮肤层的 (0,2,1)，把四套皮肤各自
+   登记的内容宽度全部顶掉：HIG/M3/Ant 本来是 max-width:none（吃满），被压成 1336 居中，
+   概览与设置两页比其余 8 页左右各多 48 / 128 / 40；base 本来登记 1200，反被拉宽到 1336，
+   左右各少 68。1440 及以下不露头（可用宽 < 1336），宽屏一开就出现，同一套皮肤里两页
+   的竖线与其余 8 页对不上。
+   原注释写「概览 1280、列表页 ≤1000、设置页吃满」，代码却是 1240 / 1336 / 无列表页规则，
+   三个数与实现无一一致，1336 本身也没有出处记录——这正是「宽度没有依据」的来源。
+   实测记录见 design/render-audit/align.md（_align.mjs，4 皮肤 × 5 档 × 10 页）。 */
 /* 吃满高度的页：内容区最后一块吃掉剩余高度，余量落在卡里，不落在页面背景上 */
 .view[data-fill]{display:none}
 .view[data-fill].active{display:flex;flex-direction:column;flex:1;min-height:0}

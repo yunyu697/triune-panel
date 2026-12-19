@@ -16,11 +16,9 @@
     "pagePadYTop": 24,
     "pagePadBottom": 48,
     "maxWidth": 1240,
-    "maxWidthOverview": 1336,
-    "maxWidthSettings": 1336,
     "cardPad": 16,
     "cardGap": 20,
-    "note": "默认形态（html 无 data-skin）：index.html:432 .content{padding:24px 28px calc(48px + safe-area);max-width:1240px}；概览与设置宽档 :438/:443 改 1336。"
+    "note": "默认形态（html 无 data-skin）：index.html:432 .content{padding:24px 28px calc(48px + safe-area);max-width:1240px}。页型宽度档（概览/设置曾为 1336）已于 2026-12-19 移除：宽度只由这一层或皮肤层决定，页型不再改宽度，实测记录见 design/render-audit/align.md。"
   },
   "spacingBaseSkin": {
     "pagePadTop": 24,
