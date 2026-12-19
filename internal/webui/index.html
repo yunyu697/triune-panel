@@ -237,7 +237,7 @@ html[data-boot-vsec="gen:saved"] .vsec-seg button[data-vsec-go="saved"]{
 .muted{color:var(--muted);font-size:12px}
 .mono{font-family:var(--mono);font-size:12px}
 /* 正文里的行内跳转：长得像链接，行为是按钮（不占一个按钮的体量） */
-.lnk{border:none;background:none;color:var(--acc-text);font:inherit;cursor:pointer;padding:0;
+.lnk{border:none;background:none;color:var(--acc-text);font:inherit;cursor:pointer;padding:0;white-space:nowrap;
   text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px}
 .lnk:hover{color:var(--acc)}
 /* 强调色只走一个色相：渐变只做同一色相的明度过渡，不再蓝→紫跨色相。 */
@@ -820,8 +820,10 @@ html[data-skin] .mini-stats.empty>div{padding:8px 14px;background:transparent;bo
 .rank-row .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc-text));transition:width var(--t-slow)}
 
 /* ============ 组件：按钮 / 输入 / 徽章 / 开关 ============ */
+/* 按钮里的文案不允许折行：折行只说明容器给的空间不够，应让容器换行而不是把「复制链接」
+   压成「复制链 / 接」。nowrap 后按钮按 min-content 撑开，由 .foot 的 flex-wrap 接住。 */
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--text);
-  border-radius:var(--r-sm);padding:7px 14px;font-size:13.5px;cursor:pointer;font-family:var(--font);position:relative;overflow:hidden;
+  border-radius:var(--r-sm);padding:7px 14px;font-size:13.5px;cursor:pointer;font-family:var(--font);position:relative;overflow:hidden;white-space:nowrap;
   transition:background var(--t-fast),border-color var(--t-fast),transform .08s,color var(--t-fast),box-shadow var(--t-fast)}
 .btn:hover{background:var(--hover);border-color:color-mix(in srgb,var(--acc) 28%,var(--line))}
 .btn:active{transform:scale(.97)}
@@ -1465,7 +1467,7 @@ html[data-skin="base"] .upd-acts .sel-sm{height:30px}
    bottom 取负的容器内距，让操作条贴在滚动容器底边而不是内距之上。 */
 /* 吸附条贴滚动容器底边，下方 24px 内距用伪元素补色：负 bottom 会把条压进容器内距，
    滚到底时最后一行只剩一半可见。 */
-.modal .foot{display:flex;justify-content:flex-end;gap:9px;margin-top:20px;
+.modal .foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:9px;margin-top:20px;
   position:sticky;bottom:0;z-index:1;background:var(--card);
   padding:12px 0 4px;border-top:1px solid var(--line)}
 .modal .foot::after{content:"";position:absolute;left:0;right:0;top:100%;height:24px;background:var(--card)}
@@ -1856,10 +1858,13 @@ canvas{display:block;width:100%}
 /* 双卡 1:1 且等高：flex:1 1 0 让两卡分同一份宽度，height 由同一行决定 */
 .ov-pair{display:flex;gap:24px;flex:1;min-height:0}
 .ov-pair>.ov-card{flex:1 1 0;min-width:0;margin-bottom:0;display:flex;flex-direction:column;min-height:0}
-.ov-ch{display:flex;align-items:center;gap:8px;margin-bottom:14px}
-.ov-ch b{font-size:15px;font-weight:650;letter-spacing:.2px}
-.ov-ch .muted{font-size:11.5px}
-.ov-ch .ov-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+/* 卡头同一行为「标题 + 口径说明 + 右端控件」。三者都是 flex 子项，中文可在任意字符
+   断行：1024 档概览卡只有 344 宽时，「入站流量」被压成 60 宽拆两行、「近 14 天 · 上行 /
+   下行」同样被拆。这里统一为标签不拆字、装不下整组换行，右端控件不被压缩。 */
+.ov-ch{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;row-gap:6px}
+.ov-ch b{font-size:15px;font-weight:650;letter-spacing:.2px;flex:0 0 auto;white-space:nowrap}
+.ov-ch .muted{font-size:11.5px;flex:0 0 auto;white-space:nowrap}
+.ov-ch .ov-r{margin-left:auto;display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .ov-cb{display:flex;flex-direction:column;flex:1;min-height:0}
 .ov-stats{display:flex;gap:24px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
 .ov-stats .ms-l{font-size:11.5px;color:var(--muted);line-height:1.4}
@@ -4379,10 +4384,16 @@ html[data-skin="base"] .ap-card th:first-child,html[data-skin="base"] .ap-card t
 html[data-skin="base"] .ap-card th:last-child,html[data-skin="base"] .ap-card td:last-child{padding-right:20px}
 html[data-skin="base"] .ap-card tbody tr:hover td{background:var(--hover)}
 html[data-skin="base"] .ap-card td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px;color:var(--text-2)}
- .ap-log-h{display:flex;align-items:center;gap:10px;padding:14px 20px 12px;border-bottom:1px solid var(--line-2)}
- .ap-log-h .spacer{flex:1}
- .ap-log-h b{font-size:13px;font-weight:600}
- .ap-log-h .muted{font-size:11.5px}
+ /* 这一行是「区块标题 + 一句说明 + 右端一个口径开关」。三处都是 flex 子项，
+   默认 flex-shrink:1 且中文可在任意字符间断行：窗口一窄，「入口 → 路由」被压成
+   「入口 → 路 / 由」、「按匹配顺序」压成「按匹配顺 / 序」。这不是排版决定，是压缩
+   的副作用。标签一律不拆字，装不下时整段换行到第二行（flex-wrap），可伸缩的只有
+   spacer。内核下拉按最长选项（sing-box）取值：文字 60 + 箭头与内距，取 180。 */
+ .ap-log-h{display:flex;align-items:center;gap:10px;padding:14px 20px 12px;border-bottom:1px solid var(--line-2);flex-wrap:wrap;row-gap:6px}
+ .ap-log-h .spacer{flex:1 1 0;min-width:0}
+ .ap-log-h b{font-size:13px;font-weight:600;flex:0 0 auto;white-space:nowrap}
+ .ap-log-h .muted{font-size:11.5px;flex:0 0 auto;white-space:nowrap}
+ .ap-log-h .ob-sel{flex:0 0 auto;width:180px;min-width:0}
 html[data-skin="base"] .ap-log{margin:0;padding:12px 20px 16px;border:none;background:none;
   font:400 11.5px/1.7 var(--mono);max-height:360px}
 html[data-skin="base"] .ap-foot{font-size:12px;line-height:1.7;margin:0;padding:0 2px}
