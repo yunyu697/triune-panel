@@ -132,8 +132,9 @@ html[data-theme-switch] *,html[data-theme-switch] *::before,html[data-theme-swit
   transition:none!important;animation:none!important}
 svg{flex:none}
 /* —— 图标：结构与造型分离（DPP-1.0 §7.1）—— */
-/* 品牌 mark 与功能图标同属一套线稿：线宽跟随图标档位，m3 的 0 用 1.6 兜底 */
-.mark-svg{stroke-width:max(1.6,var(--ico-sw))}
+/* 品牌 mark 与应用图标同形：三枚太极鱼，走填充不走描边。
+   25px 上下把三条鱼画进 1.6 的线里会糊成一片，所以这里换成面，线宽规则留给功能图标。 */
+.mark-svg{fill:currentColor}
 .i{stroke-width:var(--ico-sw);stroke-linecap:var(--ico-cap);stroke-linejoin:var(--ico-join)}
 .i[data-sz="btn"]{width:calc(var(--ico-btn) * 1px);height:calc(var(--ico-btn) * 1px)}
 .i[data-sz="head"]{width:calc(var(--ico-head) * 1px);height:calc(var(--ico-head) * 1px)}
@@ -294,7 +295,7 @@ html[data-mode="dark"] .login-wrap{--lb-a:#123a78;--lb-b:#071427;--lb-glow:.13;-
 .lb-bg .lb-dots{opacity:var(--lb-dot)}
 .lb-bg .lb-halo{opacity:var(--lb-glow)}
 .lb-bg .lb-ring{opacity:.15}
-.lb-bg .lb-mark{opacity:.20}
+.lb-bg .lb-mark{opacity:.12} /* 由线稿改成实心后面积翻了几倍，透明度下调抵回来 */
 .lb-bg .lb-node{opacity:.22}
 
 .login-left{flex:0 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;
@@ -367,7 +368,7 @@ html[data-mode="dark"] .login-wrap{--lb-a:#123a78;--lb-b:#071427;--lb-glow:.13;-
 .logo .mark{width:32px;height:32px;border-radius:10px;color:var(--on-acc);display:flex;align-items:center;justify-content:center;
   background:var(--acc-btn);box-shadow:0 1px 2px color-mix(in srgb,var(--text) 16%,transparent)}
 /* 品牌图形按底盘比例缩放：32→19.8、20→12.4、26→16.1、42→26，四套皮肤不用各写一个固定像素。 */
-.mark svg{width:62%;height:62%}
+.mark svg{width:88%;height:88%}
 .logo b{display:block;font-size:15px;letter-spacing:.2px;font-weight:650;white-space:nowrap}
 .logo .logo-v{display:none} /* 版本只留顶栏一处，品牌区不再重复 */
 /* 分组标题：原名，小号、加宽字距，靠上留白分节——不画线、不缩字。
@@ -4694,10 +4695,12 @@ html body .card table td:first-child{padding-left:0}
         <circle cx="1430" cy="-60" r="420"/>
         <circle cx="1430" cy="-60" r="540"/>
       </g>
-      <g class="lb-mark" fill="none" stroke="#fff" stroke-width="2.4">
-        <circle cx="250" cy="600" r="55"/>
-        <circle cx="163.4" cy="750" r="55"/>
-        <circle cx="336.6" cy="750" r="55"/>
+      <!-- 水印与应用图标同形：三枚太极鱼，尾尖收向中心。24 单位制的同一套路径
+           放大到这里，空隙比按 26px 那档放大 2 倍，不然低透明度下三条鱼会连成一团。 -->
+      <g class="lb-mark" fill="#fff">
+        <g transform="translate(250 685.8)"><g transform="translate(0 -51.9)"><path d="M 0 -51.9 A 51.9 51.9 0 0 1 0 51.9 A 25.95 25.95 0 0 0 0 0 A 25.95 25.95 0 0 1 0 -51.9 Z"/></g></g>
+        <g transform="translate(262.3 707.1) rotate(120)"><g transform="translate(0 -51.9)"><path d="M 0 -51.9 A 51.9 51.9 0 0 1 0 51.9 A 25.95 25.95 0 0 0 0 0 A 25.95 25.95 0 0 1 0 -51.9 Z"/></g></g>
+        <g transform="translate(237.7 707.1) rotate(240)"><g transform="translate(0 -51.9)"><path d="M 0 -51.9 A 51.9 51.9 0 0 1 0 51.9 A 25.95 25.95 0 0 0 0 0 A 25.95 25.95 0 0 1 0 -51.9 Z"/></g></g>
       </g>
       <g class="lb-node" fill="#fff">
         <circle cx="1100" cy="-60" r="4"/>
@@ -4708,7 +4711,7 @@ html body .card table td:first-child{padding-left:0}
   <div class="login-left">
     <div class="login-card">
       <div class="login-logo">
-        <div class="mark"><svg class="mark-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="6.4" r="4"/><circle cx="6.6" cy="16.8" r="4"/><circle cx="17.4" cy="16.8" r="4"/></svg></div>
+        <div class="mark"><svg class="mark-svg" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><g transform="translate(12 9.8)"><g transform="translate(0 -4.15)"><path d="M 0 -4.15 A 4.15 4.15 0 0 1 0 4.15 A 2.075 2.075 0 0 0 0 0 A 2.075 2.075 0 0 1 0 -4.15 Z"/></g></g><g transform="translate(13.905 13.1) rotate(120)"><g transform="translate(0 -4.15)"><path d="M 0 -4.15 A 4.15 4.15 0 0 1 0 4.15 A 2.075 2.075 0 0 0 0 0 A 2.075 2.075 0 0 1 0 -4.15 Z"/></g></g><g transform="translate(10.095 13.1) rotate(240)"><g transform="translate(0 -4.15)"><path d="M 0 -4.15 A 4.15 4.15 0 0 1 0 4.15 A 2.075 2.075 0 0 0 0 0 A 2.075 2.075 0 0 1 0 -4.15 Z"/></g></g></svg></div>
         <b>Triune Panel</b><span id="demoTag" class="demo-tag hide">演示模式</span>
       </div>
       <div class="login-sub">mihomo · sing-box · xray 三位一体</div>
@@ -4743,7 +4746,7 @@ html body .card table td:first-child{padding-left:0}
 <div id="app" class="shell hide">
   <aside class="side">
     <div class="logo">
-      <div class="mark"><svg class="mark-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="6.4" r="4"/><circle cx="6.6" cy="16.8" r="4"/><circle cx="17.4" cy="16.8" r="4"/></svg></div>
+      <div class="mark"><svg class="mark-svg" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><g transform="translate(12 9.8)"><g transform="translate(0 -4.15)"><path d="M 0 -4.15 A 4.15 4.15 0 0 1 0 4.15 A 2.075 2.075 0 0 0 0 0 A 2.075 2.075 0 0 1 0 -4.15 Z"/></g></g><g transform="translate(13.905 13.1) rotate(120)"><g transform="translate(0 -4.15)"><path d="M 0 -4.15 A 4.15 4.15 0 0 1 0 4.15 A 2.075 2.075 0 0 0 0 0 A 2.075 2.075 0 0 1 0 -4.15 Z"/></g></g><g transform="translate(10.095 13.1) rotate(240)"><g transform="translate(0 -4.15)"><path d="M 0 -4.15 A 4.15 4.15 0 0 1 0 4.15 A 2.075 2.075 0 0 0 0 0 A 2.075 2.075 0 0 1 0 -4.15 Z"/></g></g></svg></div>
       <b>Triune Panel</b>
       <span class="logo-v" id="logoVer">—</span>
     </div>
