@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.2.4 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.2.5 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -385,6 +385,8 @@ html[data-mode="dark"] .login-wrap{--lb-a:#123a78;--lb-b:#071427;--lb-glow:.13;-
   transition:background var(--t-fast),color var(--t-fast),transform var(--t-fast)}
 .nav-item svg{display:block;flex:0 0 auto;opacity:.9}
 .nav-item span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 导航轨短名：只有 M3 显示（见 app.js 的 NAV_SHORT） */
+.nav-item .nv-s{display:none}
 .nav-item:hover{background:var(--hover);color:var(--text)}
 .nav-item:hover svg{opacity:1}
 .nav-item.on{background:var(--acc-soft);color:var(--acc-text);font-weight:600}
@@ -1923,8 +1925,6 @@ canvas{display:block;width:100%}
 .cmd-trigger .ci{display:inline-flex;flex:none}
 .cmd-trigger .kbd{margin-left:auto;font:10.5px/1 var(--mono);color:var(--muted);
   border:1px solid var(--line);border-radius:4px;padding:3px 5px;background:var(--hover);white-space:nowrap}
-.cmd-quick{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
-.cmd-quick .btn{padding:6px 11px;font-size:12.5px}
 /* 命令条改成与内容卡片严格等宽后，这一档比原来窄 28px：搜索框退到 150 的
    基准并吃掉余量，否则 1100 左右会整条换行成两行（原来是单行）。
    1430px 以上的宽屏不受影响，仍是 210 起的固定宽度。 */
@@ -2193,13 +2193,7 @@ canvas{display:block;width:100%}
   /* 窄屏只留页名与搜索，状态胶囊收进「更多」不用挤这一行 */
   .cmd-page h2{max-width:88px}
   .cmd-status{display:none}
-  /* 390px 上三枚纯图标认不出是什么：+ 与 ✓ 尤其歧义（新增？保存？）。
-     改成图标在上、文字在下的两行按钮，宽度只多几像素，高度不变。
-     搜索触发器的文字让位给它们，只留放大镜图标（aria-label 仍在）。 */
-  .cmd-quick{gap:2px;flex-wrap:nowrap}
-  .cmd-quick .btn{flex-direction:column;gap:2px;padding:3px 6px;font-size:10.5px;
-    line-height:1.15;white-space:nowrap}
-  .cmd-quick .btn svg{width:15px;height:15px}
+  /* 390px 上顶栏只留放大镜图标，文字让位给页面标题（aria-label 仍在）。 */
   .cmd-trigger>span:not(.ci){display:none}
   .cmd-trigger{flex:0 1 auto;min-width:34px;padding:0 8px}
   .cmd-overlay{padding:calc(12px + env(safe-area-inset-top)) 10px 10px}
@@ -2240,7 +2234,6 @@ canvas{display:block;width:100%}
 }
 @media (max-width:360px){
   .more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .cmd-quick .btn{padding:3px 5px}
 }
 /* 系统开了「减少动态效果」就全部关掉：位移、淡入、脉冲都不该勉强用户。 */
 @media (prefers-reduced-motion:reduce){
@@ -2685,14 +2678,6 @@ html[data-skin="hig"]{
     background:var(--card);font-size:12px;color:var(--muted);
   }
   html[data-skin="hig"] .cmd-page{max-width:calc(100% - 2 * (var(--hig-search-w) + 96px))}
-  html[data-skin="hig"] .cmd-quick{gap:2px}
-  html[data-skin="hig"] .cmd-quick .btn{
-    width:var(--hig-toolbar-h);height:var(--hig-toolbar-h);min-width:0;padding:0;
-    justify-content:center;border:0;border-radius:var(--hig-radius-control);
-    background:transparent;color:var(--muted);
-  }
-  html[data-skin="hig"] .cmd-quick .btn span{display:none}
-  html[data-skin="hig"] .cmd-quick .btn:hover{background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}
 
   /* 工具栏脱离文档流后，内容自己让出 52px，滚动时从栏下穿过。 */
   html[data-skin="hig"] .main{padding-top:var(--st-bar-h)}
@@ -3006,12 +2991,6 @@ html[data-skin="hig"] #forgot_hint code{
     justify-content:center;border:0;background:transparent;
   }
   html[data-skin="hig"] .cmd-trigger>span:not(.ci){display:none}
-  html[data-skin="hig"] .cmd-quick{order:2;gap:0}
-  html[data-skin="hig"] .cmd-quick .btn{
-    width:44px;height:44px;min-width:0;padding:0;margin:0;
-    justify-content:center;border:0;background:transparent;box-shadow:none;
-  }
-  html[data-skin="hig"] .cmd-quick .btn span{display:none}
   html[data-skin="hig"] .cmd-status{
     order:3;flex:1 0 100%;height:24px;padding:0 4px;gap:10px;
     font-size:11px;overflow:hidden;white-space:nowrap;
@@ -3335,12 +3314,22 @@ html[data-skin="m3"] .login-aside{
     width:56px;height:32px;border-radius:var(--st-ind-r);background:var(--acc-soft);z-index:0;
   }
   html[data-skin="m3"] #nav .nav-item .badge{display:none}
-  /* 轨道底部：备份 / 偏好仍在 #nav，靠 auto margin 落底 */
+  /* 80 宽放不下"节点与配置"这类多词页名：M3 只显示两字短名，原页名留在 title 里。
+     .side-set（偏好与安全）不在 #nav 内，一并换。 */
+  html[data-skin="m3"] .side .nav-item .nv-l{display:none}
+  html[data-skin="m3"] .side .nav-item .nv-s{display:block}
+  /* 目的地只收 7 个（spec 10.1「规范上限 3–7」）：概览 / 入站 / 流量 / 出站 /
+     节点 / 主机 / 更新。「修订与日志」是 hidden 页（VIEWS 第 5 位 true，本就不占
+     目的地）、「备份」是维护入口，两者降进底部工具带；偏好与安全在 .side-foot 里。
+     auto margin 只给带里第一个（apply），后两项紧跟，三项都贴底。 */
   /* 66 高装不下 14(pad) + 32(图标) + 3(gap) + 17(标签)：标签被 flex 压到 12px、字被裁。
      按内容取 72（14+32+3+17+4 再加余量）。 */
-  html[data-skin="m3"] #nav .nav-item[data-v="backups"]{
-    margin-top:auto;height:72px;padding-top:14px;
+  html[data-skin="m3"] #nav .nav-item[data-v="apply"]{
+    order:98;margin-top:auto;height:72px;padding-top:14px;
     border-top:1px solid var(--m3-line);border-radius:0;
+  }
+  html[data-skin="m3"] #nav .nav-item[data-v="backups"]{
+    order:99;height:72px;padding-top:14px;border-radius:0;
   }
 
   /* top app bar：64 高，标题 22/400，右侧 48 圆图标动作 */
@@ -3361,14 +3350,6 @@ html[data-skin="m3"] .login-aside{
     border:0;border-radius:50%;background:transparent;color:var(--muted);
   }
   html[data-skin="m3"] .cmd-trigger>span:not(.ci){display:none}
-  html[data-skin="m3"] .cmd-quick{gap:0}
-  html[data-skin="m3"] .cmd-quick .btn{
-    width:48px;height:48px;min-width:0;margin:0;padding:0;justify-content:center;
-    border:0;border-radius:50%;background:transparent;color:var(--muted);box-shadow:none;
-  }
-  html[data-skin="m3"] .cmd-quick .btn span{display:none}
-  html[data-skin="m3"] .cmd-quick .btn svg{width:24px;height:24px}
-  html[data-skin="m3"] .cmd-quick .btn:hover{background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text)}
 
   /* 状态从 app bar 出来：内容顶部一排 assist chip */
   html[data-skin="m3"] .main>.cmd-status{margin:0;padding:8px 16px 2px;display:flex;align-items:center;gap:8px}
@@ -3693,12 +3674,6 @@ html[data-skin="m3"] .la-feature .la-note{font-size:11px;line-height:1.5;color:c
     justify-content:center;border:0;background:transparent;
   }
   html[data-skin="m3"] .cmd-trigger>span:not(.ci){display:none}
-  html[data-skin="m3"] .cmd-quick{order:2;gap:0}
-  html[data-skin="m3"] .cmd-quick .btn{
-    width:48px;height:48px;min-width:0;margin:0;padding:0;
-    justify-content:center;border:0;background:transparent;box-shadow:none;
-  }
-  html[data-skin="m3"] .cmd-quick .btn span{display:none}
   html[data-skin="m3"] .cmd-status{
     order:3;flex:1 0 100%;height:32px;padding:0 4px;gap:8px;
     overflow:hidden;white-space:nowrap;
@@ -3810,7 +3785,6 @@ html[data-skin="m3"] .seg button,
 html[data-skin="m3"] .ib-batch-n,
 html[data-skin="m3"] .upwait-sub,
 html[data-skin="m3"] .cmd-trigger,
-html[data-skin="m3"] .cmd-page h2,
 html[data-skin="m3"] .la-feature b,
 html[data-skin="m3"] .acct-bar .av,
 html[data-skin="m3"] .rank-row .nm,
@@ -3822,7 +3796,6 @@ html[data-skin="m3"] .set-group>.gh,
 html[data-skin="m3"] .set-row label,
 html[data-skin="m3"] .ov-alert .lnk,
 html[data-skin="m3"] .inb-pick label,
-html[data-skin="m3"] .cmd-quick .btn,
 html[data-skin="m3"] .ov-stats .ms-v,
 html[data-skin="m3"] .mode-seg button,
 html[data-skin="m3"] .adv-box>summary,
@@ -4049,14 +4022,6 @@ html[data-skin="ant"]{
     border:1px solid var(--ant-hair);border-radius:var(--ant-radius-control);
     background:var(--card);font-size:12px;color:var(--muted);
   }
-  html[data-skin="ant"] .cmd-quick{gap:2px}
-  html[data-skin="ant"] .cmd-quick .btn{
-    width:var(--ant-toolbar-h);height:var(--ant-toolbar-h);min-width:0;padding:0;
-    justify-content:center;border:0;border-radius:var(--ant-radius-control);
-    background:transparent;color:var(--muted);
-  }
-  html[data-skin="ant"] .cmd-quick .btn span{display:none}
-  html[data-skin="ant"] .cmd-quick .btn:hover{background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}
 
   html[data-skin="ant"] .content{max-width:none;padding:24px}
 
@@ -4353,12 +4318,6 @@ html[data-skin="ant"] #forgot_hint code{
     justify-content:center;border:0;background:transparent;
   }
   html[data-skin="ant"] .cmd-trigger>span:not(.ci){display:none}
-  html[data-skin="ant"] .cmd-quick{order:2;gap:0}
-  html[data-skin="ant"] .cmd-quick .btn{
-    width:45px;height:45px;min-width:0;padding:0;margin:0;
-    justify-content:center;border:0;background:transparent;box-shadow:none;
-  }
-  html[data-skin="ant"] .cmd-quick .btn span{display:none}
   html[data-skin="ant"] .cmd-status{
     order:3;flex:1 0 100%;height:24px;padding:0 4px;gap:10px;
     font-size:11px;overflow:hidden;white-space:nowrap;
@@ -4841,7 +4800,7 @@ html body .card table td:first-child{padding-left:0}
            「账号密码 / 二次验证 / 通知」在哪——v2.8.0 重排导航时曾经漏掉它。 -->
       <button class="nav-item side-set" data-v="settings" title="偏好与安全" aria-label="偏好与安全">
         <svg class="i" data-ms="settings" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.5 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.5-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></g></svg>
-        <span>偏好与安全</span>
+        <span class="nv-l">偏好与安全</span><span class="nv-s">偏好</span>
       </button>
       <div class="whoami" id="whoami" title="当前登录账号与角色">
         <span class="av" id="whoami_av">—</span>

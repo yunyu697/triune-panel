@@ -209,6 +209,14 @@ const VIEWS = [
   // 这一页只剩修订历史与内核日志。
   ["apply","修订与日志","配置","谁改了什么，出了什么错", true],
 ];
+/* 导航轨只有 80 宽，多词页名会被折行或裁字（Material 3 的 rail 标签就规定"一个词"）。
+   这里给每个目的地一个两字名，只在 M3 的 .nv-s 里显示；其它皮肤仍用 VIEWS 全名。
+   DOM 同构：两个 span 都在，切皮肤只换显示，不搬节点（DPP 7.1）。 */
+const NAV_SHORT = {
+  overview: "概览", inbounds: "入站", traffic: "流量", outbounds: "出站",
+  gen: "节点", hostopt: "主机", ops: "更新", backups: "备份",
+  apply: "修订", settings: "偏好",
+};
 const TITLES = Object.fromEntries(VIEWS.map(v => [v[0], v[1]]));
 const SUBS = Object.fromEntries(VIEWS.map(v => [v[0], v[3]]));
 
@@ -367,8 +375,9 @@ function renderNav() {
     html += `<div class="nav-sec">${escHtml(sec)}</div>`;
     rows.forEach(id => {
       const label = byId[id][1];
+      const short = NAV_SHORT[id] || label;
       html += `<button class="nav-item${id===CURRENT?" on":""}" data-v="${id}" title="${escHtml(label)}">
-      ${svgIcon(id, 18)}<span>${escHtml(label)}</span></button>`;
+      ${svgIcon(id, 18)}<span class="nv-l">${escHtml(label)}</span><span class="nv-s">${escHtml(short)}</span></button>`;
     });
   });
   $("nav").innerHTML = html;

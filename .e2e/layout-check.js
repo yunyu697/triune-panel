@@ -288,6 +288,61 @@ const ck = (n, want, got) => {
     await page.close();
   }
 
+  // ---- 2b. 导航轨结构：M3 目的地 7 个 + 底部工具带，短名不裁不折；顶栏无 cmd-quick 死节点 ----
+  for (const skin of ["base", "hig", "m3", "ant"]) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.addInitScript(s => localStorage.setItem("triune_skin", s), skin);
+    await page.goto(URL);
+    await page.waitForTimeout(900);
+    const r = await page.evaluate(() => {
+      const items = [...document.querySelectorAll("#nav .nav-item")];
+      const allShort = [...document.querySelectorAll(".side .nav-item .nv-s")];
+      const shown = allShort.filter(e => getComputedStyle(e).display !== "none");
+      const isBand = e => e.dataset.v === "apply" || e.dataset.v === "backups";
+      const dests = items.filter(e => !isBand(e));
+      const band = items.filter(isBand);
+      const lblOf = e => e.querySelector(shown.length ? ".nv-s" : ".nv-l");
+      const clipped = items.concat([...document.querySelectorAll(".side-set")])
+        .filter(e => { const l = lblOf(e); return l && l.scrollWidth > l.clientWidth + 1; })
+        .map(e => e.dataset.v || e.className);
+      // 60 是普通项高、72 是工具带项高；超过说明标签把项撑高了（折行）
+      const wrap = items.filter(e => e.getBoundingClientRect().height > 73).map(e => e.dataset.v);
+      const t = document.getElementById("pageTitle");
+      const tcs = t ? getComputedStyle(t) : null;
+      const barH = Math.round(document.querySelector(".cmdbar").getBoundingClientRect().height);
+      return {
+        title: tcs ? `${tcs.fontSize}/${tcs.fontWeight}` : "none",
+        barH,
+        quick: document.querySelectorAll(".cmd-quick").length,
+        dests: dests.map(e => e.dataset.v).join(","),
+        bandOrder: items.slice().sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+          .map(e => e.dataset.v).join(","),
+        shortShown: shown.length,
+        bandAboveLastDest: band.length ? Math.min(...band.map(e => e.getBoundingClientRect().top))
+          >= Math.max(...dests.map(e => e.getBoundingClientRect().bottom)) : false,
+        clipped: clipped.join(","),
+        wrap: wrap.join(","),
+      };
+    });
+    ck(`${skin} 顶栏没有 cmd-quick 残留`, 0, r.quick);
+    if (skin === "m3") {
+      ck("m3 轨道目的地 7 个", "overview,inbounds,traffic,outbounds,gen,hostopt,ops", r.dests);
+      ck("m3 工具带落在目的地之后", true, r.bandAboveLastDest);
+      ck("m3 视觉顺序=目的地 7 + 修订/备份", "overview,inbounds,traffic,outbounds,gen,hostopt,ops,apply,backups", r.bandOrder);
+      ck("m3 显示两字短名", 10, r.shortShown);
+      ck("m3 短名不裁字", "", r.clipped);
+      ck("m3 项高不折行", "", r.wrap);
+      // 这一条以前漏了：22/400 那条规则被后面同特异性的组选择器压回 14，
+      // 只改不量就以为改完了（v3.2.3 宣称的 22/400 实际没生效）。
+      ck("m3 顶栏标题 22/400", "22px/400", r.title);
+      ck("m3 app bar 64 高", 64, r.barH);
+    } else {
+      ck(`${skin} 仍显示全名`, 0, r.shortShown);
+      ck(`${skin} 全名不裁字`, "", r.clipped);
+    }
+    await page.close();
+  }
+
   // ---- 3. 截图留档 ----
   for (const [w, h, name] of [[1440, 400, "short"], [390, 844, "390x844"], [320, 568, "320x568"]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: w < 500, hasTouch: w < 500 });
