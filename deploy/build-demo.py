@@ -35,4 +35,6 @@ if 'src="/assets/' in html:
 
 out = root / "demo.html"
 out.write_text(html, encoding="utf-8")
-print(f"wrote {out.relative_to(root)} ({len(html):,} bytes)")
+# 字节数取落盘文件的大小，不要用 len(html)：那是字符数，页面里中文按 UTF-8
+# 一个字符三字节，两者差着几十万，写进发布说明就会和实际资产对不上。
+print(f"wrote {out.relative_to(root)} ({out.stat().st_size:,} bytes)")
