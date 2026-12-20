@@ -210,18 +210,22 @@ IDX_DEGRADED=0
 # 退出码不可靠：curl 8.14.1 上 `-f --retry 3` 撞 403 会往 stderr 报 (22)，
 # 却仍退 0 且 stdout 为空（2026-12-19 实测）。只信内容：不是 JSON 数组就当没拿到，
 # 否则空串会一路冲进 python3，变成一屏 traceback，把人往「脚本坏了」引。
+# 判「内容是不是 JSON 数组」用 case，不要用 `printf | head -c 1 | grep`：
+# 索引响应会随 release 数量长大（30 条已 300KB+），head 读 1 字节就退出，
+# printf 后续写撞 SIGPIPE，pipefail 下整条管道返回 141 —— 明明拿到了列表，
+# 却被判成「不可读」。这个坑只有列表长到一次 write 装不下时才发作。
 IDX_RAW="$(get_anon "$API/releases?per_page=30" 2>/dev/null || true)"
-if printf '%s' "$IDX_RAW" | head -c 1 | grep -q '\['; then
-  IDX="$IDX_RAW"
-else
+case "$IDX_RAW" in
+  \[*) IDX="$IDX_RAW" ;;
+  *)
   if rate_limited; then
     skip "匿名版本列表不可读：匿名 API 已限流（x-ratelimit-remaining: 0），匿名可见性本轮未证"
     IDX_DEGRADED=1
   else
     bad "匿名版本列表不可读，且不是限流（网络或仓库状态问题，需要排查）"
   fi
-  IDX="[]"
-fi
+  IDX="[]" ;;
+esac
 if [[ $IDX_DEGRADED -eq 1 ]]; then
   skip "匿名列表第一条 / 不为空 / 无残留草稿：因限流未验"
 else
@@ -243,18 +247,21 @@ fi
 LATEST_DEGRADED=0
 # 同上一段：curl 的退出码在 403+--retry 下不可信，只看内容是不是 JSON 对象。
 LATEST_RAW="$(get_anon "$API/releases/latest" 2>/dev/null || true)"
-if printf '%s' "$LATEST_RAW" | head -c 1 | grep -q '{'; then
-  LATEST="$(printf '%s' "$LATEST_RAW" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tag_name",""))')" \
-    || die "解析 /releases/latest 失败"
-else
-  if rate_limited; then
-    skip "/releases/latest 不可读：匿名 API 已限流，未证"
-    LATEST_DEGRADED=1
-  else
-    bad "/releases/latest 不可读，且不是限流（需要排查）"
-  fi
-  LATEST=""
-fi
+case "$LATEST_RAW" in
+  \{*)
+    LATEST="$(printf '%s' "$LATEST_RAW" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tag_name",""))')" \
+      || die "解析 /releases/latest 失败"
+    ;;
+  *)
+    if rate_limited; then
+      skip "/releases/latest 不可读：匿名 API 已限流，未证"
+      LATEST_DEGRADED=1
+    else
+      bad "/releases/latest 不可读，且不是限流（需要排查）"
+    fi
+    LATEST=""
+    ;;
+esac
 if [[ $LATEST_DEGRADED -eq 0 ]]; then
   ck "/releases/latest 指向 ${VER}" "$VER" "$LATEST"
 fi
