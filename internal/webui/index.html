@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.2.5 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.2.6 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -3622,11 +3622,17 @@ html[data-skin="m3"] #l2fa_row{
 }
 html[data-skin="m3"] #l2fa_row .input{background:var(--card);border:0;height:56px}
 html[data-skin="m3"] #l2fa_hint{font-size:var(--m3-fs-caption)}
+/* 这里装的是「忘记密码」那一枚问号图标按钮，不是一段说明文字：
+   块底 + 12/14 内距会把它拉成整行浅色长条，字只有一个「?」（v3.2.5 前的登录页）。
+   按 M3 的 icon button 给圆形 tonal 容器，40 直径 + 8 外边距撑出 48 触控槽。 */
 html[data-skin="m3"] #forgot_hint{
-  margin-top:18px !important;font-size:var(--m3-fs-caption);line-height:1.8;
-  color:color-mix(in srgb,var(--muted) 92%,transparent);
-  background:color-mix(in srgb,var(--acc) 6%,transparent);
-  padding:12px 14px;border-radius:var(--m3-radius-md);
+  margin:14px 0 0 !important;padding:0;background:none;
+  display:flex;justify-content:center;
+}
+html[data-skin="m3"] #forgot_hint .qh{
+  width:40px;height:40px;margin:4px;border-radius:50%;
+  background:color-mix(in srgb,var(--acc) 10%,transparent);
+  color:var(--acc-text);
 }
 html[data-skin="m3"] #forgot_hint code{
   background:color-mix(in srgb,var(--text) 8%,transparent);border-radius:6px;padding:1px 7px;
@@ -3684,7 +3690,12 @@ html[data-skin="m3"] .la-feature .la-note{font-size:11px;line-height:1.5;color:c
   html[data-skin="m3"] .mnav-item.on{background:var(--acc-soft)}
 }
 @media (max-width:760px){
-  html[data-skin="m3"] .login-wrap{padding:20px 16px;justify-content:flex-start;padding-top:40px}
+  /* 卡片矮于视口时要居中，高于视口时从顶部开始（margin:auto 两态兼顾）；
+     原来写死 flex-start + padding-top:40，矮卡片会贴在状态栏下、下面空掉半屏。 */
+  html[data-skin="m3"] .login-wrap{padding:max(20px,calc(12px + env(safe-area-inset-top))) 16px 20px;justify-content:flex-start}
+  /* auto 外边距要落在真正的主轴子元素 .login-left 上（卡片被它包着），
+     加在卡上无效；卡片矮时上下均分、高于视口时自动贴顶不被裁。 */
+  html[data-skin="m3"] .login-left{margin:auto 0}
   html[data-skin="m3"] .login-card{padding:24px 20px}
   html[data-skin="m3"] .login-aside{width:100%}
   html[data-skin="m3"] .la-features{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}

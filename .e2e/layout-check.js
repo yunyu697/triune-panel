@@ -343,6 +343,66 @@ const ck = (n, want, got) => {
     await page.close();
   }
 
+  // ---- 2c. 手机端：登录卡垂直居中、问号钮不撑成整行、底栏五个图标互不同形 ----
+  // 三条都是 v3.2.6 前在 390 宽上肉眼可见的错：
+  //   ① M3 登录卡写死 flex-start + padding-top:40，矮卡片贴在状态栏下、下面空掉半屏；
+  //   ② M3 的 #forgot_hint 套了「说明文字」的块底，把一枚问号图标拉成整行浅色长条；
+  //   ③ 底栏「更多」和「概览」都是四格，61px 高度里分不出两个入口。
+  for (const skin of ["base", "hig", "m3", "ant"]) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await page.addInitScript(s => localStorage.setItem("triune_skin", s), skin);
+    await page.goto(URL);
+    await page.waitForTimeout(900);
+    const r = await page.evaluate(() => {
+      // demo 默认直接进应用态（#login 带着 .hide），这里强行倒回登录态量卡片；
+      // 只改 data-boot 不够，.hide 和 !important 都还在，元素仍是 0×0。
+      document.documentElement.dataset.boot = "login";
+      const lg = document.getElementById("login");
+      const app = document.getElementById("app");
+      lg.classList.remove("hide");
+      lg.style.setProperty("display", "flex", "important");
+      app.style.setProperty("display", "none", "important");
+      const card = document.querySelector(".login-card");
+      const fh = document.getElementById("forgot_hint");
+      // demo 里没有 reset-password 命令可演示，问号钮带 .hide；量样式前先放出来
+      fh.classList.remove("hide");
+      const qh = document.querySelector("#forgot_hint .qh");
+      const c = card.getBoundingClientRect(), f = fh.getBoundingClientRect(), q = qh.getBoundingClientRect();
+      // 回应用态量底栏
+      document.documentElement.dataset.boot = "app";
+      lg.classList.add("hide");
+      lg.style.removeProperty("display");
+      app.style.removeProperty("display");
+      const items = [...document.querySelectorAll("#navMobile .mnav-item")];
+      const sig = el => el.querySelector("svg").innerHTML.replace(/\s+/g, " ").trim();
+      const sigs = items.map(sig);
+      return {
+        padTop: Math.round(c.top),
+        padBottom: Math.round(innerHeight - c.bottom),
+        fhH: Math.round(f.height),
+        fhW: Math.round(f.width),
+        fhBg: getComputedStyle(fh).backgroundColor,
+        qh: Math.round(q.width),
+        navN: items.length,
+        navUniq: new Set(sigs).size,
+        navLabels: items.map(e => e.textContent.trim()).join(","),
+        hOver: document.scrollingElement.scrollWidth > innerWidth + 1,
+      };
+    });
+    ck(`${skin} 登录卡上下留白相等（居中）`, true, Math.abs(r.padTop - r.padBottom) <= 2);
+    ck(`${skin} 手机端无横向溢出`, false, r.hOver);
+    if (skin === "m3") {
+      // 判据是「容器自己不许带底色」：容器宽度本来就是卡片内宽（flex 居中），
+      // 之前出问题的是它套了 6% 蓝底的说明文字样式，把 40px 圆钮裹成整条色块。
+      ck("m3 问号钮容器不带底色（不是整行长条）", "rgba(0, 0, 0, 0)", r.fhBg);
+      ck("m3 问号钮高不过 56", true, r.fhH <= 56);
+      ck("m3 问号钮直径 40", 40, r.qh);
+    }
+    ck(`${skin} 底栏五个入口齐全`, "概览,入站,应用,设置,更多", r.navLabels);
+    ck(`${skin} 底栏五个图标互不同形`, r.navN, r.navUniq);
+    await page.close();
+  }
+
   // ---- 3. 截图留档 ----
   for (const [w, h, name] of [[1440, 400, "short"], [390, 844, "390x844"], [320, 568, "320x568"]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: w < 500, hasTouch: w < 500 });
