@@ -66,3 +66,6 @@ __pycache__/
 # 入库只会让 diff 里塞满二进制。源码、令牌、规范与脚本才入库。
 design/v2/shots/
 design/v2/panel.html
+# 矩阵/弹层探针的产物（design/render-audit/probes/*.cjs 每次跑都重写），
+# 只留本地做 --diff 用，不进仓库。
+design/render-audit/out/
