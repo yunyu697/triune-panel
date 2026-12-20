@@ -1379,6 +1379,15 @@ td.num{font-variant-numeric:tabular-nums}
 html[data-skin="base"] .upd-acts .btn.sm,
 html[data-skin="base"] .upd-acts .sel-sm{height:30px}
 .upd-acts .sel-sm + .btn{margin-left:0}
+/* 回滚按钮的文案会随备份数变化（回滚 / 回滚(1)），按内容自适应就会出现
+   「同一列里一个 47、一个 62」的左沿参差。宽度按最宽形态（带 (1)）定死：
+   逐皮肤取该皮肤下「回滚(1)」的实测宽向下取整，比它再宽一档会改变按钮配比。
+   改字号或改按钮文案时重测这四个值，别按别的皮肤借。 */
+.upd-acts .btn.rb{justify-content:center}
+.upd-acts .btn.rb{min-width:62.2px}
+html[data-skin="hig"] .upd-acts .btn.rb{min-width:54px}
+html[data-skin="m3"] .upd-acts .btn.rb{min-width:80.1px}
+html[data-skin="ant"] .upd-acts .btn.rb{min-width:57px}
 @media (max-width:760px){
   /* 六列在任何窄卡片里都放不下（组件名、徽标、按钮各自 nowrap），
      与其让它横向滑动、把「操作」推到视口外，不如整体收一档并改成两行式：

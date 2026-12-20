@@ -11342,7 +11342,7 @@ async function loadComponents() {
       <td><span class="badge b-ok">运行中</span></td>
       <td><div class="upd-acts">
         <button class="btn sm" data-act="fetchVersions" data-args='["panel"]'>版本列表</button>
-        <button class="btn sm need-admin" data-act="panelRollbackDlg">回滚</button></div></td></tr>`);
+        <button class="btn sm need-admin rb" data-act="panelRollbackDlg">回滚</button></div></td></tr>`);
     for (const c of compData.cores) {
       const st = c.running ? '<span class="badge b-ok">运行中</span>'
         : c.version_error ? `<span class="badge b-warn" title="${escHtml(c.version_error)}">二进制异常</span>`
@@ -11353,7 +11353,7 @@ async function loadComponents() {
              ${channelOptions(c.component)}</select>
            <button class="btn sm" data-act="fetchVersions" data-args="${escJson([c.component,true])}" aria-label="一键安装 ${escHtml(c.component)}">一键安装</button>`;
       const rb = c.backups && c.backups.length
-        ? `<button class="btn sm need-admin" data-act="coreRollbackDlg" data-args="${escJson([c.component])}">回滚(${c.backups.length})</button>` : "";
+        ? `<button class="btn sm need-admin rb" data-act="coreRollbackDlg" data-args="${escJson([c.component])}">回滚(${c.backups.length})</button>` : "";
       rows.push(`<tr>
         <td><b>${escHtml(c.component)}</b></td>
         <td class="muted mono upd-bin" title="${escHtml(c.bin || "")}">${escHtml(c.bin || "未配置路径")}</td>
