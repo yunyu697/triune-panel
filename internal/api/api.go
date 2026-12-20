@@ -134,6 +134,10 @@ func (a *Server) Handler() http.Handler {
 	// 「这个域名会走哪」：按产物顺序跑一遍域名规则，结论带上「哪些规则没参与
 	// 判断」。与出站页同为只读、同为零副作用（只渲染不落盘），给排障用。
 	mux.HandleFunc("GET /api/route/explain", a.auth(a.handleRouteExplain))
+	// 「分流回归」：拿已知会坏的域名跑一遍**导出的那份配置**，看那几次踩过的坑
+	// 还在不在原位。请求体与 /api/export/config 相同（验的必须是用户真要下载的
+	// 那份产物）；只读——内部生成完就丢，不落盘、不重启。
+	mux.HandleFunc("POST /api/route/regress", a.auth(a.handleRouteRegress))
 	// 「这条连接实际走了哪条规则」：读内核 clash 兼容接口的 /connections。
 	// 与上面一条是同一件事的两半——一个是按规则算的预测，一个是内核记下的事实。
 	// 只读、零副作用；xray 没有该接口，如实报不支持。

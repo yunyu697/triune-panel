@@ -206,15 +206,9 @@ func routeExplainNotes(hit RouteHit, before []skippedRule) []string {
 // 规则集一律不进行列表：ExplainRoute 对 RULE-SET 只看调用方给的集合内容，
 // 面板手里没有那份内容，放进去只会被静默跳过，不如显式记进 skipped 让用户看见。
 func domainRulesOf(name string, doc map[string]any) (lines []string, skipped []skippedRule, total int, lineRuleNo []int) {
-	var list []any
-	switch name {
-	case model.CoreSingBox:
-		list = asAnyList(asAnyMap(doc["route"])["rules"])
-	case model.CoreMihomo:
-		list = asAnyList(doc["rules"])
-	default: // xray
-		list = asAnyList(asAnyMap(doc["routing"])["rules"])
-	}
+	// 取规则列表那一支与「分流回归」共用 rawRuleList：两处各写一遍 switch，
+	// 迟早会在某个内核上漂开（比如 xray 从 routing.rules 换结构时漏改一处）。
+	list := rawRuleList(name, doc)
 	total = len(list)
 	for i, it := range list {
 		no := i + 1

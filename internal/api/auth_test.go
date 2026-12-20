@@ -34,6 +34,7 @@ var protectedRoutes = []struct{ method, path string }{
 	{"GET", "/api/inbounds"},
 	{"GET", "/api/outbounds"},
 	{"GET", "/api/route/explain"},
+	{"POST", "/api/route/regress"},
 	{"GET", "/api/connections"},
 	{"POST", "/api/inbounds"},
 	{"POST", "/api/inbounds/import-json"},

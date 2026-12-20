@@ -1984,6 +1984,9 @@ async function mockRoute(path, opts) {
   // 演示模式：活跃连接。内核设定与 demoOutbounds / demoExplain 共用一套，
   // 否则「规则说 reject」「连接却显示 DIRECT」会当着用户的面互相打脸。
   if (api === "connections") return demoConnections(q.core || "xray");
+  // 演示模式：分流回归。三内核各给一份，四种结论（通过 / 待实测 / 走错 /
+  // 不适用）都能在演示页上看到——只展示全绿的话，红的样子永远没人验过。
+  if (api === "route" && rest.startsWith("/regress")) return demoRegress((opts.body && opts.body.core) || "mihomo");
   // 演示模式：新建入站的「节点地址」候选（真机探测出口 IP + 读 ACME / 公开地址）
   if (api === "server" && rest === "/addr") return {
     ip: "203.0.113.10", ip_source: "setting",
@@ -2489,6 +2492,72 @@ function demoConnections(core) {
     { start: at(41), age_sec: 41, host: "", host_src: "none",
       target: "104.18.32.7:443", network: "tcp", proto: "Tun", inbound: "DEFAULT-TUN",
       rule: "Match", chain: "DIRECT", up: 812, down: 2048 }] };
+}
+
+/* 演示模式的分流回归。样本与后端 regressCases 同源同序（系统规则类 12 条 +
+   拦截豁免 2 条 + 规则集 2 条）。演示页没有真产物可跑，这里是布景，但四种结论
+   都要出现——只展示全绿的话，红的样子永远没人验过：
+   mihomo 演「待实测」、sing-box 演「走错」，两条规则集与两条拦截豁免演「不适用」。 */
+const DEMO_REG_CASES = [
+  ["苹果更新", "mesu.apple.com", "DIRECT"],
+  ["苹果证书状态", "ocsp.apple.com", "DIRECT"],
+  ["定位与区域", "gs-loc.apple.com", "DIRECT"],
+  ["Apple ID 登录", "appleid.apple.com", "DIRECT"],
+  ["苹果推送", "courier.push.apple.com", "DIRECT"],
+  ["iMessage / FaceTime", "init.ess.apple.com", "DIRECT"],
+  ["Siri 与听写", "guzzoni.apple.com", "DIRECT"],
+  ["微软账号登录", "login.live.com", "DIRECT"],
+  ["Windows 更新", "download.windowsupdate.com", "DIRECT"],
+  ["连通性检测", "www.msftconnecttest.com", "DIRECT"],
+  ["MediaFire", "mediafire.com", "DIRECT"],
+  ["GitHub", "api.github.com", "PROXY"],
+  ["拦截豁免", "log5-applog.fqnovel.com", "DIRECT"],
+  ["拦截豁免", "log.zijieapi.com", "DIRECT"],
+  ["米哈游国服", "mihoyo.com", "DIRECT", "geosite-mihoyo-cn"],
+  ["米哈游国际服", "genshinimpact.com", "PROXY", "geosite-hoyoverse"],
+];
+
+function demoRegress(core) {
+  const items = DEMO_REG_CASES.map(([cls, dom, want, set]) => {
+    const it = {
+      class: cls, domain: dom, want, status: "pass", actual: want,
+      basis: set ? "ruleset" : "rule", index: 3,
+      rule: set ? ("RULE-SET," + set + "," + want) : ("DOMAIN," + dom + "," + want),
+    };
+    if (set) {
+      it.status = "skip"; it.actual = ""; it.index = 0;
+      it.hint = "当前配置没有引用 " + set + "：这条回归不适用，不是失败。";
+    }
+    // 演示的这份配置没勾广告拦截：豁免规则本来就不该出现，判不适用。
+    if (cls === "拦截豁免") {
+      it.status = "skip"; it.actual = ""; it.index = 0;
+      it.hint = "这份配置没有开广告拦截：拦截豁免规则不需要，这条回归不适用。";
+    }
+    return it;
+  });
+  const fix = (dom, status, actual, hint) => {
+    const it = items.find(x => x.domain === dom);
+    if (it) { it.status = status; it.actual = actual; it.hint = hint; }
+  };
+  const notes = [];
+  if (core === "singbox") {
+    fix("www.msftconnecttest.com", "fail", "PROXY",
+      "连通性探测点落进兜底代理：系统会判定「已连接但无法访问」，反复重连。");
+    fix("api.github.com", "fail", "DIRECT",
+      "GitHub 该走代理，这份配置里没有对应规则：拉代码与 Release 下载会超时。");
+    notes.push("红的那几条代表「改了配置之后，当初出过事的情形又回来了」。点开对应规则看它在第几条、被谁抢先。");
+  } else {
+    fix("courier.push.apple.com", "warn", "DIRECT",
+      "前面有 1 条拒绝类规则集没参与判断：集合内容在内核那边，面板不读它。按规则它走对了，实测才准。");
+    notes.push("黄的那几条按域名规则判是通的，但前面排着拒绝类规则集——集合内容面板读不到，只有实连一次才算数。");
+  }
+  const n = (k) => items.filter(x => x.status === k).length;
+  return {
+    core, total: items.length, pass: n("pass"), warn: n("warn"),
+    fail: n("fail"), skip: n("skip"), items, notes,
+    source: "config-client-custom-" + core + (core === "mihomo" ? ".yaml" : ".json"),
+    fetched_at: new Date().toISOString(),
+  };
 }
 
 /* 演示模式下的「JSON → 入站表单」解析（仅 DEMO 生效）。
@@ -6561,6 +6630,10 @@ function buildGenParams() {
    拿到的是旧配置，却以为是刚勾的选项生效了（和换 sing-box 版本同理）。 */
 function genOptionChanged() {
   genLast = null;
+  // 回归结论跟着选项走：不清掉的话，改了预设还挂着上一次的「全绿」。
+  REGRESS = null;
+  const regCard = $("ob_reg_card");
+  if (regCard) regCard.classList.add("hide");
   ["gen_dl", "gen_verify", "gen_save"].forEach(id => $(id).disabled = true);
   ["gen_out", "gen_vres", "gen_check"].forEach(id => $(id).classList.add("hide"));
   $("gen_fn").textContent = "";
@@ -6588,6 +6661,8 @@ async function genGenerate() {
     }
     genLast = j;
     genLastCore = core;
+    // 配置刚生成，顺手验一遍分流：这一步只看规则，不联网、不落盘。
+    loadRegress();
     $("gen_out").classList.remove("hide");
     $("gen_out").textContent = j.content;
     $("gen_fn").textContent = j.filename;
@@ -9872,6 +9947,140 @@ function renderConnections(j) {
     </tr>`;
   }).join("");
   settle();
+}
+
+/* 分流回归：把「已知会坏的域名」跑一遍当前产物。
+   与上面两块是三件事：这块算的是预测、连接表看的是现场、这块验的是**历史**——
+   那些真的坏过一次的域名，现在还在原位吗。
+   后端样本派生自系统规则类，这里不做任何「猜期望」的判断，只负责把结论摆出来。 */
+const REG_STATUS = {
+  pass: ["b-ok", "通过"],
+  warn: ["b-warn", "待实测"],
+  fail: ["b-err", "走错"],
+  skip: ["b-idle", "不适用"],
+};
+/* 期望与实际都从内核原文来：clash 写 DIRECT/PROXY/REJECT，sing-box / xray 写
+   direct/proxy/block。显示上统一翻成人话，避免同一列里三种写法混排。 */
+function regPol(s) {
+  const u = String(s || "").toUpperCase();
+  if (!u) return "—";
+  if (u === "BLOCK" || u.indexOf("REJECT") >= 0 || u.indexOf("BLOCK") >= 0) return "拦截";
+  if (u.indexOf("DIRECT") >= 0) return "直连";
+  if (u.indexOf("PROXY") >= 0 || u.indexOf("SELECT") >= 0 || u.indexOf("URLTEST") >= 0
+    || u.indexOf("BALANCE") >= 0) return "走代理";
+  return s;
+}
+
+let REGRESS = null;
+let REGRESS_ALL = false;
+
+/* 请求体就是导出请求体（buildGenParams）：验的必须是用户真要下载的那份配置。
+   放在导出页也是这个道理——样本只服务导出的客户端配置。 */
+async function loadRegress() {
+  const body = buildGenParams();
+  const card = $("ob_reg_card"), sum = $("ob_reg_sum"), tb = $("obrbody");
+  if (!body.inbound_ids.length) {
+    if (card) card.classList.add("hide");
+    return;
+  }
+  if (card) card.classList.remove("hide");
+  if (sum) sum.innerHTML = "";
+  if (tb) tb.innerHTML = `<tr><td colspan="5" class="muted">跑一遍中…</td></tr>`;
+  let j;
+  try { j = await req("/api/route/regress", { method: "POST", body }); }
+  catch (e) { j = { core: body.core, items: [], render_error: e.message }; }
+  REGRESS = j;
+  renderRegress();
+}
+
+function renderRegress() {
+  const j = REGRESS, body = $("obrbody"), sum = $("ob_reg_sum"), more = $("ob_reg_more");
+  const sub = $("ob_reg_sub");
+  if (!body) return;
+  if (!j || j.render_error) {
+    if (sub) sub.textContent = "跑不了";
+    if (sum) sum.innerHTML = "";
+    if (more) more.innerHTML = "";
+    body.innerHTML = `<tr><td colspan="5" class="muted">${
+      escHtml((j && j.render_error) || "没有结果")}</td></tr>`;
+    return;
+  }
+  const items = j.items || [];
+  const st = (s) => REG_STATUS[s] || ["b-idle", s || "—"];
+  if (sub) {
+    const what = j.source ? j.source : (j.core ? j.core + " 产物" : "刚生成的配置");
+    sub.textContent = what;
+  }
+
+  // 汇总先说结论：有多少条真的走错了。全部通过时不给表格，一句话收口。
+  if (sum) {
+    const bits = [`<span class="reg-sum">共 <b>${j.total}</b> 条</span>`];
+    if (j.fail) bits.push(`<span class="badge b-err">走错 ${j.fail}</span>`);
+    if (j.warn) bits.push(`<span class="badge b-warn">待实测 ${j.warn}</span>`);
+    bits.push(`<span class="badge b-ok">通过 ${j.pass}</span>`);
+    if (j.skip) bits.push(`<span class="badge b-idle">不适用 ${j.skip}</span>`);
+    const notes = (j.notes || []).map(n => `<div class="muted" style="font-size:12px;line-height:1.6">${escHtml(n)}</div>`).join("");
+    sum.innerHTML = `<div class="reg-sum">${bits.join("")}</div>${notes}`;
+  }
+
+  const bad = items.filter(it => it.status !== "pass");
+  const good = items.filter(it => it.status === "pass");
+  const show = REGRESS_ALL ? items : bad;
+
+  const rowOf = (it) => {
+    const s = st(it.status);
+    const tip = [it.rule && ("规则：" + it.rule), it.index && ("第 " + it.index + " 条"), it.why]
+      .filter(Boolean).join("\n");
+    const row = `<tr title="${escHtml(tip)}">
+      <td class="muted">${escHtml(it.class || "—")}</td>
+      <td class="reg-dom">${escHtml(it.domain)}</td>
+      <td class="c-want">${escHtml(regPol(it.want))}</td>
+      <td>${escHtml(it.actual ? regPol(it.actual) : "—")}</td>
+      <td class="ta-r"><span class="badge ${s[0]}">${escHtml(s[1])}</span></td>
+    </tr>`;
+    // 只有「走错 / 待实测」才展开解释：这两类才需要知道后果与不确性的来源。
+    // 「不适用」不展开——它往往一次出现好几条（没开拦截、没引集合），
+    // 每条都铺一句会把真正红的挤出屏幕；原因挂在结论的悬浮提示里。
+    if (it.status === "skip") {
+      return `<tr title="${escHtml(it.hint || "")}">
+        <td class="muted">${escHtml(it.class || "—")}</td>
+        <td class="reg-dom">${escHtml(it.domain)}</td>
+        <td class="c-want">${escHtml(regPol(it.want))}</td>
+        <td>—</td>
+        <td class="ta-r"><span class="badge ${s[0]}" title="${escHtml(it.hint || "")}">${escHtml(s[1])}</span></td>
+      </tr>`;
+    }
+    if (it.status === "pass" || !it.hint) return row;
+    const what = it.status === "fail" ? "坏了会怎样" : "为什么不算数";
+    return row + `<tr class="reg-hint"><td></td><td colspan="4"><span class="rg-what">${what}：</span>${
+      escHtml(it.hint)}</td></tr>`;
+  };
+
+  if (!show.length) {
+    body.innerHTML = `<tr><td colspan="5" class="muted">没有需要看的条目。</td></tr>`;
+  } else {
+    body.innerHTML = show.map(rowOf).join("");
+  }
+
+  const skipN = items.filter(it => it.status === "skip").length;
+  if (more) {
+    if (!good.length) {
+      more.innerHTML = "";
+    } else if (REGRESS_ALL) {
+      more.innerHTML = `<div class="reg-more"><span>含 ${good.length} 条通过${skipN ? ` · ${skipN} 条不适用` : ""}</span>
+        <button class="lnk" data-act="toggleRegressAll">只看有问题的</button></div>`;
+    } else {
+      more.innerHTML = `<div class="reg-more"><span>另有 ${good.length} 条通过</span>
+        <button class="lnk" data-act="toggleRegressAll">显示全部 ${items.length} 条</button>
+        <span class="muted">不适用 = 当前配置里没有它要的东西（没开拦截、没引用那个集合）</span></div>`;
+    }
+  }
+  try { markScrollableTables(); } catch (e) {}
+}
+
+function toggleRegressAll() {
+  REGRESS_ALL = !REGRESS_ALL;
+  renderRegress();
 }
 
 async function obDns() {

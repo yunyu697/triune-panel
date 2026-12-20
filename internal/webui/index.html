@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.1.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.2.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -935,6 +935,19 @@ textarea{min-height:96px;font-family:var(--mono);font-size:12.5px;resize:vertica
   .ob-hits .c-st{display:none}
   .ob-hits .c-host{min-width:0;max-width:40vw}
   .ob-hits .c-rule{min-width:0}
+}
+/* 分流回归：表里只放结论，理由走下一行的整宽小字。挤在上表会把 16 行撑成两屏，
+   而这张表本来只该回答「有没有红的」。 */
+.ob-reg .reg-dom{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+.ob-reg .reg-hint td{font-size:12px;line-height:1.55;color:var(--text-2);padding-top:0}
+.ob-reg .reg-hint .rg-what{color:var(--text)}
+.ob-reg .reg-more{display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  padding:10px 20px 14px;font-size:12.5px;color:var(--text-2)}
+.ob-reg .reg-sum{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media (max-width:760px){
+  .ob-reg table{min-width:0}
+  .ob-reg .c-want{display:none}
+  .ob-reg .reg-dom{white-space:normal;word-break:break-all}
 }
 /* 勾选框统一 16px：默认 13px 在「设置页 11 个开关」那一列里既难点中也难看清，
    而且和 22px 的行高不成比例。勾选框本体不是触摸目标，真正的靶子是包着它的
@@ -5496,6 +5509,29 @@ html body .card table td:first-child{padding-left:0}
         <p class="muted hide" id="gen_vres" style="font-size:12.5px;margin:10px 0 0"></p>
         <p class="muted hide" id="gen_check" style="font-size:12.5px;margin:6px 0 0"></p>
         <pre class="log hide" id="gen_out" style="max-height:360px;overflow:auto;margin-top:12px"></pre>
+      </div>
+
+      <!-- 分流回归：把「已知会坏的域名」拿去跑一遍**刚生成的那份配置**——不是讲义，是验收。
+           放在这里是因为对象在这：样本（systemDirectRules 那一套）只服务导出的客户端
+           配置，拿面板下发给自己内核的产物来跑只会得到一整屏假警报。
+           结论四态：通过 / 待实测（前面压着拒绝类规则集，集合内容面板读不到）/
+           走错 / 不适用（当前配置没引用那个集合，或压根没开广告拦截）。
+           默认只列非「通过」的——这一页要回答「有没有红的」，不是把 16 行摊开读。 -->
+      <div class="card hide" id="ob_reg_card">
+        <div class="ap-log-h"><b>分流回归</b><span class="muted" id="ob_reg_sub">验刚生成的这份配置</span>
+          <span class="spacer"></span>
+          <button class="btn sm" data-act="loadRegress">重跑</button>
+        </div>
+        <div class="ob-kv" id="ob_reg_sum"></div>
+        <div class="tbl-wrap"><table>
+          <thead><tr>
+            <th style="width:26%">类别</th><th style="width:34%">域名</th>
+            <th class="c-want" style="width:88px">应走</th><th style="width:88px">实际</th>
+            <th class="ta-r" style="width:96px">结论</th>
+          </tr></thead>
+          <tbody id="obrbody"></tbody>
+        </table></div>
+        <div id="ob_reg_more"></div>
       </div>
     
       <div class="card" data-vsect="generate">
