@@ -12,7 +12,9 @@ const ck = (n, want, got) => { const ok = String(want) === String(got); ok ? pas
   const nav = await page.evaluate(() => [...document.querySelectorAll("#nav .nav-sec")].map(e => e.textContent.trim()));
   // 分组名按 v3 定稿壳层：状态 / 用户与流量 / 网络与配置 / 系统
   ck("侧栏四组", "状态,用户与流量,网络与配置,系统", nav.join(","));
-  const labels = await page.evaluate(() => [...document.querySelectorAll("#nav .nav-item")].map(e => e.textContent.trim()));
+  // 导航项里有两个 span：.nv-l 全名、.nv-s 两字短名（M3 才显示）。断言认全名。
+  const labels = await page.evaluate(() => [...document.querySelectorAll("#nav .nav-item")]
+    .map(e => (e.querySelector(".nv-l") || e).textContent.trim()));
   ck("主机状态名称", true, labels.includes("主机状态"));
   ck("入站与用户名称", true, labels.includes("入站与用户"));
   ck("节点与配置名称", true, labels.includes("节点与配置"));
