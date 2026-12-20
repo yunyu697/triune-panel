@@ -37,6 +37,47 @@ const SIZES = arg("sizes", "1440x900,1024x768,390x844,720x450").split(",").map(s
 const SKINS = arg("skins", "base,hig,m3,ant").split(",");
 const VIEWS = arg("views", "overview,inbounds,traffic,outbounds,gen,apply,hostopt,ops,backups,settings").split(",");
 
+/* 判据实现只有一份，在 DPP 仓库里（tools/parity/render/gap.mjs）。
+   本探针不再内联一份：找不到就明说「edge 未校验」，不冒充通过。
+   查找顺序：--engine <绝对路径> → $DPP_REPO → ~/.dpp/machine.json 的 repoPath（Windows 用 USERPROFILE）。 */
+async function loadEngine() {
+  const cands = [];
+  const p = arg("engine", null);
+  if (p) cands.push(p);
+  if (process.env.DPP_REPO) cands.push(path.join(process.env.DPP_REPO, "tools/parity/render/gap.mjs"));
+  for (const base of [process.env.HOME, process.env.USERPROFILE]) {
+    if (!base) continue;
+    try {
+      const cfg = JSON.parse(fs.readFileSync(path.join(base, ".dpp", "machine.json"), "utf8").replace(/^\uFEFF/, ""));
+      if (cfg.repoPath) cands.push(path.join(cfg.repoPath, "tools/parity/render/gap.mjs"));
+    } catch (_) {}
+  }
+  for (const c of cands) {
+    try {
+      const m = await import("file://" + c);
+      if (typeof m.scanEdges === "function") return { mod: m, from: c };
+    } catch (_) {}
+  }
+  return { mod: null, from: null };
+}
+
+async function edgeOf(page, engine) {
+  if (!engine.mod) return { edge: null, edgeMin: null, scanned: null, detail: [], skipped: "no-engine" };
+  const container = ".view.active .card";
+  // 判定只由 DPP 做（默认门槛来自 gap.mjs，本文件不写数字）。
+  const judged = await engine.mod.scanEdges(page, { container });
+  // 对账用：把门槛抬到不可能达到，让每个文字样本都进 edges，取全局最小余量。
+  // 这一份只用来和旧实现比数，不参与判级。
+  const all = await engine.mod.scanEdges(page, { container, minEdge: 1e9 });
+  const mins = all.edges.map(x => Math.min(x.L, x.R === Infinity ? 1e9 : x.R));
+  return {
+    edge: judged.edges.length,
+    edgeMin: mins.length ? Math.round(Math.min(...mins) * 10) / 10 : null,
+    scanned: judged.scanned,
+    detail: judged.edges.slice(0, 6).map(x => [x.el, x.text, x.L, x.R]),
+  };
+}
+
 function chromePath() {
   const cands = [
     arg("chrome", ""),
@@ -134,49 +175,21 @@ const CHECK = () => {
       }
     }
   }
-  /* 内容贴壁（content-edge）：两件东西之间没问题、但内容贴死了包它的卡片内壁。
-     兄弟对判据看不到这种（卡片和首列不是兄弟），只有量「文字到容器内沿」才看得见。
-     用 Range 取文字矩形：元素盒的 left 常常就等于卡片内容盒左沿，量元素盒永远是 0。 */
-  for (const box of document.querySelectorAll(".view.active .card")) {
-    if (!vis(box)) continue;
-    const bc = getComputedStyle(box), br = box.getBoundingClientRect();
-    const innerL = br.left + (parseFloat(bc.borderLeftWidth) || 0);
-    const innerR = br.right - (parseFloat(bc.borderRightWidth) || 0);
-    const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
-    while (w.nextNode()) {
-      const node = w.currentNode, text = (node.textContent || "").trim();
-      if (!text) continue;
-      const el = node.parentElement;
-      if (!el || !vis(el)) continue;
-      const ec = getComputedStyle(el);
-      if (ec.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1) continue;
-      let sc = el.parentElement, hs = null;
-      while (sc && sc !== box && sc !== document.body) {
-        const ss = getComputedStyle(sc);
-        if (/auto|scroll/.test(ss.overflowX) && sc.scrollWidth > sc.clientWidth + 1) { hs = sc; break; }
-        sc = sc.parentElement;
-      }
-      if (hs && hs.scrollLeft > 1) continue;
-      const rg = document.createRange(); rg.selectNodeContents(node);
-      const rs = [...rg.getClientRects()].filter(x => x.width > 1 && x.height > 1);
-      if (!rs.length) continue;
-      const L = Math.min(...rs.map(x => x.left)) - innerL;
-      const R = hs ? Infinity : innerR - Math.max(...rs.map(x => x.right));
-      const m = Math.min(L, R);
-      if (out.edgeMin === null || m < out.edgeMin) out.edgeMin = Math.round(m * 10) / 10;
-      if (m < 6) { out.edge++; if (out.items.length < 6) out.items.push(["edge", name(box), name(el), Math.round(m * 10) / 10, text.slice(0, 10)]); }
-    }
-  }
+  /* 内容贴壁（content-edge）不在这里量：判据只有一份，实现在 DPP 的
+     tools/parity/render/gap.mjs（scanEdges）。本文件在 node 侧调它，见 edgeOf()。
+     曾经这里内联过一份同逻辑实现，等于第二份判据、阈值也跟着抄死（m < 6）。 */
   if (document.documentElement.scrollWidth > innerWidth + 1) out.ovf = document.documentElement.scrollWidth - innerWidth;
   return out;
 };
 
 (async () => {
+  const ENGINE = await loadEngine();
+  if (!ENGINE.mod) console.log("NOTE edge 未校验：没找到判据实现（--engine / $DPP_REPO / ~/.dpp/machine.json 都没指对 gap.mjs）");
   if (flag("diff")) {
     const [a, b] = [arg("diff", ""), argv[argv.indexOf("--diff") + 2]];
     const A = JSON.parse(fs.readFileSync(path.join(OUT, `matrix-${a}.json`), "utf8"));
     const B = JSON.parse(fs.readFileSync(path.join(OUT, `matrix-${b}.json`), "utf8"));
-    const keys = ["neg", "ovf", "spill", "clip", "edge", "gapR", "sbDoc", "sbMain"];
+    const keys = ["neg", "ovf", "spill", "clip", "edge", "edgeMin", "gapR", "sbDoc", "sbMain"];
     let n = 0;
     A.forEach((x, i) => keys.forEach(k => { if (x[k] !== B[i][k]) { n++; console.log(`DIFF ${x.line} ${k} ${x[k]} -> ${B[i][k]}`); } }));
     console.log(`TOTAL-DIFF ${n}`);
@@ -196,6 +209,9 @@ const CHECK = () => {
     await page.waitForTimeout(180);
     const frames = await waitStable(page);
     const r = await page.evaluate(CHECK);
+    const e = await edgeOf(page, ENGINE);
+    r.edge = e.edge; r.edgeMin = e.edgeMin; r.edgeScanned = e.scanned; r.edgeDetail = e.detail;
+    if (e.skipped) r.edgeSkipped = e.skipped;
     const line = `${W}x${H} ${skin}/${view}`;
     rows.push({ line, frames, ...r });
     if (r.neg || r.ovf || r.spill || r.clip || r.edge || (r.gapR !== null && r.gapR < 0)) {
