@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.2.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.2.2 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -411,7 +411,11 @@ html[data-mode="dark"] .login-wrap{--lb-a:#123a78;--lb-b:#071427;--lb-glow:.13;-
 /* 只读账号看不到的东西：靠角色类整体隐藏，避免点进去满屏 403 */
 body[data-role="viewer"] .need-admin,body[data-role="viewer"] .need-owner{display:none!important}
 body[data-role="admin"] .need-owner{display:none!important}
-.main{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-width:0}
+/* 滚动交给视图自己，命令条不再浮在内容上：
+   原来 .main 滚、.cmdbar sticky top:0，展开「更多数据」后往下滚，卡片就从
+   条底下穿过去，卡头被切掉一截——观感像卡片被压扁、两张卡顶边错位。
+   现在条固定在 .main 顶部不参与滚动，只有视图区滚，内容永远在条下方。 */
+.main{flex:1;overflow:hidden;display:flex;flex-direction:column;min-width:0}
 /* 顶栏已并入 .cmdbar（方案 B），这里只留状态胶囊本身的样式。 */
 .top-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:99px;font-size:12px;
   background:var(--hover);color:var(--muted);border:1px solid var(--line);transition:all var(--t-fast)}
@@ -445,6 +449,8 @@ body[data-role="admin"] .need-owner{display:none!important}
 /* 吃满高度的页：内容区最后一块吃掉剩余高度，余量落在卡里，不落在页面背景上 */
 .view[data-fill]{display:none}
 .view[data-fill].active{display:flex;flex-direction:column;flex:1;min-height:0}
+/* 视图是滚动容器后，它的子项同样不能让 flex 收缩压扁内容 */
+.view.active>.card,.view.active>.ov-pair,.view.active>.view-inner{flex-shrink:0}
 .view-inner{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;gap:var(--sh-gap-card,20px)}
 /* 子块之间只认这一层的 gap（稿 74：.ct gap:20）。子元素自己再带 margin 就会
    叠成 20+18=38——这是「间距各种各样」的根源之一，卡片不要自己管间距。 */
@@ -525,7 +531,7 @@ html[data-skin="base"] .view-inner>.card{margin-bottom:0}
    从 opacity:0 淡入——整页先空白一帧再出现，是刷新时最明显的一下闪。 */
 /* 视图本身也是列：五张没有 .view-inner 的页（流量/出站/主机/节点/备份）原来靠
    .set-tabs 的 18 和皮肤的 20 各管一半，同一页里两种距离。现在由 view 统一给。 */
-.view.active{display:flex;flex-direction:column;gap:var(--sh-gap-card,20px);min-height:0}
+.view.active{display:flex;flex-direction:column;gap:var(--sh-gap-card,20px);min-height:0;flex:1;overflow-y:auto;overflow-x:hidden}
 .view.active.enter{animation:fadeUp .28s cubic-bezier(.16,1,.3,1)}
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 /* 手机上不做整页入场动画：一个 view 动辄几千像素高，opacity + transform 会为
@@ -634,11 +640,11 @@ html[data-skin] .list-toolbar input[type=search]{padding-left:30px}
    段导航是「换区」——四段各有自己的保存与危险度排序，横着排会让人以为
    它们是一屏里的四块内容。选中一段，页内只留这一段，不跨段拼凑。 */
 .set-wrap{display:flex;align-items:flex-start;gap:24px}
-/* 吸顶的段导航要让开顶栏：桌面 .cmdbar 是 sticky top:0、base 高 56，原来写 top:8
-   等于把段导航塞进顶栏底下——设置页滚到底时，当前段按钮被顶栏压住、滚出屏幕，
-   用户失去「我在哪一段」的定位。用 --bar-h 表达各皮肤顶栏高度，缺省 56。 */
-.subnav{width:180px;flex:none;display:flex;flex-direction:column;gap:2px;position:sticky;
-  top:calc(var(--st-bar-h,56px) + 8px)}
+/* 段导航在视图里吸顶。以前 .cmdbar 是 sticky top:0、base 高 56，这里要写
+   top:calc(--st-bar-h + 8) 才不被顶栏压住；现在滚动容器就是视图本身，
+   视图已经在命令条下方，再让一次 56 就会比右边内容低一截（实测差 64）。
+   留 8px 是滚动时与视图上沿的呼吸间隙。 */
+.subnav{width:180px;flex:none;display:flex;flex-direction:column;gap:2px;position:sticky;top:0}
 .subnav .nv{display:block;width:100%;text-align:left;padding:8px 12px;border-radius:var(--r);
   border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:13px;
   line-height:1.5;cursor:pointer;transition:background var(--t),color var(--t)}
@@ -790,7 +796,10 @@ details .card-actions{margin:14px 0 0;padding:12px 0 0;border-radius:0}
    否则「画布 268 → 卡片 268+ → 再按卡片算画布」会越画越高。 */
 .chart-wrap[data-fill] canvas{height:100%}
 /* 兜底：画布高度一旦算错，也要被容器裁住，不能画到卡片外面去压别的行。 */
-.chart-wrap[data-fill]{overflow:hidden}
+.chart-wrap[data-fill]{overflow:hidden;flex:1;min-height:0}
+/* 空态：画布只有一句「这段时间还没有流量」，别再让它吃掉卡里的剩余高度。
+   有数据时这条不生效，卡片照旧吸收剩余高度。 */
+.ov-card.is-empty .chart-wrap[data-fill]{flex:0 0 auto;height:84px}
 .chart-tip{position:absolute;pointer-events:none;z-index:5;background:var(--card);border:1px solid var(--line);
   border-radius:var(--r-lg);box-shadow:var(--shadow-lg);padding:9px 12px;font-size:12px;min-width:132px;
   opacity:0;transform:translate(-50%,-112%);transition:opacity .14s ease}
@@ -1898,7 +1907,7 @@ canvas{display:block;width:100%}
    宽度必须与 .content 里的卡片严格一致：.content 是 max-width:1240px +
    左右 28px 内边距，所以这里减 56px、上限 1184px。之前按离屏 14px 写成
    「减 28px」，命令条比卡片左右各宽 14px，顶栏和内容边缘对不齐。 */
-.cmdbar{position:sticky;top:0;z-index:25;display:flex;align-items:center;gap:9px;
+.cmdbar{position:relative;flex:0 0 auto;z-index:25;display:flex;align-items:center;gap:9px;
   flex-wrap:wrap;max-width:1184px;width:calc(100% - 56px);
   margin:var(--float-gap) auto 0;
   padding:10px 16px;background:var(--bg);
@@ -1992,8 +2001,11 @@ canvas{display:block;width:100%}
 .ov-acts{display:flex;flex-wrap:wrap;gap:12px}
 .ov-acts .btn{flex:0 0 auto;height:40px;justify-content:center}
 /* 双卡 1:1 且等高：flex:1 1 0 让两卡分同一份宽度，height 由同一行决定 */
-.ov-pair{display:flex;gap:24px;flex:1;min-height:0}
-.ov-pair>.ov-card{flex:1 1 0;min-width:0;margin-bottom:0;display:flex;flex-direction:column;min-height:0}
+/* flex:1 会收缩。滚动容器高度固定、展开明细后内容比容器高，卡就被压到
+   40px（实测 1672×914 展开「更多数据」后 491→40，卡里的曲线与 KV 全溢出）。
+   改成「装得下就吃满、装不下按内容排」：grow 1 / shrink 0 / basis auto。 */
+.ov-pair{display:flex;gap:24px;flex:1 0 auto;min-height:0}
+.ov-pair>.ov-card{flex:1 0 auto;min-width:0;margin-bottom:0;display:flex;flex-direction:column;min-height:0}
 /* 卡头同一行为「标题 + 口径说明 + 右端控件」。三者都是 flex 子项，中文可在任意字符
    断行：1024 档概览卡只有 344 宽时，「入站流量」被压成 60 宽拆两行、「近 14 天 · 上行 /
    下行」同样被拆。这里统一为标签不拆字、装不下整组换行，右端控件不被压缩。 */
@@ -2016,6 +2028,12 @@ canvas{display:block;width:100%}
 .ov-foot .dotline{margin-left:auto;font-size:11.5px;color:var(--muted)}
 /* 桌面矮窗（1024×768）：两卡等高会把图表卡压到 166，画布只剩 30px、
    右卡 KV 溢出到卡外。矮窗让卡按内容高度，页面自己滚。 */
+/* 空态：左卡没有曲线可画，等高就是半屏空白。按内容高度，右卡自己撑自己的高度。 */
+/* 空态只收高度、不收宽度：子卡 basis 改成 0 才会等分。
+   原来直接留 flex:0 0 auto，卡片按内容宽算，「入站流量」比「内核」窄一截，
+   两卡右边缘错位。 */
+.ov-pair.pair-empty{flex:0 0 auto;align-items:flex-start}
+.ov-pair.pair-empty>.ov-card{flex:1 1 0}
 @media (min-width:881px) and (max-height:840px){
   .ov-pair{flex:0 0 auto;align-items:flex-start}
   .ov-pair>.ov-card{flex:0 0 auto;min-height:0}
@@ -4925,7 +4943,7 @@ html body .card table td:first-child{padding-left:0}
               <button data-act="ovRange" data-args='[30]' aria-pressed="false">30d</button>
             </span></span></div>
           <div class="ov-cb">
-            <div class="chart-wrap" data-fill style="flex:1;min-height:0"><canvas id="ov_chart"></canvas><div class="chart-tip" id="ov_tip"></div></div>
+            <div class="chart-wrap" data-fill><canvas id="ov_chart"></canvas><div class="chart-tip" id="ov_tip"></div></div>
             <div class="ov-stats" id="ov_stats"></div>
           </div>
         </div>
@@ -4941,6 +4959,13 @@ html body .card table td:first-child{padding-left:0}
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- 待处理事项不折叠：它是这一页唯一「要你做点什么」的东西，
+           收进「更多数据」等于把结论藏起来。折叠里只留明细（占比 / 速率 / 排行）。 -->
+      <div class="card" id="ov_todo_card">
+        <h3>待处理事项 <span class="muted" style="font-weight:400;font-size:12px">汇总，点一下直达</span></h3>
+        <div class="todo-list" id="wbTodo"></div>
       </div>
 
       <section class="wb-more-sec" id="wbMore">
@@ -4969,10 +4994,6 @@ html body .card table td:first-child{padding-left:0}
               <span class="muted">↓ 下行 <b class="mono" id="liveDown" style="color:var(--text)">—</b></span>
             </div>
             <button class="btn sm" data-act="loadStatus" style="margin-top:12px">刷新状态</button>
-          </div>
-          <div class="card wb-more-card" data-wb="todo">
-            <h3>待处理事项 <span class="muted" style="font-weight:400;font-size:12px">汇总，点一下直达</span></h3>
-            <div class="todo-list" id="wbTodo"></div>
           </div>
           <div class="card wb-more-card" data-wb="rank">
             <h3>流量排行 <span class="muted" style="font-weight:400">按用户合计</span> <button type="button" class="qh" data-qh="记录登录（含失败与来源 IP）、改密、设置变更、入站/用户增删改、应用与回滚、内核切换、版本更新等关键操作。 只记「改了什么」不记「值是什么」——密码、密钥、SMTP 口令不会出现在这里。 超过 90 天的记录由面板自动清理。" aria-label="说明"></button></h3>

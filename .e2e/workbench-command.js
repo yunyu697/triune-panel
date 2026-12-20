@@ -99,14 +99,14 @@ const ck = (n, want, got) => {
   });
   // 区块顺序 = 稿 241：提示条 → 动作 → 双卡 → 更多数据。
   // 「上次登录」那行稿里没有，已从区块序列里去掉（登录信息仍在顶栏账号区）。
-  ck("概览区块顺序（提示→动作→双卡→更多）", "ov_alert,ov-acts,ov-pair,wbMore",
+  ck("概览区块顺序（提示→动作→双卡→待办→更多）", "ov_alert,ov-acts,ov-pair,ov_todo_card,wbMore",
     ov.blocks.join(","));
   ck("有修订时提示条出现且有文案", true, ov.alertShown && ov.alertText.length > 0);
   ck("四个动作一行且顺序固定", "ovApplyAll,ovRestartCore,ovSpeedTest,ovNewBackup", ov.acts.join(","));
   ck("两张主卡等高（一起把剩余高度吃掉）", 1, new Set(ov.pairH).size);
   ck("流量图在双卡里画出了实际高度", true, ov.canvasH > 120);
   ck("内核卡至少六行（运行/配置/入站/用户/备份/证书）", true, ov.kv.length >= 6);
-  ck("更多数据含五组", "kpis,users,live,todo,rank", ov.moreCards.join(","));
+  ck("更多数据含四组（待办已提到首屏）", "kpis,users,live,rank", ov.moreCards.join(","));
   ck("更多数据默认收起", true, ov.moreHidden);
   ck("更多数据默认 aria-expanded=false", "false", ov.moreExpanded);
 

@@ -504,8 +504,10 @@ function goto(v, sect, animate = true) {
   // 切页回到顶部：窄屏是文档滚动、桌面是 .main 内部滚动，两个都归零。
   // 不归零的话从长页切到短页会停在半空，看着像「上面缺了一块」。
   window.scrollTo(0, 0);
+  // 桌面把滚动交给了视图自己（.view.active 是滚动容器），这里一并归零。
   const mn = document.querySelector(".main");
   if (mn) mn.scrollTop = 0;
+  document.querySelectorAll(".view").forEach(v => { v.scrollTop = 0; });
   scrollNavToActive();
   markScrollableTables();
   labelize();
@@ -904,16 +906,25 @@ const TODO_PROVIDERS = [
   {key:"cores", async run() {
     // 全新机器上最该说的一句话：面板自己不转发流量，没内核什么都不会生效。
     // 以前这条不出现在待办里，新用户只看到「还没有入站」，建完入站又卡在应用。
-    await ensureCoreStatus();
-    const cs = OV.cores || [];
+    // 以前这里只在 OV.cores 为空时才拉一次，首屏很可能拿到「字段还没填」的
+    // 占位对象，于是在「3 个已装二进制」的同一屏上写「还没有安装内核」。
+    // 判据必须以刚拿到的这份 status 为准。
+    if (!STATUS_KNOWN) await loadStatus({quiet:true});
+    const cs = (OV.cores || []).filter(c => STATUS_KNOWN);
     if (!cs.length) return null;
-    const miss = cs.filter(c => !c.bin_found);
-    if (!miss.length) return null;
-    if (miss.length === cs.length) {
-      return {level:"err", title:"还没有安装内核", text:"装一个 sing-box 就能跑起来（运维 → 组件更新，一键安装约半分钟）", view:"ops"};
-    }
-    return {level:"warn", title:"内核未安装：" + miss.map(c=>c.core).join(" / "),
-      text:"只有已安装的内核能应用配置，未装的在应用弹窗里是灰的", view:"ops"};
+    const noPath = cs.filter(c => !c.bin_set);
+    const broken = cs.filter(c => c.bin_set && !c.bin_found);
+    const noCfg = cs.filter(c => c.bin_found && !c.config_exists);
+    const idle = cs.filter(c => c.config_exists && !c.running);
+    if (broken.length) return {level:"err", title:"内核路径指向的文件不存在：" + broken.map(c=>c.core).join(" / "),
+      text:"在运维页重新指定二进制路径，或重新安装", view:"ops"};
+    if (noPath.length === cs.length) return {level:"err", title:"还没有安装内核",
+      text:"装一个 sing-box 就能跑起来（运维 → 组件更新，一键安装约半分钟）", view:"ops"};
+    if (noCfg.length) return {level:"warn", title:"还没有生成服务端配置：" + noCfg.map(c=>c.core).join(" / "),
+      text:"到「应用配置」生成并应用，内核才能启动", view:"apply"};
+    if (idle.length) return {level:"warn", title:"有配置但内核没启动：" + idle.map(c=>c.core).join(" / "),
+      text:"到「应用配置」应用一次，或直接重启内核", view:"apply"};
+    return null;
   }},
   {key:"inbounds", async run() {
     const j = await req("/api/inbounds");
@@ -3725,13 +3736,17 @@ async function loadStatus(opts) {
     OV.cores = j.cores || [];
     STATUS_ERROR = ""; STATUS_KNOWN = true;
     paintCorePill();
-    if ($("v-overview") && $("v-overview").classList.contains("active")) { renderKpis(); renderRings(); }
+    if ($("v-overview") && $("v-overview").classList.contains("active")) {
+      renderKpis(); renderRings(); renderOvKv();
+    }
   } catch (e) {
     STATUS_KNOWN = false;
     STATUS_ERROR = (e && e.message) || "接口无响应";
     paintCorePill();
     // 顶栏与概览必须同源：只改顶栏会让下面的环和 KPI 继续冒充「运行中」。
-    if ($("v-overview") && $("v-overview").classList.contains("active")) { renderKpis(); renderRings(); }
+    if ($("v-overview") && $("v-overview").classList.contains("active")) {
+      renderKpis(); renderRings(); renderOvKv();
+    }
     if (!quiet) console.warn("loadStatus", e);
   }
 }
@@ -9108,7 +9123,10 @@ function fmtRate(b) {
   if (!b) return "0";
   const u = ["B", "KB", "MB", "GB"]; let i = 0;
   while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
-  return b.toFixed(i ? 1 : 0) + " " + u[i];
+  // 小于 10 且不是整数时保留一位：否则 0.5 B/s 被 toFixed(0) 舍成 1 B/s，
+  // 实时速率的 y 轴会出现上下两行一模一样的「1 B/s」。
+  const d = i ? 1 : (b < 10 && !Number.isInteger(b) ? 1 : 0);
+  return b.toFixed(d) + " " + u[i];
 }
 
 /* —— 流量趋势：双序列平滑面积图 + 悬停十字线 —— */
@@ -9116,7 +9134,9 @@ function drawFlowChart(cv, points, tipEl) {
   // 空态不占满高：之前 268 高的空画布把「流量趋势」撑成首屏最大的一张卡，
   // 里面只有一句「还没有流量」。有数据才回到 268。
   const empty = !points || !points.length || points.every(p => !p.up && !p.down);
-  const card = cv.closest(".wb-card");
+  // 概览首卡的类是 .card.ov-card，`closest(".wb-card")` 在这里返回 null，
+  // 于是 .is-empty 从来没挂上过，空态那套收高度的规则一直没生效。
+  const card = cv.closest(".wb-card, .ov-card");
   if (card) card.classList.toggle("is-empty", empty);
   // 概览首卡：画布吃掉卡里的剩余高度（稿要求这张卡吸收剩余高度）。
   // 高度从 .ov-cb 量，不从画布自己的父层量——父层高度由画布撑开，量它就成了循环。
@@ -9447,8 +9467,8 @@ function renderKpis() {
     <div class="kpi">
       <div class="kpi-top"><div class="kpi-ic">${svgIcon("traffic",19)}</div>
         <div class="kpi-lb">累计流量</div></div>
-      <div class="kpi-val">${fmtBytes(total)}</div>
-      <div class="kpi-delta">${deltaHTML}</div>
+      <div class="kpi-val">${total ? fmtBytes(total) : "—"}</div>
+      <div class="kpi-delta">${total ? deltaHTML : "还没有记到流量 · 统计没开或没人连"}</div>
     </div>
     <div class="kpi">
       <div class="kpi-top"><div class="kpi-ic">${svgIcon("inbounds",19)}</div>
@@ -9524,6 +9544,8 @@ function renderDonut() {
       : `<span class="muted">暂无流量数据 —— 需在设置中开启统计并应用生效</span>`;
     lg.style.flexDirection = "column";
     lg.style.gap = "9px";
+    // 空态只有一句话，flex:1 会把它推到卡中间、离环形图 400 多像素。
+    lg.style.flex = data.length ? "1" : "0 1 auto";
   }
 }
 
@@ -9635,6 +9657,11 @@ async function ovRange(days) {
 
 function drawOverviewChart() {
   const cv = $("ov_chart"); if (!cv) return;
+  // 一条流量都没有时，双卡等高会把「入站流量」拉成半屏空白（692 高里只有一句
+  // 「这段时间还没有流量」）。空态按内容走高度，页面别被一张空卡吃掉。
+  const empty = !OV.daily.length || OV.daily.every(p => !p.up && !p.down);
+  const pair = cv.closest(".ov-pair");
+  if (pair) pair.classList.toggle("pair-empty", empty);
   drawFlowChart(cv, OV.daily, $("ov_tip"));
   const total = OV.daily.reduce((s, p) => s + p.up + p.down, 0);
   const el = $("ov_total");
