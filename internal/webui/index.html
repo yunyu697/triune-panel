@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.2.3 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.2.4 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -2001,11 +2001,16 @@ canvas{display:block;width:100%}
 .ov-acts{display:flex;flex-wrap:wrap;gap:12px}
 .ov-acts .btn{flex:0 0 auto;height:40px;justify-content:center}
 /* 双卡 1:1 且等高：flex:1 1 0 让两卡分同一份宽度，height 由同一行决定 */
-/* flex:1 会收缩。滚动容器高度固定、展开明细后内容比容器高，卡就被压到
-   40px（实测 1672×914 展开「更多数据」后 491→40，卡里的曲线与 KV 全溢出）。
-   改成「装得下就吃满、装不下按内容排」：grow 1 / shrink 0 / basis auto。 */
-.ov-pair{display:flex;gap:24px;flex:1 0 auto;min-height:0}
-.ov-pair>.ov-card{flex:1 0 auto;min-width:0;margin-bottom:0;display:flex;flex-direction:column;min-height:0}
+/* 折叠态与展开态要分开定基准，一条 flex 值兼顾不了两种：
+   · 折叠态：内容就是一屏，basis 取 0，让两卡严格分掉剩余空间 —— 铺满、等高、
+     不多出滚动条（basis auto 会用内容高当基准，右卡内容比剩余空间多 9px，
+     视图就出现一条只为某 9px 服务的滚动条）。
+   · 展开态（.is-expanded）：内容比容器长，basis 必须回到 auto 按内容排，
+     否则 shrink 会把两卡压到 40px（实测 491→40），卡里的曲线与 KV 溢出到卡外。
+   基准归状态、间距归 --sh-gap-card：横竖两向同一出处。 */
+.ov-pair{display:flex;gap:var(--sh-gap-card,20px);flex:1 1 0;min-height:0;align-items:stretch}
+.ov-pair.is-expanded{flex:1 0 auto}
+.ov-pair>.ov-card{flex:1 1 0;min-width:0;margin-bottom:0;display:flex;flex-direction:column;min-height:0}
 /* 卡头同一行为「标题 + 口径说明 + 右端控件」。三者都是 flex 子项，中文可在任意字符
    断行：1024 档概览卡只有 344 宽时，「入站流量」被压成 60 宽拆两行、「近 14 天 · 上行 /
    下行」同样被拆。这里统一为标签不拆字、装不下整组换行，右端控件不被压缩。 */
@@ -2017,9 +2022,11 @@ canvas{display:block;width:100%}
 .ov-stats{display:flex;gap:24px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
 .ov-stats .ms-l{font-size:11.5px;color:var(--muted);line-height:1.4}
 .ov-stats .ms-v{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-/* 内核卡与流量卡等高（稿：双卡 1:1 吸收剩余高度）。行按等距摊开，
-   而不是把整块空白堆在「证书」与页脚之间——空白有节奏才像表格，堆一处像没画完。 */
-.kvlist{display:flex;flex-direction:column;flex:1;justify-content:space-between}
+/* 内核卡与流量卡等高（稿：双卡 1:1 吸收剩余高度）。等高之后右卡必然多出空白，
+   行不参与分配：均分到 1440 会把 6 行拉成 108px 行距、展开态拉到 50px，读成一串
+   互不相干的文本；空白统一落到页脚上方（.ov-foot 的 margin-top:auto），
+   行距在折叠与展开两态都一致。 */
+.kvlist{display:flex;flex-direction:column;flex:1;justify-content:flex-start}
 .kv{display:flex;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
 .kv:last-child{border-bottom:0}
 .kv .k{color:var(--muted);font-size:12.5px}
@@ -2032,11 +2039,13 @@ canvas{display:block;width:100%}
 /* 空态只收高度、不收宽度：子卡 basis 改成 0 才会等分。
    原来直接留 flex:0 0 auto，卡片按内容宽算，「入站流量」比「内核」窄一截，
    两卡右边缘错位。 */
-.ov-pair.pair-empty{flex:0 0 auto;align-items:flex-start}
+/* 空态只收高度：不吸收剩余高度，但仍等高（stretch）——
+   各自按内容高度会让左卡（空态只有一句说明）比右卡矮一截，两个卡底不在一条线上。 */
+.ov-pair.pair-empty{flex:0 0 auto;align-items:stretch}
 .ov-pair.pair-empty>.ov-card{flex:1 1 0}
 @media (min-width:881px) and (max-height:840px){
-  .ov-pair{flex:0 0 auto;align-items:flex-start}
-  .ov-pair>.ov-card{flex:0 0 auto;min-height:0}
+  .ov-pair{flex:0 0 auto;align-items:stretch}
+  .ov-pair>.ov-card{flex:1 1 0;min-height:0}
 }
 @media (max-width:880px){
   .ov-acts .btn{flex:1 1 calc(50% - 6px)}
@@ -2826,10 +2835,6 @@ html[data-skin="hig"] .mode-seg button.on{
 /* ==========================================================================
    四、内容面
    ========================================================================== */
-/* 键值行紧排、留白落底：共用层 .kvlist 为了等高用 space-between 均分，
-   1440 下 6 行被拉开成 108px 行距，读成一串互不相干的文本；脚注已有
-   margin-top:auto 兜底，行本身不需要参与分配。 */
-html[data-skin="hig"] .kvlist{justify-content:flex-start}
 html[data-skin="hig"] .card{
   background:var(--card);border:1px solid var(--hig-hair);
   border-radius:var(--hig-radius-card);
@@ -4465,7 +4470,6 @@ html[data-skin="base"] .cmdbar .cmd-status{gap:12px;margin-left:0;font:600 11.5p
 /* base 的内容区内距与宽度声明已回写源 design/v2/skins/base.css:144
    （源是唯一出口，DPP §7.2 R5：补丁只改在生成物上，下次按源重建就丢）。
    这里不再重复声明——同一件事写两遍，就是这次「四套皮肤各错各的」的成因。 */
-html[data-skin="base"] .ov-pair{gap:24px}
 /* 稿 01 页没有「上次登录」这一行：登录 IP 归到偏好与安全的账号条，不占概览首屏。 */
 html[data-skin="base"] #last_login_line{display:none!important}
 html[data-skin="base"] .whoami-col{display:flex;flex-direction:column;min-width:0}

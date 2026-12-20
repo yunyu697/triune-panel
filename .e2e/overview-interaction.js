@@ -35,6 +35,19 @@ const GEOM = () => {
     return { top: Math.round(r.top), bot: Math.round(r.bottom), h: Math.round(r.height),
              ovf: c.scrollHeight - c.clientHeight };
   });
+  /* 同排两卡的横向间距、双卡下沿到待办卡上沿的纵向间距：两者必须同源
+     （同一个 --sh-gap-card），否则页面里就出现「横 20 竖 24」两套节奏。 */
+  const gapX = cards.length > 1 ? Math.round(
+    document.querySelectorAll("#v-overview .ov-card")[1].getBoundingClientRect().left -
+    document.querySelectorAll("#v-overview .ov-card")[0].getBoundingClientRect().right) : 0;
+  const pairEl = document.querySelector("#v-overview .ov-pair");
+  const todoEl = document.querySelector("#ov_todo_card");
+  const gapY = (pairEl && todoEl) ? Math.round(
+    todoEl.getBoundingClientRect().top - pairEl.getBoundingClientRect().bottom) : 0;
+  /* 右卡键值行的行距：等高之后若用 space-between 均分，行距会随卡高变化
+     （折叠 1440 下被拉到 108，展开态拉到 50），读成一串互不相干的文本。 */
+  const kv = [...document.querySelectorAll("#kvlist .kv")].map(k => Math.round(k.getBoundingClientRect().top));
+  const kvGap = kv.length > 1 ? kv[1] - kv[0] : 0;
   const view = document.querySelector("#v-overview");
   const vs = view ? getComputedStyle(view) : null;
   const ms = document.querySelector(".main") ? getComputedStyle(document.querySelector(".main")) : null;
@@ -46,6 +59,7 @@ const GEOM = () => {
     scrollTop: view ? Math.round(view.scrollTop) : 0,
     scrollable: view ? view.scrollHeight - view.clientHeight : 0,
     cards,
+    gapX, gapY, kvGap,
     todo: pick("#ov_todo_card"),
     more: pick(".wb-more-sec"),
     pairEmpty: !!document.querySelector(".ov-pair.pair-empty"),
@@ -84,13 +98,25 @@ const SKINS = ["base", "hig", "ant", "m3"];
     ck(`${skin} 首屏双卡有高度`, true, top.cards.every(c => c.h >= 320));
     ck(`${skin} 首屏双卡不溢出`, true, top.cards.every(c => c.ovf <= 1));
     ck(`${skin} 双卡宽度 1:1`, true, Math.abs(top.cards[0].h - top.cards[1].h) <= 4);
+    /* 用户看得见、断言原来看不见的三件事，逐条落成断言：
+       ① 同排两卡等高齐顶齐底；② 横竖间距同源；③ 折叠态视图不出滚动条。 */
+    ck(`${skin} 首屏双卡等高`, true, Math.abs(top.cards[0].h - top.cards[1].h) <= 1);
+    ck(`${skin} 首屏双卡齐底`, true, Math.abs(top.cards[0].bot - top.cards[1].bot) <= 1);
+    ck(`${skin} 卡间距横竖同源`, true, Math.abs(top.gapX - top.gapY) <= 1);
+    ck(`${skin} 折叠态视图不出滚动条`, true, top.scrollable <= 1);
 
     // ---- 2. 展开「更多数据」：不许压扁、不许叠 ----
     await page.evaluate(() => document.querySelector("#wbMoreBtn").click());
     await page.waitForTimeout(700);
     const exp = await evalStable(page, GEOM);
-    ck(`${skin} 展开后双卡不被压扁`, true, exp.cards.every(c => c.h >= top.cards[0].h - 8));
+    /* 不拿折叠态高度当基准：折叠态是「撑满剩余空间」，展开态是「按内容高」，
+       两者可以差十几像素而无害。真正要守的是「卡没被压到装不下内容」——
+       高度不低于折叠态的九成，且内部不溢出（下一条）。 */
+    ck(`${skin} 展开后双卡不被压扁`, true,
+      exp.cards.every(c => c.h >= Math.round(top.cards[0].h * 0.9)));
     ck(`${skin} 展开后双卡内容不溢出`, true, exp.cards.every(c => c.ovf <= 1));
+    ck(`${skin} 展开后双卡仍等高`, true, Math.abs(exp.cards[0].h - exp.cards[1].h) <= 1);
+    ck(`${skin} 展开后 KV 行距不变`, true, Math.abs(exp.kvGap - top.kvGap) <= 1);
     // 双卡是并排的，不能按「后者必须在上一张下面」判；只判矩形不相交。
     // 两轴都要看：双卡左右并排、高度不等，只比 y 会把并排判成叠在一起。
     const overlap = exp.allCards.some((c, i) => exp.allCards.slice(i + 1).some(d =>
@@ -134,6 +160,7 @@ const SKINS = ["base", "hig", "ant", "m3"];
     });
     ck(`${skin} 空态双卡不再被等高拉满`, true, empty.cards.every(c => c.h < 420));
     ck(`${skin} 空态双卡宽度仍 1:1`, true, empty.gap <= 2);
+    ck(`${skin} 空态双卡等高`, true, Math.abs(empty.cards[0].h - empty.cards[1].h) <= 1);
 
     await ctx.close();
   }

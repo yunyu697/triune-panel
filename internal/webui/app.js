@@ -798,6 +798,10 @@ function wbMoreSet(open, save) {
   if (!body || !btn) return;
   body.hidden = !open;
   btn.setAttribute("aria-expanded", open ? "true" : "false");
+  /* 双卡的 flex 基准跟着状态走：折叠按可用空间（basis 0），展开按内容（basis auto）。
+     只在折叠态用 basis 0，展开后卡片才不会被压扁。 */
+  const pair = document.querySelector("#v-overview .ov-pair");
+  if (pair) pair.classList.toggle("is-expanded", open);
   if (open) requestAnimationFrame(() => { renderKpis(); renderDonut(); renderRank(); });
   if (save) { try { localStorage.setItem(WB_MORE_KEY, open ? "1" : "0"); } catch (_) {} }
 }

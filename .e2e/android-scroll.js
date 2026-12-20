@@ -57,7 +57,10 @@ function ok(cond, msg, extra) {
     ok(m.mainOverflow === "visible", ".main 不是滚动容器", m.mainOverflow);
     ok(m.mainScroll <= m.mainClient + 1, ".main 自身不溢出", { mainScroll: m.mainScroll, mainClient: m.mainClient });
     // 3. 页面由文档滚动
-    ok(m.docScroll > m.innerH, "文档可滚动（内容比视口长）", { docScroll: m.docScroll, innerH: m.innerH });
+    /* 只要求「内容没被裁剪」：文档高度不低于视口。原断言写死「内容比视口长」，
+       概览页键值行改为紧排后，390×844 下内容正好装进一屏，这条就把「内容变短」
+       误判成缺陷。真在内容超长时，第 6 段滚到底的断言仍会守着。 */
+    ok(m.docScroll >= m.innerH - 1, "文档容纳全部内容（不低于视口）", { docScroll: m.docScroll, innerH: m.innerH });
     ok(m.bodyOverflowY !== "hidden", "body 没被锁住", m.bodyOverflowY);
     // 4. 导航条固定在底部，顶栏不 sticky
     ok(m.sidePos === "fixed", "导航条 fixed", m.sidePos);
@@ -79,7 +82,12 @@ function ok(cond, msg, extra) {
     });
     ok(bottom.lastH > 0, "末张卡片有实际高度", bottom.lastH);
     ok(bottom.lastBottom <= bottom.navTop + 2, "滚到底后末张卡片完整露在导航条上方", bottom);
-    ok(Math.abs(bottom.docBottom - bottom.vh) <= 2, "底部没有多余空白", bottom);
+    /* 文档比视口长时：滚到底必须刚好贴视口底，不留一段空白。
+       文档比视口短时 documentElement 高度只等于内容高，拿它比视口恒不成立，
+       这时只要求内容都在文档内。 */
+    const docLonger = bottom.docBottom > bottom.vh - 2;
+    ok(docLonger ? Math.abs(bottom.docBottom - bottom.vh) <= 2 : bottom.lastBottom <= bottom.docBottom + 1,
+      "底部没有多余空白", bottom);
 
     // 7. 滚动后导航条仍在原位（fixed 生效）
     await page.evaluate(() => window.scrollTo(0, 600));
