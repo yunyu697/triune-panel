@@ -1981,6 +1981,9 @@ async function mockRoute(path, opts) {
   // 演示模式：域名分流查询。数据与 demoOutbounds 的同名内核共用一套，
   // 否则「规则列表」与「查一句的结果」会当着用户的面互相打脸。
   if (api === "route" && rest.startsWith("/explain")) return demoExplain(q.domain || "", q.core || "xray");
+  // 演示模式：活跃连接。内核设定与 demoOutbounds / demoExplain 共用一套，
+  // 否则「规则说 reject」「连接却显示 DIRECT」会当着用户的面互相打脸。
+  if (api === "connections") return demoConnections(q.core || "xray");
   // 演示模式：新建入站的「节点地址」候选（真机探测出口 IP + 读 ACME / 公开地址）
   if (api === "server" && rest === "/addr") return {
     ip: "203.0.113.10", ip_source: "setting",
@@ -2461,6 +2464,31 @@ function demoExplain(domain, core) {
   return { domain: d, core, verdict: "after-skipped", rules_total: 2, skipped,
     hit: { policy: "REJECT", index: 2, rule: "DOMAIN-SUFFIX," + base + ",block", kind: "suffix" },
     notes: ["命中的规则之前有 1 条入站类规则没参与判断：它只对特定入站的连接成立。", ...notes] };
+}
+
+/* 演示模式的活跃连接。三态与真接口一致：xray 不支持、sing-box 一条被拦、
+   mihomo 两条走兜底——其中一条故意不给域名，把「嗅探没补回来」这个
+   最常见的排障现场摆在界面上，而不是只写在文档里。 */
+function demoConnections(core) {
+  const now = Date.now();
+  const at = (sec) => new Date(now - sec * 1000).toISOString();
+  if (core === "xray") {
+    return { core, supported: false, reason: "core", total: 0, items: [],
+      note: "xray 不提供逐连接明细：它的管理接口只有累计统计与入出站管理。要看逐条命中请切到 mihomo 或 sing-box 内核。" };
+  }
+  if (core === "singbox") {
+    return { core, supported: true, total: 1, items: [{
+      start: at(12), age_sec: 12, host: "ads.example.com", host_src: "request",
+      target: "203.0.113.9:443", network: "tcp", proto: "socks/in-1", inbound: "in-1",
+      rule: "domain_suffix=ads.example.com => route(block)", chain: "block", up: 1024, down: 0 }] };
+  }
+  return { core, supported: true, total: 2, items: [
+    { start: at(6), age_sec: 6, host: "www.apple.com", host_src: "sniff",
+      target: "17.253.144.10:443", network: "tcp", proto: "Tun", inbound: "DEFAULT-TUN",
+      rule: "Match", chain: "DIRECT", up: 4096, down: 18234 },
+    { start: at(41), age_sec: 41, host: "", host_src: "none",
+      target: "104.18.32.7:443", network: "tcp", proto: "Tun", inbound: "DEFAULT-TUN",
+      rule: "Match", chain: "DIRECT", up: 812, down: 2048 }] };
 }
 
 /* 演示模式下的「JSON → 入站表单」解析（仅 DEMO 生效）。
@@ -9771,9 +9799,79 @@ function renderOutbounds(j) {
     <div class="kv"><span class="k">上游条数</span><span class="v">${upList.length || "—"}</span></div>
     <div class="kv"><span class="k">命中统计</span><span class="v muted" style="font-family:var(--font)">当前内核不提供</span></div>`;
 
-  // 命中明细：内核不记录逐条命中，空态说清原因，不摆假行。
-  $("obhbody").innerHTML = `<tr><td colspan="5" class="muted">当前内核不提供命中明细：它按规则逐条匹配，不落「域名 → 规则 → 去向」的日志。<br>
-    要看一条连接走了哪条规则，请用「修订与日志」里的内核日志，或打开内核的 debug 级别。</td></tr>`;
+  // 命中明细：交给内核的连接列表。旧实现在这里写死「当前内核不记录逐条命中」，
+  // 那只对 xray 成立——mihomo / sing-box 都记，写了会让人白跑一趟日志。
+  loadConnections(j.core);
+}
+
+/* 活跃连接：内核 clash 兼容接口的 /connections。
+   与上面「这个域名会走哪」是一对——一个按规则算，一个看内核实际怎么处置。
+   域名列的三态是这块的重点：客户端给的域名 / 嗅探补回的 / 只剩 IP。
+   最后一种就是 KL-12 的症状：域名规则匹配不到，流量落进兜底。 */
+async function loadConnections(core) {
+  core = core || $("ob_core").value;
+  let j;
+  try { j = await req("/api/connections?core=" + core); }
+  catch (e) { j = { core: core, supported: false, items: [], note: e.message }; }
+  renderConnections(j);
+}
+
+function fmtAge(sec) {
+  sec = Math.max(0, sec | 0);
+  if (sec < 60) return sec + "s";
+  if (sec < 3600) return Math.floor(sec / 60) + "m " + (sec % 60) + "s";
+  return Math.floor(sec / 3600) + "h " + Math.floor((sec % 3600) / 60) + "m";
+}
+
+function hhmmss(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "—";
+  return d.toTimeString().slice(0, 8);
+}
+
+const CONN_HOST_TIP = "这条连接里没有域名：客户端直连 IP，或端口不在嗅探范围。域名规则按名字匹配，"
+  + "匹配不到就会落进兜底——这正是「明明写了规则却没生效」最常见的原因。";
+
+function renderConnections(j) {
+  const sub = $("ob_hit_sub"), body = $("obhbody");
+  const items = j.items || [];
+  // 表体一变就要重算要不要横滚提示：进页那一刻表是空的，算过一次「不用滑」，
+  // 数据填进来后如果变宽，提示不该缺席；窄屏列已收窄不溢出时，提示也不该留着骗人。
+  const settle = () => { try { markScrollableTables(); } catch (e) {} };
+  if (!j.supported) {
+    // 状态词跟着 reason 走：「内核不提供」「没开统计」「读不到」是三件不同的事，
+    // 三种都写「读不到明细」，会把「去设置里开一下开关」这种情况藏起来。
+    sub.textContent = j.reason === "core" ? "内核不提供"
+      : j.reason === "stats-off" ? "没开流量统计" : "读不到明细";
+    body.innerHTML = `<tr><td colspan="5" class="muted">${escHtml(j.note || "读不到连接列表。")}</td></tr>`;
+    settle(); return;
+  }
+  if (!items.length) {
+    sub.textContent = "当前没有活跃连接";
+    body.innerHTML = `<tr><td colspan="5" class="muted">现在没有活跃连接。这里只列「还活着」的连接，
+      请求一结束就不在了——要抓某一下，刷新的时机比时间范围更重要。</td></tr>`;
+    settle(); return;
+  }
+  sub.textContent = items.length + " 条 · 内核记录";
+  body.innerHTML = items.map(it => {
+    // 「嗅探」是备注不是标签：它说明域名是补回来的，不是客户端给的。
+    // 用浅色小字而不是 badge——信息安静，才不会和「没有域名」这种真警示抢注意力。
+    const host = it.host
+      ? `${escHtml(it.host)}${it.host_src === "sniff" ? '<span class="muted" style="font-size:11px"> 嗅探</span>' : ""}`
+      : `<span class="badge b-warn" title="${escHtml(CONN_HOST_TIP)}">没有域名</span>`;
+    // sing-box 的 destinationIP 可能为空：这时 target 只剩「:443」，
+    // 直接甩给读者等于考他网络语法，写成「端口 443」。
+    const tgtTxt = it.target ? (it.target.charAt(0) === ":" ? "端口 " + it.target.slice(1) : it.target) : "";
+    const tgt = tgtTxt ? `<div class="muted mono" style="font-size:11.5px">${escHtml(tgtTxt)}</div>` : "";
+    return `<tr>
+      <td class="mono c-st">${hhmmss(it.start)}</td>
+      <td class="c-host">${host}${tgt}</td>
+      <td class="mono c-rule">${escHtml(it.rule || "—")}</td>
+      <td class="mono">${escHtml(it.chain || "—")}</td>
+      <td class="ta-r mono">${fmtAge(it.age_sec)}</td>
+    </tr>`;
+  }).join("");
+  settle();
 }
 
 async function obDns() {

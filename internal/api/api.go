@@ -134,6 +134,10 @@ func (a *Server) Handler() http.Handler {
 	// 「这个域名会走哪」：按产物顺序跑一遍域名规则，结论带上「哪些规则没参与
 	// 判断」。与出站页同为只读、同为零副作用（只渲染不落盘），给排障用。
 	mux.HandleFunc("GET /api/route/explain", a.auth(a.handleRouteExplain))
+	// 「这条连接实际走了哪条规则」：读内核 clash 兼容接口的 /connections。
+	// 与上面一条是同一件事的两半——一个是按规则算的预测，一个是内核记下的事实。
+	// 只读、零副作用；xray 没有该接口，如实报不支持。
+	mux.HandleFunc("GET /api/connections", a.auth(a.handleConnections))
 	mux.HandleFunc("GET /api/inbounds/{id}/check", a.auth(a.checkInbound))
 	mux.HandleFunc("GET /api/external-nodes", a.auth(a.listExternal))
 	mux.HandleFunc("GET /api/revisions", a.auth(a.listRevisions))

@@ -920,6 +920,22 @@ textarea{min-height:96px;font-family:var(--mono);font-size:12.5px;resize:vertica
 .rq-notes li::before{content:"";position:absolute;left:2px;top:.62em;width:4px;height:4px;
   border-radius:50%;background:var(--muted)}
 @media (max-width:760px){.rq-form{flex-wrap:wrap}.rq-form .btn{width:100%}}
+/* 活跃连接表：域名与 IP:端口 里没有空格，一旦按百分比列宽去挤，就会从中间
+   硬拆成「www.apple.co / m」。窄屏宁可让 .tbl-wrap 横向滚动，也不拆这两列——
+   读一列被拆碎的域名，比左右滑一下难得多。规则列反过来要能换行：
+   sing-box 的命中规则是一整句，压成一行会把去向挤出屏幕。 */
+.ob-hits table{min-width:660px}
+.ob-hits .c-host,.ob-hits .c-rule{white-space:nowrap}
+.ob-hits .c-rule{white-space:normal;word-break:break-word;min-width:220px}
+.ob-hits .c-host{min-width:190px}
+/* 窄屏把「开始」让出去：这一栏能由「时长」反推，而「去向」不能——
+   滚一下才看得见走哪，等于这张表在手机上白给。 */
+@media (max-width:760px){
+  .ob-hits table{min-width:0}
+  .ob-hits .c-st{display:none}
+  .ob-hits .c-host{min-width:0;max-width:40vw}
+  .ob-hits .c-rule{min-width:0}
+}
 /* 勾选框统一 16px：默认 13px 在「设置页 11 个开关」那一列里既难点中也难看清，
    而且和 22px 的行高不成比例。勾选框本体不是触摸目标，真正的靶子是包着它的
    label——所以同时把带勾选框的 label 抬到 ≥24px（HIG/M3 的 24 底线）。 */
@@ -5089,15 +5105,19 @@ html body .card table td:first-child{padding-left:0}
         </div>
       </div>
 
+      <!-- 活跃连接：上面那张卡给的是「按规则该走哪」的预测，这里给内核记下的事实——
+           两边对照才看得出规则到底有没有按预期生效。xray 没有逐连接接口，
+           所以副标题与表体按 supported 走，缺的字段写明原因，不摆假行。 -->
       <div class="card ap-card ob-hits">
-        <div class="ap-log-h"><b>最近命中</b><span class="muted" id="ob_hit_sub">当前内核不记录逐条命中</span>
+        <div class="ap-log-h"><b>活跃连接</b><span class="muted" id="ob_hit_sub">读当前内核</span>
           <span class="spacer"></span>
+          <button class="btn sm" data-act="loadConnections">刷新</button>
           <button class="lnk dim" data-act="obDns">查看 DNS 配置</button>
         </div>
         <div class="tbl-wrap"><table>
           <thead><tr>
-            <th style="width:110px">时间</th><th style="width:34%">域名</th><th style="width:30%">命中规则</th>
-            <th style="width:130px">去向</th><th style="width:96px" class="ta-r">耗时</th>
+            <th class="c-st" style="width:104px">开始</th><th style="width:30%">域名</th><th style="width:32%">命中规则</th>
+            <th style="width:120px">去向</th><th style="width:96px" class="ta-r">时长</th>
           </tr></thead>
           <tbody id="obhbody"></tbody>
         </table></div>
