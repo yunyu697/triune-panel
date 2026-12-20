@@ -10035,7 +10035,7 @@ function renderRegress() {
       <td class="muted">${escHtml(it.class || "—")}</td>
       <td class="reg-dom">${escHtml(it.domain)}</td>
       <td class="c-want">${escHtml(regPol(it.want))}</td>
-      <td>${escHtml(it.actual ? regPol(it.actual) : "—")}</td>
+      <td class="c-act">${escHtml(it.actual ? regPol(it.actual) : "—")}</td>
       <td class="ta-r"><span class="badge ${s[0]}">${escHtml(s[1])}</span></td>
     </tr>`;
     // 只有「走错 / 待实测」才展开解释：这两类才需要知道后果与不确性的来源。
@@ -10046,7 +10046,7 @@ function renderRegress() {
         <td class="muted">${escHtml(it.class || "—")}</td>
         <td class="reg-dom">${escHtml(it.domain)}</td>
         <td class="c-want">${escHtml(regPol(it.want))}</td>
-        <td>—</td>
+        <td class="c-act">—</td>
         <td class="ta-r"><span class="badge ${s[0]}" title="${escHtml(it.hint || "")}">${escHtml(s[1])}</span></td>
       </tr>`;
     }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.2.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.2.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -945,9 +945,14 @@ textarea{min-height:96px;font-family:var(--mono);font-size:12.5px;resize:vertica
   padding:10px 20px 14px;font-size:12.5px;color:var(--text-2)}
 .ob-reg .reg-sum{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media (max-width:760px){
-  .ob-reg table{min-width:0}
-  .ob-reg .c-want{display:none}
-  .ob-reg .reg-dom{white-space:normal;word-break:break-all}
+  /* 窄屏只留三列：类别、域名、结论。域名拿到一半以上的宽度，就不必把一个域名
+     拆成两截——这张表是扫结论的，读不出域名等于白看。 */
+  .ob-reg table{min-width:0;table-layout:fixed}
+  .ob-reg .c-want,.ob-reg .c-act{display:none}
+  .ob-reg thead th:nth-child(1){width:30%!important}
+  .ob-reg thead th:nth-child(2){width:52%!important}
+  .ob-reg thead th:nth-child(5){width:18%!important}
+  .ob-reg .reg-dom{white-space:normal;word-break:break-all;font-size:11.5px;line-height:1.5}
 }
 /* 勾选框统一 16px：默认 13px 在「设置页 11 个开关」那一列里既难点中也难看清，
    而且和 22px 的行高不成比例。勾选框本体不是触摸目标，真正的靶子是包着它的
@@ -5517,7 +5522,7 @@ html body .card table td:first-child{padding-left:0}
            结论四态：通过 / 待实测（前面压着拒绝类规则集，集合内容面板读不到）/
            走错 / 不适用（当前配置没引用那个集合，或压根没开广告拦截）。
            默认只列非「通过」的——这一页要回答「有没有红的」，不是把 16 行摊开读。 -->
-      <div class="card hide" id="ob_reg_card">
+      <div class="card hide ob-reg" id="ob_reg_card">
         <div class="ap-log-h"><b>分流回归</b><span class="muted" id="ob_reg_sub">验刚生成的这份配置</span>
           <span class="spacer"></span>
           <button class="btn sm" data-act="loadRegress">重跑</button>
@@ -5526,7 +5531,7 @@ html body .card table td:first-child{padding-left:0}
         <div class="tbl-wrap"><table>
           <thead><tr>
             <th style="width:26%">类别</th><th style="width:34%">域名</th>
-            <th class="c-want" style="width:88px">应走</th><th style="width:88px">实际</th>
+            <th class="c-want" style="width:88px">应走</th><th class="c-act" style="width:88px">实际</th>
             <th class="ta-r" style="width:96px">结论</th>
           </tr></thead>
           <tbody id="obrbody"></tbody>
