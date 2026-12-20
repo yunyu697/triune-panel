@@ -131,6 +131,9 @@ func (a *Server) Handler() http.Handler {
 	// 出站 / 路由 / DNS 的只读视图：渲染当前入站后抽三段出来，不落盘不重启。
 	// 只读角色也能看——里面不含任何凭据，而它本来就是给排障用的。
 	mux.HandleFunc("GET /api/outbounds", a.auth(a.handleOutbounds))
+	// 「这个域名会走哪」：按产物顺序跑一遍域名规则，结论带上「哪些规则没参与
+	// 判断」。与出站页同为只读、同为零副作用（只渲染不落盘），给排障用。
+	mux.HandleFunc("GET /api/route/explain", a.auth(a.handleRouteExplain))
 	mux.HandleFunc("GET /api/inbounds/{id}/check", a.auth(a.checkInbound))
 	mux.HandleFunc("GET /api/external-nodes", a.auth(a.listExternal))
 	mux.HandleFunc("GET /api/revisions", a.auth(a.listRevisions))

@@ -1978,6 +1978,9 @@ async function mockRoute(path, opts) {
   if (api === "inbounds" && rest === "/parse-json") return demoFillInbound(String(opts.body?.text || ""), opts.body?.core || "xray");
   // 演示模式：出站 / 路由 / DNS 的只读视图（真机由后端渲染当前配置得到）
   if (api === "outbounds" && m === "GET") return demoOutbounds(q.core || "xray");
+  // 演示模式：域名分流查询。数据与 demoOutbounds 的同名内核共用一套，
+  // 否则「规则列表」与「查一句的结果」会当着用户的面互相打脸。
+  if (api === "route" && rest.startsWith("/explain")) return demoExplain(q.domain || "", q.core || "xray");
   // 演示模式：新建入站的「节点地址」候选（真机探测出口 IP + 读 ACME / 公开地址）
   if (api === "server" && rest === "/addr") return {
     ip: "203.0.113.10", ip_source: "setting",
@@ -2419,6 +2422,45 @@ function demoOutbounds(core) {
       "路由规则来自导入的 3x-ui / xray 配置，追加在面板统计规则之后——统计规则必须最前，否则读不到流量计数。",
       "出站多于一条，说明导入的路由里有 block 规则，面板为此补了 blackhole 出站。"],
   };
+}
+
+/* 演示模式的域名分流查询。口径必须与后端 explainDoc 一致：
+   命中位置之前的「没参与判断的规则」要如实列出来——同一句「走代理」，
+   在「前面什么都没有」和「前面压着一条只服务 API 入站的规则」两种情况下
+   含义不同。这里的数据也从 demoOutbounds 来，两边不许各写一套。 */
+const DEMO_RQ_NEVER = "没有一条域名规则接住它，产物里也没有兜底的 MATCH。这类流量按内核默认出口处理，不受上面这些规则约束——所以「查不到」本身也是个结论。";
+const DEMO_RQ_SNIFF = "不含嗅探补回域名：客户端直连 IP 时没有域名可匹配。";
+
+function demoExplain(domain, core) {
+  const d = String(domain || "").toLowerCase().replace(/^https?:\/\//, "")
+    .replace(/[\/?#].*$/, "").replace(/^\.?\*\./, "").replace(/\.$/, "").trim();
+  const notes = [DEMO_RQ_SNIFF];
+  const isAd = (base) => d === base || d.endsWith("." + base);
+
+  if (core === "mihomo") {
+    // 演示里服务端 mihomo 没有任何规则，查谁都查不到——这本身就是结论
+    return { domain: d, core, verdict: "never", rules_total: 0, skipped: [],
+      notes: [DEMO_RQ_NEVER, ...notes] };
+  }
+  if (core === "singbox") {
+    if (!isAd("ads.example.com")) {
+      return { domain: d, core, verdict: "never", rules_total: 1, skipped: [],
+        notes: [DEMO_RQ_NEVER, ...notes] };
+    }
+    return { domain: d, core, verdict: "certain", rules_total: 1, skipped: [],
+      hit: { policy: "REJECT", index: 1, rule: "DOMAIN-SUFFIX,ads.example.com,REJECT", kind: "suffix" },
+      notes };
+  }
+  // xray：第 1 条只服务 API 入站（域名查不到它），第 2 条才是域名规则
+  const skipped = [{ index: 1, kind: "other", rule: "inboundTag=api → api" }];
+  const base = isAd("ads.example.com") ? "ads.example.com" : (isAd("tracker.example.net") ? "tracker.example.net" : "");
+  if (!base) {
+    return { domain: d, core, verdict: "never", rules_total: 2, skipped,
+      notes: [DEMO_RQ_NEVER, ...notes] };
+  }
+  return { domain: d, core, verdict: "after-skipped", rules_total: 2, skipped,
+    hit: { policy: "REJECT", index: 2, rule: "DOMAIN-SUFFIX," + base + ",block", kind: "suffix" },
+    notes: ["命中的规则之前有 1 条入站类规则没参与判断：它只对特定入站的连接成立。", ...notes] };
 }
 
 /* 演示模式下的「JSON → 入站表单」解析（仅 DEMO 生效）。
@@ -9615,6 +9657,60 @@ async function doImport() {
 // 这一页不做任何配置：服务端出站固定 direct，展示的只是"渲染出来是什么"。
 // 价值在排障——「我导入的路由规则到底生效了没」「统计规则的顺序对不对」
 // 这两个问题，看渲染结果最快。
+/* 这个域名会走哪：一次问一句，答一句。
+   口径必须带「可信程度」——同一句「走 PROXY」，在「前面什么都没有」和
+   「前面压着三条规则集」两种情况下含义完全不同，只给去向等于骗人。 */
+const RQ_POL = { DIRECT: ["b-idle", "直连"], PROXY: ["b-acc", "走代理"], REJECT: ["b-err", "拦截"] };
+const RQ_VERDICT = {
+  certain: ["b-ok", "确定"],
+  "after-skipped": ["b-warn", "前面有没参与判断的规则"],
+  never: ["b-err", "没有规则命中"],
+};
+
+async function explainRoute(v) {
+  const input = $("rq_domain"), box = $("rq_out");
+  if (!box) return;
+  const domain = (typeof v === "string" && v.trim()) ? v.trim() : (input ? input.value.trim() : "");
+  if (!domain) {
+    box.innerHTML = `<div class="muted">先输入一个域名。</div>`;
+    if (input) input.focus();
+    return;
+  }
+  const core = $("ob_core") ? $("ob_core").value : "";
+  box.innerHTML = `<div class="muted">查询中…</div>`;
+  let j;
+  try { j = await req("/api/route/explain?domain=" + encodeURIComponent(domain) + (core ? "&core=" + core : "")); }
+  catch (e) { box.innerHTML = `<div style="color:var(--err)">${escHtml(e.message)}</div>`; return; }
+  renderRouteExplain(j);
+}
+
+function renderRouteExplain(j) {
+  const box = $("rq_out");
+  if (!box) return;
+  if (j.render_error) {
+    box.innerHTML = `<div style="color:var(--err)">渲染失败：${escHtml(j.render_error)}</div>`;
+    return;
+  }
+  const vd = RQ_VERDICT[j.verdict] || ["b-idle", j.verdict || "—"];
+  let head;
+  if (j.hit) {
+    const pol = RQ_POL[j.hit.policy] || ["b-idle", j.hit.policy || "—"];
+    head = `<div class="rq-res">
+        <code class="mono">${escHtml(j.domain)}</code>
+        <span class="ob-arrow">→</span>
+        <span class="badge ${pol[0]}">${escHtml(pol[1])}</span>
+        <span class="muted">第 ${j.hit.index} 条${j.rules_total ? ` · 共 ${j.rules_total} 条` : ""}</span>
+        <span class="badge ${vd[0]}">${escHtml(vd[1])}</span>
+      </div>
+      <div style="margin-top:8px"><code class="rq-rule">${escHtml(j.hit.rule)}</code></div>`;
+  } else {
+    head = `<div class="rq-res"><code class="mono">${escHtml(j.domain)}</code>
+        <span class="badge ${vd[0]}">${escHtml(vd[1])}</span></div>`;
+  }
+  const notes = (j.notes || []).map(n => `<li>${escHtml(n)}</li>`).join("");
+  box.innerHTML = head + (notes ? `<ul class="rq-notes">${notes}</ul>` : "");
+}
+
 async function loadOutbounds() {
   const core = $("ob_core").value;
   let j;
