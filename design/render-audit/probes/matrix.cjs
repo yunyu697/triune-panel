@@ -71,7 +71,7 @@ const waitStable = page => page.evaluate(async () => {
 });
 
 const CHECK = () => {
-  const out = { dpr: devicePixelRatio, neg: 0, ovf: 0, spill: 0, clip: 0, gapR: null, sbDoc: 0, sbMain: 0, halfPx: 0, items: [] };
+  const out = { dpr: devicePixelRatio, neg: 0, ovf: 0, spill: 0, clip: 0, gapR: null, sbDoc: 0, sbMain: 0, halfPx: 0, edge: 0, edgeMin: null, items: [] };
   const vis = e => { const c = getComputedStyle(e); return c.display !== "none" && c.visibility !== "hidden" && c.opacity !== "0" && e.getClientRects().length; };
   const SVG = new Set(["svg", "g", "path", "circle", "rect", "line", "polyline", "polygon", "use", "defs", "mask", "symbol", "ellipse", "text", "tspan"]);
   const name = e => e.tagName.toLowerCase() + (e.className && e.className.split ? "." + String(e.className).trim().split(/\s+/).join(".") : "");
@@ -134,6 +134,39 @@ const CHECK = () => {
       }
     }
   }
+  /* 内容贴壁（content-edge）：两件东西之间没问题、但内容贴死了包它的卡片内壁。
+     兄弟对判据看不到这种（卡片和首列不是兄弟），只有量「文字到容器内沿」才看得见。
+     用 Range 取文字矩形：元素盒的 left 常常就等于卡片内容盒左沿，量元素盒永远是 0。 */
+  for (const box of document.querySelectorAll(".view.active .card")) {
+    if (!vis(box)) continue;
+    const bc = getComputedStyle(box), br = box.getBoundingClientRect();
+    const innerL = br.left + (parseFloat(bc.borderLeftWidth) || 0);
+    const innerR = br.right - (parseFloat(bc.borderRightWidth) || 0);
+    const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) {
+      const node = w.currentNode, text = (node.textContent || "").trim();
+      if (!text) continue;
+      const el = node.parentElement;
+      if (!el || !vis(el)) continue;
+      const ec = getComputedStyle(el);
+      if (ec.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1) continue;
+      let sc = el.parentElement, hs = null;
+      while (sc && sc !== box && sc !== document.body) {
+        const ss = getComputedStyle(sc);
+        if (/auto|scroll/.test(ss.overflowX) && sc.scrollWidth > sc.clientWidth + 1) { hs = sc; break; }
+        sc = sc.parentElement;
+      }
+      if (hs && hs.scrollLeft > 1) continue;
+      const rg = document.createRange(); rg.selectNodeContents(node);
+      const rs = [...rg.getClientRects()].filter(x => x.width > 1 && x.height > 1);
+      if (!rs.length) continue;
+      const L = Math.min(...rs.map(x => x.left)) - innerL;
+      const R = hs ? Infinity : innerR - Math.max(...rs.map(x => x.right));
+      const m = Math.min(L, R);
+      if (out.edgeMin === null || m < out.edgeMin) out.edgeMin = Math.round(m * 10) / 10;
+      if (m < 6) { out.edge++; if (out.items.length < 6) out.items.push(["edge", name(box), name(el), Math.round(m * 10) / 10, text.slice(0, 10)]); }
+    }
+  }
   if (document.documentElement.scrollWidth > innerWidth + 1) out.ovf = document.documentElement.scrollWidth - innerWidth;
   return out;
 };
@@ -143,7 +176,7 @@ const CHECK = () => {
     const [a, b] = [arg("diff", ""), argv[argv.indexOf("--diff") + 2]];
     const A = JSON.parse(fs.readFileSync(path.join(OUT, `matrix-${a}.json`), "utf8"));
     const B = JSON.parse(fs.readFileSync(path.join(OUT, `matrix-${b}.json`), "utf8"));
-    const keys = ["neg", "ovf", "spill", "clip", "gapR", "sbDoc", "sbMain"];
+    const keys = ["neg", "ovf", "spill", "clip", "edge", "gapR", "sbDoc", "sbMain"];
     let n = 0;
     A.forEach((x, i) => keys.forEach(k => { if (x[k] !== B[i][k]) { n++; console.log(`DIFF ${x.line} ${k} ${x[k]} -> ${B[i][k]}`); } }));
     console.log(`TOTAL-DIFF ${n}`);
@@ -165,8 +198,8 @@ const CHECK = () => {
     const r = await page.evaluate(CHECK);
     const line = `${W}x${H} ${skin}/${view}`;
     rows.push({ line, frames, ...r });
-    if (r.neg || r.ovf || r.spill || r.clip || (r.gapR !== null && r.gapR < 0)) {
-      bad.push(`${line}: frames=${frames} neg=${r.neg} ovf=${r.ovf} spill=${r.spill} clip=${r.clip} gapR=${r.gapR} sb=${r.sbMain} ${JSON.stringify(r.items.slice(0, 3))}`);
+    if (r.neg || r.ovf || r.spill || r.clip || r.edge || (r.gapR !== null && r.gapR < 0)) {
+      bad.push(`${line}: frames=${frames} neg=${r.neg} ovf=${r.ovf} spill=${r.spill} clip=${r.clip} edge=${r.edge}(min ${r.edgeMin}) gapR=${r.gapR} sb=${r.sbMain} ${JSON.stringify(r.items.slice(0, 3))}`);
     }
     await ctx.close();
   }

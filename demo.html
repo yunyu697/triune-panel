@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.0.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.0.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -4585,7 +4585,10 @@ html[data-skin="base"] .whoami .av{width:26px;height:26px;border-radius:50%;back
 html[data-skin="base"] .bk-card{padding:0}
 /* 备份页两张卡原来各带 16 / 12 的下距，与视图层的 gap 20 叠成 36 与 32（稿只允许 20）。
    卡不属于自己管间距，下距统一交给父级的 gap。 */
-html[data-skin="base"] .bk-card .tbl-wrap{max-height:none;overflow:visible}
+/* 原 overflow:visible + .bk-card{overflow:hidden}：1024 档卡片只有 712 宽、表格
+   要 837，右侧 125 被直接裁掉且滚不动（「操作」列整列看不见）。改成 auto，
+   宽表自己滚，卡片不再替它裁内容。 */
+html[data-skin="base"] .bk-card .tbl-wrap{max-height:none;overflow:auto}
 html[data-skin="base"] .bk-card table{width:100%}
 /* 表头底色原写 var(--bg-2,#f7f8fa)——--bg-2 全站没有定义，永远取回退的浅灰：
    深色模式下深色字压浅灰底，11.5px 表头实测 2.10。改用 --hover（两模式都有值）。 */
@@ -4685,8 +4688,27 @@ html[data-skin="base"] .ap-card table{width:100%;border-collapse:collapse;font-s
 html[data-skin="base"] .ap-card th{height:40px;text-align:left;font-size:11.5px;font-weight:600;color:var(--text-2);
   letter-spacing:.02em;padding:0 14px;border-bottom:1px solid var(--line-2);white-space:nowrap;background:none}
 html[data-skin="base"] .ap-card td{height:44px;padding:0 14px;border-bottom:1px solid var(--line-2);white-space:nowrap}
-html[data-skin="base"] .ap-card th:first-child,html[data-skin="base"] .ap-card td:first-child{padding-left:0}
-html[data-skin="base"] .ap-card th:last-child,html[data-skin="base"] .ap-card td:last-child{padding-right:20px}
+/* 首列必须和末列一样有 20：卡片 padding 是 0（为了让行 hover 背景撑到卡片边），
+   表格两侧的留白全靠单元格首末列补。只补末列、把首列写成 0，结果是「序号贴着卡片
+   左边框」——实测 0.0px，而其它三套皮肤是 16/18/28。左右不对称本身就是判据。 */
+/* 三张卡的 table 首末列都自带 20：文件末尾那条全局 `html body .card table
+   td:first-child{padding-left:0}` 的前提是「卡片有内距」，而 base 把
+   .ap-card/.bk-card/.bk-policy 的内距清零了（为了让行 hover 背景撑到卡边），
+   前提不成立时它就是 0。这里把前提补回来，别在末尾那条上打补丁。 */
+html[data-skin="base"] :is(.ap-card,.bk-card,.bk-policy) table th:first-child,
+html[data-skin="base"] :is(.ap-card,.bk-card,.bk-policy) table td:first-child{padding-left:20px}
+html[data-skin="base"] :is(.ap-card,.bk-card,.bk-policy) table th:last-child,
+html[data-skin="base"] :is(.ap-card,.bk-card,.bk-policy) table td:last-child{padding-right:20px}
+/* 表格之外的卡内内容没有单元格可依附，左右留白得自己带：图例、图表都从卡片
+   内容盒左沿起排，不给就是 0。 */
+html[data-skin="base"] .ap-card>:not(.ap-log-h):not(.tbl-wrap){padding-left:20px;padding-right:20px}
+/* 手机卡片化后序号是绝对定位 left:0、行左右 padding 只有 2，桌面靠卡片 padding
+   兜住，base 卡片 padding 是 0，序号和右侧内容都贴边。抬到同一条 20 基准。 */
+@media (max-width:760px){
+  html[data-skin="base"] #v-traffic .tr-tbl tr{padding:9px 20px 9px 42px}
+  html[data-skin="base"] #v-traffic .tr-tbl tr.empty-row{padding:10px 20px}
+  html[data-skin="base"] #v-traffic .tr-tbl .tr-rank{left:20px}
+}
 html[data-skin="base"] .ap-card tbody tr:hover td{background:var(--hover)}
 html[data-skin="base"] .ap-card td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px;color:var(--text-2)}
  /* 这一行是「区块标题 + 一句说明 + 右端一个口径开关」。三处都是 flex 子项，
@@ -4701,7 +4723,8 @@ html[data-skin="base"] .ap-card td.num{font-family:var(--mono);font-variant-nume
  .ap-log-h .ob-sel{flex:0 0 auto;width:180px;min-width:0}
 html[data-skin="base"] .ap-log{margin:0;padding:12px 20px 16px;border:none;background:none;
   font:400 11.5px/1.7 var(--mono);max-height:360px}
-html[data-skin="base"] .ap-foot{font-size:12px;line-height:1.7;margin:0;padding:0 2px}
+/* 原 0 2px：2px 让说明文字与卡内标题差 18px，同一列文字左沿对不上。统一 20。 */
+html[data-skin="base"] .ap-foot{font-size:12px;line-height:1.7;margin:0;padding:0 20px}
 
 /* 稿 05：四个指标卡（值 + 一条 4px 细进度条）→ 左进程表 + 右侧 340 两卡。
    进度条表达「离上限多远」，不做环形图：环形图占地相当于三行字，读不出比例。 */
@@ -5116,7 +5139,7 @@ html body .card table td:first-child{padding-left:0}
         <div class="ap-log-h"><b>每日流量趋势</b><span class="muted" id="tr_range_note">近 30 天</span>
           <span class="muted" id="tr_src" title="官方 sing-box 的 clash API 不输出 user 字段，每用户流量按入站归属统计：仅当入站只关联一个用户时准确，存活不足一个采样周期的极短连接可能漏计。xray 内核使用累计计数，无此问题。">· 按入站归属统计</span><span class="spacer"></span><span class="muted" id="tr_total"></span></div>
         <div class="chart-wrap"><canvas id="tr_chart"></canvas><div class="chart-tip" id="tr_tip"></div></div>
-        <div style="display:flex;gap:18px;margin-top:10px">
+        <div class="tr-legend" style="display:flex;gap:18px;margin-top:10px">
           <span class="muted"><span style="display:inline-block;width:10px;height:10px;background:var(--chart-up);border-radius:3px"></span> 上行</span>
           <span class="muted"><span style="display:inline-block;width:10px;height:10px;background:var(--chart-down);border-radius:3px"></span> 下行</span>
         </div>
