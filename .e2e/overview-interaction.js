@@ -116,15 +116,10 @@ const SKINS = ["base", "hig", "ant", "m3"];
     await page.waitForTimeout(700);
     const back = await evalStable(page, GEOM);
     ck(`${skin} 折叠后双卡高度回到首屏`, true, Math.abs(back.cards[0].h - top.cards[0].h) <= 8);
-    /* M3 的顶栏是 112 高（另外三套 52–56），1440×900 下第一屏放不下「待办卡」整块，
-       只露出顶部 11px。这是 M3 自己的密度问题（任务 #53），不是本轮这层结构：
-       这里对 M3 只要求「露出且顺序对」，另外三套要求整块可见。 */
-    if (skin === "m3") {
-      ck(`${skin} 折叠后待办卡在首屏露出（M3 顶栏 112 高，整块放不下）`,
-        true, back.todo.top < back.view.bot && back.todo.bot > back.view.top);
-    } else {
-      ck(`${skin} 折叠后待办卡整块在首屏`, true, back.todo.bot <= back.view.bot + 1);
-    }
+    /* 四套皮肤同一口径：1440×900 首屏必须完整放下待办卡。
+       M3 原来是 112 高的 medium app bar，第一屏只剩 11px 给待办卡，已按
+       spec 10.1 收回 64 高的 small 版——所以这里不再对 M3 分档。 */
+    ck(`${skin} 折叠后待办卡整块在首屏`, true, back.todo.bot <= back.view.bot + 1);
 
     // ---- 5. 空态：只收高度，不收宽度，1:1 仍成立 ----
     const empty = await page.evaluate(() => {
