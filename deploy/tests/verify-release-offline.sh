@@ -186,15 +186,21 @@ python3 - "$REPO/deploy/verify-release.sh" "$REPO/deploy/mutant-no-fallback.sh" 
 import sys
 s = open(sys.argv[1], encoding="utf-8").read()
 old = 'get "$API/releases/assets/$asset_id"'
-assert old in s
-open(sys.argv[2], "w", encoding="utf-8").write(s.replace(old, "false"))
+assert old in s, "变异锚点失效：verify-release.sh 的资产回退调用已改写"
+mut = s.replace(old, "false")
+assert mut != s, "变异未生效：锚点命中但替换后内容不变"
+open(sys.argv[2], "w", encoding="utf-8").write(mut)
 PY
 python3 - "$REPO/deploy/verify-release.sh" "$REPO/deploy/mutant-idx-token.sh" <<'PY'
 import sys
 s = open(sys.argv[1], encoding="utf-8").read()
-old = 'IDX="$(get_anon "$API/releases?per_page=30" 2>/dev/null)"'
-assert old in s
-open(sys.argv[2], "w", encoding="utf-8").write(s.replace(old, old.replace("get_anon", "get")))
+# 锚点写在「匿名索引调用」这行本身，不写整条赋值：verify-release 改过限流分支
+# （IDX 拆成 IDX_RAW + 落盘判定），整条赋值一变断言就挂，变异没生成而脚本还往下跑。
+old = 'IDX_RAW="$(get_anon "$API/releases?per_page=30" 2>/dev/null || true)"'
+assert old in s, "变异锚点失效：verify-release.sh 的匿名索引调用已改写"
+mut = s.replace(old, old.replace("get_anon", "get"))
+assert mut != s, "变异未生效：锚点命中但替换后内容不变"
+open(sys.argv[2], "w", encoding="utf-8").write(mut)
 PY
 
 ORIG="$REPO/deploy/verify-release.sh"
