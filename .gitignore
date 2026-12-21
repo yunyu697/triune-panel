@@ -37,6 +37,7 @@ screenshots/mobile-*.png
 !.e2e/first-paint-server.js
 !.e2e/layout-check.js
 !.e2e/overview-interaction.js
+!.e2e/geometry.js
 !.e2e/mutate-no-flicker.py
 !.e2e/package.json
 !.e2e/package-lock.json

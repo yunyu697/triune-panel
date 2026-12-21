@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.2.7 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.2.8 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -541,7 +541,7 @@ html[data-skin="base"] .view-inner>.card{margin-bottom:0}
    一片白，等它自己消失也未必恢复。 */
 @media (max-width:960px){.view.active.enter{animation:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);
-  padding:20px 22px;margin-bottom:18px;position:relative;transition:background var(--t),border-color var(--t),box-shadow var(--t)}
+  padding:20px 22px;position:relative;transition:background var(--t),border-color var(--t),box-shadow var(--t)}
 .card::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;border-radius:var(--r-lg) var(--r-lg) 0 0;
   background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--acc) 40%,transparent),transparent);opacity:.75}
 .card h3{font-size:15px;font-weight:650;margin-bottom:15px;display:flex;align-items:center;gap:9px;letter-spacing:.2px}
@@ -1335,6 +1335,12 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
    再外扩 3px（扣 1px 边框），四套皮肤一致（baseline 探针 B2，152 处）。
    表格没有理由比卡片内边界更宽，归零。 */
 .tbl-wrap{overflow-x:auto;margin:0;border-radius:var(--r-lg)}
+/* 规则条件串（domain=xxx → 出站）是机器文本，不含空格，靠 normal 断行永远压不住。
+   这条不跟皮肤走：它是内容形态的约束，不是装饰，四个皮肤都必须生效。 */
+.ob-rule .ob-cond{min-width:0;overflow-wrap:anywhere}
+/* 注意别写 nowrap+ellipsis：条件串所在的 .ob-rule 只有 base 是 flex，
+   其余皮肤是普通块，nowrap 会把整串撑出卡外（320 实测 +87px）。
+   断行是唯一在两种排版下都成立的做法。 */
 /* 手机用户流量表：8 列在 390 上只能露出前 4 列，合计在右缘被截。
    ≤760 改成每用户一张卡：用户/状态、合计/配额、上行/下行/用量三行；
    760 以上表格宽 694 已能完整落在容器内，恢复桌面表格与列语义。 */
@@ -2166,6 +2172,10 @@ canvas{display:block;width:100%}
 }
 
 /* ---- 手机端：底部五个高频入口 + 更多抽屉 ---- */
+/* 卡片不再自带纵向外边距，纵向间距的唯一出处是容器 gap。
+   下面这几处原来是 block、靠卡片自己的 margin 堆叠，改成 flex 列 + gap 后
+   与 .view.active / .view-inner / .set-body 完全同口径。 */
+#gn_list,.need-admin,.need-owner,#ap_pane_rev,#ap_pane_log{display:flex;flex-direction:column;gap:var(--sh-gap-card,20px)}
 #navMobile{display:none}
 .more-sheet{position:fixed;top:0;right:0;bottom:0;left:0;z-index:90;display:none;
   align-items:flex-end;background:var(--mask)}
@@ -2432,7 +2442,7 @@ html[data-skin="base"] textarea{
 }
 html[data-skin="base"] .card{
   padding:calc(var(--sh-pad-card) * var(--dens-f)) calc(var(--sh-pad-card) * var(--dens-f) + 4px);
-  border-radius:var(--sh-card);margin-bottom:var(--sh-gap-card);
+  border-radius:var(--sh-card);
 }
 html[data-skin="base"] .kpi{
   padding:calc(var(--sh-pad-card) * var(--dens-f));border-radius:var(--sh-card);
@@ -2827,7 +2837,7 @@ html[data-skin="hig"] .mode-seg button.on{
 html[data-skin="hig"] .card{
   background:var(--card);border:1px solid var(--hig-hair);
   border-radius:var(--hig-radius-card);
-  padding:16px 18px;margin-bottom:14px;
+  padding:16px 18px;
   box-shadow:0 1px 1px color-mix(in srgb,var(--text) 4%,transparent),
              0 8px 24px -20px color-mix(in srgb,var(--text) 30%,transparent);
 }
@@ -3137,7 +3147,7 @@ html[data-skin="hig"] .lnk:hover{text-decoration:underline;text-underline-offset
   html[data-skin="hig"] #v-backups .bk-card table,
   html[data-skin="hig"] #v-backups .bk-card tbody,
   html[data-skin="hig"] #v-backups .bk-card tr,
-  html[data-skin="hig"] #v-backups .bk-card td{display:block;width:auto;min-width:0}
+  html[data-skin="hig"] #v-backups .bk-card td{display:block;width:auto;min-width:0;white-space:normal;overflow-wrap:anywhere}
   html[data-skin="hig"] #v-backups .bk-card thead{display:none}
   html[data-skin="hig"] #v-backups .bk-card tbody{display:flex;flex-direction:column;gap:var(--sh-gap-card)}
   html[data-skin="hig"] #v-backups .bk-card tbody tr{
@@ -3479,7 +3489,7 @@ html[data-skin="m3"] .mode-seg button.on{
 html[data-skin="m3"] .card{
   background:var(--m3-surf);border:1px solid var(--m3-line);
   border-radius:var(--m3-radius-md);box-shadow:none;
-  padding:16px;margin-bottom:16px;
+  padding:16px;
 }
 html[data-skin="m3"] .card::before{display:none}
 html[data-skin="m3"] .card h3{
@@ -3690,7 +3700,8 @@ html[data-skin="m3"] .la-feature .la-note{font-size:11px;line-height:1.5;color:c
   }
   html[data-skin="m3"] .cmd-status #verinfo{display:none}
   html[data-skin="m3"] .side{background:color-mix(in srgb,var(--acc) 4%,var(--side));box-shadow:none}
-  html[data-skin="m3"] .mnav-item{border-radius:999px;padding:5px 2px;margin:0 1px}
+  html[data-skin="m3"] #navMobile{gap:3px}
+  html[data-skin="m3"] .mnav-item{border-radius:999px;padding:5px 2px}
   html[data-skin="m3"] .mnav-item.on{background:var(--acc-soft)}
 }
 @media (max-width:760px){
@@ -4169,7 +4180,7 @@ html[data-skin="ant"] .mode-seg button.on{
 html[data-skin="ant"] .card{
   background:var(--card);border:1px solid var(--ant-hair);
   border-radius:var(--ant-radius-card);
-  padding:var(--dens-pad);margin-bottom:var(--dens-gap);box-shadow:0 1px 2px -2px color-mix(in srgb,var(--text) 16%,transparent),0 3px 6px 0 color-mix(in srgb,var(--text) 12%,transparent);
+  padding:var(--dens-pad);box-shadow:0 1px 2px -2px color-mix(in srgb,var(--text) 16%,transparent),0 3px 6px 0 color-mix(in srgb,var(--text) 12%,transparent);
 }
 html[data-skin="ant"] .card::before{display:none}
 html[data-skin="ant"] .card h3{
@@ -4523,7 +4534,7 @@ html[data-skin="base"] .bk-foot{font-size:12px;padding:0 2px}
    做成胶囊就变成一行三个色块，把页签压成了标签栏。 */
 .ap-tabs .c{font:500 11px/1 var(--mono);color:var(--text-2);margin-left:6px}
 .ap-tabs button.on .c{color:var(--text-2)}
-html[data-skin="base"] .ap-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+html[data-skin="base"] .ap-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 html[data-skin="base"] .ap-bar .input{height:32px;font-size:12.5px}
  .ap-q{width:220px}
  .ap-sel{width:112px}
@@ -5431,7 +5442,7 @@ html body .card table td:first-child{padding-left:0}
       <div class="card" data-vsect="nodes">
         <h3>订阅 URL 聚合<span class="muted" style="font-weight:400">（拉取远端订阅并入外部节点）</span> <button type="button" class="qh" data-qh="支持 base64 链接列表、明文分享链接与 Clash YAML；已存在的节点自动跳过。" aria-label="说明"></button></h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <input id="iu_url" class="input" style="flex:1;min-width:260px" placeholder="https://provider.example.com/api/v1/client/subscribe?token=...">
+          <input id="iu_url" class="input" style="flex:1;min-width:0" placeholder="https://provider.example.com/api/v1/client/subscribe?token=...">
           <input id="iu_prefix" class="input" style="width:140px" placeholder="节点名前缀（可选）">
           <button class="btn primary" data-act="importSubURL">拉取并导入</button>
         </div>

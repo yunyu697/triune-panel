@@ -170,10 +170,19 @@ jobs:
                    section-restore bypass-server lan-dns panel-update version-source layout-check backups-hostopt workbench-command \
                    inbound-addr acme-dns momo-target configs-batch support-panel \
                    actions android-compat android-scroll modal sni-ui toast ui-legibility settings-2fa scheme-preview \
-                   overview-interaction; do
+                   overview-interaction geometry; do
             echo "→ ${s}"
             node ".e2e/${s}.js"
           done
+
+      - name: 几何判据反证（五条规则必须都能红）
+        env:
+          E2E_CHANNEL: bundled
+        run: |
+          set -euo pipefail
+          # 判据不能红 = 没有判据。这里注入五个已知缺陷，对应规则必须全部命中；
+          # 任何一条注入后仍然全绿，脚本以失败退出（假绿直接拦在门禁上）。
+          node .e2e/geometry.js --mutate=all
 
       - name: 真后端首屏回归（/api/status 延迟 / 401 / 网络错误）
         env:
