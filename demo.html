@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.2.6 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.2.7 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -2227,12 +2227,16 @@ canvas{display:block;width:100%}
 }
 @media (max-width:880px){
   .ov-acts .btn{flex:1 1 calc(50% - 6px)}
-  .ov-pair{flex-direction:column}
-  /* 竖排后卡片不能再让 flex 缩：父级是 column 容器，卡默认 flex-shrink:1，
-     会被压到 min-height:220 以下，卡里的 6 行 KV 与页脚溢出到卡外，
-     「更多数据」条与「查看主机状态」就在卡身上相交（390 实测 78×16）。
-     窄屏高度交回内容，220 只是下限。 */
-  .ov-pair>.ov-card{flex:0 0 auto;min-height:220px}
+  .ov-pair{flex-direction:column;flex:0 0 auto}
+  /* 竖排后这一对必须自己按内容定高。三处一起改才成立：
+     ① 父级基础规则是 flex:1 1 0，会让这一对继续吸收剩余高度、被压到 480 上下；
+     ② 子卡基础规则 flex:1 1 0 在竖排下 basis 为 0，父高 auto 又无剩余可长，
+        卡被钉在 min-height:220 上；
+     ③ 空态 .ov-pair.pair-empty>.ov-card 也是 flex:1 1 0，同样钉在 220。
+     只要漏掉任一处，6 行 KV 与页脚就画到卡外（390 实测：卡高 220、内容 311，
+     末行落在卡底 769 以下的 786–821，正好被底部导航切成半行）。 */
+  .ov-pair>.ov-card,
+  .ov-pair.pair-empty>.ov-card{flex:0 0 auto;min-height:220px}
 }
 .wb-more-btn{display:flex;align-items:center;gap:10px;width:100%;cursor:pointer;
   text-align:left;color:var(--text);font:inherit;

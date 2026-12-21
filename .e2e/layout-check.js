@@ -403,6 +403,53 @@ const ck = (n, want, got) => {
     await page.close();
   }
 
+  // ---- 2d. 手机端概览双卡：内容不许跑到卡外 ----
+  // 判据对象是「卡片自己」，不是「页面能不能滚到」。v3.2.6 之前只量了后者：页面可滚、
+  // 滚到底底栏不压最后一张卡，全绿；但竖排后卡片被三处 flex 钉在 min-height:220 上
+  // （父级 .ov-pair 的 flex:1 1 0、子卡 flex:1 1 0 的 basis:0、空态 pair-empty 的
+  // flex:1 1 0），6 行 KV 与页脚画在 220 高的卡外面，末端被底栏切成半行。
+  for (const [w, h] of [[390, 844], [360, 780], [320, 700]]) {
+    for (const skin of ["base", "hig", "m3", "ant"]) {
+      const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+      await page.addInitScript(s => localStorage.setItem("triune_skin", s), skin);
+      await page.goto(URL);
+      await page.waitForTimeout(900);
+      const r = await page.evaluate(async () => {
+        const pair = document.querySelector("#v-overview .ov-pair");
+        const cards = [...document.querySelectorAll("#v-overview .ov-card")];
+        // 溢出量取两种口径的最大值：滚动高度差 + 末个子元素是否越过卡片底边
+        const spillOf = () => cards.map(c => {
+          const box = c.getBoundingClientRect();
+          const kids = [...c.querySelectorAll("*")].map(k => k.getBoundingClientRect().bottom);
+          const kidMax = kids.length ? Math.max(...kids) : box.bottom;
+          return Math.max(c.scrollHeight - c.clientHeight, Math.round(kidMax - box.bottom));
+        });
+        // 两种现场都要量：demo 自带数据时 pair 不是 pair-empty，卡按内容撑开本来就对；
+        // 三内核没装二进制时走 pair-empty，`.ov-pair.pair-empty>.ov-card{flex:1 1 0}`
+        // 是 0,3,0，比媒体块里 0,2,0 的子卡规则高一级，卡被钉回 min-height:220——
+        // 只在空态出现，只量数据现场就是假绿（v3.2.6 全绿但实机 220/311）。
+        const owned = Math.max(...spillOf());
+        const hadEmpty = pair.classList.contains("pair-empty");
+        pair.classList.add("pair-empty");
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const empty = Math.max(...spillOf());
+        const emptyH = Math.round(cards[cards.length - 1].getBoundingClientRect().height);
+        if (!hadEmpty) pair.classList.remove("pair-empty");
+        window.scrollTo(0, 99999);
+        await new Promise(r => setTimeout(r, 250));
+        const nav = document.querySelector("#navMobile") || document.querySelector(".side");
+        const navTop = nav.getBoundingClientRect().top;
+        const last = cards[cards.length - 1].getBoundingClientRect();
+        return { n: cards.length, spill: Math.max(owned, empty), emptySpill: empty, emptyH, underNav: Math.round(last.bottom - navTop) };
+      });
+      ck(`${w} ${skin} 概览卡数 2`, 2, r.n);
+      ck(`${w} ${skin} 概览卡内容不外溢·数据现场（≤2px）`, true, r.spill <= 2);
+      ck(`${w} ${skin} 概览卡内容不外溢·空态现场（≤2px）`, true, r.emptySpill <= 2);
+      if (w === 390) ck(`${skin} 390 滚到底末卡不被底栏压`, true, r.underNav <= 0);
+      await page.close();
+    }
+  }
+
   // ---- 3. 截图留档 ----
   for (const [w, h, name] of [[1440, 400, "short"], [390, 844, "390x844"], [320, 568, "320x568"]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: w < 500, hasTouch: w < 500 });
