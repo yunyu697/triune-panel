@@ -33,8 +33,8 @@ func TestBypassServerOptionWired(t *testing.T) {
 	if !strings.Contains(params, `body.bypass_server = !!$("gen_bypass").checked`) {
 		t.Error("buildGenParams() 没有收集 bypass_server，保存后重新生成会丢掉这个选项")
 	}
-	if !strings.Contains(src, `params.bypass_server`) {
-		t.Error("重新生成没有把保存时的开关状态传回 demoGenConfig")
+	if !strings.Contains(src, `p.bypass_server !== false`) {
+		t.Error("applyGenParams 没有把保存时的开关状态填回 gen_bypass，调整参数会丢掉防回环规则")
 	}
 
 	// 3) 开关切换后旧结果要失效，否则「下载」拿到的是上一份配置
@@ -114,4 +114,76 @@ func TestOpenWrtMomoTargetWired(t *testing.T) {
 			t.Errorf("demoGenConfig() 的 momo 分支缺少 %q", s)
 		}
 	}
+}
+
+// TestGenParamsRoundTrip 「调整参数」能不能用，取决于两件事：保存时收集到的每个
+// 字段，都能被 applyGenParams 填回控件。少回填一个，用户就会以为自己在原参数上改，
+// 实际那个字段被悄悄重置成默认值。
+// 这里不手抄字段清单——字段从 buildGenParams 里现读，新增参数忘了回填会直接红。
+func TestGenParamsRoundTrip(t *testing.T) {
+	appJS, _, err := AssetFile("app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(appJS)
+	build := funcBody(src, "function buildGenParams() {")
+	apply := funcBody(src, "function applyGenParams(p) {")
+	if build == "" || apply == "" {
+		t.Fatal("找不到 buildGenParams / applyGenParams：保存与回填这对函数必须同时存在")
+	}
+
+	for _, k := range genParamKeys(build) {
+		if !strings.Contains(apply, "p."+k) {
+			t.Errorf("buildGenParams 收集了 %q，但 applyGenParams 没有回填它（调整参数会把它重置成默认值）", k)
+		}
+	}
+
+	// 回填必须在旧结果失效之前：先按新参数重画控件，再清掉上一次的生成结果。
+	if strings.Index(apply, "genOptionChanged()") < strings.Index(apply, "genChecked = {}") {
+		t.Error("applyGenParams 应该先回填控件、最后调 genOptionChanged()")
+	}
+}
+
+// genParamKeys 从 buildGenParams 的函数体里读字段名：
+// 对象字面量里的 `key:` 与后续的 `body.key =` 赋值都算。
+func genParamKeys(body string) []string {
+	seen := map[string]bool{}
+	var keys []string
+	add := func(k string) {
+		if k == "" || seen[k] {
+			return
+		}
+		seen[k] = true
+		keys = append(keys, k)
+	}
+	start := strings.Index(body, "const body = {")
+	if start < 0 {
+		return nil
+	}
+	lit := body[start:]
+	if lb := strings.Index(lit, "{"); lb >= 0 {
+		lit = lit[lb+1:]
+	}
+	if end := strings.Index(lit, "};"); end > 0 {
+		lit = lit[:end]
+	}
+	for _, part := range strings.Split(lit, ",") {
+		part = strings.TrimSpace(part)
+		if i := strings.Index(part, ":"); i > 0 {
+			add(strings.TrimSpace(part[:i]))
+		}
+	}
+	for rest := body; ; {
+		i := strings.Index(rest, "body.")
+		if i < 0 {
+			break
+		}
+		rest = rest[i+len("body."):]
+		j := 0
+		for j < len(rest) && (rest[j] == '_' || rest[j] >= 'a' && rest[j] <= 'z' || rest[j] >= 'A' && rest[j] <= 'Z' || rest[j] >= '0' && rest[j] <= '9') {
+			j++
+		}
+		add(rest[:j])
+	}
+	return keys
 }

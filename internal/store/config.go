@@ -110,6 +110,10 @@ func (s *Store) CreateSavedConfig(c *SavedConfig) error {
 
 // UpdateSavedConfig 改名 / 改备注 / 覆盖内容（重新生成后覆盖）。
 // 零值字段保持原样，避免部分更新时把没传的列清空。
+// UpdateSavedConfig 覆盖一份已保存配置。空串一律理解为「这次不动这个字段」，
+// 唯一例外是 core_version：换了内核（sing-box → mihomo）时它必须能跟着清空，
+// 所以那条 CASE 同时看 core 有没有传。core/target/scenario 也要跟着走——
+// 用户改了内核再覆盖，列表上还挂着旧内核的话，等于告诉用户「你没改成功」。
 func (s *Store) UpdateSavedConfig(c *SavedConfig) error {
 	c.UpdatedAt = time.Now().Format(AuditTimeLayout)
 	if c.Content != "" {
@@ -118,19 +122,23 @@ func (s *Store) UpdateSavedConfig(c *SavedConfig) error {
 	_, err := s.db.Exec(`UPDATE saved_configs SET
 		name=COALESCE(NULLIF(?,''),name),
 		note=?,
+		core=CASE WHEN ?='' THEN core ELSE ? END,
+		target=CASE WHEN ?='' THEN target ELSE ? END,
+		scenario=CASE WHEN ?='' THEN scenario ELSE ? END,
 		content=CASE WHEN ?='' THEN content ELSE ? END,
 		size=CASE WHEN ?='' THEN size ELSE ? END,
 		hash=CASE WHEN ?='' THEN hash ELSE ? END,
-		core_version=CASE WHEN ?='' THEN core_version ELSE ? END,
+		core_version=CASE WHEN ?='' AND ?='' THEN core_version ELSE ? END,
 		params=CASE WHEN ?='' THEN params ELSE ? END,
 		panel_version=CASE WHEN ?='' THEN panel_version ELSE ? END,
 		rule_snapshot=CASE WHEN ?='' THEN rule_snapshot ELSE ? END,
 		updated_at=?
 		WHERE id=?`,
 		c.Name, c.Note,
+		c.Core, c.Core, c.Target, c.Target, c.Scenario, c.Scenario,
 		c.Content, c.Content, c.Content, len(c.Content),
 		c.Hash, c.Hash,
-		c.CoreVersion, c.CoreVersion,
+		c.CoreVersion, c.Core, c.CoreVersion,
 		c.Params, c.Params,
 		c.PanelVersion, c.PanelVersion,
 		c.RuleSnapshot, c.RuleSnapshot,

@@ -216,6 +216,11 @@ type updateConfigReq struct {
 	Content     string  `json:"content"`
 	Params      string  `json:"params"`
 	CoreVersion string  `json:"core_version"`
+	// 覆盖保存（「调整参数」改完内核/目标/场景再存）时，这三项也必须跟着走：
+	// 只更新内容和 params 的话，列表上显示的还是旧内核，用户会以为改没生效。
+	Core     string `json:"core"`
+	Target   string `json:"target"`
+	Scenario string `json:"scenario"`
 }
 
 func (a *Server) handleConfigUpdate(w http.ResponseWriter, r *http.Request) {
@@ -251,6 +256,7 @@ func (a *Server) handleConfigUpdate(w http.ResponseWriter, r *http.Request) {
 
 	c := &store.SavedConfig{
 		ID: id, Name: q.Name, Note: note,
+		Core: q.Core, Target: q.Target, Scenario: q.Scenario,
 		Content: q.Content, Params: q.Params, CoreVersion: q.CoreVersion,
 	}
 	if c.Content != "" {

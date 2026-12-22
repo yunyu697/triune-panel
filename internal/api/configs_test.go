@@ -183,6 +183,47 @@ func TestConfigUpdateOverwritesContent(t *testing.T) {
 	}
 }
 
+// TestConfigUpdateSwitchesCore 「调整参数」允许把内核/目标改成别的再覆盖同一份。
+// 只更新 content 与 params 的话，列表上仍挂着旧内核与旧目标——用户改完看不到变化，
+// 还会以为覆盖失败；漂移判断也会按旧内核去比。
+func TestConfigUpdateSwitchesCore(t *testing.T) {
+	a := newRoleTestServer(t)
+	owner := loginAs(t, a, "admin", "admin")
+	c := saveOne(t, a, owner, "换内核")
+	id := fmt.Sprint(int64(c["id"].(float64)))
+
+	body := map[string]any{
+		"content":      "{\n  \"inbounds\": []\n}\n",
+		"core":         "mihomo",
+		"core_version": "",
+		"target":       "side-router",
+		"scenario":     "custom",
+		"params":       `{"core":"mihomo","target":"side-router","inbound_ids":[3]}`,
+	}
+	w := do(a, owner, "PUT", "/api/configs/"+id, body)
+	if w.Code != 200 {
+		t.Fatalf("覆盖保存应 200，实际 %d: %s", w.Code, w.Body.String())
+	}
+	var got map[string]any
+	_ = json.Unmarshal(w.Body.Bytes(), &got)
+	if got["core"] != "mihomo" || got["target"] != "side-router" {
+		t.Errorf("内核/目标没跟着覆盖，实际 core=%v target=%v", got["core"], got["target"])
+	}
+	if got["core_version"] != "" {
+		t.Errorf("换成 mihomo 后 core_version 该清空，实际 %v", got["core_version"])
+	}
+	if got["scenario"] != "custom" {
+		t.Errorf("场景没跟着覆盖，实际 %v", got["scenario"])
+	}
+
+	// 只改备注的老路径不受影响：没传 core 时不能把内核清成空
+	w = do(a, owner, "PUT", "/api/configs/"+id, map[string]any{"note": "只改备注"})
+	_ = json.Unmarshal(w.Body.Bytes(), &got)
+	if got["core"] != "mihomo" || got["target"] != "side-router" {
+		t.Errorf("只改备注不该动内核/目标，实际 core=%v target=%v", got["core"], got["target"])
+	}
+}
+
 func TestConfigNotFound(t *testing.T) {
 	a := newRoleTestServer(t)
 	owner := loginAs(t, a, "admin", "admin")

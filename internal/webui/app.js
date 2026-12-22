@@ -1668,7 +1668,7 @@ function demoText(path) {
       "  直连端口       123",
       "  私网/特殊段    11 条",
       "",
-      "保存的配置 3 份（其中 1 份落后于当前版本，建议重新生成）",
+      "保存的配置 3 份（其中 1 份落后于当前版本，建议调整参数后重新生成）",
       "",
       "如果某个服务不通，把这段连同体检脚本的输出一起发出来。"
     ].join("\n") + "\n";
@@ -4390,6 +4390,9 @@ async function exportInboundDownload(fmt) {
 let genCatalog = null, genPolicies = {}, genResult = null;
 let genSetOrder = [];
 let genCore = "mihomo", genTarget = "client", genScenario = "", genChecked = {}, genClosed = {};
+/* 正在「按某份已保存配置调整」时记着它是谁：生成后的保存会变成覆盖它。
+   以前这里是「按原参数原样重算」——规则重选不了，用户说「重新生成意义不大」。 */
+let EDIT_CFG = null;
 /* sing-box 各版本的配置结构不同，必须让用户明确选。1.11 与 1.12+ 是两套 JSON：
    1.11 的 DNS 用 address、没有 default_domain_resolver；写错一边内核直接 FATAL。
    1.12/1.13/1.14 实测配置完全一致，所以不要按「每个版本都不一样」去理解。 */
@@ -6609,7 +6612,7 @@ function addCustomSetRow(name, url, beh, pol) {
 let genLast = null, genLastCore = "singbox";
 
 /* buildGenParams 把当前页面上的全部选项收成一个请求体。
-   保存配置时原样存进 params，重新生成时原样发回去——所以「一周后想再生成
+   保存配置时原样存进 params，「调整参数」时按它填回控件——所以「一周后想再生成
    同一份」不用凭记忆把入站、规则集、场景重选一遍。 */
 function buildGenParams() {
   const ids = [...document.querySelectorAll("#gen_inbounds input:checked")].map(i => +i.value);
@@ -6630,7 +6633,7 @@ function buildGenParams() {
   const mir = mirrorArgs();
   body.rule_mirror = mir.mirror || "official";
   if (mir.mirror === "custom") body.rule_mirror_prefix = mir.prefix;
-  // 自动直连节点服务器。存进 params，重新生成时才能还原同一份规则——
+  // 自动直连节点服务器。存进 params，调整参数时才还原同一份规则——
   // 只写进配置正文、不写进参数的话，一周后重跑会悄悄少掉这组防回环规则。
   body.bypass_server = !!$("gen_bypass").checked;
   // 局域网 DNS 每次都带上：服务端不读库、只认请求（与下载源同一套约定），
@@ -7172,13 +7175,13 @@ function renderSavedConfigs() {
       <td class="mono">${fmtBytes(c.size)}</td>
       <td>${escHtml(c.created_by || "—")}</td>
       <td class="muted">${escHtml(c.updated_at || c.created_at || "")}</td>
-      <td class="ta-r">
+      <td><div class="rowact">
         <button class="btn sm" data-act="downloadConfig" data-args="${escJson([c.id])}">下载</button>
-        <button class="btn sm" data-act="regenerateConfig" data-args="${escJson([c.id])}"
-                title="用保存时的参数重新生成，节点变了也不用重新点一遍">重新生成</button>
+        <button class="btn sm" data-act="loadConfigParams" data-args="${escJson([c.id])}"
+                title="把这份配置用过的参数带回生成页：内核、目标、入站、规则集都可以重选，改完生成即可覆盖它">调整参数</button>
         <button class="btn sm" data-act="editConfig" data-args="${escJson([c.id])}">改名</button>
         <button class="btn sm danger need-admin" data-act="deleteConfig" data-args="${escJson([c.id])}">删除</button>
-      </td></tr>`;
+      </div></td></tr>`;
   }).join("") || `<tr><td colspan="8" class="empty">还没有保存的配置。到「配置生成」页生成后点「保存配置」。</td></tr>`;
 
   // 空表在手机上必须放弃 8 列的 min-content 宽度，否则整句被 .tbl-wrap 横向裁掉。
@@ -7211,7 +7214,7 @@ function driftChipHTML(c) {
     : (d.added_count ? `落后 ${d.added_count} 条`
       : (d.removed_count ? `少 ${d.removed_count} 条` : "生成器已更新"));
   const tip = d.unknown
-    ? "这份配置保存时还没记录规则快照，无法判断差在哪，建议重新生成"
+    ? "这份配置保存时还没记录规则快照，无法判断差在哪，建议用「调整参数」重新生成一次"
     : (d.generator_changed && !d.added_count && !d.removed_count
       ? "内置规则没变，但生成器行为变了（嗅探 / TUN / 规则顺序这类），产物会不一样"
       : "点开看多了 / 少了哪几条内置规则");
@@ -7232,14 +7235,14 @@ async function showDrift(id, name) {
     let html = `<p class="muted" style="margin-bottom:10px">生成于 <b>${escHtml(d.panel_version || "未知版本")}</b>，当前面板 <b>${escHtml(d.current_version || "")}</b>。</p>`;
     if (d.unknown) {
       html += `<p>这份配置保存时还没有规则快照（旧版本存的），因此无法列出差异。<br>
-        建议直接用「重新生成」拿到当前版本的规则——不会动你的入站与规则集选择。</p>`;
+        建议点「调整参数」把这份配置带回生成页（入站与规则集都按原样填好，可以改），生成后覆盖它即可拿到当前版本的规则。</p>`;
     } else if (!d.stale) {
       html += `<p class="muted">内置规则与当前版本一致，没有需要补的条目。</p>`;
     } else {
       if (d.generator_changed) {
         html += `<p>这份配置是旧版生成器产出的：内置规则一条不差，但产物的行为变了
           （嗅探端口、TUN MTU、规则顺序这类不在规则行里的设置）。旧产物的表现可能和新版本
-          对不上，重新生成一次就好。</p>`;
+          对不上，用「调整参数」生成一次覆盖它就好。</p>`;
       }
       if ((d.added || []).length) {
         html += `<h4 style="margin:12px 0 6px;font-size:13.5px">当前版本新增 ${d.added.length} 条（你的配置里没有）</h4>${rows(d.added)}`;
@@ -7247,7 +7250,7 @@ async function showDrift(id, name) {
       if ((d.removed || []).length) {
         html += `<h4 style="margin:12px 0 6px;font-size:13.5px">当前版本已移除 ${d.removed.length} 条（你的配置里还留着）</h4>${rows(d.removed)}`;
       }
-      html += `<p class="muted" style="margin-top:12px">点「重新生成」会用保存时的参数重跑一遍，覆盖后这套漂移立刻清零。</p>`;
+      html += `<p class="muted" style="margin-top:12px">点「调整参数」把参数带回生成页，生成后保存即覆盖这份配置，漂移随即清零。</p>`;
     }
     body.innerHTML = html;
   } catch (e) {
@@ -7393,50 +7396,101 @@ function editConfig(id) {
   setTimeout(() => { $("sc_name").focus(); $("sc_name").select(); }, 80);
 }
 
-/* regenerateConfig 用保存时的参数重跑一遍生成。
-   节点/用户可能已经变了，所以结果未必和存的那份一样——先比，再让用户决定
-   覆盖还是放弃，而不是悄悄改掉他几个月前存的东西。 */
-async function regenerateConfig(id) {
+/* loadConfigParams 把一份已保存配置的参数带回生成页，而不是原样重跑。
+   原样重跑的产物和存的那份只差「节点有没有变」，规则一条也改不了——用户想做的是
+   「在这份基础上换个场景/加两条规则」，所以这里只负责把参数填回控件，生成仍由
+   用户点「生成配置」触发，保存时默认覆盖原条目（也能改名另存）。 */
+async function loadConfigParams(id) {
   const c = SAVED_CFGS.find(x => x.id === id);
   if (!c) return;
-  let params;
-  try { params = JSON.parse(c.params || "{}"); } catch(_) { params = null; }
-  if (!params || !Array.isArray(params.inbound_ids) || !params.inbound_ids.length) {
-    toast("这份配置没留下可用的生成参数，无法重新生成", "err");
+  let p;
+  try { p = JSON.parse(c.params || "{}"); } catch(_) { p = null; }
+  if (!p || !Array.isArray(p.inbound_ids) || !p.inbound_ids.length) {
+    toast("这份配置没留下生成参数，无法据此调整；只能下载或删除", "err");
     return;
   }
-  toast("重新生成中…", "info");
-  try {
-    let old, fresh;
-    if (DEMO) {
-      await new Promise(r => setTimeout(r, 500));
-      old = { content: demoGenConfig(c.core, c.target, c.core_version, params.bypass_server) };
-      fresh = { content: demoGenConfig(c.core, c.target, c.core_version, params.bypass_server) };
-    } else {
-      old = await req("/api/configs/" + id);
-      fresh = await req("/api/export/config", { method: "POST", body: params });
+  await loadGen();            // 入站列表、规则集目录、镜像表都要先就位
+  applyGenParams(p);
+  EDIT_CFG = { id: c.id, name: c.name };
+  renderEditChip();
+  goto("gen", "generate");
+  toast("已载入「" + c.name + "」的参数，改完点「生成配置」");
+}
+
+/* applyGenParams 的每一段都对应 generate 页上的一处控件。
+   顺序有讲究：先定内核与目标（决定规则集是否可用），再定规则集与规则，
+   最后才是开关类，否则内核一换，前面勾的规则集会被「上游没有」清掉。 */
+function applyGenParams(p) {
+  // 内核
+  genCore = p.core === "singbox" ? "singbox" : "mihomo";
+  [...$("g_core_seg").children].forEach(x => x.classList.toggle("on", x.dataset.v === genCore));
+  // 目标
+  genTarget = TARGET_LABEL[p.target] ? p.target : "client";
+  [...$("g_target_seg").children].forEach(x => x.classList.toggle("on", x.dataset.v === genTarget));
+  syncSBVerVisibility();
+  syncGenTargetCore();        // momo 会把内核按规则抬成 sing-box
+  genTargetNote();
+  if (genCore === "singbox" && p.core_version) {
+    if (SB_VERS.some(o => o.v === p.core_version)) { genSBVer = p.core_version; renderSBVerSelect(); }
+  }
+  // 入站勾选
+  const want = new Set((p.inbound_ids || []).map(String));
+  $("gen_inbounds").querySelectorAll("input").forEach(i => { i.checked = want.has(i.value); });
+
+  // 规则集：以 sets 为准（场景只是「一次勾一批」的快捷方式）。
+  // 老配置没有 sets 时退回按场景复原，不能把用户当初的勾选清成空。
+  genChecked = {}; genPolicies = {};
+  if (Array.isArray(p.sets) && p.sets.length) {
+    genScenario = "";
+    p.sets.forEach(sp => {
+      genChecked[sp.id] = true;
+      if (sp.policy) genPolicies[sp.id] = sp.policy;
+    });
+    renderSets(); filterSets();
+    $("gen_scn_desc").textContent = "";
+  } else if (p.scenario && p.scenario !== "custom") {
+    applyScenario(p.scenario);
+  } else {
+    genScenario = "";
+    renderSets(); filterSets();
+  }
+
+  // 自定义规则与自定义规则集：覆盖写，不是追加——追加会把上一次的残留带进来
+  $("gen_rules").value = (p.custom_rules || []).join("\n");
+  const box = $("gen_csets");
+  box.innerHTML = "";
+  (p.custom_sets || []).forEach(x => addCustomSetRow(x.name, x.url, x.behavior, x.policy));
+
+  // 规则集下载源
+  const sel = $("gen_mirror");
+  if (sel && p.rule_mirror) {
+    if ([...sel.options].some(o => o.value === p.rule_mirror)) {
+      sel.value = p.rule_mirror;
+      if (p.rule_mirror === "custom") $("gen_mirror_prefix").value = p.rule_mirror_prefix || "";
+      syncMirrorUI();
     }
-    if (old.content === fresh.content) {
-      toast("重新生成完成，内容与保存的版本一致（节点与参数都没变）");
-      return;
-    }
-    const okOverwrite = await ask("配置有变化",
-      `旧版本 ${fmtBytes(old.content.length)} → 新版本 ${fmtBytes(fresh.content.length)}。` +
-      `\n\n覆盖已保存的「${c.name}」？选「取消」则保留原样。`);
-    if (!okOverwrite) { toast("已保留原版本"); return; }
-    if (DEMO) {
-      const t = MDB.savedConfigs.find(x => x.id === id);
-      t.content = fresh.content; t.size = fresh.content.length;
-      t.updated_at = "2026-11-01 10:30:00";
-    } else {
-      await req("/api/configs/" + id, {
-        method: "PUT",
-        body: { content: fresh.content, params: JSON.stringify(params) }
-      });
-    }
-    toast("已覆盖「" + c.name + "」");
-    await loadSavedConfigs();
-  } catch(e){ toast(e.message, "err"); }
+  }
+
+  // 开关类
+  $("gen_bypass").checked = p.bypass_server !== false;
+  $("gen_lan_dns").value = p.lan_dns || "";
+  genOptionChanged();         // 上一次的生成结果与校验结论都不再属于当前控件
+}
+
+/* 编辑态的可见凭据：不说清楚「现在保存会覆盖谁」，用户不敢按保存。 */
+function renderEditChip() {
+  const el = $("gen_edit_chip");
+  if (!el) return;
+  if (!EDIT_CFG) { el.classList.add("hide"); el.innerHTML = ""; return; }
+  el.classList.remove("hide");
+  el.innerHTML = `正在调整已保存的「<b style="color:var(--text)">${escHtml(EDIT_CFG.name)}</b>」：` +
+    `生成后保存会覆盖它 <button class="btn sm ghost" data-act="cancelEditCfg">改为另存</button>`;
+}
+
+function cancelEditCfg() {
+  EDIT_CFG = null;
+  renderEditChip();
+  toast("已取消覆盖，本次保存会新建一份");
 }
 
 /* ---- 保存当前生成结果 ---- */
@@ -7452,15 +7506,17 @@ function defaultConfigName() {
 function openSaveConfig() {
   if (!genLast) return;
   $("mSaveCfg").dataset.editId = "";
-  $("sc_title").textContent = "保存配置";
-  $("sc_ok").textContent = "保存";
-  $("sc_name").value = defaultConfigName();
+  const edit = EDIT_CFG;
+  $("sc_title").textContent = edit ? "覆盖保存" : "保存配置";
+  $("sc_ok").textContent = edit ? "覆盖" : "保存";
+  $("sc_name").value = edit ? edit.name : defaultConfigName();
   $("sc_note").value = "";
   const c = genLast.content || "";
   const lines = (c.match(/\n/g) || []).length + 1;
   $("sc_meta").textContent =
     `${genCore === "singbox" ? "sing-box " + genSBVer : "mihomo"} · ` +
-    `${TARGET_LABEL[genTarget] || genTarget} · ${fmtBytes(c.length)} · ${lines} 行`;
+    `${TARGET_LABEL[genTarget] || genTarget} · ${fmtBytes(c.length)} · ${lines} 行` +
+    (edit ? ` · 将覆盖「${edit.name}」` : "");
   openModal("mSaveCfg");
   setTimeout(() => { $("sc_name").focus(); $("sc_name").select(); }, 80);
 }
@@ -7486,6 +7542,39 @@ async function submitSaveConfig() {
     }
 
     if (!genLast) { toast("先生成配置", "warn"); return; }
+
+    // 覆盖保存：同一份配置在原有 id 上更新内容与参数，不新增条目。
+    // 这条路径替代了原来那个「按原参数原样重跑」的重新生成。
+    if (EDIT_CFG) {
+      const params = JSON.stringify(buildGenParams());
+      const body = {
+        name, params, content: genLast.content,
+        core: genCore, target: genTarget, scenario: genScenario || "custom",
+        core_version: genCore === "singbox" ? genSBVer : ""
+      };
+      if (note) body.note = note;
+      if (DEMO) {
+        const c = MDB.savedConfigs.find(x => x.id === EDIT_CFG.id);
+        if (c) {
+          c.name = name; c.params = params; c.content = genLast.content;
+          c.size = genLast.content.length; c.core_version = body.core_version;
+          c.core = body.core; c.target = body.target; c.scenario = body.scenario;
+          c.updated_at = "2026-11-01 10:30:00";
+        }
+      } else {
+        await req("/api/configs/" + EDIT_CFG.id, { method: "PUT", body });
+      }
+      const was = EDIT_CFG.name;
+      EDIT_CFG = null;
+      renderEditChip();
+      closeModal("mSaveCfg");
+      if (CURRENT !== "gen") goto("gen", "saved");
+      else setVSect("gen", "saved", true);
+      toast("已覆盖「" + was + "」");
+      await loadSavedConfigs();
+      return;
+    }
+
     const params = JSON.stringify(buildGenParams());
     const body = {
       name, note,

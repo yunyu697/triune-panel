@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.3.3 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.3.4 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -1320,6 +1320,10 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
    再外扩 3px（扣 1px 边框），四套皮肤一致（baseline 探针 B2，152 处）。
    表格没有理由比卡片内边界更宽，归零。 */
 .tbl-wrap{overflow-x:auto;margin:0;border-radius:var(--r-lg)}
+/* 行内动作条：按钮之间靠 gap，不靠空白节点。
+   以前四个按钮用空格隔开，列宽差几个像素就有一个被挤到下一行——
+   「删除」单独掉下去、还右对齐，看起来像另一组操作。 */
+.rowact{display:flex;gap:6px;justify-content:flex-end;flex-wrap:nowrap}
 /* 规则条件串（domain=xxx → 出站）是机器文本，不含空格，靠 normal 断行永远压不住。
    这条不跟皮肤走：它是内容形态的约束，不是装饰，四个皮肤都必须生效。 */
 .ob-rule .ob-cond{min-width:0;overflow-wrap:anywhere}
@@ -5499,6 +5503,8 @@ html body .card table td:first-child{padding-left:0}
       </div>
 
       <div class="card" data-vsect="generate">
+        <!-- 编辑态：从「已保存」点「调整参数」进来时出现，说明保存会覆盖谁。 -->
+        <p class="muted hide" id="gen_edit_chip" style="font-size:12.5px;margin:0 0 10px"></p>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <button class="btn primary" data-act="genGenerate">生成配置</button>
           <button class="btn" id="gen_dl" data-act="genDownload" disabled>下载文件</button>
