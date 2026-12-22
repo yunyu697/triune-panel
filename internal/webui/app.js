@@ -9989,10 +9989,12 @@ function renderOutbounds(j) {
   const upList = servers.map(x => x.address).filter(Boolean);
   const up = upList.slice(0, 2).join(" · ");
   $("ob_dns_src").textContent = j.dns ? (j.dns_imported ? "来自导入配置" : "面板渲染") : "无 dns 段";
-  $("ob_dns_kv").innerHTML = `
-    <div class="kv"><span class="k">上游</span><span class="v">${escHtml(up || "内核默认（系统 DNS）")}</span></div>
-    <div class="kv"><span class="k">上游条数</span><span class="v">${upList.length || "—"}</span></div>
-    <div class="kv"><span class="k">命中统计</span><span class="v muted" style="font-family:var(--font)">当前内核不提供</span></div>`;
+  // 没有 dns 段时三行 KV 里两行是「—」，读者还是不知道内核按什么解析。
+  // 一行说清结论，比三行占位有用。命中统计与「活跃连接」卡重复，不在这里再说一次。
+  $("ob_dns_kv").innerHTML = j.dns
+    ? `<div class="kv"><span class="k">上游</span><span class="v">${escHtml(up || "系统 DNS")}</span></div>
+    <div class="kv"><span class="k">上游条数</span><span class="v">${upList.length}</span></div>`
+    : `<div class="kv"><span class="k">上游</span><span class="v">系统 DNS</span></div>`;
 
   // 命中明细：交给内核的连接列表。旧实现在这里写死「当前内核不记录逐条命中」，
   // 那只对 xray 成立——mihomo / sing-box 都记，写了会让人白跑一趟日志。
@@ -10033,20 +10035,26 @@ function renderConnections(j) {
   // 表体一变就要重算要不要横滚提示：进页那一刻表是空的，算过一次「不用滑」，
   // 数据填进来后如果变宽，提示不该缺席；窄屏列已收窄不溢出时，提示也不该留着骗人。
   const settle = () => { try { markScrollableTables(); } catch (e) {} };
+  // 没有行可列时表头只是指着一片空白，给卡挂 is-empty 让 CSS 收掉 thead。
+  const hitsCard = body.closest(".ob-hits");
+  const markEmpty = (isEmpty) => { if (hitsCard) hitsCard.classList.toggle("is-empty", isEmpty); };
   if (!j.supported) {
     // 状态词跟着 reason 走：「内核不提供」「没开统计」「读不到」是三件不同的事，
     // 三种都写「读不到明细」，会把「去设置里开一下开关」这种情况藏起来。
     sub.textContent = j.reason === "core" ? "内核不提供"
       : j.reason === "stats-off" ? "没开流量统计" : "读不到明细";
+    markEmpty(true);
     body.innerHTML = `<tr><td colspan="5" class="muted">${escHtml(j.note || "读不到连接列表。")}</td></tr>`;
     settle(); return;
   }
   if (!items.length) {
+    markEmpty(true);
     sub.textContent = "当前没有活跃连接";
     body.innerHTML = `<tr><td colspan="5" class="muted">现在没有活跃连接。这里只列「还活着」的连接，
       请求一结束就不在了——要抓某一下，刷新的时机比时间范围更重要。</td></tr>`;
     settle(); return;
   }
+  markEmpty(false);
   sub.textContent = items.length + " 条 · 内核记录";
   body.innerHTML = items.map(it => {
     // 「嗅探」是备注不是标签：它说明域名是补回来的，不是客户端给的。
@@ -12556,12 +12564,15 @@ async function loadAdmins() {
       const roleTxt = ROLE_LABEL[a.role] || a.role;
       const self = a.username === ME.user;
       const ops = [];
+      // 操作列只有一个「—」时，卡片形态下整格收掉（见 .adm-tbl td.ops-empty）。
+      let opsEmpty = false;
       if (a.role !== "owner") {
         ops.push(`<button class="btn sm" data-act="toggleAdmin" data-args="${escJson([a.id,!a.enabled])}">${a.enabled ? "停用" : "启用"}</button>`);
         ops.push(`<button class="btn sm" data-act="resetAdminPassword" data-args="${escJson([a.id,a.username])}">重置密码</button>`);
         ops.push(`<button class="btn sm danger need-admin" data-act="deleteAdmin" data-args="${escJson([a.id,a.username])}">删除</button>`);
       } else {
         ops.push('<span class="muted" style="font-size:12px" title="所有者账号不可停用、不可删除">—</span>');
+        opsEmpty = true;
       }
       /* 6 列（稿 750）：账号 / 角色 / 状态 / 两步验证 / 上次登录 / 操作。
          状态与「两步验证」都走中性徽章，只有「未开启」上琥珀——8 行里让人抬眼的
@@ -12572,7 +12583,7 @@ async function loadAdmins() {
         <td>${a.enabled ? '<span class="badge b-idle">正常</span>' : '<span class="badge b-idle">已禁用</span>'}</td>
         <td>${a.has_totp ? '<span class="badge b-idle">已开启</span>' : '<span class="badge b-warn"><i></i>未开启</span>'}</td>
         <td class="muted ta-r" style="font-size:12px">${a.last_login ? escHtml(a.last_login) : "—"}</td>
-        <td class="ta-r">${ops.join(" ")}</td></tr>`;
+        <td class="ta-r${opsEmpty ? " ops-empty" : ""}">${ops.join(" ")}</td></tr>`;
     }).join("");
     // 表格是刚写进去的：卡片形态要靠 labelize 把 thead 文字抄成 data-th。
     labelize();
@@ -12663,7 +12674,7 @@ async function loadSessions() {
       // UA 全文放 title：设备名是压缩过的，排查异常登录时原文有用
       return `<tr>
         <td title="${escHtml(s.ua || "")}"><b>${escHtml(s.device)}</b>${s.current ? ' <span class="muted" style="font-size:11px">（当前）</span>' : ""}</td>
-        <td>${escHtml(s.user)} <span class="muted" style="font-size:11px">${roleTxt}</span></td>
+        <td>${escHtml(s.user)}<span class="muted" style="font-size:11px"> · ${roleTxt}</span></td>
         <td class="mono" style="font-size:12px">${escHtml(s.ip || "—")}</td>
         <td class="muted" style="font-size:12px">${escHtml(s.created || "—")}</td>
         <td class="muted" style="font-size:12px">${escHtml(s.last_seen || "—")}</td>
