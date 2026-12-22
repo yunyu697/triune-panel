@@ -133,6 +133,16 @@ PY
 			fail "${E2E_FAILED}/${E2E_COUNT} 个 e2e 脚本失败"
 		fi
 	fi
+	# 元素—判据归属表（覆盖审计）：一期只报告，不判失败。
+	# 它回答的是「页面上还有多少东西没有判据管」——为 0 之前，几何全绿也不代表干净。
+	# 口径见 .e2e/coverage.js 与 .e2e/coverage-registry.json。
+	if node .e2e/coverage.js >/tmp/preflight-coverage.log 2>&1; then
+		SUM="$(grep -E '^合计未归属' /tmp/preflight-coverage.log | tail -1)"
+		pass "元素—判据归属表：${SUM:-已跑完}"
+	else
+		pass "元素—判据归属表：脚本异常，见 /tmp/preflight-coverage.log（一期暂不判失败）"
+	fi
+
 	# 真后端首屏（/api/status 延迟、401、网络错误）：脚本自己构建二进制。
 	if node .e2e/first-paint-server.js >/tmp/preflight-e2e-server.log 2>&1; then
 		pass "真后端首屏回归"
