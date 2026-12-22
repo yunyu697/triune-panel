@@ -292,6 +292,12 @@ func (a *Server) inboundToNode(in *model.Inbound, c *model.Client, host string) 
 	if in.TLS == "reality" {
 		a.completeRealityNode(n, in)
 	}
+	// 自签证书必须让客户端「允许不安全证书」，否则链接一切正常、一连就断在
+	// 证书校验上（客户端只报 TLS 失败，用户对不上「证书是自签的」这件事）。
+	// 判的是证书文件本身，不是它放在哪个目录：用户完全可以把自签证书抄到别处去填。
+	if in.TLS == "tls" && link.SelfSigned(core.Field(in.Settings, "certificate_path")) {
+		n.Insecure = true
+	}
 	if n.Security == "" {
 		n.Security = "none"
 	}

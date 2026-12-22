@@ -38,14 +38,25 @@ func GenLink(n *Node) string {
 		if n.Security == "reality" && q.Get("fp") == "" {
 			q.Set("fp", "chrome")
 		}
-		cred := n.Cred
-		if n.Protocol == "tuic" && strings.Contains(n.Cred, ":") {
-			// tuic: uuid:password
-			cred = n.Cred
+		cred := url.User(n.Cred)
+		if n.Protocol == "tuic" {
+			// tuic 的 userinfo 是 uuid:password 两段；用 url.User 塞带冒号的字符串
+			// 会被转义成 uuid%3Apass，客户端会把整串当成 uuid。
+			uuid, pass := TuicCred(n.Cred)
+			cred = url.UserPassword(uuid, pass)
+		}
+		if n.Insecure {
+			// 参数名按客户端约定分两套：hysteria2/tuic/anytls 用 insecure，
+			// vless/trojan 用 allowInsecure（v2rayN / NekoBox 认这个）。
+			if n.Protocol == "tuic" || n.Protocol == "anytls" {
+				q.Set("insecure", "1")
+			} else {
+				q.Set("allowInsecure", "1")
+			}
 		}
 		u := url.URL{
 			Scheme:   n.Protocol,
-			User:     url.User(cred),
+			User:     cred,
 			Host:     joinHostPort(n.Host, n.Port),
 			RawQuery: q.Encode(),
 			Fragment: n.Name,
@@ -53,6 +64,11 @@ func GenLink(n *Node) string {
 		return u.String()
 	case "hysteria2":
 		q := urlValues(n)
+		// 自签证书：链接必须带 insecure=1。不带的表现是「客户端导入成功、一连接就失败」，
+		// 客户端只说 TLS 失败，用户根本对不上「证书是自签的」这件事。
+		if n.Insecure {
+			q.Set("insecure", "1")
+		}
 		u := url.URL{
 			Scheme:   "hysteria2",
 			User:     url.User(n.Cred),
@@ -198,18 +214,21 @@ func ToClash(n *Node) (map[string]any, error) {
 		if n.SNI != "" {
 			p["sni"] = n.SNI
 		}
+		if n.Insecure {
+			p["skip-cert-verify"] = true
+		}
 		return p, nil
 	case "tuic":
-		cred := strings.SplitN(n.Cred, ":", 2)
+		uuid, pass := TuicCred(n.Cred)
 		p := map[string]any{
 			"name": name, "type": "tuic", "server": n.Host, "port": n.Port,
-			"uuid": cred[0], "password": "", "udp": true,
-		}
-		if len(cred) == 2 {
-			p["password"] = cred[1]
+			"uuid": uuid, "password": pass, "udp": true,
 		}
 		if n.SNI != "" {
 			p["sni"] = n.SNI
+		}
+		if n.Insecure {
+			p["skip-cert-verify"] = true
 		}
 		return p, nil
 	}
@@ -273,13 +292,10 @@ func ToSingboxOutbound(n *Node) (map[string]any, error) {
 		applyTLSOut(o, n)
 		return o, nil
 	case "tuic":
-		cred := strings.SplitN(n.Cred, ":", 2)
+		uuid, pass := TuicCred(n.Cred)
 		o := map[string]any{
 			"type": "tuic", "tag": name, "server": n.Host, "server_port": n.Port,
-			"uuid": cred[0], "password": "",
-		}
-		if len(cred) == 2 {
-			o["password"] = cred[1]
+			"uuid": uuid, "password": pass,
 		}
 		applyTLSOut(o, n)
 		return o, nil
@@ -292,6 +308,10 @@ func applyTLS(p map[string]any, n *Node) {
 		p["tls"] = true
 		if n.SNI != "" {
 			p["servername"] = n.SNI
+		}
+		// 自签证书：mihomo 认 skip-cert-verify，不认 insecure。
+		if n.Insecure && n.Security != "reality" {
+			p["skip-cert-verify"] = true
 		}
 		if n.Security == "reality" {
 			p["reality-opts"] = map[string]any{
@@ -359,10 +379,17 @@ func applyNet(p map[string]any, n *Node) error {
 }
 
 func applyTLSOut(o map[string]any, n *Node) {
+	// 自签证书必须显式允许：sing-box 客户端不给 insecure 时一律按系统根证书校验。
 	if n.Security == "tls" || n.Security == "reality" {
 		tls := map[string]any{"enabled": true}
 		if n.SNI != "" {
 			tls["server_name"] = n.SNI
+		}
+		if n.Insecure {
+			// 只对 TLS 生效；reality 用的是公钥自证，不该带这个。
+			if n.Security != "reality" {
+				tls["insecure"] = true
+			}
 		}
 		if n.Security == "reality" {
 			tls["reality"] = map[string]any{

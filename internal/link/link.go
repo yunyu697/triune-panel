@@ -28,6 +28,10 @@ type Node struct {
 	Path     string
 	Extra    map[string]any `json:"extra,omitempty"` // 其余参数原样保留
 	Raw      string         `json:"raw"`             // 原始链接
+	// Insecure 表示服务端用的是自签证书：客户端必须显式允许不安全证书，
+	// 否则握手断在「验证证书」这一步，用户看到的是「端口有监听、节点一连就失败」。
+	// 由服务端在导出时按证书本身判定后写入，不从链接里解析。
+	Insecure bool `json:"insecure,omitempty"`
 }
 
 // Parse 解析单条分享链接。

@@ -164,6 +164,16 @@ func (a *Server) handleInboundExport(w http.ResponseWriter, r *http.Request) {
 		nodes = append(nodes, n)
 	}
 
+	// 自签证书的另一半说明：链接里已经带了「允许不安全」，但用户有权知道为什么。
+	// 不说的话，客户端那边允许了不安全却不知道为什么，换台设备又忘一次。
+	if len(nodes) > 0 && nodes[0].Insecure {
+		if notice != "" {
+			notice += " "
+		}
+		notice += "证书是自签的：客户端必须允许不安全证书（链接里已带 insecure / allowInsecure，" +
+			"Clash 里是 skip-cert-verify）。要让客户端正常校验证书，请换一张受信任的证书（ACME 或你自己的 CA）。"
+	}
+
 	name := in.Name
 	if name == "" {
 		name = fmt.Sprintf("inbound-%d", in.ID)

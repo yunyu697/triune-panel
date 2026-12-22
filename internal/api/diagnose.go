@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"triune/internal/core"
+	"triune/internal/link"
 	"triune/internal/model"
 	"triune/internal/update"
 )
@@ -98,6 +99,25 @@ func (a *Server) diagnoseInbound(in *model.Inbound) []checkItem {
 	// 4. TLS 握手（仅 TCP 类协议且配置了 TLS）
 	if !udpProto && (in.TLS == "tls" || in.TLS == "reality") {
 		checks = append(checks, probeTLS(in))
+	}
+
+	// 4.5 证书信任：自签证书是「本机全绿、客户端连不上」最典型的一层。
+	// 端口有监听、内核在跑、TLS 也能握上（本机自检跳过校验），可客户端一验证就断；
+	// 用户拿到的只有一句「TLS 失败」。这里必须把原因和已经做出的补偿说清楚。
+	if in.TLS == "tls" {
+		certPath := core.Field(in.Settings, "certificate_path")
+		switch {
+		case certPath == "":
+			checks = append(checks, checkItem{Name: "证书信任", OK: false,
+				Detail: "TLS 入站没有填证书路径 —— 内核会拒绝启动（missing certificate）"})
+		case link.SelfSigned(certPath):
+			checks = append(checks, checkItem{Name: "证书信任", OK: true, Warn: true,
+				Detail: "证书是自签的：客户端必须允许不安全证书。导出的链接已自动带 insecure=1" +
+					"（vless/trojan 是 allowInsecure=1，Clash 是 skip-cert-verify）；要免掉这一步请换受信任证书"})
+		default:
+			checks = append(checks, checkItem{Name: "证书信任", OK: true,
+				Detail: "证书由 CA 签发，客户端可正常校验（SNI 需与证书里的一致）"})
+		}
 	}
 
 	// 5. 公网可达（TCP 类才有意义）
