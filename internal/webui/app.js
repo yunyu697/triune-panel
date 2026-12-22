@@ -3906,7 +3906,7 @@ function renderClients() {
     const sw = m
       ? (c.enabled ? '<span class="badge b-ok">启用</span>' : '<span class="badge b-idle">停用</span>')
       : `<label class="sw"><input type="checkbox" ${c.enabled?"checked":""} data-act="toggleClient" data-args="${escJson([c.id])}" data-el="checked"><i></i></label>`;
-    const more = m ? "" : `<details class="cl-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="cl-more-list">
+    const more = m ? "" : `<details class="cl-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="cl-more-list" data-more-panel="cl">
       <button class="btn sm" title="复制这条用户的完整凭据，便于手工导入客户端" data-act="copyCred" data-args="${escJson([c.credential])}">复制凭据</button>
       <button class="btn sm" title="生成订阅/节点二维码，手机扫码即用" data-act="userQRSub" data-args="${escJson([c.sub_token,c.name])}">二维码</button>
       <button class="btn sm" title="重置后旧订阅链接立即失效" data-act="resetSubToken" data-args="${escJson([c.id])}">重置订阅</button>
@@ -4092,7 +4092,7 @@ function renderInbounds() {
       <td class="ta-r num" data-col="down">${i.down ? escHtml(fmtBytes(i.down)) : '<span class="muted">—</span>'}</td>
       <td data-col="st"${coreOk ? "" : ` title="运行态：${escHtml(i.core)} 还没安装，这条入站现在无法应用"`}>${st}</td>
       <td class="ta-r ib-acts" data-col="acts"><button class="btn sm" data-act="openInboundModal" data-args="${escJson([i.id])}">编辑</button>
-        <details class="ib-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="ib-more-list">
+        <details class="ib-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="ib-more-list" data-more-panel="ib">
         <button class="btn sm" data-act="openCheckModal" data-args="${escJson([i.id])}" title="检测进程/端口/TLS/防火墙">自检</button>
         ${i.enabled && !i.draft ? `<button class="btn sm" data-act="openSwitchModal" data-args="${escJson([i.id])}">切换内核</button>` : ""}
         ${i.draft ? `<button class="btn sm" data-act="promoteInbound" data-args="${escJson([i.id])}">取消草稿</button>` : ""}

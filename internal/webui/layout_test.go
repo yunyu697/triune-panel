@@ -825,9 +825,20 @@ func TestMoreMenuLeavesClippingChain(t *testing.T) {
 			t.Errorf("面板又回到 td 里了（%s）：会被 td 的 overflow:hidden 裁掉", bad)
 		}
 	}
-	// 窄档必须是就地展开：浮层在卡片化后被夹在同一列里，必然压住本行开关
+	// 触发器不许撑满整行：一撑满就把「编辑」留在上一行、自己单独成行，
+	// 「编辑」与「收起」从此不在同一条线上。菜单要整行、触发器不要，只有分开摆才行。
+	for _, bad := range []string{
+		"details.ib-more[open]{display:block;width:100%",
+		"details.cl-more[open]{display:block;width:100%",
+	} {
+		if strings.Contains(css, bad) {
+			t.Errorf("触发器又被撑满整行了（%s）：「编辑」会被挤到上一行", bad)
+		}
+	}
+	// 窄档必须是就地展开：浮层在卡片化后被夹在同一列里，必然压住本行开关。
+	// 菜单挂在触发器下方、按文案给足宽度（四字动作放得下），不跟着触发器窄下去。
 	for _, want := range []string{
-		"position:static;display:flex;flex-direction:column;width:100%;min-width:0;margin-top:6px",
+		"position:static;display:flex;flex-direction:column;width:100%;min-width:168px;margin-top:6px",
 		"#pop-menu{display:none!important}",
 	} {
 		if !strings.Contains(css, want) {
