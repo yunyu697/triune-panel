@@ -9226,7 +9226,7 @@ function drawFlowChart(cv, points, tipEl) {
   const empty = !points || !points.length || points.every(p => !p.up && !p.down);
   // 概览首卡的类是 .card.ov-card，`closest(".wb-card")` 在这里返回 null，
   // 于是 .is-empty 从来没挂上过，空态那套收高度的规则一直没生效。
-  const card = cv.closest(".wb-card, .ov-card");
+  const card = cv.closest(".wb-card, .ov-card, .ap-card");
   if (card) card.classList.toggle("is-empty", empty);
   // 概览首卡：画布吃掉卡里的剩余高度（稿要求这张卡吸收剩余高度）。
   // 高度从 .ov-cb 量，不从画布自己的父层量——父层高度由画布撑开，量它就成了循环。
@@ -9251,7 +9251,9 @@ function drawFlowChart(cv, points, tipEl) {
     if (ovH < 60) ovH = 0;
   }
   // 兜底不再回 268：容器装不下时画 120，宁可矮一点也不能画到卡外。
-  const s = chartSetup(cv, ovH || (cv.id === "ov_chart" ? (empty ? 84 : 120) : 236)); if (!s) return;
+  // 空态按内容给高度：236 的空画布配上面那句「这段时间还没有流量」，
+  // 在手机上就是半屏空白。
+  const s = chartSetup(cv, ovH || (cv.id === "ov_chart" ? (empty ? 84 : 120) : (empty ? 96 : 236))); if (!s) return;
   const { ctx, W } = s;
   const H = s.H;
   if (!points || !points.length) return;
@@ -9775,7 +9777,8 @@ function renderOvKv() {
     bd.innerHTML = [
       run ? `<span class="badge b-ok">${run} 运行中</span>` : "",
       stop ? `<span class="badge b-idle">${stop} 已停止</span>` : "",
-    ].filter(Boolean).join(" ") || `<span class="badge b-idle">未配置</span>`;
+      // 「未配置」读成「配置有问题」；这里其实是「没有可用的内核二进制，也没有在跑的」。
+    ].filter(Boolean).join(" ") || `<span class="badge b-idle">未装内核</span>`;
   }
   const driftDirty = (OV.driftDirty || []).length;
   const rows = [

@@ -798,6 +798,11 @@ details .card-actions{margin:14px 0 0;padding:12px 0 0;border-radius:0}
 .wb-card.is-empty .wb-head{margin-bottom:8px}
 .wb-card.is-empty .chart-wrap{margin-top:2px}
 .wb-card.is-empty .mini-stats{display:none}
+/* 趋势卡（.ap-card）同一个道理：没有曲线时两颗色点没有信息量，只会把卡撑高。 */
+.tr-legend{display:flex;gap:18px;margin-top:10px}
+/* 内联样式会把这条盖掉，所以间距搬到类里，空态才有机会隐藏它 */
+.ap-card.is-empty .tr-legend{display:none}
+.ap-card.is-empty .chart-wrap canvas{max-height:96px}
 .chart-wrap canvas{width:100%;max-width:100%;display:block}
 /* data-fill：画布吃掉容器剩余高度（概览首卡）。高度由 flex 决定，不由画布决定，
    否则「画布 268 → 卡片 268+ → 再按卡片算画布」会越画越高。 */
@@ -1799,6 +1804,11 @@ body[data-overlay] .toasts{top:auto;bottom:calc(124px + env(safe-area-inset-bott
   z-index:200;display:flex;flex-direction:column;gap:9px;pointer-events:none}
 /* 手机横幅：左右各留 12px，别让长提示（导入结果、错误信息）顶出屏幕 */
 @media (max-width:640px){.toasts{left:12px;right:12px}.toast{max-width:none}}
+/* 窄屏的顶栏和页签都贴在顶部，toast 从 18px 落下来会正压住页签与搜索框；
+   底部导航条是这块屏幕上唯一没被内容占用的带状区域。高度由 JS 量进 --nav-h。 */
+@media (max-width:760px){
+  .toasts{top:auto;bottom:calc(var(--nav-h,60px) + 12px + env(safe-area-inset-bottom))}
+}
 .toast{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acc);
   box-shadow:var(--shadow-lg);border-radius:var(--r-lg);padding:11px 16px;font-size:13.5px;max-width:400px;
   animation:toastIn .28s cubic-bezier(.34,1.3,.5,1)}
@@ -2037,6 +2047,8 @@ canvas{display:block;width:100%}
 .ov-ch .ov-r{margin-left:auto;display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .ov-cb{display:flex;flex-direction:column;flex:1;min-height:0}
 .ov-stats{display:flex;gap:24px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+/* 没有流量时「区间合计 0 · 日均 0 · 暂无峰值」全是零，连分隔线一起收掉。 */
+.ov-card.is-empty .ov-stats{display:none}
 .ov-stats .ms-l{font-size:11.5px;color:var(--muted);line-height:1.4}
 .ov-stats .ms-v{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 /* 内核卡与流量卡等高（稿：双卡 1:1 吸收剩余高度）。等高之后右卡必然多出空白，
@@ -2076,6 +2088,8 @@ canvas{display:block;width:100%}
      末行落在卡底 769 以下的 786–821，正好被底部导航切成半行）。 */
   .ov-pair>.ov-card,
   .ov-pair.pair-empty>.ov-card{flex:0 0 auto;min-height:220px}
+  /* 220 是给 6 行 KV 卡防裁用的；空态流量卡只有一句说明，再钉 220 就是空白。 */
+  .ov-pair.pair-empty>.ov-card.is-empty{min-height:0}
 }
 .wb-more-btn{display:flex;align-items:center;gap:10px;width:100%;cursor:pointer;
   text-align:left;color:var(--text);font:inherit;
@@ -5047,7 +5061,7 @@ html body .card table td:first-child{padding-left:0}
         <div class="ap-log-h"><b>每日流量趋势</b><span class="muted" id="tr_range_note">近 30 天</span>
           <span class="muted" id="tr_src" title="官方 sing-box 的 clash API 不输出 user 字段，每用户流量按入站归属统计：仅当入站只关联一个用户时准确，存活不足一个采样周期的极短连接可能漏计。xray 内核使用累计计数，无此问题。">· 按入站归属统计</span><span class="spacer"></span><span class="muted" id="tr_total"></span></div>
         <div class="chart-wrap"><canvas id="tr_chart"></canvas><div class="chart-tip" id="tr_tip"></div></div>
-        <div class="tr-legend" style="display:flex;gap:18px;margin-top:10px">
+        <div class="tr-legend">
           <span class="muted"><span style="display:inline-block;width:10px;height:10px;background:var(--chart-up);border-radius:3px"></span> 上行</span>
           <span class="muted"><span style="display:inline-block;width:10px;height:10px;background:var(--chart-down);border-radius:3px"></span> 下行</span>
         </div>
