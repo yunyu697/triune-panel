@@ -1,0 +1,80 @@
+{
+  "_doc": "对齐族清单：一族一项，写明判哪个轴、锚点是什么、样本下限、为什么某些族不判水平。族一扩大（新类名/新页面）必须回来登记，未归族的样本由 align-audit 直接报错，不算通过。 族按数组顺序优先认领：专族在前、泛族在后；泛族必须写 exclude 把专族对象让出去。",
+  "_source": "量法与 UFA scripts/control-centering.mjs 同源（innerBox / 内容联合矩形 / 容差 0.75）；本文件只决定「谁是族、判哪个轴」。",
+  "tolerance": 0.75,
+  "families": [
+    {
+      "id": "nav-row",
+      "desc": "侧栏导航项：内容左起（设计），只判垂直居中对齐",
+      "selector": ".nav-item, .nv, [data-vsec-go].seg, .seg button",
+      "need": "text",
+      "axis": "y",
+      "minSamples": 6
+    },
+    {
+      "id": "fold-bar",
+      "desc": "整宽折叠条：左起标题 + 右侧箭头，只判垂直",
+      "selector": ".wb-more-btn",
+      "need": "text",
+      "axis": "y",
+      "minSamples": 1
+    },
+    {
+      "id": "summary-row",
+      "desc": "折叠摘要（含行内「更多」）：文字左起 + 右侧箭头由伪元素画，水平不判，只判垂直",
+      "selector": "details > summary",
+      "need": "text",
+      "axis": "y",
+      "minSamples": 4
+    },
+    {
+      "id": "todo-row",
+      "desc": "待办行：图标+文字左起 + 右侧动作，只判垂直",
+      "selector": ".todo-row",
+      "need": "text",
+      "axis": "y",
+      "minSamples": 1
+    },
+    {
+      "id": "th-sort",
+      "desc": "表头排序钮：文字与箭头分列两端，水平不居中（设计），只判垂直",
+      "selector": ".th-sort",
+      "need": "text",
+      "axis": "y",
+      "minSamples": 2
+    },
+    {
+      "id": "search-like",
+      "desc": "搜索框形态的按钮：图标左、提示文字左起、快捷键右，水平不判（不是居中按钮）",
+      "selector": ".cmd-trigger",
+      "need": "text",
+      "axis": "y",
+      "minSamples": 1
+    },
+    {
+      "id": "tab",
+      "desc": "页签：文字与计数徽标的联合矩形居中于页签盒",
+      "selector": ".tabs button, .ap-tabs button, [data-vsec-go], .vsec-seg button",
+      "need": "text",
+      "axis": "xy",
+      "minSamples": 2
+    },
+    {
+      "id": "btn-label",
+      "desc": "纯文字按钮：内部只有文本节点，标签应在内容盒里居中",
+      "selector": "button, .btn",
+      "need": "no-element-child",
+      "axis": "xy",
+      "minSamples": 4
+    },
+    {
+      "id": "btn-icon-label",
+      "desc": "图标+文字按钮：图标与文字的联合矩形居中",
+      "selector": "button, .btn, summary",
+      "need": "has-svg",
+      "axis": "xy",
+      "minSamples": 2,
+      "exclude": ".cmd-trigger, .nav-item"
+    }
+  ]
+}

@@ -4090,7 +4090,7 @@ function renderInbounds() {
       <td class="ta-r num" data-col="users">${i.users ? `<button class="ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
         title="看绑定到这条入站的用户">${i.users}</button>` : '<span class="muted">—</span>'}</td>
       <td class="ta-r num" data-col="down">${i.down ? escHtml(fmtBytes(i.down)) : '<span class="muted">—</span>'}</td>
-      <td data-col="st">${st}${coreOk ? "" : ` <span class="badge b-warn" title="运行态：${escHtml(i.core)} 还没安装，这条入站现在无法应用">内核未装</span>`}</td>
+      <td data-col="st"${coreOk ? "" : ` title="运行态：${escHtml(i.core)} 还没安装，这条入站现在无法应用"`}>${st}</td>
       <td class="ta-r ib-acts" data-col="acts"><button class="btn sm" data-act="openInboundModal" data-args="${escJson([i.id])}">编辑</button>
         <details class="ib-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="ib-more-list">
         <button class="btn sm" data-act="openCheckModal" data-args="${escJson([i.id])}" title="检测进程/端口/TLS/防火墙">自检</button>
@@ -12558,7 +12558,7 @@ async function loadAdmins() {
         ops.push(`<button class="btn sm" data-act="resetAdminPassword" data-args="${escJson([a.id,a.username])}">重置密码</button>`);
         ops.push(`<button class="btn sm danger need-admin" data-act="deleteAdmin" data-args="${escJson([a.id,a.username])}">删除</button>`);
       } else {
-        ops.push('<span class="muted" style="font-size:12px">受保护</span>');
+        ops.push('<span class="muted" style="font-size:12px" title="所有者账号不可停用、不可删除">—</span>');
       }
       /* 6 列（稿 750）：账号 / 角色 / 状态 / 两步验证 / 上次登录 / 操作。
          状态与「两步验证」都走中性徽章，只有「未开启」上琥珀——8 行里让人抬眼的
@@ -12644,9 +12644,9 @@ async function loadSessions() {
   try {
     const list = await req("/api/sessions");
     SESS = Array.isArray(list) ? list : [];
+    /* 会话数只留一处：设备卡头写着「N 个在线会话」，下面是明细。
+       账号条再放一个「活跃会话 N 个」是同一件事的第二遍。 */
     $("sess_count").textContent = SESS.length ? SESS.length + " 个在线会话" : "";
-    const abSess = $("ab_sess");
-    if (abSess) abSess.textContent = SESS.length ? SESS.length + " 个" : "—";
     if (!SESS.length) {
       tb.innerHTML = '<tr><td colspan="6" class="muted">暂无在线会话</td></tr>';
       return;
