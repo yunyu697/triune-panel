@@ -2,6 +2,7 @@ package webui
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 )
@@ -956,5 +957,54 @@ func TestDiagInstructionsStayFolded(t *testing.T) {
 	}
 	if strings.Contains(card, `<details class="hint-more"`) {
 		t.Error("排障卡仍有展开组：说明应直接收进问号")
+	}
+}
+
+// TestInboundStatusIsAControl 状态列必须是能改的开关，不是只读徽标。
+//
+// 「这条入站停用了，我要怎么启用」——写成 `<span class="badge">停用</span>`
+// 时页面上没有答案，只能去猜「编辑」弹窗里有没有开关；实测用户就是卡在这里。
+// 所以状态列只允许两种形态：草稿徽标，或挂 data-act="toggleInbound" 的 .sw 开关。
+func TestInboundStatusIsAControl(t *testing.T) {
+	js, err := os.ReadFile("app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(js)
+	// 只看入站行的状态格模板：用户表那边「徽标 + 开关」是另一套写法，不该被牵连。
+	i := strings.Index(s, "const st = i.draft")
+	if i < 0 {
+		t.Fatal("找不到入站状态格的模板（const st = i.draft）")
+	}
+	seg := s[i:]
+	if j := strings.Index(seg, "<tr>"); j > 0 {
+		seg = seg[:j]
+	}
+	if strings.Contains(seg, "badge b-idle") {
+		t.Fatal(`状态列又退回只读徽标：用户找不到「怎么启用」，必须是 .sw 开关`)
+	}
+	for _, want := range []string{
+		`data-act="toggleInbound"`,
+		`class="sw"`,
+		`data-el="checked"`,
+	} {
+		if !strings.Contains(seg, want) {
+			t.Fatalf("入站状态开关缺少 %q", want)
+		}
+	}
+	// 只发 enabled 一个键：整行回传会把没动过的 settings/tls 一起写回。
+	if strings.Contains(s, `inb.enabled = en; await req("/api/inbounds/"+id, { method:"PUT", body:inb });`) {
+		t.Fatal("入站开关又整行回传了：只能用部分更新 body:{enabled}")
+	}
+	if !strings.Contains(s, `body:{ enabled: !!en }`) {
+		t.Fatal("入站开关必须走部分更新 body:{ enabled: !!en }")
+	}
+	// 按钮文字默认居中：不能依赖「宽度刚好够」。
+	html, err := os.ReadFile("index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(html), `justify-content:center;text-align:center;gap:6px`) {
+		t.Fatal("按钮基类必须显式居中（justify-content:center），否则被撑宽时标签会贴左")
 	}
 }

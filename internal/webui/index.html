@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.2.9 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.2.10 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -848,7 +848,10 @@ html[data-skin] .mini-stats.empty>div{padding:8px 14px;background:transparent;bo
 /* ============ 组件：按钮 / 输入 / 徽章 / 开关 ============ */
 /* 按钮里的文案不允许折行：折行只说明容器给的空间不够，应让容器换行而不是把「复制链接」
    压成「复制链 / 接」。nowrap 后按钮按 min-content 撑开，由 .foot 的 flex-wrap 接住。 */
-.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--text);
+.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:6px;
+  /* 文字居中不能靠「宽度刚好够」：按钮被容器拉开、被 min-width 撑宽、或字体回退变宽时，
+     inline-flex 默认的 flex-start 会把标签推到左边，右内边距看上去就没了。这里显式居中。 */
+  border:1px solid var(--line);background:var(--card);color:var(--text);
   /* HIG 的小按钮 20、Ant 20，都低于 WCAG 2.2 2.5.8 的 24 下限；24 本身在两家 kit 的档位里，统一抬到 24。 */
   min-height:24px;
   border-radius:var(--r-sm);padding:7px 14px;font-size:13.5px;cursor:pointer;font-family:var(--font);position:relative;overflow:hidden;white-space:nowrap;

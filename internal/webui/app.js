@@ -4061,9 +4061,13 @@ function renderInbounds() {
   const tbl = box.closest("table"); if (tbl) tbl.classList.toggle("no-addr", !hasAddr);
   box.innerHTML = rows.map(i => {
     const coreOk = coreInstalled(i.core);
+    /* 状态列给的是**能改的开关**，不是说明文字：写成徽标时「怎么启用」这个问题
+       在页面上没有答案，只能猜到「编辑」里去找。开关照用户列同一套 .sw 画法，
+       点一下就走 /api/inbounds/{id} 的 enabled 部分更新，改完仍需「应用配置」。 */
     const st = i.draft
       ? '<span class="badge b-warn">草稿</span>'
-      : (i.enabled ? '<span class="badge b-idle">启用</span>' : '<span class="badge b-idle">停用</span>');
+      : `<label class="sw" title="${i.enabled ? "启用中，点一下停用" : "已停用，点一下启用"}">` +
+        `<input type="checkbox" ${i.enabled ? "checked" : ""} data-act="toggleInbound" data-args="${escJson([i.id])}" data-el="checked" aria-label="${escHtml(i.name)}：${i.enabled ? "启用中，点一下停用" : "已停用，点一下启用"}"><i></i></label>`;
     return `<tr>
       <td class="ib-sel"><input type="checkbox" data-act="ibPick" data-args="${escJson([i.id])}" data-el="checked"
         ${IB_PICK.has(i.id) ? "checked" : ""} aria-label="选择 ${escHtml(i.name)}"></td>
@@ -8624,7 +8628,9 @@ async function saveInbound() {
 }
 async function toggleInbound(id, en) {
   try { const all = await req("/api/inbounds"); const inb = all.find(x=>x.id===id);
-    inb.enabled = en; await req("/api/inbounds/"+id, { method:"PUT", body:inb });
+    /* 只发 enabled 一个键：updateInbound 是部分更新，整行回传等于把 settings/tls
+       这些没动过的字段也写一遍，历史上就是这么把配置静默清空的。 */
+    await req("/api/inbounds/"+id, { method:"PUT", body:{ enabled: !!en } });
     /* 内核没装时「已启用」是个空承诺：生成配置会跳过它，链接永远连不上。
        不能只报「需应用配置后生效」——按下去像是在成功，其实永远生效不了。 */
     if (en && !coreInstalled(inb.core)) {
@@ -8632,8 +8638,8 @@ async function toggleInbound(id, en) {
     } else {
       toast(en ? "已启用，需「应用配置」后生效" : "已停用，需「应用配置」后从内核移除", "info");
     }
-    /* 开关只改了输入框的勾选态，行里的「已启用/未启用」徽标、端口冲突、用户数
-       都还是旧数据；不重拉就会出现「勾上去了但徽标还写着未启用」。 */
+    /* 开关只改了输入框的勾选态，端口冲突、用户数、「内核未装」都还是旧数据，
+       不重拉就会出现「开关拨过去了，旁边那列还写着上一轮的事实」。 */
     loadInbounds();
   } catch(e){ toast(e.message,"err"); loadInbounds(); }
 }
