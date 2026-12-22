@@ -942,6 +942,14 @@ textarea{min-height:96px;font-family:var(--mono);font-size:12.5px;resize:vertica
 /* 窄屏把「开始」让出去：这一栏能由「时长」反推，而「去向」不能——
    滚一下才看得见走哪，等于这张表在手机上白给。 */
 @media (max-width:760px){
+  /* 窄档：面板不浮起，就在卡片里展开（一行一个动作，撑满这一格）。
+     卡片化之后所有格在同一列，浮层往上压行首、往下压开关与主按钮——「启用按不动」
+     就是这么来的。内联展开让这一行自己撑高，别的格子一个都不覆盖。 */
+  #pop-menu{display:none!important}
+  details.ib-more[open],details.cl-more[open]{display:block;width:100%;margin-left:0}
+  details.ib-more[open]>.ib-more-list,details.cl-more[open]>.cl-more-list{
+    position:static;display:flex;flex-direction:column;width:100%;min-width:0;margin-top:6px}
+  td.ib-acts:has(details[open]),td.cl-acts:has(details[open]){overflow:visible!important;height:auto!important}
   .ob-hits table{min-width:0}
   .ob-hits .c-st{display:none}
   .ob-hits .c-host{min-width:0;max-width:40vw}
@@ -1199,54 +1207,31 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
    变成浅底 pill + 强调色文字；不筛就退回普通的右对齐灰字，不占版面。 */
 .ib-q-n.on{min-width:0;background:var(--acc-soft);
   color:var(--acc-text);font-weight:600;text-align:left}
-.ib-more{display:inline-block;position:relative;vertical-align:top}
-.ib-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-.ib-more>summary::-webkit-details-marker{display:none}
-.ib-more .mc{display:none}
-.ib-more[open] .mo{display:none}
-.ib-more[open] .mc{display:inline}
-.ib-more-list{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:6px;min-width:112px}
-.ib-more-list .btn{justify-content:center}
-/* 桌面入站「更多」也走浮层（与用户段同款）：5 个动作内联展开会把 65px 的行顶到 200+。
-   浮层右对齐挂在操作格下沿，宽度落在表格框内，不会被 .tbl-wrap 的 overflow 裁掉；
-   最后一行向上弹。手机仍在下面的媒体块里改回内联 2 列。 */
-/* 桌面表格框不再裁剪：入站只有 2 行时，5 个动作的浮层比整张表还高，
-   靠 overflow:hidden 的祖先永远放不下。手机仍是卡片，不依赖横滑。 */
-@media (min-width:761px){
-  #v-inbounds .tbl-wrap{overflow:visible}
-}
-#ibtbody .ib-acts{position:relative}
-/* 浮层横向排在「更多」左边、与按钮同一行：竖向弹会盖住下一行的「更多」，
-   点第二行反而触发第一行的「自检」。横向只压住同一行的其他格，行高不变。 */
-#ibtbody details.ib-more[open] > .ib-more-list{position:absolute;right:100%;top:0;z-index:30;margin:0 6px 0 0;padding:4px;
-  display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;width:max-content;
-  background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg)}
-.cl-more{display:inline-block;position:relative;vertical-align:top;margin-left:6px}
-/* 桌面「更多」走浮层：内联展开会把 4 行表格顶成 169px 空白行。
-   浮层右对齐挂在操作格下沿，宽度落在表格框内，不会被 .tbl-wrap 的 overflow 裁掉；
-   最后一行改为向上弹，避免超出表格框底。 */
-#cltbody .cl-acts{position:relative}
-#cltbody details.cl-more[open] > .cl-more-list{position:absolute;right:100%;top:0;z-index:30;margin:0 6px 0 0;padding:4px;
-  display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;width:max-content;
-  background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg)}
-/* 浮层展开时本行其余格变淡并让出指针：横排浮层会压住同一行的用户数与开关，
-   亮着会让人以为还能点（其实点下去命中的是浮层）。变淡是「这一行现在只在操作列上响应」的
-   视觉说法；指针一并让开，点空白格落到行上，正好触发「点外面收起」。
-   只作用于桌面：手机是卡片内联展开，没有被压住的格子。 */
-@media (min-width:761px){
-  #ibtbody tr:has(.ib-more[open]),
-  #cltbody tr:has(.cl-more[open]){background:var(--hover)}
-  #ibtbody tr:has(.ib-more[open]) td:not(.ib-acts),
-  #cltbody tr:has(.cl-more[open]) td:not(.cl-acts){opacity:.45;pointer-events:none}
-}
-
-.cl-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-.cl-more>summary::-webkit-details-marker{display:none}
-.cl-more .mc{display:none}
-.cl-more[open] .mo{display:none}
-.cl-more[open] .mc{display:inline}
-.cl-more-list{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:6px;min-width:112px}
-.cl-more-list .btn{justify-content:center}
+/* 行内「更多」：这里只有触发按钮，面板不在这里。
+   表格的 td 本身是裁切容器（省略号靠 overflow:hidden），挂在 td 里的绝对定位面板
+   一律被裁在操作格内——v3.2.8 就是这样：五个动作里只有落在格内的「删除」还画得出来、
+   点得中，其余四个既不绘制也点不中，点下去命中的是下面的表格，于是「更多」等于半个空菜单。
+   面板的容器与定位在 app.js 的 #pop-menu（body 下一层 fixed）：任何祖先的 overflow、
+   z-index、transform 都不再能裁它或压它。这里只管按钮组长什么样、
+   手机端卡片内联展开时同一套样式。 */
+.ib-more,.cl-more{display:inline-block;vertical-align:top}
+.ib-more>summary,.cl-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.ib-more>summary::-webkit-details-marker,.cl-more>summary::-webkit-details-marker{display:none}
+.ib-more .mc,.cl-more .mc{display:none}
+.ib-more[open] .mo,.cl-more[open] .mo{display:none}
+.ib-more[open] .mc,.cl-more[open] .mc{display:inline}
+.ib-more-list,.cl-more-list{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:112px}
+.ib-more-list .btn,.cl-more-list .btn{justify-content:center;width:100%}
+.cl-more{margin-left:6px}
+/* 浮层：一行一个动作。贴着触发按钮右边缘向下展开，下方放不下就翻到上方，
+   水平在两个 8px 边距内夹取；超过视口高度自己滚，不撑页面。
+   竖排而不是横排：横排要占满整行宽度，必然压住本行的状态开关与用户数，
+   而那一列正是操作完之后要回头看的东西。 */
+#pop-menu{position:fixed;z-index:160;display:none;flex-direction:column;gap:6px;
+  padding:6px;min-width:132px;max-width:min(280px,calc(100vw - 16px));max-height:min(60vh,420px);
+  overflow-y:auto;overscroll-behavior:contain;background:var(--card);color:var(--text);
+  border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg)}
+#pop-menu.on{display:flex}
 @media (max-width:760px){
   /* 只作用于「入站」这张卡：同一页的「用户」是 7 列另一套语义（启用在第 6 列），
      套同一组 nth-child 会把凭据/订阅/配额全藏了。 */
@@ -1319,9 +1304,6 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
   #v-inbounds [data-vsect="user"] .cl-acts>.btn{flex:1 1 calc(50% - 3px)}
   #v-inbounds [data-vsect="user"] .cl-more{flex:1 1 calc(50% - 3px);margin-left:0}
   #v-inbounds [data-vsect="user"] .cl-more>summary{width:100%;justify-content:center}
-  #v-inbounds [data-vsect="user"] .cl-more[open]{flex:1 1 100%}
-  #v-inbounds [data-vsect="user"] details.cl-more[open] > .cl-more-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-    position:static;gap:6px;margin:6px 0 0;width:auto;min-width:0;padding:0;background:none;border:0;box-shadow:none}
   #v-inbounds [data-vsect="user"] .cl-more-list .btn{width:100%}
   #v-inbounds [data-vsect="user"] .cl-sub .cell-copy{align-items:center}
   #v-inbounds [data-vsect="user"] tbody tr.cl-empty-tr{display:block;padding:0;border-bottom:0}

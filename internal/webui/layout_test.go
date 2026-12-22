@@ -801,28 +801,59 @@ func TestRealityAdvFieldsCollapsed(t *testing.T) {
 	}
 }
 
-// 表格里的「更多」浮层只能在自己展开时布局。
+// 表格里的「更多」面板必须挂在 body 下的浮层里，不能留在 details 内。
 //
-// 行内浮层原来用 ID 选择器直接给 .cl-more-list / .ib-more-list 设 display，
-// 优先级高于 details 的折叠规则：收起时元素仍有尺寸，读屏和命中测试都当它存在，
-// 展开后反而被行内其他格子压住。带 [open] 才布局，收起时统一交给全局折叠规则。
-func TestMoreMenuOnlyLayoutsWhenOpen(t *testing.T) {
+// 列表卡的 td 是裁切容器（省略号靠 overflow:hidden），td 内的绝对定位面板会被裁成
+// 操作格那么大：v3.2.8 的五个动作里只有「删除」画得出来点得中，其余四个既不绘制
+// 也点不中，点下去命中的是下面的表格。所以判据不是「展开态有没有布局」，
+// 而是「面板是不是离开了那条裁切链」——一旦有人把它写回 details 里，
+// 这条测试和 .e2e/geometry.js 的 R6 会同时红。
+func TestMoreMenuLeavesClippingChain(t *testing.T) {
 	css := stripCSSComments(string(indexHTML))
 	if !strings.Contains(css, "details:not([open]) > *:not(summary){display:none}") {
 		t.Error("全局折叠规则被删了：收起的 details 会继续占位")
 	}
-	for _, bad := range []string{"#cltbody .cl-more-list{", "#ibtbody .ib-more-list{"} {
-		if strings.Contains(css, bad) {
-			t.Errorf("发现未限定 [open] 的规则 %s：收起时仍会参与布局", bad)
-		}
-	}
-	for _, want := range []string{
+	// 旧的「展开后在 td 里绝对定位、横排压住本行」写法一律不许回来
+	for _, bad := range []string{
 		"#cltbody details.cl-more[open] > .cl-more-list{",
 		"#ibtbody details.ib-more[open] > .ib-more-list{",
+		"details.ib-more[open] > .ib-more-list{position:absolute",
+	} {
+		if strings.Contains(css, bad) {
+			t.Errorf("面板又回到 td 里了（%s）：会被 td 的 overflow:hidden 裁掉", bad)
+		}
+	}
+	// 窄档必须是就地展开：浮层在卡片化后被夹在同一列里，必然压住本行开关
+	for _, want := range []string{
+		"position:static;display:flex;flex-direction:column;width:100%;min-width:0;margin-top:6px",
+		"#pop-menu{display:none!important}",
 	} {
 		if !strings.Contains(css, want) {
-			t.Errorf("缺少展开态规则 %s", want)
+			t.Errorf("缺少窄档内联展开规则 %s：手机上面板会压住本行开关", want)
 		}
+	}
+	for _, want := range []string{"#pop-menu{position:fixed", "#pop-menu.on{display:flex"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("缺少浮层规则 %s", want)
+		}
+	}
+	appJS, _, err := AssetFile("app.js")
+	if err != nil {
+		t.Fatalf("读不到 app.js：%v", err)
+	}
+	js := string(appJS)
+	for _, want := range []string{
+		`layer.id = "pop-menu"`,
+		"document.body.appendChild(layer)",
+		"layer.appendChild(list)",
+	} {
+		if !strings.Contains(js, want) {
+			t.Errorf("app.js 里缺少 %s：面板没被搬到 body 下", want)
+		}
+	}
+	// 「整行置灰并让出指针」是横排浮层压住本行时的补丁，面板竖排后不该再有
+	if strings.Contains(css, "td:not(.ib-acts),") || strings.Contains(css, "td:not(.cl-acts){opacity") {
+		t.Error("「更多」展开时仍在置灰并禁用本行其他格：面板不该压住本行")
 	}
 }
 

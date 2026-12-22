@@ -4207,37 +4207,6 @@ function ibBatchSet(en) {
   })();
 }
 
-/* 「更多」是原生 <details>：默认只有再点一次摘要才关。点了外面、按了 Esc、页面滚了都该收起，
-   否则一行展开后去点别行，屏幕上会同时挂两个菜单。两张表共用一套。 */
-const MORE_SEL = "#ibtbody details.ib-more[open], #cltbody details.cl-more[open]";
-function closeMoreMenus() { document.querySelectorAll(MORE_SEL).forEach(d => { d.open = false; }); }
-document.addEventListener("click", e => {
-  document.querySelectorAll(MORE_SEL).forEach(d => {
-    if (!d.contains(e.target)) d.open = false;
-  });
-});
-document.addEventListener("keydown", e => {
-  if (e.key !== "Escape") return;
-  const open = document.querySelector(MORE_SEL);
-  if (!open) return;
-  open.open = false;
-  const sm = open.querySelector("summary");
-  if (sm) sm.focus();
-});
-/* 浮层跟着行定位，页面或表格一滚就悬在别的行上。刚展开的 350ms 不关：
-   展开本身可能触发滚动锚定，不然点开瞬间就被自己关掉。 */
-let _moreOpenedAt = 0;
-document.addEventListener("toggle", e => {
-  const d = e.target;
-  if (d && d.open && d.matches && d.matches("details.ib-more, details.cl-more")) {
-    _moreOpenedAt = performance.now();
-  }
-}, true);
-window.addEventListener("scroll", () => {
-  if (performance.now() - _moreOpenedAt < 350) return;
-  closeMoreMenus();
-}, true);
-
 /* 内核装了、入站也开着，但进程没起来——这时所有「已启用」都是假的，
    列表本身不会说。脏配置由「有改动尚未应用」负责，这里只补「已应用但没跑」。 */
 async function checkRunState() {
@@ -12822,4 +12791,149 @@ if (DEMO) {
     if (e.key === "Escape" && cur) hide();
   });
   addEventListener("scroll", hide, true);
+})();
+
+/* 行内「更多」菜单：body 下唯一一层 fixed 面板。
+ *
+ * 为什么不能留在 details 里：列表卡的 td 一律是裁切容器（省略号靠
+ * `.card.list-card tbody td{overflow:hidden}`），td 里的绝对定位面板会被裁成
+ * 操作格那么大——v3.2.8 就是如此：五个动作只有落在格内的「删除」还画得出来，
+ * 其余四个既不绘制也点不中，点下去命中的是下面的表格，菜单等于半个空壳。
+ * 换定位、调 z-index、给某个 td 开 overflow 都只是把裁切换个地方；面板必须离开
+ * 文档流里的那条裁切链。这里按触发按钮的矩形算位置：右边缘对齐、向下展开、
+ * 下方放不下翻到上方、视口内 8px 夹取；打开后点外面 / Esc / 滚动 / 缩放一律收起。
+ * 面板节点是**move**过去的，不是复制：动作按钮上的 data-act 委托、按钮上的状态
+ * 都还在原节点上，不需要第二套渲染。
+ */
+(() => {
+  const MENU_OPEN = /^(ib|cl)-more$/;
+  const layer = document.createElement("div");
+  layer.id = "pop-menu";
+  layer.setAttribute("role", "menu");
+  document.body.appendChild(layer);
+
+  let host = null;    // 当前打开的 details
+  let panel = null;   // 被移出去的面板节点
+  let back = null;    // 它原来的父节点（details）
+
+  const place = () => {
+    if (!host) return;
+    const sum = host.querySelector("summary");
+    if (!sum) return;
+    const r = sum.getBoundingClientRect();
+    /* 竖直方向按「整行」对齐，不按触发按钮：表格行里按钮只占最右一格，
+       从按钮下沿展开必然压住同一行的开关与编辑键（1024 档就这么压住了启用开关）。 */
+    const row = host.closest("tr") || host;
+    const rr = row.getBoundingClientRect();
+    layer.classList.add("on");
+    const b = layer.getBoundingClientRect();
+    let left = r.right - b.width;
+    left = Math.max(8, Math.min(left, innerWidth - b.width - 8));
+    let top = Math.max(r.bottom, rr.bottom) + 6;
+    if (top + b.height > innerHeight - 8) top = Math.min(r.top, rr.top) - b.height - 6;
+    top = Math.max(8, Math.min(top, innerHeight - b.height - 8));
+    layer.style.left = Math.round(left) + "px";
+    layer.style.top = Math.round(top) + "px";
+  };
+
+  const close = () => {
+    if (!host) return;
+    const h = host, p = panel, b = back;
+    host = panel = back = null;
+    layer.classList.remove("on");
+    layer.style.left = layer.style.top = "";
+    if (b && p) b.appendChild(p);
+    if (h.open) h.open = false;   // 触发 toggle，被下面的守卫忽略
+  };
+
+  /* 窄档（卡片化之后）不走浮层：卡片里每个格子都在同一列，浮层无论往上往下都会压住
+     本行的开关或主按钮——那正是「启用按不动」的形态。窄档直接把面板在格子里展开，
+     这一行自己撑高，别人的格子一个都不覆盖。 */
+  const NARROW = "(max-width:760px)";
+  const narrow = () => matchMedia(NARROW).matches;
+
+  const scroller = el => {
+    for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+      const oy = getComputedStyle(n).overflowY;
+      if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight + 1) return n;
+    }
+    return null;
+  };
+  /* 固定底栏不参与文档流，scrollIntoView 不知道它存在：按它的实测高度留出下界 */
+  const revealInline = list => {
+    const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 0;
+    const r = list.getBoundingClientRect();
+    const low = innerHeight - navH - 8;
+    const sc = scroller(list);
+    const by = (d) => { if (sc) sc.scrollTop += d; else window.scrollBy(0, d); };
+    if (r.bottom > low) by(r.bottom - low);
+    else if (r.top < 8) by(r.top - 8);
+  };
+
+  const open = d => {
+    if (host === d) return;
+    close();
+    const list = d.querySelector(".ib-more-list, .cl-more-list");
+    if (!list) return;
+    if (narrow()) {
+      // 一次只开一个。节点不动，靠 CSS 就地展开；展开后把面板滚进「底栏以上」的可用区，
+      // 否则最后一行的菜单会整块躺在固定底栏下面（看得见、点不中）。
+      document.querySelectorAll("details.ib-more, details.cl-more").forEach(o => {
+        if (o !== d && o.open) o.open = false;
+      });
+      requestAnimationFrame(() => revealInline(list));
+      return;
+    }
+    host = d; panel = list; back = list.parentElement;
+    layer.appendChild(list);
+    place();
+  };
+
+  /* toggle 不冒泡，必须在捕获阶段听 */
+  document.addEventListener("toggle", e => {
+    const d = e.target;
+    if (!d || d.tagName !== "DETAILS") return;
+    if (![...d.classList].some(c => MENU_OPEN.test(c))) return;
+    if (d.open) open(d);
+    else if (host === d) close();
+  }, true);
+
+  /* 点面板里的动作：先让委托的 [data-act] 跑完（有些动作会开弹窗），再收起 */
+  /* 窄档是内联展开，节点没进浮层，收起全靠这里 */
+  const closeInline = () => {
+    let hit = false;
+    document.querySelectorAll("details.ib-more[open], details.cl-more[open]").forEach(d => { d.open = false; hit = true; });
+    return hit;
+  };
+  document.addEventListener("click", e => {
+    if (host) {
+      if (layer.contains(e.target)) { setTimeout(close, 0); return; }
+      if (host.contains(e.target)) return;
+      close();
+      return;
+    }
+    if (narrow() && !e.target.closest("details.ib-more, details.cl-more")) closeInline();
+  }, true);
+  document.addEventListener("pointerdown", e => {
+    if (!host) return;
+    if (layer.contains(e.target) || host.contains(e.target)) return;
+    close();
+  }, true);
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    if (host) { e.stopPropagation(); close(); return; }
+    if (narrow() && closeInline()) e.stopPropagation();
+  }, true);
+  /* 跨断点时收起：节点可能正躺在浮层里，切到窄档就没人管它了 */
+  matchMedia(NARROW).addEventListener("change", () => { close(); closeInline(); });
+  /* 页面滚动时不收起、只重新贴一次坐标：点按钮本身就可能带一次滚动（元素被
+     滚进视口、移动端地址栏收起），一滚就关会表现成「点了没反应」。
+     触发按钮整块离开视口才收起——那时候菜单已经没有可指的对象了。 */
+  addEventListener("scroll", e => {
+    if (!host || layer.contains(e.target)) return;
+    const r = host.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) { close(); return; }
+    place();
+  }, true);
+  addEventListener("resize", () => { if (host) place(); });
 })();
