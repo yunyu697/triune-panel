@@ -377,10 +377,12 @@ func xrayClientConfig(n *link.Node, socksPort int) map[string]any {
 		"inbounds": []any{map[string]any{"listen": "127.0.0.1", "port": socksPort, "protocol": "socks", "settings": map[string]any{"udp": false}}},
 		"outbounds": []any{map[string]any{
 			"protocol": "vless",
-			"settings": map[string]any{"vnext": []any{map[string]any{
+			// Xray 26.12 起 outbound settings 由 `vnext` + `users` 数组改为扁平字段：
+			// 旧写法在新内核上直接报 "settings.vnext has been removed"，加载即失败。
+			"settings": map[string]any{
 				"address": n.Host, "port": n.Port,
-				"users": []any{map[string]any{"id": n.Cred, "encryption": "none"}},
-			}}},
+				"id": n.Cred, "encryption": "none",
+			},
 			"streamSettings": map[string]any{
 				"network": "tcp", "security": "reality",
 				"realitySettings": map[string]any{
