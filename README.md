@@ -2234,6 +2234,10 @@ scrape_configs:
 | xray | vless | xhttp | tls | sing-box | 未覆盖：sing-box 客户端没有 xhttp 实现 |
 | xray | vmess | kcp | 无 | sing-box | 未覆盖：sing-box 客户端不支持 kcp |
 
+有两族格子必须借公网：REALITY 要借真站点的证书，xray 的 freedom 不允许打私网地址。
+所以这两族先做一次「本机此刻连得上目标吗」的探测（REALITY 要求 5 秒内完成 TLS 握手），
+探测不过就记「未覆盖」并写明原因——环境给不出稳定目标，不等于导出写错了，也不许记成通过。
+
 这张矩阵不是文档，是测试：改坏了任何一格都会红。它建起来的第一轮就当场揪出四处
 「配置能存、界面能点、客户端连不上」的缺陷（vmess 出站写 `security: auto` 被 xray
 服务端拒、mihomo 的 vmess 监听不写 TLS、mihomo 的 tuic token 拼错、tuic / hysteria2

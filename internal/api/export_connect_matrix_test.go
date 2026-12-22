@@ -3,11 +3,13 @@ package api
 import (
 	"crypto/ecdh"
 	"crypto/rand"
+	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -199,7 +201,7 @@ func runConnCell(t *testing.T, bin string, c connCell, certPath, keyPath string)
 			return fmt.Errorf("未设置 TRINE_MIHOMO_BIN，无法起 mihomo 服务端")
 		}
 	}
-	if c.tls == "reality" && !tcpReachable(realityDest.host+":443") {
+	if c.tls == "reality" && !realityEgressReady() {
 		return fmt.Errorf("%w", errNoEgress)
 	}
 	if c.core == "xray" {
@@ -212,7 +214,7 @@ func runConnCell(t *testing.T, bin string, c connCell, certPath, keyPath string)
 	if c.core == "xray" {
 		// xray 的 freedom 会黑洞私网/保留地址，回环目标必然不通（与导出无关）。
 		// 这一族改用公网字面 IP 当目标：拿到任何 HTTP 响应就说明整条链通了。
-		if !tcpReachable("1.1.1.1:80") {
+		if !publicHTTPReady() {
 			return fmt.Errorf("%w", errNoEgress)
 		}
 		want = dialExpect{url: "http://1.1.1.1/", code: 0}
@@ -314,6 +316,9 @@ func dialThroughJSON(t *testing.T, bin string, srvCfg []byte, cliCfg map[string]
 	return dialThrough(t, bin, srvCfg, raw, port, udp, socksPort)
 }
 
+// xrayTargetAddr 是 xray 族用的公网目标字面 IP（freedom 不允许私网/回环）。
+const xrayTargetAddr = "1.1.1.1"
+
 var errNoEgress = errors.New("本机没有公网直连，这一格测不了（不是产品缺陷）")
 
 func tcpReachable(addr string) bool {
@@ -322,6 +327,37 @@ func tcpReachable(addr string) bool {
 		return false
 	}
 	_ = conn.Close()
+	return true
+}
+
+// realityEgressReady 判断本机此刻能不能把 REALITY 的目标站点当成「真站点」用。
+//
+// 只测 TCP 不够：REALITY 要跟目标完成一次真 TLS 握手（借它的证书与 ALPN），
+// 目标被限速时握手会卡上数秒，服务端随后走「伪装」分支，客户端就报
+// reality verification failed —— 看起来像导出参数错，其实是到目标的链路不行。
+// 所以这里要求握手在 5 秒内完成，超时就把这些格子记成「未覆盖」。
+func realityEgressReady() bool {
+	d := net.Dialer{Timeout: 5 * time.Second}
+	conn, err := tls.DialWithDialer(&d, "tcp", net.JoinHostPort(realityDest.host, fmt.Sprint(realityDest.port)),
+		&tls.Config{ServerName: realityDest.sni, InsecureSkipVerify: true})
+	if err != nil {
+		return false
+	}
+	_ = conn.Close()
+	return true
+}
+
+// publicHTTPReady 判断本机能不能在 5 秒内直连到公网 HTTP 目标（xray 族要用）。
+//
+// xray 的 freedom 会黑洞私网地址，回环目标不可用，只能打公网字面 IP。这条链路
+// 被限速时同样会假红，所以先用一次真请求确认目标可用。
+func publicHTTPReady() bool {
+	client := &http.Client{Timeout: 5 * time.Second}
+	resp, err := client.Get("http://" + xrayTargetAddr + "/")
+	if err != nil {
+		return false
+	}
+	_ = resp.Body.Close()
 	return true
 }
 

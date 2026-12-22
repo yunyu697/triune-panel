@@ -400,7 +400,7 @@ func getViaSocks(proxyURL, target string) (int, string, error) {
 	tr := &http.Transport{Proxy: http.ProxyURL(px)}
 	// 不跟随跳转：这里要的是「代理那一跳拿到了什么响应」。跟随跳转会去访问
 	// 重定向后的主机（1.1.1.1 → https://one.one.one.one/），把跳转当成连不通。
-	client := &http.Client{Transport: tr, Timeout: 10 * time.Second,
+	client := &http.Client{Transport: tr, Timeout: 30 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	defer tr.CloseIdleConnections()
 	resp, err := client.Get(target)
