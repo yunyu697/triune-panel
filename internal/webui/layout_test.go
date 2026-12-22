@@ -3,6 +3,7 @@ package webui
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 )
@@ -1076,4 +1077,49 @@ func TestNavPathCopyMatchesSidebar(t *testing.T) {
 	if !strings.Contains(s, "function navPath(id)") {
 		t.Fatal("缺 navPath()：路径型文案必须由 NAV_GROUPS 算出来，不能写死")
 	}
+}
+
+// app.js 语法坏了，几何与命中测试全绿也没用：页面根本起不来，只有 e2e 会红。
+// 改 JS 的每一轮都先过一遍解析，别把「打不开」留给真机发现。
+func TestAppJSSyntax(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("本机没有 node，跳过 JS 解析检查")
+	}
+	out, err := exec.Command(node, "--check", "app.js").CombinedOutput()
+	if err != nil {
+		t.Fatalf("app.js 解析失败：%v\n%s", err, out)
+	}
+}
+
+// `${navPath(...)}` 写在普通双引号里不会报语法错，只是永远原样显示——比报错更难发现。
+// 凡是插值，必须落在模板字符串里：按反引号切分，奇数段才是模板内容。
+func TestNavPathInterpolationIsInTemplate(t *testing.T) {
+	raw, err := os.ReadFile("app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, seg := range strings.Split(string(raw), "`") {
+		if !strings.Contains(seg, "${navPath(") {
+			continue
+		}
+		if i%2 == 0 {
+			t.Fatalf("navPath() 插值不在模板字符串里（第 %d 段），会原样输出：%s", i, firstLine(seg, "${navPath("))
+		}
+	}
+}
+
+func firstLine(s, needle string) string {
+	i := strings.Index(s, needle)
+	if i < 0 {
+		return ""
+	}
+	start := strings.LastIndex(s[:i], "\n") + 1
+	end := strings.Index(s[i:], "\n")
+	if end < 0 {
+		end = len(s)
+	} else {
+		end += i
+	}
+	return s[start:end]
 }

@@ -7941,7 +7941,7 @@ function ibDynamic(userTriggered) {
     // 没装内核时也要在选的时候就看见：保存能成功，但「应用配置」必然失败。
     // OV.cores 为空（状态还没拉到）时不下结论，避免冤枉一个其实装好的内核。
     if ((OV.cores || []).length && !coreInstalled(core)) {
-      warn = (warn ? warn + "；" : "") + core + " 还没有安装：保存没问题，但应用配置会失败，先到「${navPath("ops")} → 组件更新」安装";
+      warn = (warn ? warn + "；" : "") + core + ` 还没有安装：保存没问题，但应用配置会失败，先到「${navPath("ops")} → 组件更新」安装`;
     }
     if (warn) { cw.textContent = warn; cw.classList.remove("hide"); }
     else { cw.textContent = ""; cw.classList.add("hide"); }
