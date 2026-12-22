@@ -8,6 +8,17 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 
 ---
 
+## v3.3.3
+
+- 「面板支持这些协议」现在有了一张可核对的表，不是逐案补救：新增导出连通矩阵测试，按「服务端内核 × 协议 × 传输 × TLS × 客户端内核」逐格真起进程——服务端用面板的配置渲染器生成，客户端用面板导出的链接生成，经客户端 SOCKS 打到目标取到 HTTP 响应才算通过。当前 32 格通过、0 格失败、4 格未覆盖（每一格都写明为什么，例如 sing-box 客户端没有 xhttp / kcp 实现），跑完打印「X 通过 / Y 失败 / Z 未覆盖」。
+- 矩阵第一轮就当场揪出四处「配置能存、界面能点、客户端连不上」的缺陷，全部已修：
+  - vmess 的 sing-box 出站写 `security: auto`，被 xray 服务端判 `unknown security type` 直接断开；改为固定 `aes-128-gcm`（Clash 侧仍用 `auto`）。
+  - mihomo 的 vmess 监听完全不写 TLS：入站勾了 TLS 也不生效，内核明文监听，客户端按 TLS 握手直接 EOF。
+  - mihomo 的 tuic token 拼错：服务端 `users` 写成「用户名 → 凭据」，客户端却送「凭据:凭据」，认证一律 `token mismatch`；改为一律用凭据本身作键。
+  - tuic / hysteria2 缺 ALPN `h3`：mihomo 报 `no application protocol`、sing-box 报 `server did not select an ALPN protocol`；导出侧与 sing-box 服务端渲染都补上。
+- xray 的 REALITY 与 sing-box / mihomo 客户端的不兼容定位到了版本：xray ≥26.9.9 要求 ClientHello 带 X25519MLKEM768，sing-box 1.14.4 会剥掉它，mihomo 1.19.34 打开 `support-x25519mlkem768` 实测仍被拒。入站自检的「客户端兼容性」与导出页说明按版本给出结论和出路，不再让用户对着正确链接逐字比对。
+- README 新增「导出连通矩阵」一节：哪些组合真跑过、哪些登记为已知不通、哪些未覆盖及原因。
+
 ## v3.3.2
 
 - 自签证书的入站导出的节点现在会带上「允许不安全证书」：链接里是 `insecure` / `allowInsecure`，Clash 配置里是 `skip-cert-verify`。此前这类入站建好、启用、自检全绿，客户端一导入就断，只报一句 TLS 失败——原因是自签证书必须在客户端显式允许，而导出的节点没说。证书是否为自签按证书文件本身判断，受信任证书不受影响。

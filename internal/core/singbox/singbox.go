@@ -303,6 +303,11 @@ func (s *SingBox) renderInbound(iw core.InboundWithClients) (map[string]any, err
 		}
 		if alpn := core.FieldList(in.Settings, "alpn"); len(alpn) > 0 {
 			tls["alpn"] = alpn
+		} else if in.Protocol == "tuic" || in.Protocol == "hysteria2" {
+			// QUIC 类协议的 ALPN 就是 h3，不写时 sing-box 服务端不分发 ALPN，
+			// 客户端（我们自己导出的、以及 mihomo 的）会报
+			// `tls: server did not select an ALPN protocol` / `no application protocol`。
+			tls["alpn"] = []any{"h3"}
 		}
 		if cp := core.Field(in.Settings, "certificate_path"); cp != "" {
 			tls["certificate_path"] = cp

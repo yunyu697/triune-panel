@@ -166,6 +166,16 @@ func (a *Server) diagnoseInbound(in *model.Inbound) []checkItem {
 // 一点关系都没有，所以对着链接逐字比对永远查不出来。
 var xrayRealityBreakVer = [3]int{26, 7, 11}
 
+// semverLess 判断 a < b。
+func semverLess(a, b [3]int) bool {
+	for i := 0; i < 3; i++ {
+		if a[i] != b[i] {
+			return a[i] < b[i]
+		}
+	}
+	return false
+}
+
 // xrayVersionNums 从 `xray version` 的输出里取版本号。
 // 形如 "Xray 26.10.31 (Xray, Penetrates Everything.) a4a3dff (go1.27.3 darwin/arm64)"。
 func xrayVersionNums(v string) ([3]int, bool) {
@@ -217,13 +227,22 @@ func (a *Server) realityClientCompat(in *model.Inbound) (checkItem, bool) {
 		return checkItem{Name: "客户端兼容性", OK: true,
 			Detail: fmt.Sprintf("%s 的 REALITY 仍接受老客户端（mihomo / v2rayN 等）", v)}, true
 	}
-	return checkItem{Name: "客户端兼容性", OK: false, Warn: true,
-		Detail: fmt.Sprintf("%s 的 REALITY 默认只接受 xray 26.3.27 以上的客户端："+
-			"mihomo / Clash（以及 xray 1.8 内核的 v2rayN）会报 `REALITY authentication failed`，"+
-			"而服务端日志只说 `authentication failed or validation criteria not met`。"+
-			"节点参数是对的，别再去比对链接。两条出路：① 到「组件更新 → 版本列表」把 xray 降到 26.3.27"+
-			"（实测可用；1.8.x 也可以）；② 客户端换用 xray 内核（v2rayN / Shadowrocket / NekoBox）。"+
-			"mihomo 侧目前无解：它把 REALITY 客户端版本写死在 1.8.2（MetaCubeX/mihomo#3039）", v)}, true
+	detail := fmt.Sprintf("%s 的 REALITY 默认只接受 xray 26.3.27 以上的客户端："+
+		"mihomo / Clash（以及 xray 1.8 内核的 v2rayN）会报 `REALITY authentication failed`，"+
+		"而服务端日志只说 `authentication failed or validation criteria not met`。"+
+		"节点参数是对的，别再去比对链接。两条出路：① 到「组件更新 → 版本列表」把 xray 降到 26.3.27"+
+		"（实测可用；1.8.x 也可以）；② 客户端换用 xray 内核（v2rayN / Shadowrocket / NekoBox）。"+
+		"mihomo 侧目前无解：它把 REALITY 客户端版本写死在 1.8.2（MetaCubeX/mihomo#3039）", v)
+	// 26.9.9 起又加了一条更硬的检查：ClientHello 必须带 X25519MLKEM768，
+	// 否则连接会被当成「陌生人」丢给伪装目标。sing-box 会把这个 key share 剥掉，
+	// 所以换内核也救不了——只有 xray 内核的客户端能连。
+	if cur, ok := xrayVersionNums(v); ok && !semverLess(cur, [3]int{26, 9, 9}) {
+		detail += "。另外该版本起 REALITY 强制要求 ClientHello 带 X25519MLKEM768：" +
+			"sing-box 1.14.4 会把它剥掉（mihomo 1.19.34 加 support-x25519mlkem768 实测也仍被拒），" +
+			"这两类客户端一律连不上，只有 xray 内核客户端可以。" +
+			"如果客户端必须是 sing-box，把这个入站的内核改成 sing-box 承载（自带 REALITY 服务端，实测 sing-box 客户端可连）"
+	}
+	return checkItem{Name: "客户端兼容性", OK: false, Warn: true, Detail: detail}, true
 }
 
 // probeTLS 对 TLS / Reality 入站做一次真实的 TLS 握手探测。

@@ -2148,9 +2148,16 @@ scrape_configs:
     - 面板能做的只是把两边参数对齐（`pbk` 由私钥推导、`sid` 取 `short_ids` 第一个
       非空、`sni` 取 `server_names` 第一个、clash 侧补 `client-fingerprint`）。
       对齐之后仍然连不上，就是内核实现层面的问题，改面板配置不会有帮助。
+    - **根因已定位到版本**：xray ≥ 26.9.9 的 REALITY 服务端要求 ClientHello 里带
+      X25519MLKEM768 这个 key share，否则连接被当成陌生人转给伪装目标。sing-box
+      1.14.4 会把它剥掉；mihomo 1.19.34 即使打开 `support-x25519mlkem768` 实测
+      仍被拒。这一项服务端没有开关可以关掉。所以「xray 内核的 REALITY + sing-box /
+      mihomo 客户端」目前无解，只有 xray 内核客户端（v2rayN / v2rayNG / Shadowrocket）
+      能连；客户端必须是 sing-box 时，把这个入站的内核改成 sing-box。
     - `deploy/verify-reality-link.py` 覆盖的是「xray 服务端 + xray 客户端」与
       「sing-box 服务端 + xray/sing-box 客户端」，**没有**「xray 服务端 + sing-box
-      客户端」这一格——所以它不会为这个问题变红。
+      客户端」这一格。这一格现在由下面的[导出连通矩阵](#导出连通矩阵哪些组合真跑过)
+      承接，登记为「已核实不通」并写明理由，不再靠人工记。
 22. **OpenWrt-momo 目标只做过内核侧校验，没上过真机**：
     - 生成的 `config.json` 用 **sing-box 1.12.25** 跑过 `check` 与 `format -w` 后复检
       （momo 启动时就是这两步），本机 1.15.0-alpha 也通过；但**没有**在
@@ -2196,6 +2203,42 @@ scrape_configs:
     资产名由第三方项目定，拼不出来，那条通道只保证「列表能看、点得动」。而且这条兜底只对提供
     atom 订阅的站点有效（`github.com` 有，多数 API 镜像没有），订阅本身也只保留最近 20 条。
     想彻底不受配额影响，就填一个 Token 或改用版本索引清单。登记见 KL-17。
+
+28. **导出连通矩阵只覆盖它列出来的那些格**：面板能导出的协议比矩阵里的格多，
+    没列进去的组合不是「已验证」，而是「没测」（见下一节）。
+### 导出连通矩阵（哪些组合真跑过）
+
+「面板支持某个协议」这句话只有在**真起服务端、真起客户端、真连上**之后才算数。
+`internal/api/export_connect_matrix_test.go` 就是这张表的执行者：每一格都按面板的
+配置渲染器起服务端、按面板导出的链接起客户端，经客户端的 SOCKS 打到目标取 HTTP
+响应；跑完打印「X 格通过 / Y 格失败 / Z 格未覆盖」，未覆盖的必须写明理由。
+
+| 服务端内核 | 协议 | 传输 | TLS | 客户端内核 | 结果 |
+|---|---|---|---|---|---|
+| sing-box | vless | tcp | tls / 无 | sing-box | 通过 |
+| sing-box | vless | ws / grpc / httpupgrade / h2 | tls | sing-box | 通过 |
+| sing-box | vless | tcp | reality | sing-box | 通过 |
+| sing-box | vmess | tcp / ws / grpc / httpupgrade | tls | sing-box | 通过 |
+| sing-box | trojan | tcp / ws / grpc | tls | sing-box | 通过 |
+| sing-box | shadowsocks | tcp | 无 | sing-box | 通过 |
+| sing-box | hysteria2 / tuic | udp | tls | sing-box | 通过 |
+| xray | vless | tcp / ws / grpc / httpupgrade | tls | sing-box | 通过 |
+| xray | vless | tcp | reality | xray | 通过 |
+| xray | vmess | tcp / ws | tls | sing-box | 通过 |
+| xray | trojan | tcp / ws | tls | sing-box | 通过 |
+| xray | shadowsocks | tcp | 无 | sing-box | 通过 |
+| mihomo | vmess / trojan / shadowsocks | tcp | tls | sing-box | 通过 |
+| mihomo | hysteria2 / tuic | udp | tls | sing-box | 通过 |
+| xray | vless | tcp | reality | sing-box / mihomo | **已核实不通**：xray ≥26.9.9 要 MLKEM（见限制 21） |
+| sing-box / xray | anytls | — | — | — | 未覆盖：不在可导出协议里，界面没有导出入口 |
+| xray | vless | xhttp | tls | sing-box | 未覆盖：sing-box 客户端没有 xhttp 实现 |
+| xray | vmess | kcp | 无 | sing-box | 未覆盖：sing-box 客户端不支持 kcp |
+
+这张矩阵不是文档，是测试：改坏了任何一格都会红。它建起来的第一轮就当场揪出四处
+「配置能存、界面能点、客户端连不上」的缺陷（vmess 出站写 `security: auto` 被 xray
+服务端拒、mihomo 的 vmess 监听不写 TLS、mihomo 的 tuic token 拼错、tuic / hysteria2
+缺 ALPN `h3`），全部已修。
+
 
 ## 架构
 
@@ -2250,6 +2293,7 @@ check 全是绿的。所以门禁调的是 `run` 判活（`TestSingboxClientConf
 
 | 版本 | 主题 |
 |---|---|
+| v3.3.3 | 导出连通矩阵：内核×协议×传输×TLS×客户端逐格真连，32 通过 / 4 未覆盖（写明理由）；矩阵揪出并修掉 vmess `security: auto`、mihomo vmess 丢 TLS、mihomo tuic token、tuic/hy2 缺 ALPN 四处连接缺陷 |
 | v3.3.2 | 自签证书的入站导出会带上「允许不安全证书」，tuic 凭据补齐密码；新增导出节点的端到端连通测试与元素—判据归属表 |
 | v3.3.1 | 提示里的「下一步去哪」改由侧栏分组算出，不再指向已经搬走的旧位置 |
 | v3.3.0 | 入站状态列可直接启用/停用；按钮标签默认居中 |

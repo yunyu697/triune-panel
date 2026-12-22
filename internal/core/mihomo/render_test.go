@@ -57,7 +57,14 @@ func TestRenderQUICUsersAreMap(t *testing.T) {
 		if !ok {
 			t.Fatalf("%s users 应为 map: %#v", proto, l["users"])
 		}
-		if users["u1"] != "p1" {
+		// tuic 的客户端 token 是 uuid:password，服务端 users 是 用户名→密码。
+		// 面板只存一个凭据，所以 tuic 的用户名与密码都取它（token = 凭据:凭据），
+		// 写成「用户名→凭据」会让 token 变成 u1:p1、客户端送 p1:p1，服务端判 token mismatch。
+		if proto == "tuic" {
+			if users["p1"] != "p1" || len(users) != 1 {
+				t.Errorf("tuic users = %v，应为 {凭据: 凭据}", users)
+			}
+		} else if users["u1"] != "p1" {
 			t.Errorf("%s users = %v", proto, users)
 		}
 		if l["certificate"] != certPEM || l["private-key"] != keyPEM {

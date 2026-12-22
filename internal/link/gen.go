@@ -256,9 +256,13 @@ func ToSingboxOutbound(n *Node) (map[string]any, error) {
 		}
 		return o, nil
 	case "vmess":
+		// 加密方式写死 aes-128-gcm，不写 auto。
+		// sing-box 的 auto 与 xray 的 auto 不是一回事：xray 服务端收到 sing-box 发来的
+		// auto 会直接按 `unknown security type: UNKNOWN` 拒掉（见真连接矩阵里的
+		// xray/vmess 格子），面板自己的 sing-box 服务端却能收——只测单内核永远发现不了。
 		o := map[string]any{
 			"type": "vmess", "tag": name, "server": n.Host, "server_port": n.Port,
-			"uuid": n.Cred, "security": "auto",
+			"uuid": n.Cred, "security": "aes-128-gcm",
 		}
 		applyTLSOut(o, n)
 		if err := applyNetOut(o, n); err != nil {
@@ -399,6 +403,12 @@ func applyTLSOut(o map[string]any, n *Node) {
 			}
 			// sing-box 的 reality 客户端要求 uTLS
 			tls["utls"] = map[string]any{"enabled": true, "fingerprint": "chrome"}
+		}
+		// tuic / hysteria2 走 QUIC，ALPN 必须是 h3。
+		// 不写的话：sing-box 服务端不校验，mihomo 服务端直接 remote alert
+		// `tls: no application protocol`——同一份导出在两种服务端上表现不同。
+		if n.Protocol == "tuic" || n.Protocol == "hysteria2" {
+			tls["alpn"] = []any{"h3"}
 		}
 		o["tls"] = tls
 	}

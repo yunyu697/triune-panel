@@ -158,9 +158,32 @@ func TestExportedNodesConnect(t *testing.T) {
 // 连得上才算这条导出的节点成立。失败时把两边内核日志一起带出来。
 func dialThrough(t *testing.T, bin string, srvCfg, cliCfg []byte, port int, udp bool, socksPort int) error {
 	t.Helper()
-	srvProc := startKernel(t, bin, srvCfg)
+	return dialThrough2(t, bin, bin, srvCfg, cliCfg, port, udp, socksPort)
+}
+
+// dialExpect 描述「怎么算连通」。
+//
+// 不能一律打本机回环目标：xray 26 的 freedom 会把私网/保留地址当成回环风险直接
+// 黑洞（日志 `target blocked by a finalrule`），用 127.0.0.1 当目标会让 xray 服务端
+// 的格子全红，看起来像导出坏了，其实是测试目标选错了。
+type dialExpect struct {
+	url  string
+	code int // 0 表示只要是 HTTP 响应（非 0）就算通
+	body string
+}
+
+// dialThrough2 允许服务端与客户端用不同内核：服务端可能是 xray 渲染的配置，
+// 用 sing-box 去解析只会得到「unknown inbound type」，看起来像连不通。
+func dialThrough2(t *testing.T, srvBin, cliBin string, srvCfg, cliCfg []byte, port int, udp bool, socksPort int) error {
+	t.Helper()
+	return dialThroughExpect(t, srvBin, cliBin, srvCfg, cliCfg, port, udp, socksPort, dialExpect{})
+}
+
+func dialThroughExpect(t *testing.T, srvBin, cliBin string, srvCfg, cliCfg []byte, port int, udp bool, socksPort int, want dialExpect) error {
+	t.Helper()
+	srvProc := startKernel(t, srvBin, srvCfg)
 	defer srvProc.stop()
-	cliProc := startKernel(t, bin, cliCfg)
+	cliProc := startKernel(t, cliBin, cliCfg)
 	defer cliProc.stop()
 	if udp {
 		if !waitUDPBusy(port) {
@@ -173,16 +196,24 @@ func dialThrough(t *testing.T, bin string, srvCfg, cliCfg []byte, port int, udp 
 		return fmt.Errorf("客户端 SOCKS :%d 没起来\n客户端日志:\n%s", socksPort, cliProc.log())
 	}
 
-	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte("ok"))
-	}))
-	defer target.Close()
+	targetURL := want.url
+	if targetURL == "" {
+		target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte("ok"))
+		}))
+		defer target.Close()
+		targetURL = target.URL
+	}
 
-	code, body, err := getViaSocks(fmt.Sprintf("socks5://127.0.0.1:%d", socksPort), target.URL)
+	code, body, err := getViaSocks(fmt.Sprintf("socks5://127.0.0.1:%d", socksPort), targetURL)
 	if err != nil {
 		return fmt.Errorf("按导出的节点连不上：%w\n客户端日志:\n%s\n服务端日志:\n%s", err, cliProc.log(), srvProc.log())
 	}
-	if code != 200 || strings.TrimSpace(body) != "ok" {
+	if want.code == 0 {
+		if code == 0 {
+			return fmt.Errorf("连上了但没有任何 HTTP 响应: %q\n客户端日志:\n%s", body, cliProc.log())
+		}
+	} else if code != want.code || (want.body != "" && strings.TrimSpace(body) != want.body) {
 		return fmt.Errorf("连上了但响应不对: %d %q\n客户端日志:\n%s", code, body, cliProc.log())
 	}
 	return nil
@@ -222,7 +253,14 @@ func startKernel(t *testing.T, bin string, cfg []byte) *kernelProc {
 		t.Fatal(err)
 	}
 	var buf bytes.Buffer
-	cmd := exec.Command(bin, "run", "-c", path)
+	// 三种内核的命令行不一样：sing-box / xray 是 `run -c <file>`，mihomo 是 `-f <file>`。
+	// 用同一条命令起 mihomo 会立刻退出，表现成「端口一直没人监听」——看着像内核没监听，
+	// 其实是根本没跑起来。
+	args := []string{"run", "-c", path}
+	if strings.Contains(filepath.Base(bin), "mihomo") {
+		args = []string{"-f", path}
+	}
+	cmd := exec.Command(bin, args...)
 	cmd.Stdout = &buf
 	cmd.Stderr = &buf
 	if err := cmd.Start(); err != nil {
@@ -360,7 +398,10 @@ func getViaSocks(proxyURL, target string) (int, string, error) {
 		return 0, "", err
 	}
 	tr := &http.Transport{Proxy: http.ProxyURL(px)}
-	client := &http.Client{Transport: tr, Timeout: 10 * time.Second}
+	// 不跟随跳转：这里要的是「代理那一跳拿到了什么响应」。跟随跳转会去访问
+	// 重定向后的主机（1.1.1.1 → https://one.one.one.one/），把跳转当成连不通。
+	client := &http.Client{Transport: tr, Timeout: 10 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	defer tr.CloseIdleConnections()
 	resp, err := client.Get(target)
 	if err != nil {

@@ -151,6 +151,11 @@ func (m *Mihomo) renderListener(iw core.InboundWithClients) (map[string]any, err
 			}
 		}
 		l["users"] = users
+		// vmess 也要带 TLS：以前这里只写 users，面板里勾了 TLS 也不生效，
+		// mihomo 内核实际上在明文监听，而导出的客户端按 TLS 连——握手直接断。
+		if err := mihomoTLS(l, in); err != nil {
+			return nil, err
+		}
 	case "trojan":
 		l["type"] = "trojan"
 		u := mihomoUsers(iw.Clients)
@@ -167,9 +172,18 @@ func (m *Mihomo) renderListener(iw core.InboundWithClients) (map[string]any, err
 		// 与其它 listener 的对象数组不同，写错会被拒收。
 		u := map[string]string{}
 		for _, c := range iw.Clients {
-			if c.Enabled {
-				u[c.Name] = c.Credential
+			if !c.Enabled {
+				continue
 			}
+			if in.Protocol == "tuic" {
+				// tuic 的客户端 token 是 uuid:password，服务端 users 是 用户名→密码。
+				// 面板只存一个凭据，约定 uuid 与 password 都取它（与 sing-box 渲染、
+				// 导出侧 link.TuicCred 一致）；写成「用户名→凭据」会让 token 变成
+				// c1:xxx，客户端送 xxx:xxx，服务端判定 token mismatch。
+				u[c.Credential] = c.Credential
+				continue
+			}
+			u[c.Name] = c.Credential
 		}
 		if len(u) > 0 {
 			l["users"] = u

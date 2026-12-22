@@ -174,6 +174,19 @@ func (a *Server) handleInboundExport(w http.ResponseWriter, r *http.Request) {
 			"Clash 里是 skip-cert-verify）。要让客户端正常校验证书，请换一张受信任的证书（ACME 或你自己的 CA）。"
 	}
 
+	// REALITY 在 xray 内核上有一条客户端侧的硬限制，导出的链接自己解决不了：
+	// xray ≥26.9.9 的服务端要求 ClientHello 带 X25519MLKEM768，sing-box 会把它剥掉、
+	// mihomo 加开关也被拒（实测），只有 xray 内核客户端能连。
+	// 不说这一句，用户拿着完全正确的链接在 sing-box 客户端上永远连不上。
+	if in.TLS == "reality" && in.Core == model.CoreXray && len(nodes) > 0 {
+		if notice != "" {
+			notice += " "
+		}
+		notice += "REALITY 走 xray 内核时只接受 xray 内核客户端（Xray ≥26.9.9 强制要求 ClientHello 带 X25519MLKEM768）：" +
+			"v2rayN / v2rayNG / Shadowrocket（Xray 内核）可以连；sing-box、mihomo / Clash 会报 reality verification failed。" +
+			"如果客户端必须是 sing-box，把这个入站的内核改成 sing-box 再导出。"
+	}
+
 	name := in.Name
 	if name == "" {
 		name = fmt.Sprintf("inbound-%d", in.ID)
