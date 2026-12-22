@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.3.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.3.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -9445,22 +9445,34 @@ function svgIcon(k, size) {
     + `<g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="${ICONS_M3[k] || ICONS_M3.more}"/></g></svg>`;
 }
 
+/* 侧栏分组与顺序照设计稿（界面设计.html 906–911 行的 NAV）：状态 / 用户与流量 /
+   网络与配置 / 系统，四组九项；修订与日志在「网络与配置」里（稿 p10 侧栏可点）。
+   这里另给一张表而不是改 VIEWS 的顺序：VIEWS 的顺序与 index.html 的 section、
+   boot.js 的 BOOT_VIEWS 一起被 TestViewRestoreOnReload 逐项比对，动它等于动三条链。 */
+const NAV_GROUPS = [
+  ["状态", ["overview"]],
+  ["用户与流量", ["inbounds", "traffic"]],
+  ["网络与配置", ["outbounds", "gen", "apply"]],
+  ["系统", ["hostopt", "ops", "backups"]],
+];
+/* 「下一步去哪」的文案一律由这张表算出来，不写死。
+   页的分组改过一次（更新与证书从「维护」挪到「系统」），写死的路径当场变成谎话，
+   用户照着侧栏找不到入口——文案与导航同源才不会走散。 */
+function navPath(id) {
+  for (const [sec, ids] of NAV_GROUPS) {
+    if (!ids.includes(id)) continue;
+    const v = VIEWS.find(x => x[0] === id);
+    return v ? `${sec} → ${v[1]}` : "";
+  }
+  return "";
+}
+
 /* 分组标题与导航项都用 VIEWS 里的原名，不造简写。 */
 function renderNav() {
   const list = visibleViews();
   // 用 VIEWS 判断而不是 list：「修订与日志」不占导航位（hidden），
   // 但停在那页时不该被当成「页面不存在」踢回概览。
   if (!VIEWS.some(([k]) => k === CURRENT)) CURRENT = "overview";
-  /* 侧栏分组与顺序照设计稿（界面设计.html 906–911 行的 NAV）：状态 / 用户与流量 /
-     网络与配置 / 系统，四组九项；修订与日志在「网络与配置」里（稿 p10 侧栏可点）。
-     这里另给一张表而不是改 VIEWS 的顺序：VIEWS 的顺序与 index.html 的 section、
-     boot.js 的 BOOT_VIEWS 一起被 TestViewRestoreOnReload 逐项比对，动它等于动三条链。 */
-  const NAV_GROUPS = [
-    ["状态", ["overview"]],
-    ["用户与流量", ["inbounds", "traffic"]],
-    ["网络与配置", ["outbounds", "gen", "apply"]],
-    ["系统", ["hostopt", "ops", "backups"]],
-  ];
   const byId = Object.fromEntries(VIEWS.map(v => [v[0], v]));
   const canSee = new Set(list.map(v => v[0]));
   let html = "";
@@ -10027,7 +10039,7 @@ const TODO_PROVIDERS = [
     if (broken.length) return {level:"err", title:"内核路径指向的文件不存在：" + broken.map(c=>c.core).join(" / "),
       text:"在运维页重新指定二进制路径，或重新安装", view:"ops"};
     if (noPath.length === cs.length) return {level:"err", title:"还没有安装内核",
-      text:"装一个 sing-box 就能跑起来（运维 → 组件更新，一键安装约半分钟）", view:"ops"};
+      text:`装一个 sing-box 就能跑起来（${navPath("ops")} → 组件更新，一键安装约半分钟）`, view:"ops"};
     if (noCfg.length) return {level:"warn", title:"还没有生成服务端配置：" + noCfg.map(c=>c.core).join(" / "),
       text:"到「应用配置」生成并应用，内核才能启动", view:"apply"};
     if (idle.length) return {level:"warn", title:"有配置但内核没启动：" + idle.map(c=>c.core).join(" / "),
@@ -13325,7 +13337,7 @@ async function checkRunState() {
     if (n) {
       // 行内每一条都标「运行：内核未装」会重复同一件事；这里给一次总说明，
       // 并直接把下一步指到「更新与证书」。只列真的被启用入站用到的内核。
-      txt.textContent = `${used.join("、")} 还没有安装：${n} 条已启用的入站现在无法运行。先到「维护 → 更新与证书」安装内核。`;
+      txt.textContent = `${used.join("、")} 还没有安装：${n} 条已启用的入站现在无法运行。先到「${navPath("ops")}」安装内核。`;
       const btn = box.querySelector("[data-act='openApply']");
       if (btn) btn.style.display = "none";   // 未安装时「去应用」没有意义
       if (wrap) wrap.classList.add("ib-core-missing");
@@ -17023,7 +17035,7 @@ function ibDynamic(userTriggered) {
     // 没装内核时也要在选的时候就看见：保存能成功，但「应用配置」必然失败。
     // OV.cores 为空（状态还没拉到）时不下结论，避免冤枉一个其实装好的内核。
     if ((OV.cores || []).length && !coreInstalled(core)) {
-      warn = (warn ? warn + "；" : "") + core + " 还没有安装：保存没问题，但应用配置会失败，先到「运维 → 组件更新」安装";
+      warn = (warn ? warn + "；" : "") + core + " 还没有安装：保存没问题，但应用配置会失败，先到「${navPath("ops")} → 组件更新」安装";
     }
     if (warn) { cw.textContent = warn; cw.classList.remove("hide"); }
     else { cw.textContent = ""; cw.classList.add("hide"); }
@@ -17714,7 +17726,7 @@ async function saveInbound() {
     // 保存成功但内核没装，是「看起来做完了、其实永远应用不了」的典型；
     // 必须在同一个提示里点破，别等用户点应用才看到失败。
     if (!coreInstalled(body.core)) {
-      toast(`${body.core} 还没安装：这条入站现在无法应用，先到「运维 → 组件更新」安装`, "warn");
+      toast(`${body.core} 还没安装：这条入站现在无法应用，先到「${navPath("ops")} → 组件更新」安装`, "warn");
     }
     closeModal("mInbound");
     loadInbounds();
@@ -17728,7 +17740,7 @@ async function toggleInbound(id, en) {
     /* 内核没装时「已启用」是个空承诺：生成配置会跳过它，链接永远连不上。
        不能只报「需应用配置后生效」——按下去像是在成功，其实永远生效不了。 */
     if (en && !coreInstalled(inb.core)) {
-      toast(`已启用，但 ${inb.core} 还没安装：这条入站现在应用不了，生成配置时会跳过它。先到「维护 → 更新与证书」安装`, "warn");
+      toast(`已启用，但 ${inb.core} 还没安装：这条入站现在应用不了，生成配置时会跳过它。先到「${navPath("ops")}」安装`, "warn");
     } else {
       toast(en ? "已启用，需「应用配置」后生效" : "已停用，需「应用配置」后从内核移除", "info");
     }
@@ -19440,7 +19452,7 @@ async function syncApplyCores() {
     // 一个都没装时不能全禁用：弹窗会变成死列表，用户连「预检」都点不了。
     // 保留可选，但把「未安装」标在选项上，别让人以为选了就能应用。
     if (sel) sel.innerHTML = cs.map(c => `<option value="${c.core}">${c.core}（未安装）</option>`).join("");
-    if (tip) { tip.textContent = "还没有安装内核：现在应用会失败，先到「运维 → 组件更新」装一个。"; tip.classList.remove("hide"); }
+    if (tip) { tip.textContent = `还没有安装内核：现在应用会失败，先到「${navPath("ops")} → 组件更新」装一个。`; tip.classList.remove("hide"); }
     const btn = $("ap_btn_apply");
     if (btn) { btn.disabled = true; btn.title = "先安装内核"; }
     return;

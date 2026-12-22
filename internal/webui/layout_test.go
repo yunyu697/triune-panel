@@ -1008,3 +1008,72 @@ func TestInboundStatusIsAControl(t *testing.T) {
 		t.Fatal("按钮基类必须显式居中（justify-content:center），否则被撑宽时标签会贴左")
 	}
 }
+
+// 文案里的「某组 → 某页」必须能在侧栏里点名到位。页挪过组（更新与证书原本挂在
+// 「维护」，现在在「系统」），写死的路径不会报错，只会让用户照着侧栏找不到入口。
+func TestNavPathCopyMatchesSidebar(t *testing.T) {
+	raw, err := os.ReadFile("app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(raw)
+
+	// 当前分组名来自 NAV_GROUPS，页名来自 VIEWS，两处都在 app.js 里，不另立一份表。
+	groups := map[string]bool{}
+	for _, line := range strings.Split(s, "\n") {
+		line = strings.TrimSpace(line)
+		if !strings.HasPrefix(line, `["`) || !strings.Contains(line, `"], ["`) {
+			continue
+		}
+		var g string
+		if _, err := fmt.Sscanf(line, `["%s`, &g); err != nil {
+			continue
+		}
+		if i := strings.Index(g, `"`); i > 0 {
+			groups[g[:i]] = true
+		}
+	}
+	if len(groups) < 3 {
+		t.Fatalf("没从 NAV_GROUPS 解析出分组：%v", groups)
+	}
+	pages := map[string]bool{}
+	for _, line := range strings.Split(s, "\n") {
+		line = strings.TrimSpace(line)
+		if !strings.HasPrefix(line, `["`) || !strings.Contains(line, `","`) {
+			continue
+		}
+		rest := line[3:]
+		i := strings.Index(rest, `","`)
+		if i <= 0 {
+			continue
+		}
+		pages[rest[i+3:i+3+strings.Index(rest[i+3:], `"`)]] = true
+	}
+
+	// 已退休的分组名：即便后面的不是页名，也不能再出现在给用户看的路径里。
+	retired := map[string]bool{"维护": true, "运维": true, "外观": true}
+	for _, seg := range strings.Split(s, "「") {
+		i := strings.Index(seg, "」")
+		if i <= 0 {
+			continue
+		}
+		body := seg[:i]
+		parts := strings.Split(body, " → ")
+		if len(parts) < 2 {
+			continue
+		}
+		head := parts[0]
+		if strings.ContainsAny(head, `$")`) {
+			continue // 由 navPath() 算出来的，交给下一段的断言
+		}
+		if retired[head] {
+			t.Fatalf("文案还在用已退休的分组名「%s」：%s", head, body)
+		}
+		if pages[parts[1]] && !groups[head] {
+			t.Fatalf("文案指向「%s」，但「%s」不是侧栏分组：%s", parts[1], head, body)
+		}
+	}
+	if !strings.Contains(s, "function navPath(id)") {
+		t.Fatal("缺 navPath()：路径型文案必须由 NAV_GROUPS 算出来，不能写死")
+	}
+}
