@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.4.7 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.4.8 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -377,6 +377,9 @@ html[data-mode="dark"] .login-wrap{--lb-a:#123a78;--lb-b:#071427;--lb-glow:.13;-
    小字号本来就吃亏，再叠透明度就滑到读不清，直接用 muted 全强度。 */
 .nav-sec{padding:16px 10px 6px;font-size:11px;letter-spacing:.08em;color:var(--muted);
   font-weight:600;white-space:nowrap}
+/* 轨道工具带的隔线元素：只有 M3 的竖排轨用得到，其它皮肤不占位也不参与布局。
+   DOM 里常驻（切皮肤只换 display，不搬节点，DPP 7.1），由 app.js 的 renderNav 出。 */
+.rail-sep{display:none}
 /* 导航项：图标 18 + 原名 14px，行高 38，左对齐让图标连成一列。
    宽度不够就加宽侧栏，不靠缩字号/缩间距来塞。 */
 .nav-item{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;flex:0 0 auto;border:none;background:none;
@@ -3395,23 +3398,30 @@ html[data-skin="m3"] .login-aside{
   html[data-skin="m3"] .logo .logo-v{display:none}
   html[data-skin="m3"] .nav-sec{display:none}
   html[data-skin="m3"] #nav{width:100%;display:flex;flex-direction:column;align-items:center}
+  /* 图标槽顶到项盒顶的距离只在这里出现一次：padding-top 与选中指示器的 top 都读
+     --rail-slot。v3.4.7 及以前 apply/backups 单独写 padding-top:14、指示器却钉死
+     top:4，选中这两项时高亮框比图标高 10–11px、下沿切在图标腰上（R9 判红）。 */
   html[data-skin="m3"] #nav .nav-item{
+    --rail-slot:4px;--ico-sw:2;--ico-fill:0;
     flex-direction:column;justify-content:flex-start;gap:3px;position:relative;
-    width:72px;height:60px;padding:4px 0;margin:0 0 4px;
+    width:72px;height:60px;padding:var(--rail-slot) 0 4px;margin:0 0 4px;
     border-radius:0;background:transparent;
     font-size:var(--m3-fs-caption);line-height:1.4;font-weight:500;
     text-align:center;color:var(--muted);
   }
+  /* 图标风格跟着「是不是当前页」走：未选中描边、选中填充。整列只有当前页是实心，
+     底栏那三枚动作项恒为描边——「导航全实心 + 底栏全描边」才是同列混用（R8b）。
+     M3 令牌是 --ico-sw:0/--ico-fill:1（整皮肤填充），这里只把 rail 收回描边常态。 */
+  html[data-skin="m3"] #nav .nav-item.on{--ico-fill:1;--ico-sw:0;background:transparent;color:var(--text);font-weight:500}
   /* 指示器 32 高：图标占 32 槽位（内缩 4 留出 24 字形），标签从 32+4 之后开始，
      否则 24 图标 + 6px 顶距会让 56×32 指示器压住标签上沿。 */
   html[data-skin="m3"] #nav .nav-item svg{
     width:32px;height:32px;padding:4px;box-sizing:border-box;
     position:relative;z-index:1;
   }
-  html[data-skin="m3"] #nav .nav-item.on{background:transparent;color:var(--text);font-weight:500}
   html[data-skin="m3"] #nav .nav-item.on::before{display:none}
   html[data-skin="m3"] #nav .nav-item.on::after{
-    content:"";position:absolute;top:4px;left:50%;transform:translateX(-50%);
+    content:"";position:absolute;top:var(--rail-slot);left:50%;transform:translateX(-50%);
     width:56px;height:32px;border-radius:var(--st-ind-r);background:var(--acc-soft);z-index:0;
   }
   html[data-skin="m3"] #nav .nav-item .badge{display:none}
@@ -3421,17 +3431,16 @@ html[data-skin="m3"] .login-aside{
   html[data-skin="m3"] .side .nav-item .nv-s{display:block}
   /* 目的地只收 7 个（spec 10.1「规范上限 3–7」）：概览 / 入站 / 流量 / 出站 /
      节点 / 主机 / 更新。「修订与日志」是 hidden 页（VIEWS 第 5 位 true，本就不占
-     目的地）、「备份」是维护入口，两者降进底部工具带；偏好与安全在 .side-foot 里。
-     auto margin 只给带里第一个（apply），后两项紧跟，三项都贴底。 */
-  /* 66 高装不下 14(pad) + 32(图标) + 3(gap) + 17(标签)：标签被 flex 压到 12px、字被裁。
-     按内容取 72（14+32+3+17+4 再加余量）。 */
-  html[data-skin="m3"] #nav .nav-item[data-v="apply"]{
-    order:98;margin-top:auto;height:72px;padding-top:14px;
-    border-top:1px solid var(--m3-line);border-radius:0;
+     目的地）、「备份」是维护入口，两者降进底部工具带；偏好与安全在 .side-foot 里。 */
+  /* 工具带的隔线单独成元素，不占项的内距：项盒高与项距因此全轨一致（R8a/R8c 等距）。
+     以前把隔线写进 apply 的 border-top、配 padding-top:14 把项撑到 72，
+     一列里两种项高（60/72），选中时指示器还从 padding 里穿过去。
+     auto margin 挪到隔线上：贴底由隔线吸收剩余空白，两枚工具项与目的地同节奏。 */
+  html[data-skin="m3"] #nav .rail-sep{
+    order:97;flex:0 0 auto;display:block;width:56px;height:1px;margin:auto 0 7px;background:var(--m3-line);
   }
-  html[data-skin="m3"] #nav .nav-item[data-v="backups"]{
-    order:99;height:72px;padding-top:14px;border-radius:0;
-  }
+  html[data-skin="m3"] #nav .nav-item[data-v="apply"]{order:98}
+  html[data-skin="m3"] #nav .nav-item[data-v="backups"]{order:99}
 
   /* top app bar：64 高，标题 22/400，右侧 48 圆图标动作 */
   html[data-skin="m3"] .cmdbar{
@@ -4001,7 +4010,10 @@ html[data-skin="m3"] .sel-sm{height:40px}
   /* 侧栏底部是「一组图标动作」，三枚必须同形态：同尺寸圆钮、同图标盒、都不带字。
      v3.4.6 及以前这里是「偏好 76×56 带标签 + 主题/退出 40 圆无标签」——一列里三种
      形态（56 / 40 / 40 盒、24 / 18 / 18 图标、标签有无），同组不成一类。
-     轨宽 80 也放不下一排三枚 44 热区（3×40+2×6=132），所以仍竖排，只统一形态。 */
+     轨宽 80 也放不下一排三枚 44 热区（3×40+2×6=132），所以仍竖排，只统一形态。
+     图标笔画：这三枚是动作，永远不是「当前页」，跟轨道里未选中项一样走描边——
+     整皮肤 --ico-fill:1 是给卡片/顶栏的填充字形用的，rail 里只有当前页该是实心（R8b）。 */
+  html[data-skin="m3"] .side-foot .foot-btn{--ico-fill:0;--ico-sw:2}
   html[data-skin="m3"] .side-foot{
     display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;
     padding:8px 0 0;margin-top:0;box-sizing:border-box;
@@ -4039,9 +4051,9 @@ html[data-skin="m3"] .sel-sm{height:40px}
      48 时内容区只剩 44，标签被压到 13px、字被裁；nav 有 580 可用，9 项 × 54 = 486，装得下。 */
   html[data-skin="m3"] #nav .nav-item{height:52px;margin-bottom:2px}
   html[data-skin="m3"] #nav .nav-item svg{width:24px;height:24px;padding:0}
-  html[data-skin="m3"] #nav .nav-item.on::after{width:48px;height:24px;top:4px}
-  /* 8+24+3+17+4 下沿 +1 border = 57，52 装不下；按内容取 56 并把上沿收到 6 */
-  html[data-skin="m3"] #nav .nav-item[data-v="backups"]{height:56px;padding-top:6px}
+  html[data-skin="m3"] #nav .nav-item.on::after{width:48px;height:24px}
+  /* 隔线矮窗同步收窄上下留白；项高与图标槽不再有工具带特例（--rail-slot 仍 4）。 */
+  html[data-skin="m3"] #nav .rail-sep{margin-bottom:5px}
   html[data-skin="m3"] .side-foot{padding-top:4px;gap:4px}
   html[data-skin="m3"] .side-foot .foot-btn[data-v="settings"],
   html[data-skin="m3"] .side-foot .theme-btn{width:36px;height:36px}

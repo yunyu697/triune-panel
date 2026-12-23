@@ -382,6 +382,11 @@ function renderNav() {
   const byId = Object.fromEntries(VIEWS.map(v => [v[0], v]));
   const canSee = new Set(list.map(v => v[0]));
   let html = "";
+  /* 工具带隔线：M3 竖排轨里把「目的地」和「修订/备份」分开的那条线。
+     单独成元素而不是写成 apply 的 border，是为了让两段项的盒高与项距全轨一致
+     （写成 padding-top 会把工具项撑到 72，一列两种项高，选中指示器还会穿过去）。
+     其它皮肤 display:none，不占位；order 交给 CSS，只有 M3 会把它挪到工具带前。 */
+  html += `<div class="rail-sep" aria-hidden="true"></div>`;
   NAV_GROUPS.forEach(([sec, ids]) => {
     const rows = ids.filter(id => byId[id] && (canSee.has(id) || id === "apply"));
     if (!rows.length) return;
