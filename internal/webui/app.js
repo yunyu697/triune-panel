@@ -481,7 +481,9 @@ requestAnimationFrame(scrollNavToActive);
 /* 委托挂在整条侧栏而不是 #nav：M3 会把「备份 / 偏好」两项搬进轨道底部，
    挂在 #nav 上它们就点不动了（搬节点不改事件，改的是委托范围）。 */
 document.querySelector("#app .side").addEventListener("click", e => {
-  const b = e.target.closest(".nav-item");
+  // 底栏的「偏好」钮不在 #nav 里、也不再是 .nav-item（v3.4.3 起它跟主题/退出同排），
+  // 委托必须把它一起接住，否则那颗钮点了没反应。
+  const b = e.target.closest(".nav-item,.foot-btn[data-v]");
   if (b) goto(b.dataset.v);
 });
 /* sect 可选：设置页分了三组，从别处「去改某一项」跳过来时要直接落到那一组，
@@ -514,7 +516,7 @@ function goto(v, sect, animate = true) {
   // 给 CSS 一个「现在是哪一页」的钩子：手机端常驻的「应用」按钮在设置页（有自己的
   // 常驻保存条）和应用页（本来就在那儿）要藏起来，否则两套按钮叠在一起。
   document.body.dataset.view = v;
-  document.querySelectorAll(".nav-item,.more-item,.mnav-item[data-v]").forEach(b =>
+  document.querySelectorAll(".nav-item,.foot-btn[data-v],.more-item,.mnav-item[data-v]").forEach(b =>
     b.classList.toggle("on", b.dataset.v === v));
   // 入场动画只给真正切页：刷新恢复（restoreView 传 animate=false）不播，
   // 否则首帧从 opacity:0 淡入，又是那下整页闪。

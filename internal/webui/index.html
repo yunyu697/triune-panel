@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.4.2 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.4.3 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -394,18 +394,28 @@ html[data-mode="dark"] .login-wrap{--lb-a:#123a78;--lb-b:#071427;--lb-glow:.13;-
 .nav-item.on::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:18px;
   border-radius:0 3px 3px 0;background:var(--acc)}
 .nav-item .badge{margin-left:auto;flex:none}
-.side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;position:relative}
+.side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;position:relative;
+  display:flex;flex-direction:column;gap:6px}
 /* 当前登录账号与角色（多管理员之后必须一眼看出「我是谁、我能干什么」）。 */
-.whoami{display:flex;align-items:center;gap:8px;padding:0 10px 8px;font-size:12.5px;min-width:0}
+.whoami{display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12.5px;min-width:0}
 .whoami-user{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:96px}
-/* 主题与退出并排堆在底部。position:relative 在这里，主题弹窗才能按
-   「侧栏右侧」定位——挂在单个按钮上，弹窗会从侧栏里面钻出来。 */
-.side-tools{display:flex;flex-direction:column;gap:2px;position:relative}
-.side-tools>*{flex:0 0 auto}
-/* 侧栏底部第一行是「偏好与安全」（稿 925 行）：它占满一整行，账号与工具排在它下面。
-   窄屏不给它留位——手机底栏已经有「设置」这一格，两处并存等于同一页两个入口。 */
-.side-foot{flex-wrap:wrap}
-.side-foot .side-set{flex:1 0 100%;width:auto;margin:0 0 2px;justify-content:flex-start}
+/* 偏好 / 主题 / 退出三个入口并成一排等分钮（v3.4.3）：稿 925 行是「偏好与安全」独占
+   一整行、主题与退出各占一行，底部四行在矮窗里把导航最后两项挤出可视区。一排三钮只占
+   34px；账号行仍在上面——「我是谁」是身份，「去哪儿」是动作，两者不混排。
+   position:relative 留在这一排上：主题弹窗按「侧栏右侧」定位，挂到单颗钮上会从栏里钻出来。 */
+/* 一排三颗等分钮：三格各自有线框，才算「一排按钮」而不是三行文字。
+   整排托底在 base 的 --hover 上几乎看不出来（实测等于没分格），所以边界给到每颗钮。 */
+.side-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;position:relative}
+.side-tools .foot-btn{flex:1 1 0;width:auto;min-width:0;height:32px;padding:0 6px;border-radius:var(--r);
+  border:1px solid var(--line);background:transparent;
+  flex-direction:row;justify-content:center;align-items:center;gap:5px;font-size:12px;line-height:1.2}
+.side-tools .foot-btn:hover{background:var(--hover);border-color:color-mix(in srgb,var(--muted) 40%,var(--line))}
+.side-tools .foot-btn span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 设置页时这颗钮跟导航项一样点亮，否则侧栏看不出「我正停在偏好页」。 */
+.side-tools .foot-btn.on{background:var(--acc-soft);border-color:var(--acc-soft);color:var(--acc-text)}
+/* 主题钮包一层：弹窗要相对整排定位，不能相对这颗钮。 */
+.foot-theme{min-width:0;display:flex}
+.foot-theme .foot-btn{width:100%}
 .whoami-role{display:inline-block;flex:none;font-size:11px;padding:1px 8px;border-radius:99px;font-weight:600;
   background:var(--acc-soft);color:var(--acc-text);border:1px solid transparent}
 .whoami-role.owner{background:var(--warn-soft);color:var(--warn)}
@@ -2297,7 +2307,7 @@ canvas{display:block;width:100%}
   .side-foot{width:64px;justify-content:center}
   /* 窄屏不给「偏好与安全」留位：手机底栏的「设置」那一格已经是同一个页面，
      两处并存就是同一页两个入口（DPP 层级：重复入口等于白加一层）。 */
-  .side-foot .side-set{display:none}
+  .side-foot .foot-btn[data-v="settings"]{display:none}
   html[data-skin="hig"] .side-foot{width:62px}
   html[data-skin="m3"] .side-foot{width:68px}
   .side-foot [data-act="logout"].theme-btn{display:none}
@@ -2307,7 +2317,7 @@ canvas{display:block;width:100%}
      合同仍是 61.2 高 / y 782.8；导航项自身高度不变。 */
   html[data-skin="m3"] .side{padding-top:6.1px;padding-bottom:calc(6.1px + env(safe-area-inset-bottom))}
   /* 底栏横排，两个按钮并排、只留图标 */
-  .side-tools{flex-direction:row;gap:4px}
+  .side-tools{display:flex;flex-direction:row;gap:4px;padding:0;background:none}
   .side-foot .theme-btn span{display:none}
 }
 @media (max-width:360px){
@@ -2763,6 +2773,8 @@ html[data-skin="hig"]{
 
   /* 侧栏底部：账号一行、角色降为 11px 次要文字 */
   html[data-skin="hig"] .side-foot{border-top:1px solid var(--hig-hair);padding-top:6px}
+  /* 一排三钮：HIG 控件高 28，同行必须等高（控件盒 R2），故 foot-btn 跟着 28。 */
+  html[data-skin="hig"] .side-foot .foot-btn{height:var(--hig-toolbar-h);justify-content:center;gap:5px;padding:0 6px}
   html[data-skin="hig"] .whoami{padding:2px 8px 6px;gap:6px;font-size:12px}
   html[data-skin="hig"] .whoami-role{padding:0;border:0;background:none;font-size:var(--hig-fs-sec);font-weight:400;color:var(--muted)}
   html[data-skin="hig"] .theme-btn,
@@ -3479,7 +3491,7 @@ html[data-skin="m3"] .login-aside{
     width:48px;height:48px;padding:0;justify-content:center;border-radius:50%;
     border:0;background:transparent;color:var(--muted);box-shadow:none;
   }
-  html[data-skin="m3"] .theme-btn span,
+  html[data-skin="m3"] .theme-btn:not([data-v="settings"]) span,
   html[data-skin="m3"] .side-tools .btn span{display:none}
   html[data-skin="m3"] .theme-btn:hover,
   html[data-skin="m3"] .side-tools .btn:hover{background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text)}
@@ -3980,18 +3992,22 @@ html[data-skin="m3"] .sel-sm{height:40px}
     display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;
     padding:8px 0 0;margin-top:0;box-sizing:border-box;
   }
-  html[data-skin="m3"] .side-foot .side-set{
+  /* 80 宽的轨道装不下一排三个钮（3×40+间距=132），M3 保持竖排：偏好占一格、
+     主题与退出是两颗 40 圆钮。形态按「装得下」取舍，不是四皮肤一律拉平。 */
+  html[data-skin="m3"] .side-foot .foot-btn[data-v="settings"]{
     flex:0 0 auto;align-self:center;width:76px;height:56px;margin:0;padding:0;
     flex-direction:column;justify-content:center;align-items:center;gap:3px;
     border-radius:var(--shape-nav);font-size:12px;line-height:1.1;text-align:center;
   }
-  html[data-skin="m3"] .side-foot .side-set svg{width:32px;height:32px;padding:4px;box-sizing:border-box}
+  html[data-skin="m3"] .side-foot .foot-btn[data-v="settings"] svg{width:32px;height:32px;padding:4px;box-sizing:border-box}
+  html[data-skin="m3"] .side-foot .foot-theme{flex:0 0 auto;width:auto;display:block}
   html[data-skin="m3"] .side-foot .theme-btn{
-    width:40px;height:40px;padding:0;border-radius:999px;
+    width:40px;height:40px;padding:0;border-radius:999px;flex:0 0 auto;gap:0;
     display:flex;align-items:center;justify-content:center;
   }
   html[data-skin="m3"] .side-foot .side-tools{
     display:flex;flex-direction:column;align-items:center;gap:4px;width:auto;height:auto;
+    padding:0;background:none;
   }
 }
 
@@ -4016,8 +4032,8 @@ html[data-skin="m3"] .sel-sm{height:40px}
   /* 8+24+3+17+4 下沿 +1 border = 57，52 装不下；按内容取 56 并把上沿收到 6 */
   html[data-skin="m3"] #nav .nav-item[data-v="backups"]{height:56px;padding-top:6px}
   html[data-skin="m3"] .side-foot{padding-top:4px;gap:2px}
-  html[data-skin="m3"] .side-foot .side-set{height:48px}
-  html[data-skin="m3"] .side-foot .side-set svg{width:28px;height:28px;padding:2px}
+  html[data-skin="m3"] .side-foot .foot-btn[data-v="settings"]{height:48px}
+  html[data-skin="m3"] .side-foot .foot-btn[data-v="settings"] svg{width:28px;height:28px;padding:2px}
   html[data-skin="m3"] .side-foot .theme-btn{width:36px;height:36px}
   html[data-skin="m3"] .side-foot .side-tools{gap:2px}
 }
@@ -4117,6 +4133,8 @@ html[data-skin="ant"]{
 
   /* 侧栏底部：账号一行、角色降为 11px 次要文字 */
   html[data-skin="ant"] .side-foot{border-top:1px solid var(--ant-hair);padding-top:6px}
+  /* 一排三钮：跟 ant 控件高 32，同行等高。 */
+  html[data-skin="ant"] .side-foot .foot-btn{height:var(--ant-toolbar-h);justify-content:center;gap:5px;padding:0 6px}
   html[data-skin="ant"] .whoami{padding:2px 8px 6px;gap:6px;font-size:12px}
   html[data-skin="ant"] .whoami-role{padding:0;border:0;background:none;font-size:var(--ant-fs-sec);font-weight:400;color:var(--muted)}
   html[data-skin="ant"] .theme-btn,
@@ -4492,13 +4510,15 @@ html[data-skin] .set-body>*{margin-bottom:0}
    骨架（侧栏/品牌区/分组标题/导航项/版本号）此后只在 `===== 默认 Triune v3` 段定义。
    下面只留皮肤层没有的页面级与侧栏底部排布，别再往回收骨架。 */
 html[data-skin="base"] .side::after{display:none}
-html[data-skin="base"] .side-foot{margin-top:auto;border-top:1px solid var(--line);padding:0 0 10px;display:flex;align-items:center;gap:6px}
-html[data-skin="base"] .whoami{height:48px;padding:0 2px;flex:1 1 auto;display:flex;align-items:center;gap:8px;min-width:0}
+html[data-skin="base"] .side-foot{margin-top:auto;border-top:1px solid var(--line);padding:0 0 10px;
+  display:flex;flex-direction:column;align-items:stretch;gap:6px}
+/* 账号在上、三个动作在下（v3.4.3）：原来这一行是「账号 flex:1 + 两颗 28 方图标钮」，
+   竖排四行里最先吃高度的是「偏好与安全」独占那一行。现在账号独立一行 36，动作并到
+   一排等分钮，图标照旧 15、短标跟出来——28 方钮藏文字的口径随整排一起废掉。 */
+html[data-skin="base"] .whoami{height:32px;padding:0 4px;flex:0 0 auto;display:flex;align-items:center;gap:8px;min-width:0}
 html[data-skin="base"] .whoami-user{font-size:12.5px;font-weight:500;line-height:1.25}
 html[data-skin="base"] .whoami-role{font-size:11px;color:var(--text-2);line-height:1.3}
-html[data-skin="base"] .side-tools{flex-direction:row;gap:2px;flex:0 0 auto}
-html[data-skin="base"] .side-tools .theme-btn{width:28px;height:28px;padding:0;justify-content:center}
-html[data-skin="base"] .side-tools .theme-btn span{display:none}
+html[data-skin="base"] .side-tools{width:100%;gap:4px}
 /* 命令条与标题归皮肤层（`===== 默认 Triune v3` 段 2300 一带）。原来这里又写了一遍，
    而且不限媒体：390 上它把窄屏命令条 height 钉成 56、内距钉成 0 28、底色换成 --side，
    960 断点里的窄屏写法全部失效——那一段看起来「没生效」就是这个原因。 */
@@ -4521,7 +4541,9 @@ html[data-skin="base"] .cmdbar .cmd-status{gap:12px;margin-left:0;font:600 11.5p
    这里不再重复声明——同一件事写两遍，就是这次「四套皮肤各错各的」的成因。 */
 /* 稿 01 页没有「上次登录」这一行：登录 IP 归到偏好与安全的账号条，不占概览首屏。 */
 html[data-skin="base"] #last_login_line{display:none!important}
-html[data-skin="base"] .whoami-col{display:flex;flex-direction:column;min-width:0}
+/* 账号行整行宽之后不再挤成两行：名字与角色徽章同排，行高收到 32。
+   （原 48 高 + 竖排，是把「账号占 flex:1 与两颗 28 方钮同行」那个布局撑出来的） */
+html[data-skin="base"] .whoami-col{display:flex;flex-direction:row;align-items:center;gap:6px;min-width:0}
 html[data-skin="base"] .whoami .av{width:26px;height:26px;border-radius:50%;background:var(--acc-soft);color:var(--acc-text);
   font:600 11px/26px var(--sans);text-align:center;flex:0 0 auto;text-transform:uppercase}
 
@@ -4891,14 +4913,11 @@ html body .card table td:first-child{padding-left:0}
       <span class="sa-l">应用配置</span><span class="sa-s">应用</span>
     </button>
     <div class="side-foot">
-      <!-- 稿的侧栏底部长这样：上面一行「偏好与安全」，下面一行账号（界面设计.html 925–931 行）。
-           这一行必须留：桌面没有别的地方能进设置页，一旦只靠手机底栏，桌面用户就找不到
-           「账号密码 / 二次验证 / 通知」在哪——v2.8.0 重排导航时曾经漏掉它。 -->
-      <button class="nav-item side-set" data-v="settings" title="偏好与安全" aria-label="偏好与安全">
-        <svg class="i" data-ms="settings" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.5 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.5-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></g></svg>
-        <span class="nv-l">偏好与安全</span><span class="nv-s">偏好</span>
-      </button>
+      <!-- 侧栏底部（v3.4.3 起）：账号一行在上，偏好 / 主题 / 退出并成一排等分钮在下。
+           稿 925–931 行是四行竖排（偏好独占一行、账号、主题、退出），矮窗里底部吃掉
+           130 多像素，导航最后两项被挤出可视区；一排三钮只占 34px。 -->
       <div class="whoami" id="whoami" title="当前登录账号与角色">
+
         <span class="av" id="whoami_av">—</span>
         <span class="whoami-col">
           <span class="whoami-user" id="whoami_user">—</span>
@@ -4906,10 +4925,14 @@ html body .card table td:first-child{padding-left:0}
         </span>
       </div>
       <div class="side-tools">
-      <div>
-        <button class="theme-btn" id="themeBtn" data-act="toggleThemePop" title="主题外观" aria-label="主题外观" aria-controls="themePop" aria-expanded="false">
+        <button class="theme-btn foot-btn" data-v="settings" title="偏好与安全" aria-label="偏好与安全">
+          <svg class="i" data-ms="settings" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.5 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.5-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></g><g class="i-f"><path fill="currentColor" stroke="none" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></g></svg>
+          <span>偏好</span>
+        </button>
+        <div class="foot-theme">
+        <button class="theme-btn foot-btn" id="themeBtn" data-act="toggleThemePop" title="主题外观" aria-label="主题外观" aria-controls="themePop" aria-expanded="false">
           <svg class="i" data-ms="language" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.7 1.2-1.5-.5-1.4.2-2.5 1.8-2.5h1.5c1.4 0 2.5-1.1 2.5-2.5A9 9 0 0 0 12 3z"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M325-111.5q-73-31.5-127.5-86t-86-127.5Q80-398 80-480.5t31.5-155q31.5-72.5 86-127t127.5-86Q398-880 480.5-880t155 31.5q72.5 31.5 127 86t86 127Q880-563 880-480.5T848.5-325q-31.5 73-86 127.5t-127 86Q563-80 480.5-80T325-111.5ZM480-162q26-36 45-75t31-83H404q12 44 31 83t45 75Zm-104-16q-18-33-31.5-68.5T322-320H204q29 50 72.5 87t99.5 55Zm208 0q56-18 99.5-55t72.5-87H638q-9 38-22.5 73.5T584-178ZM170-400h136q-3-20-4.5-39.5T300-480q0-21 1.5-40.5T306-560H170q-5 20-7.5 39.5T160-480q0 21 2.5 40.5T170-400Zm216 0h188q3-20 4.5-39.5T580-480q0-21-1.5-40.5T574-560H386q-3 20-4.5 39.5T380-480q0 21 1.5 40.5T386-400Zm268 0h136q5-20 7.5-39.5T800-480q0-21-2.5-40.5T790-560H654q3 20 4.5 39.5T660-480q0 21-1.5 40.5T654-400Zm-16-240h118q-29-50-72.5-87T584-782q18 33 31.5 68.5T638-640Zm-234 0h152q-12-44-31-83t-45-75q-26 36-45 75t-31 83Zm-200 0h118q9-38 22.5-73.5T376-782q-56 18-99.5 55T204-640Z"/></g></svg>
-          <span>主题外观</span>
+          <span>主题</span>
         </button>
         <div class="tpop" id="themePop" role="dialog" aria-label="主题外观" aria-hidden="true" inert>
           <div class="tpop-h"><b>主题外观</b><span class="muted" style="font-size:11px" id="themeNow">浅色 · 蔚蓝</span></div>
@@ -4943,9 +4966,9 @@ html body .card table td:first-child{padding-left:0}
           </div>
         </div>
       </div>
-      <button class="theme-btn" data-act="logout" title="退出登录" aria-label="退出登录">
+      <button class="theme-btn foot-btn" data-act="logout" title="退出登录" aria-label="退出登录">
         <svg class="i" data-ms="logout" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h240q17 0 28.5 11.5T480-800q0 17-11.5 28.5T440-760H200v560h240q17 0 28.5 11.5T480-160q0 17-11.5 28.5T440-120H200Zm487-320H400q-17 0-28.5-11.5T360-480q0-17 11.5-28.5T400-520h287l-75-75q-11-11-11-27t11-28q11-12 28-12.5t29 11.5l143 143q12 12 12 28t-12 28L669-309q-12 12-28.5 11.5T612-310q-11-12-10.5-28.5T613-366l74-74Z"/></g></svg>
-        <span>退出登录</span>
+        <span>退出</span>
       </button>
       </div>
     </div>
