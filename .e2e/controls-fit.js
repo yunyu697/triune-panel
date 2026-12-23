@@ -1,0 +1,307 @@
+/* 控件族的几何不变量：三条与皮肤无关的硬约束。
+ *
+ * 分工：.e2e/geometry.js 量的是**面**（卡片自容、裁切链、吸附条、间距、稿机、浮层可达）；
+ * 这里量的是**控件盒、同行兄弟、浮层首焦点**——那三样它都看不见，所以 v3.4.0 之前
+ * 三处返工全漏了：顶栏「应用配置」图标出框、文字掉到框外；出站三卡在 HIG/M3/Ant 下
+ * 竖着堆成三屏；弹窗一开帮助气泡糊住正文。居中判据同样看不见——文字在盒内居中，
+ * 盒子却装不下它。
+ *
+ * R1 容器装得下内容：按钮 / 导航项等控件的可见内容（子元素 + 文本 Range 的联合矩形）
+ *    必须落在自身 border-box 内，任一方向溢出 > 1px 即红。
+ *    （v3.4.0 的根因是 `.need-admin` 这个权限钩子把按钮改成 flex 列 + 14 间距。）
+ * R2 同行兄弟等高：同一并排组里顶边相同的子项，高度差 ≤ 1。按行判，不按整组判——
+ *    2×2 的网格（390 主机页 .ho-kpi）每行独立等高是正确布局。
+ * R3 浮层首焦点不是帮助图标：打开 #mApply，activeElement 不得是 .qh，且 #qh-pop 不得展开。
+ * R4 空表不摆表头：tbody 只剩「一行一格且跨列」的说明行时，thead 必须不可见；
+ *    搜索筛空不算空表（这时候表头说明的是筛的维度）。
+ *
+ * 用法：
+ *   node .e2e/controls-fit.js                   # 自建临时后端，4 皮肤 × 亮暗 × 1440/390
+ *   AUDIT_BASE=http://127.0.0.1:28089/ AUDIT_PASS='...' node .e2e/controls-fit.js
+ *   node .e2e/controls-fit.js --vp=1440 --skin=m3 --mode=dark
+ *   node .e2e/controls-fit.js --gate            # 有违规即退出 1
+ *   node .e2e/controls-fit.js --self-test       # 注入三处破坏，三条判据都必须红
+ */
+const { launch } = require("./browser");
+const fs = require("fs");
+const os = require("os");
+const net = require("net");
+const path = require("path");
+const { spawn, execFileSync } = require("child_process");
+
+const ROOT = path.resolve(__dirname, "..");
+const PASS = process.env.AUDIT_PASS || "Tp334!test";
+const SKINS = ["base", "hig", "m3", "ant"];
+const MODES = ["light", "dark"];
+const VPS = [{ w: 1440, h: 900 }, { w: 390, h: 844, mobile: true }];
+
+/* 并排组：同一行的兄弟卡片必须同高。加组要写清为什么它们是「一组」。 */
+const GROUPS = [".ob-row", ".ov-pair", ".ho-kpi", ".mini-stats"];
+
+/* 控件里允许突出边界的装饰（绝对定位的角标、热区伪元素），不算溢出。 */
+const EXEMPT = ["[data-ov-act]", ".dot", ".cnt", ".pip", ".badge-abs"];
+
+const measure = (spec) => {
+  const { groups, exempt } = spec;
+  const TOL = 1;
+  const vis = el => {
+    if (!el || el.getClientRects().length === 0) return false;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === "hidden" || cs.display === "none") return false;
+    if (typeof el.checkVisibility === "function" && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 1 && r.height > 1;
+  };
+  const sig = el => el.tagName.toLowerCase() + "." + (typeof el.className === "string" ? el.className.trim().split(/\s+/).slice(0, 2).join(".") : "");
+  const label = el => (el.getAttribute("aria-label") || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 16);
+
+  /* 内容矩形 = 所有可见子元素的矩形 ∪ 所有非空文本节点的 Range 矩形。
+     只看子元素会漏掉纯文字按钮（文字是文本节点，溢出时子元素数量为 0）。 */
+  const contentRect = el => {
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    const acc = (x1, y1, x2, y2) => {
+      if (x2 - x1 < 0.5 && y2 - y1 < 0.5) return;
+      l = Math.min(l, x1); t = Math.min(t, y1); r = Math.max(r, x2); b = Math.max(b, y2);
+    };
+    for (const c of el.children) {
+      if (!vis(c)) continue;
+      if (exempt.some(s => c.matches(s))) continue;
+      const q = c.getBoundingClientRect();
+      acc(q.left, q.top, q.right, q.bottom);
+    }
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      if (!n.nodeValue || !n.nodeValue.trim()) continue;
+      const rg = document.createRange();
+      rg.selectNodeContents(n);
+      for (const q of rg.getClientRects()) acc(q.left, q.top, q.right, q.bottom);
+    }
+    return { l, t, r, b, empty: l === Infinity };
+  };
+
+  const out = { fit: [], peer: [], focus: null, empty: [] };
+
+  /* R4 —— 空表不摆表头。判法机械：tbody 只有一行、这一行只有一个 td 且 colspan ≥ 2，
+     就说明「没有数据行」。这时 thead 若还可见，它指向的是一片空白——用户读到的
+     是「这里本该有东西但坏了」。口径来自 v3.3.8 的出站页活跃连接表，同族必须一致；
+     「加载中…」这种瞬时行不算空态。 */
+  for (const tbl of document.querySelectorAll("table")) {
+    if (!vis(tbl)) continue;
+    const body = tbl.tBodies[0];
+    const head = tbl.tHead;
+    if (!body || !head) continue;
+    const rows = [...body.rows].filter(vis);
+    if (rows.length !== 1) continue;
+    const tds = [...rows[0].cells];
+    if (tds.length !== 1) continue;
+    if ((tds[0].colSpan || 1) < 2) continue;
+    if (/加载中/.test(tds[0].textContent || "")) continue;
+    if (!vis(head)) continue;                          /* 已经收掉了 */
+    out.empty.push({ table: sig(tbl), text: (tds[0].textContent || "").trim().slice(0, 40) });
+  }
+
+  /* R1 —— 控件装得下自己的内容 */
+  const CTL = "button, .btn, .side-apply, .nav-item, .mnav-item, summary";
+  for (const el of document.querySelectorAll(CTL)) {
+    if (!vis(el)) continue;
+    const c = contentRect(el);
+    if (c.empty) continue;
+    const q = el.getBoundingClientRect();
+    /* 被祖先裁切的控件（表格单元格里的动作条）不在这里判：overlay-reach 管裁切。 */
+    const over = {
+      t: q.top - c.t, b: c.b - q.bottom, l: q.left - c.l, r: c.r - q.right,
+    };
+    const worst = Math.max(over.t, over.b, over.l, over.r);
+    if (worst > TOL) {
+      out.fit.push({
+        cls: sig(el), text: label(el),
+        over: Object.fromEntries(Object.entries(over).map(([k, v]) => [k, Math.round(v * 10) / 10])),
+        box: [Math.round(q.width), Math.round(q.height)],
+      });
+    }
+  }
+
+  /* R2 —— 并排组同高。slice 按网格列数切，不按整组比、也不按「顶边相同」分组：
+     整组比会把 2×2 网格（主机页 .ho-kpi 在 390 是两行两列）判成上下不齐；
+     而按顶边分组会漏掉真正的缺陷 —— 兄弟被顶到下一行后各占一行，每组只剩一项，
+     判据静默跳过（v3.4.0 的 hig 出站页就是这样漏的：三卡竖堆却全绿）。
+     所以列数从 grid-template-columns 读：n 列就把兄弟按 top 排序后每 n 个切一块，
+     同一块必须顶边相同、高度差 ≤ 1。非 grid 容器 n = 1，跳过。 */
+  for (const sel of groups) {
+    for (const g of document.querySelectorAll(sel)) {
+      if (!vis(g)) continue;
+      const cs = getComputedStyle(g);
+      if (cs.display !== "grid" && cs.display !== "inline-grid") continue;
+      const cols = (cs.gridTemplateColumns || "").split(/\s+/).filter(Boolean).length;
+      if (cols < 2) continue;                        /* 窄档单列：本来就是堆叠 */
+      const kids = [...g.children].filter(vis);
+      if (kids.length < 2) continue;
+      const items = kids.map(k => { const r = k.getBoundingClientRect(); return { k, top: Math.round(r.top), h: Math.round(r.height) }; })
+        .sort((a, b) => a.top - b.top || a.k.getBoundingClientRect().left - b.k.getBoundingClientRect().left);
+      for (let i = 0; i < items.length; i += cols) {
+        const row = items.slice(i, i + cols);
+        if (row.length < 2) continue;
+        const tops = row.map(x => x.top), hs = row.map(x => x.h);
+        const topSpan = Math.max(...tops) - Math.min(...tops);
+        const hSpan = Math.max(...hs) - Math.min(...hs);
+        if (topSpan > TOL || hSpan > TOL) {
+          out.peer.push({ group: sel, top: tops[0], tops, heights: hs, cols, topSpan, span: hSpan });
+        }
+      }
+    }
+  }
+  return out;
+};
+
+/* 三个判据都要真后端（登录、皮肤、弹窗都在 JS 里），所以脚本自己起一台：
+   AUDIT_BASE 给定时用它（本地对着验收实例跑），否则临时端口 + 临时数据目录。
+   首次启动是 admin/admin + must_change，得先改密成 PASS，登录表单才走得通。 */
+let BASE = process.env.AUDIT_BASE || "";
+let server = null, dataDir = "", builtBin = "";
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.on("error", reject);
+    s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => resolve(p)); });
+  });
+}
+async function waitReady(url, ms = 20000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    try { const r = await fetch(url); if (r.ok) return; } catch (_) {}
+    await new Promise(r => setTimeout(r, 100));
+  }
+  throw new Error("后端 " + ms + "ms 内没起来");
+}
+async function setupServer() {
+  if (BASE) return;
+  let bin = process.env.E2E_TP_BIN || "";
+  if (!bin) {
+    const localGo = path.join(os.homedir(), "sdk", "go", "bin", "go");
+    const go = process.env.E2E_GO || (fs.existsSync(localGo) ? localGo : "go");
+    builtBin = path.join(__dirname, "tp-controls-fit");
+    execFileSync(go, ["build", "-trimpath", "-o", builtBin, "./cmd/server"], { cwd: ROOT, stdio: "inherit" });
+    bin = builtBin;
+  }
+  const port = await freePort();
+  BASE = "http://127.0.0.1:" + port + "/";
+  dataDir = fs.mkdtempSync(path.join(__dirname, "cf-data-"));
+  server = spawn(bin, ["serve", "-addr", "127.0.0.1:" + port, "-data", dataDir], { cwd: ROOT, stdio: "ignore" });
+  await waitReady(BASE);
+  const hdr = { "Content-Type": "application/json" };
+  let r = await fetch(BASE + "api/login", { method: "POST", headers: hdr, body: JSON.stringify({ user: "admin", pass: "admin" }) });
+  let j = await r.json().catch(() => ({}));
+  if (j.must_change && j.token) {
+    await fetch(BASE + "api/me/password", {
+      method: "PUT", headers: Object.assign({ Authorization: "Bearer " + j.token }, hdr),
+      body: JSON.stringify({ old: "admin", new: PASS }),
+    });
+  }
+}
+function cleanupServer() {
+  if (server) { try { server.kill("SIGTERM"); } catch (_) {} }
+  if (dataDir) { try { fs.rmSync(dataDir, { recursive: true, force: true }); } catch (_) {} }
+  if (builtBin) { try { fs.rmSync(builtBin, { force: true }); } catch (_) {} }
+}
+
+(async () => {
+  const pairs = process.argv.slice(2).map(a => a.replace(/^--/, "").split("="));
+  const arg = Object.fromEntries(pairs);
+  const SELFTEST = pairs.some(p => p[0] === "self-test");
+  const skins = arg.skin ? [arg.skin] : SKINS;
+  const modes = arg.mode ? [arg.mode] : MODES;
+  const vps = arg.vp ? VPS.filter(v => String(v.w) === arg.vp) : VPS;
+  await setupServer();
+  const b = await launch();
+  const report = [];
+  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0;
+
+  for (const vp of vps) {
+    for (const skin of skins) {
+      for (const mode of modes) {
+        const page = await b.newPage({ viewport: { width: vp.w, height: vp.h }, isMobile: !!vp.mobile, hasTouch: !!vp.mobile, deviceScaleFactor: 2 });
+        await page.goto(BASE); await page.waitForTimeout(600);
+        if (await page.$("#lu")) {
+          await page.fill("#lu", "admin"); await page.fill("#lp", PASS);
+          await page.click('[data-act="login"]'); await page.waitForTimeout(900);
+        }
+        await page.evaluate(([s, m]) => { setSkin(s); setMode(m); }, [skin, mode]);
+        await page.waitForTimeout(300);
+        await page.reload(); await page.waitForTimeout(1200);
+        await page.mouse.move(2, 2);
+
+        if (SELFTEST) {
+          /* 三处样式破坏：按钮盒子压到 6 高（内容 13）、并排组第二张卡顶下去、空表表头强行摊开。 */
+          await page.addStyleTag({ content:
+            ".cmdbar .side-apply{height:6px !important}" +
+            ".ob-row > .card:nth-child(2){margin-top:20px !important}" +
+            "table.is-empty tfoot,table.is-empty thead{display:table-header-group !important}" });
+        }
+
+        const views = await page.evaluate(() => [...document.querySelectorAll(".nav-item[data-v]")].map(e => e.dataset.v));
+        let fit = [], peer = [], empty = [];
+        for (const v of views) {
+          await page.evaluate(x => { try { goto(x, null, false); } catch (e) {} }, v);
+          await page.waitForTimeout(420);
+          const r = await page.evaluate(measure, { groups: GROUPS, exempt: EXEMPT });
+          fit.push(...r.fit.map(x => ({ view: v, ...x })));
+          peer.push(...r.peer.map(x => ({ view: v, ...x })));
+          empty.push(...r.empty.map(x => ({ view: v, ...x })));
+        }
+
+        /* R3 —— 浮层首焦点 */
+        let focus = null;
+        await page.evaluate(() => { const el = document.getElementById("sideApply"); if (el) el.click(); });
+        await page.waitForTimeout(600);
+        if (SELFTEST) {
+          /* 第三处破坏必须在弹窗打开之后打：openModal 自己会在 setTimeout(0) 里挪焦点，
+             在打开前 focus 会被它覆盖，注入就白做了。 */
+          await page.evaluate(() => { const q = document.querySelector("#mApply .qh"); if (q) q.focus(); });
+          await page.waitForTimeout(200);
+        }
+        focus = await page.evaluate(() => {
+          const ae = document.activeElement;
+          const pop = document.getElementById("qh-pop");
+          return {
+            ae: ae ? ae.tagName + "." + (typeof ae.className === "string" ? ae.className : "") : "none",
+            onQh: !!(ae && ae.classList && ae.classList.contains("qh")),
+            popOn: !!(pop && pop.classList.contains("on")),
+          };
+        });
+        if (focus.onQh || focus.popOn) badFocus++;
+
+        badFit += fit.length; badPeer += peer.length; badEmpty += empty.length;
+        report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus });
+        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
+        for (const f of fit.slice(0, 8)) console.log(`   ✗ R1 ${f.view} ${f.cls}「${f.text}」 box=${f.box} over=${JSON.stringify(f.over)}`);
+        for (const p of peer.slice(0, 4)) console.log(`   ✗ R2 ${p.view} ${p.group} row@${p.top} heights=${JSON.stringify(p.heights)}`);
+        for (const e of empty.slice(0, 4)) console.log(`   ✗ R4 ${e.view} ${e.table}「${e.text}」还摆着表头`);
+        if (focus.onQh || focus.popOn) console.log(`   ✗ R3 首焦点 ${focus.ae} pop=${focus.popOn}`);
+        await page.close();
+      }
+    }
+  }
+
+  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty}`);
+  fs.writeFileSync("/tmp/controls-fit.json", JSON.stringify(report, null, 1));
+  await b.close();
+  cleanupServer();
+  const total = badFit + badPeer + badFocus + badEmpty;
+  if (SELFTEST) {
+    /* 四条必须**各自**有命中：只红一条的自证等于另外几条是瞎的（这个坑本项目踩过）。 */
+    const miss = [];
+    if (!badFit) miss.push("R1");
+    if (!badPeer) miss.push("R2");
+    if (!badFocus) miss.push("R3");
+    if (!badEmpty) miss.push("R4");
+    if (miss.length) {
+      console.log(`反证失败：注入后 ${miss.join("/")} 仍然全绿 —— 那几条判据是瞎的`);
+      process.exit(2);
+    }
+    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty}，四条都能红`);
+    return;
+  }
+  if (arg.gate && total) process.exit(1);
+})();

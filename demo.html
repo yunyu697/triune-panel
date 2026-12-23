@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.4.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.4.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -1121,8 +1121,12 @@ textarea{min-height:96px;font-family:var(--mono);font-size:12.5px;resize:vertica
   .ob-alert .ro-full{display:none}
   .ob-alert .ro-short{display:inline}
 }
-/* 活跃连接没有可列的行时，表头只是在指一片空白。 */
+/* 活跃连接没有可列的行时，表头只是在指一片空白。同一口径适用于所有「一行数据都没有」
+   的表：修订表、主机进程表。搜索筛掉之后表头要留着——这时候它说明的是「筛的是什么」，
+   不是「这里本来有东西」。 */
 .ob-hits.is-empty thead{display:none}
+table.is-empty thead{display:none}
+table.is-empty tbody td{text-align:center;color:var(--text-2)}
 .rq-res{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .rq-rule{font-family:var(--mono);font-size:12.5px;color:var(--text-2);background:var(--code-bg);
   border-radius:8px;padding:3px 8px;word-break:break-all;max-width:100%}
@@ -1469,7 +1473,9 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
   #v-inbounds [data-vsect="inbound"] [data-col="name"]{grid-area:name;font-size:14px;min-width:0;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #v-inbounds [data-vsect="inbound"] [data-col="st"]{grid-area:st;justify-self:end;display:flex;gap:6px;flex-wrap:wrap}
-  /* 协议与监听并成一行：「VLESS Reality · :443」读起来是一个事实，不是两列 */
+  /* 协议与监听并成一行：「VLESS Reality · 33310」读起来是一个事实，不是两列。
+     端口这里不带冒号：data-port 只存数字，「· :33310」并列两个分隔符，
+     冒号是表格「监听」那一列的写法（那里表达的是地址 :port）。 */
   #v-inbounds [data-vsect="inbound"] [data-col="proto"]{grid-area:meta;font-size:12.5px;color:var(--muted)}
   #v-inbounds [data-vsect="inbound"] [data-col="listen"]{display:none}
   #v-inbounds [data-vsect="inbound"] [data-col="proto"]::after{
@@ -2400,7 +2406,11 @@ canvas{display:block;width:100%}
 /* 卡片不再自带纵向外边距，纵向间距的唯一出处是容器 gap。
    下面这几处原来是 block、靠卡片自己的 margin 堆叠，改成 flex 列 + gap 后
    与 .view.active / .view-inner / .set-body 完全同口径。 */
-#gn_list,.need-admin,.need-owner,#ap_pane_rev,#ap_pane_log{display:flex;flex-direction:column;gap:var(--sh-gap-card,20px)}
+/* 只管「容器」：.need-admin / .need-owner 同时是权限显隐钩子，按钮也挂着它
+   （应用配置、新建入站、删除…）。裸类选择器会把按钮变成 flex 列，
+   HIG 顶栏那枚 28 高的「应用配置」于是图标出上边、文字掉到下边（v3.4.1 修）。
+   容器语义就写死在 div 上，钩子不再参与排版。 */
+#gn_list,#ap_pane_rev,#ap_pane_log,div.need-admin,div.need-owner{display:flex;flex-direction:column;gap:var(--sh-gap-card,20px)}
 #navMobile{display:none}
 .more-sheet{position:fixed;top:0;right:0;bottom:0;left:0;z-index:90;display:none;
   align-items:flex-end;background:var(--mask)}
@@ -4888,6 +4898,11 @@ html[data-skin="base"] .ap-log .lg-info,html[data-skin="base"] .ap-log .lg-debug
 /* ---------- 出站与路由（稿 p4）----------
    三卡 1:1:1 等宽、间距 24（稿 inline style gap:24px），到 1100px 以下改单列：
    三列在窄屏各自压到 350px 以内，条件文本会被截成「…」，不如直接叠起来。 */
+/* 三卡并排是这一页的骨架，不属于某套皮肤：这条原来只写在 base 里，HIG / M3 / Ant
+   下 .ob-row 退回 block，三卡竖着堆成三屏、彼此贴边（无 gap 的 block 流），
+   首屏连「活跃连接」都看不到。骨架提到共用层，base 只保留自己的 24 间距。 */
+.ob-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sh-gap-card,20px);align-items:stretch}
+.ob-row > .card{min-width:0}
 html[data-skin="base"] .ob-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:stretch}
 html[data-skin="base"] .ob-row > .card{min-width:0;display:flex;flex-direction:column}
 /* 提示条：稿 .al.a = 9/14 内距、8 圆角、12.5px、accent 底。
@@ -4912,6 +4927,7 @@ html[data-skin="base"] .ob-kv .v{margin-left:auto;font-family:var(--mono);font-s
 html[data-skin="base"] .ob-hits{margin-bottom:0}
 @media (max-width:1100px){
   html[data-skin="base"] .ob-row{grid-template-columns:minmax(0,1fr)}
+  .ob-row{grid-template-columns:minmax(0,1fr)}
 }
 
 /* 窄屏壳层不再需要兜底块：桌面壳层规则已经全部收进 @media (min-width:961px)，
@@ -6341,7 +6357,7 @@ html body .card table td:first-child{padding-left:0}
           <span class="muted ap-note">保留最近 50 条</span>
         </div>
         <div class="card ap-card">
-          <div class="tbl-wrap"><table>
+          <div class="tbl-wrap"><table class="rev-tbl">
             <thead><tr>
               <th style="width:170px">时间</th><th style="width:120px">内核</th><th>变更</th>
               <th style="width:110px">状态</th><th class="ta-r" style="width:88px">操作</th>
@@ -10274,7 +10290,9 @@ function openModal(id){
   labelize(ov);
   // 焦点进门：不挪焦点的话，键盘用户按 Tab 会从背景页面继续走，
   // 视觉上弹窗开着、焦点却在后面（UI-06 的另一半）。
-  const first = focusables(ov.querySelector(".modal") || ov)[0];
+  // 标题里的「?」不是进门落点：它是 help 按钮，focus 就会展开解释气泡，
+  // 弹窗一开气泡就糊在正文上（#mApply 首版如此）。跳过它取后面第一个。
+  const first = focusables(ov.querySelector(".modal") || ov).filter(x => !x.classList.contains("qh"))[0];
   if (first) setTimeout(() => first.focus({preventScroll:true}), 0);
 }
 function closeModal(id){ $(id).classList.remove("show"); syncBodyLock(); restoreFocus(); }
@@ -12227,9 +12245,13 @@ function renderBackupTable() {
       ? `没有匹配的备份（共 ${all} 份，已按来源或关键词过滤）。`
       : "还没有面板生成的备份文件：升级、切换内核与「应用配置」都会在这里留下旧版本。") +
       `</td></tr>`;
+    /* 一份都没有时收表头；筛选把行筛空时表头说明的是筛的维度，要留着。 */
+    const tbl = body.closest("table");
+    if (tbl) tbl.classList.toggle("is-empty", !all);
     markScrollableTables();
     return;
   }
+  { const tbl = body.closest("table"); if (tbl) tbl.classList.remove("is-empty"); }
   body.innerHTML = rows.map(e => {
     const origin = e.origin || "auto";
     const cat = BK_CAT_LABEL[e.category] || e.category || "";
@@ -12470,6 +12492,9 @@ function renderHostStats() {
       || `<tr class="empty-row"><td colspan="4" class="empty">${ok
         ? "没有可显示的进程（内核线程不占内存，已跳过）。"
         : escHtml(L.reason || "这台机器的指标读不到。")}</td></tr>`;
+    /* 一行进程都没有时表头只是在指空白；有数据才需要「名称/CPU/内存/运行时长」这行字。 */
+    const tbl = tb.closest("table");
+    if (tbl) tbl.classList.toggle("is-empty", procs.length === 0);
   }
   /* 平台不支持时，同一句原因已经在进程表空态里说过一次；
      页尾再说一遍等于同一屏出现两行等义文字。 */
@@ -13243,7 +13268,7 @@ function renderInbounds() {
         ${IB_PICK.has(i.id) ? "checked" : ""} aria-label="选择 ${escHtml(i.name)}"></td>
       <td class="ib-name" data-col="name"><b>${escHtml(i.name)}</b></td>
       <td class="num mid" data-col="addr">${i.node_host ? escHtml(i.node_host) : '<span class="muted" title="客户端连接地址跟随设置里的节点公开地址">—</span>'}</td>
-      <td class="mid" data-col="proto" data-port=":${i.port}">${escHtml(i.protocol.toUpperCase())}${i.transport && i.transport !== "tcp" ? ` <span class="muted">${escHtml(i.transport)}</span>` : ""}${tlsLabel(i.tls) ? ` <span class="muted">${escHtml(tlsLabel(i.tls))}</span>` : ""}</td>
+      <td class="mid" data-col="proto" data-port="${i.port}">${escHtml(i.protocol.toUpperCase())}${i.transport && i.transport !== "tcp" ? ` <span class="muted">${escHtml(i.transport)}</span>` : ""}${tlsLabel(i.tls) ? ` <span class="muted">${escHtml(tlsLabel(i.tls))}</span>` : ""}</td>
       <td class="num mid" data-col="listen" title="监听 ${escHtml((i.listen && i.listen !== "::" ? i.listen : "*") + ":" + i.port)}${i.transport && i.transport !== "tcp" ? " / " + escHtml(i.transport) : ""}">:${i.port}${i.listen && i.listen !== "::" && i.listen !== "0.0.0.0" ? ` <span class="muted">${escHtml(i.listen)}</span>` : ""}</td>
       <td class="ta-r num" data-col="users">${i.users ? `<button class="ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
         title="看绑定到这条入站的用户">${i.users}</button>` : '<span class="muted">—</span>'}</td>
@@ -13260,6 +13285,9 @@ function renderInbounds() {
   }).join("") || (filtered
     ? `<tr class="ib-empty-tr"><td colspan="9" class="empty">没有符合条件的入站，换个词或把筛选清空</td></tr>`
     : `<tr class="ib-empty-tr"><td colspan="9" class="empty">还没有入站，点右上角「新建入站」建一条</td></tr>`);
+  /* 一条入站都没有时表头（名称/协议/监听/用户/…）指向空白；筛选筛空时表头留着。 */
+  { const t0 = box.closest("table");
+    if (t0) t0.classList.toggle("is-empty", INB_ROWS.length === 0); }
   // 批量条只在勾选后浮出：没有选择时不占位，也不留一排看不懂能不能点的按钮
   const bar = $("ibBatch"), bn = $("ibBatchN");
   if (bar) bar.hidden = IB_PICK.size === 0;
@@ -18278,6 +18306,9 @@ function renderTraffic() {
       ? "没有匹配的用户名。"
       : "还没有流量记录。到「偏好与安全 → 流量统计」打开<b>开启流量统计</b>，保存后到「应用」生成配置并重启内核，之后这里才有数据。"}</td></tr>`;
     const st = $("st_traffic"); if (st) st.textContent = fmtBytes(totalAll);
+    /* 一个用户都没有流量记录时收表头；按用户名筛空时表头留着。 */
+    const trTbl = $("trtbody") && $("trtbody").closest("table");
+    if (trTbl) trTbl.classList.toggle("is-empty", TR_ROWS.length === 0);
     const n = $("tr_n"); if (n) n.textContent = TR_ROWS.length ? String(TR_ROWS.length) : "—";
     const warn = TR_ROWS.filter(r => !r.enabled || r.exceeded || r.expired || r.expiring || r.warn).length;
     const foot = $("tr_foot");
@@ -19419,6 +19450,9 @@ async function loadExternal() {
     EXT = await req("/api/external-nodes") || [];
     $("extbody").innerHTML = EXT.map(extRow).join("") ||
       `<tr><td colspan="6" class="empty">暂无外部节点 —— 在上方粘贴链接导入后显示</td></tr>`;
+    /* 没有外部节点时表头（名称/协议/地址/传输·TLS/状态/操作）指向空白，收掉。 */
+    const extTbl = $("extbody").closest("table");
+    if (extTbl) extTbl.classList.toggle("is-empty", !EXT.length);
     const bad = EXT.filter(n => !(n.parsed && n.parsed.ok)).length;
     const sum = $("ext_sum");
     if (sum) sum.innerHTML = !EXT.length ? "" :
@@ -19769,6 +19803,9 @@ function renderRevisions() {
   }).join("") || `<tr><td colspan="5" class="muted">` + (REV_ROWS.length
     ? "没有匹配关键词的修订。"
     : "还没有修订记录：每次「应用配置」成功或失败都会在这里留一条。") + `</td></tr>`;
+  /* 只有「一条修订都没有」才收表头；关键词筛空时表头说明的是筛的维度，要留着。 */
+  const tbl = body.closest("table");
+  if (tbl) tbl.classList.toggle("is-empty", REV_ROWS.length === 0);
 }
 
 function simpleDiff(a, b) {

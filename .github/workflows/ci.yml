@@ -198,3 +198,14 @@ jobs:
           E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/block-bt.js
           # kit 值门禁：机侧 computed 值 vs design/spec/<skin>.json 登记的官方 kit 值
           E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/kit-values.mjs
+          # 控件族：控件装不装得下内容 / 同行兄弟等高 / 浮层首焦点（四皮肤 × 亮暗 × 两档）
+          E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/controls-fit.js --gate
+
+      - name: 控件族反证（R1/R2/R3 三条必须各自能红）
+        env:
+          E2E_CHANNEL: bundled
+        run: |
+          set -euo pipefail
+          # 1440/hig 是三条同时可命中的组合：脚本要求 R1/R2/R3 **各自**有命中才退出 0，
+          # 只红一条等于另外两条是瞎的。
+          E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/controls-fit.js --self-test --vp=1440 --skin=hig

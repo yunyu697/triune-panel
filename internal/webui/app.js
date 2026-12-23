@@ -1116,7 +1116,9 @@ function openModal(id){
   labelize(ov);
   // 焦点进门：不挪焦点的话，键盘用户按 Tab 会从背景页面继续走，
   // 视觉上弹窗开着、焦点却在后面（UI-06 的另一半）。
-  const first = focusables(ov.querySelector(".modal") || ov)[0];
+  // 标题里的「?」不是进门落点：它是 help 按钮，focus 就会展开解释气泡，
+  // 弹窗一开气泡就糊在正文上（#mApply 首版如此）。跳过它取后面第一个。
+  const first = focusables(ov.querySelector(".modal") || ov).filter(x => !x.classList.contains("qh"))[0];
   if (first) setTimeout(() => first.focus({preventScroll:true}), 0);
 }
 function closeModal(id){ $(id).classList.remove("show"); syncBodyLock(); restoreFocus(); }
@@ -3069,9 +3071,13 @@ function renderBackupTable() {
       ? `没有匹配的备份（共 ${all} 份，已按来源或关键词过滤）。`
       : "还没有面板生成的备份文件：升级、切换内核与「应用配置」都会在这里留下旧版本。") +
       `</td></tr>`;
+    /* 一份都没有时收表头；筛选把行筛空时表头说明的是筛的维度，要留着。 */
+    const tbl = body.closest("table");
+    if (tbl) tbl.classList.toggle("is-empty", !all);
     markScrollableTables();
     return;
   }
+  { const tbl = body.closest("table"); if (tbl) tbl.classList.remove("is-empty"); }
   body.innerHTML = rows.map(e => {
     const origin = e.origin || "auto";
     const cat = BK_CAT_LABEL[e.category] || e.category || "";
@@ -3312,6 +3318,9 @@ function renderHostStats() {
       || `<tr class="empty-row"><td colspan="4" class="empty">${ok
         ? "没有可显示的进程（内核线程不占内存，已跳过）。"
         : escHtml(L.reason || "这台机器的指标读不到。")}</td></tr>`;
+    /* 一行进程都没有时表头只是在指空白；有数据才需要「名称/CPU/内存/运行时长」这行字。 */
+    const tbl = tb.closest("table");
+    if (tbl) tbl.classList.toggle("is-empty", procs.length === 0);
   }
   /* 平台不支持时，同一句原因已经在进程表空态里说过一次；
      页尾再说一遍等于同一屏出现两行等义文字。 */
@@ -4085,7 +4094,7 @@ function renderInbounds() {
         ${IB_PICK.has(i.id) ? "checked" : ""} aria-label="选择 ${escHtml(i.name)}"></td>
       <td class="ib-name" data-col="name"><b>${escHtml(i.name)}</b></td>
       <td class="num mid" data-col="addr">${i.node_host ? escHtml(i.node_host) : '<span class="muted" title="客户端连接地址跟随设置里的节点公开地址">—</span>'}</td>
-      <td class="mid" data-col="proto" data-port=":${i.port}">${escHtml(i.protocol.toUpperCase())}${i.transport && i.transport !== "tcp" ? ` <span class="muted">${escHtml(i.transport)}</span>` : ""}${tlsLabel(i.tls) ? ` <span class="muted">${escHtml(tlsLabel(i.tls))}</span>` : ""}</td>
+      <td class="mid" data-col="proto" data-port="${i.port}">${escHtml(i.protocol.toUpperCase())}${i.transport && i.transport !== "tcp" ? ` <span class="muted">${escHtml(i.transport)}</span>` : ""}${tlsLabel(i.tls) ? ` <span class="muted">${escHtml(tlsLabel(i.tls))}</span>` : ""}</td>
       <td class="num mid" data-col="listen" title="监听 ${escHtml((i.listen && i.listen !== "::" ? i.listen : "*") + ":" + i.port)}${i.transport && i.transport !== "tcp" ? " / " + escHtml(i.transport) : ""}">:${i.port}${i.listen && i.listen !== "::" && i.listen !== "0.0.0.0" ? ` <span class="muted">${escHtml(i.listen)}</span>` : ""}</td>
       <td class="ta-r num" data-col="users">${i.users ? `<button class="ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
         title="看绑定到这条入站的用户">${i.users}</button>` : '<span class="muted">—</span>'}</td>
@@ -4102,6 +4111,9 @@ function renderInbounds() {
   }).join("") || (filtered
     ? `<tr class="ib-empty-tr"><td colspan="9" class="empty">没有符合条件的入站，换个词或把筛选清空</td></tr>`
     : `<tr class="ib-empty-tr"><td colspan="9" class="empty">还没有入站，点右上角「新建入站」建一条</td></tr>`);
+  /* 一条入站都没有时表头（名称/协议/监听/用户/…）指向空白；筛选筛空时表头留着。 */
+  { const t0 = box.closest("table");
+    if (t0) t0.classList.toggle("is-empty", INB_ROWS.length === 0); }
   // 批量条只在勾选后浮出：没有选择时不占位，也不留一排看不懂能不能点的按钮
   const bar = $("ibBatch"), bn = $("ibBatchN");
   if (bar) bar.hidden = IB_PICK.size === 0;
@@ -9120,6 +9132,9 @@ function renderTraffic() {
       ? "没有匹配的用户名。"
       : "还没有流量记录。到「偏好与安全 → 流量统计」打开<b>开启流量统计</b>，保存后到「应用」生成配置并重启内核，之后这里才有数据。"}</td></tr>`;
     const st = $("st_traffic"); if (st) st.textContent = fmtBytes(totalAll);
+    /* 一个用户都没有流量记录时收表头；按用户名筛空时表头留着。 */
+    const trTbl = $("trtbody") && $("trtbody").closest("table");
+    if (trTbl) trTbl.classList.toggle("is-empty", TR_ROWS.length === 0);
     const n = $("tr_n"); if (n) n.textContent = TR_ROWS.length ? String(TR_ROWS.length) : "—";
     const warn = TR_ROWS.filter(r => !r.enabled || r.exceeded || r.expired || r.expiring || r.warn).length;
     const foot = $("tr_foot");
@@ -10261,6 +10276,9 @@ async function loadExternal() {
     EXT = await req("/api/external-nodes") || [];
     $("extbody").innerHTML = EXT.map(extRow).join("") ||
       `<tr><td colspan="6" class="empty">暂无外部节点 —— 在上方粘贴链接导入后显示</td></tr>`;
+    /* 没有外部节点时表头（名称/协议/地址/传输·TLS/状态/操作）指向空白，收掉。 */
+    const extTbl = $("extbody").closest("table");
+    if (extTbl) extTbl.classList.toggle("is-empty", !EXT.length);
     const bad = EXT.filter(n => !(n.parsed && n.parsed.ok)).length;
     const sum = $("ext_sum");
     if (sum) sum.innerHTML = !EXT.length ? "" :
@@ -10611,6 +10629,9 @@ function renderRevisions() {
   }).join("") || `<tr><td colspan="5" class="muted">` + (REV_ROWS.length
     ? "没有匹配关键词的修订。"
     : "还没有修订记录：每次「应用配置」成功或失败都会在这里留一条。") + `</td></tr>`;
+  /* 只有「一条修订都没有」才收表头；关键词筛空时表头说明的是筛的维度，要留着。 */
+  const tbl = body.closest("table");
+  if (tbl) tbl.classList.toggle("is-empty", REV_ROWS.length === 0);
 }
 
 function simpleDiff(a, b) {

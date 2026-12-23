@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.4.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.4.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -943,8 +943,12 @@ textarea{min-height:96px;font-family:var(--mono);font-size:12.5px;resize:vertica
   .ob-alert .ro-full{display:none}
   .ob-alert .ro-short{display:inline}
 }
-/* 活跃连接没有可列的行时，表头只是在指一片空白。 */
+/* 活跃连接没有可列的行时，表头只是在指一片空白。同一口径适用于所有「一行数据都没有」
+   的表：修订表、主机进程表。搜索筛掉之后表头要留着——这时候它说明的是「筛的是什么」，
+   不是「这里本来有东西」。 */
 .ob-hits.is-empty thead{display:none}
+table.is-empty thead{display:none}
+table.is-empty tbody td{text-align:center;color:var(--text-2)}
 .rq-res{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .rq-rule{font-family:var(--mono);font-size:12.5px;color:var(--text-2);background:var(--code-bg);
   border-radius:8px;padding:3px 8px;word-break:break-all;max-width:100%}
@@ -1291,7 +1295,9 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
   #v-inbounds [data-vsect="inbound"] [data-col="name"]{grid-area:name;font-size:14px;min-width:0;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #v-inbounds [data-vsect="inbound"] [data-col="st"]{grid-area:st;justify-self:end;display:flex;gap:6px;flex-wrap:wrap}
-  /* 协议与监听并成一行：「VLESS Reality · :443」读起来是一个事实，不是两列 */
+  /* 协议与监听并成一行：「VLESS Reality · 33310」读起来是一个事实，不是两列。
+     端口这里不带冒号：data-port 只存数字，「· :33310」并列两个分隔符，
+     冒号是表格「监听」那一列的写法（那里表达的是地址 :port）。 */
   #v-inbounds [data-vsect="inbound"] [data-col="proto"]{grid-area:meta;font-size:12.5px;color:var(--muted)}
   #v-inbounds [data-vsect="inbound"] [data-col="listen"]{display:none}
   #v-inbounds [data-vsect="inbound"] [data-col="proto"]::after{
@@ -2222,7 +2228,11 @@ canvas{display:block;width:100%}
 /* 卡片不再自带纵向外边距，纵向间距的唯一出处是容器 gap。
    下面这几处原来是 block、靠卡片自己的 margin 堆叠，改成 flex 列 + gap 后
    与 .view.active / .view-inner / .set-body 完全同口径。 */
-#gn_list,.need-admin,.need-owner,#ap_pane_rev,#ap_pane_log{display:flex;flex-direction:column;gap:var(--sh-gap-card,20px)}
+/* 只管「容器」：.need-admin / .need-owner 同时是权限显隐钩子，按钮也挂着它
+   （应用配置、新建入站、删除…）。裸类选择器会把按钮变成 flex 列，
+   HIG 顶栏那枚 28 高的「应用配置」于是图标出上边、文字掉到下边（v3.4.1 修）。
+   容器语义就写死在 div 上，钩子不再参与排版。 */
+#gn_list,#ap_pane_rev,#ap_pane_log,div.need-admin,div.need-owner{display:flex;flex-direction:column;gap:var(--sh-gap-card,20px)}
 #navMobile{display:none}
 .more-sheet{position:fixed;top:0;right:0;bottom:0;left:0;z-index:90;display:none;
   align-items:flex-end;background:var(--mask)}
@@ -4710,6 +4720,11 @@ html[data-skin="base"] .ap-log .lg-info,html[data-skin="base"] .ap-log .lg-debug
 /* ---------- 出站与路由（稿 p4）----------
    三卡 1:1:1 等宽、间距 24（稿 inline style gap:24px），到 1100px 以下改单列：
    三列在窄屏各自压到 350px 以内，条件文本会被截成「…」，不如直接叠起来。 */
+/* 三卡并排是这一页的骨架，不属于某套皮肤：这条原来只写在 base 里，HIG / M3 / Ant
+   下 .ob-row 退回 block，三卡竖着堆成三屏、彼此贴边（无 gap 的 block 流），
+   首屏连「活跃连接」都看不到。骨架提到共用层，base 只保留自己的 24 间距。 */
+.ob-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sh-gap-card,20px);align-items:stretch}
+.ob-row > .card{min-width:0}
 html[data-skin="base"] .ob-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:stretch}
 html[data-skin="base"] .ob-row > .card{min-width:0;display:flex;flex-direction:column}
 /* 提示条：稿 .al.a = 9/14 内距、8 圆角、12.5px、accent 底。
@@ -4734,6 +4749,7 @@ html[data-skin="base"] .ob-kv .v{margin-left:auto;font-family:var(--mono);font-s
 html[data-skin="base"] .ob-hits{margin-bottom:0}
 @media (max-width:1100px){
   html[data-skin="base"] .ob-row{grid-template-columns:minmax(0,1fr)}
+  .ob-row{grid-template-columns:minmax(0,1fr)}
 }
 
 /* 窄屏壳层不再需要兜底块：桌面壳层规则已经全部收进 @media (min-width:961px)，
@@ -6163,7 +6179,7 @@ html body .card table td:first-child{padding-left:0}
           <span class="muted ap-note">保留最近 50 条</span>
         </div>
         <div class="card ap-card">
-          <div class="tbl-wrap"><table>
+          <div class="tbl-wrap"><table class="rev-tbl">
             <thead><tr>
               <th style="width:170px">时间</th><th style="width:120px">内核</th><th>变更</th>
               <th style="width:110px">状态</th><th class="ta-r" style="width:88px">操作</th>
