@@ -22,7 +22,7 @@ const ck = (n, want, got) => {
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(URL);
   await page.waitForTimeout(500);
-  await page.evaluate(() => document.querySelector('.nav-item[data-v="settings"]').click());
+  await page.evaluate(() => document.querySelector('.side [data-v="settings"]').click());
   await page.waitForTimeout(400);
 
   // ---- 1. 输入框与说明 ----

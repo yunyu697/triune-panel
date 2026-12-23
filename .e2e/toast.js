@@ -19,7 +19,7 @@ function ok(cond, msg, extra) {
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   await p.goto("file://" + path.resolve(__dirname, "..", "demo.html") + "#demo");
   await p.waitForTimeout(1200);
-  await p.evaluate(() => document.querySelector('.nav-item[data-v="settings"]')?.click());
+  await p.evaluate(() => document.querySelector('.side [data-v="settings"]')?.click());
   await p.waitForTimeout(600);
 
   // 统计每个动作被调用了几次
@@ -34,7 +34,7 @@ function ok(cond, msg, extra) {
 
   // 设置页 v2.7.3 起是左侧段导航，兼容内核与自动切换都在「偏好」段（稿 789）。
   // 停在默认段时控件存在但不可见，isVisible 判定会把两个都当成「依赖项未开」跳过。
-  await p.evaluate(() => document.querySelector('.nav-item[data-v="settings"]')?.click());
+  await p.evaluate(() => document.querySelector('.side [data-v="settings"]')?.click());
   await p.waitForTimeout(300);
   await p.evaluate(() => document.querySelector('#set_sect_seg .nv[data-sect="prefs"]')?.click());
   await p.waitForTimeout(250);

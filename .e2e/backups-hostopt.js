@@ -21,13 +21,13 @@ const ck = (n, want, got) => {
 
   // ---- 1. 两个入口都在导航里，且不在概览页 ----
   const nav = await page.evaluate(() => {
-    // 稿的侧栏是「分组列表 9 项 + 底部一行偏好与安全」（界面设计.html 906–931 行）。
-    // 底部那一行外观复用 .nav-item，但它不属于分组列表，所以数列表项时按 side-set 排除，
-    // 单独断言它存在——两者都少一个都算回归。
-    const all = [...document.querySelectorAll(".nav-item")];
-    const keys = all.filter(b => !b.classList.contains("side-set")).map(b => b.dataset.v);
+    // 侧栏是「分组列表 9 项 + 底部一排 偏好/主题/退出」（v3.4.3 起偏好不再是整行 nav-item，
+    // 而是 .side-foot 里的一颗 foot-btn）。列表项按容器取，底部入口单独断言存在。
+    const all = [...document.querySelectorAll(".side .nav-item")];
+    const keys = all.map(b => b.dataset.v);
     return { backups: keys.includes("backups"), hostopt: keys.includes("hostopt"),
-             total: keys.length, bottomSet: all.some(b => b.classList.contains("side-set")) };
+             total: keys.length,
+             bottomSet: !!document.querySelector('.side-foot .foot-btn[data-v="settings"]') };
   });
   ck("导航含「备份管理」入口", true, nav.backups);
   ck("导航含「主机状态」入口", true, nav.hostopt);

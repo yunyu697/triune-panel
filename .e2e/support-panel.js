@@ -24,7 +24,7 @@ const has = (n, needle, hay) => {
 const nav = async (page, v, sect) => {
   await page.evaluate(([id, s]) => {
     if (s) window.goto(id, s);
-    else document.querySelector(`.nav-item[data-v="${id}"]`).click();
+    else document.querySelector(`.side [data-v="${id}"]`).click();
   }, [v, sect]);
   await page.waitForTimeout(400);
 };

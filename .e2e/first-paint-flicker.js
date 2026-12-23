@@ -155,7 +155,7 @@ const ckNoReplay = (r) => {
   // ---- 场景 6：主动切页仍要淡入（别把「刷新不闪」做成永远没动画）----
   console.log("\n[场景 6] 主动点导航切页");
   const nav = await evalStable(page, () => {
-    const b = document.querySelector('.nav-item[data-v="settings"]');
+    const b = document.querySelector('.side [data-v="settings"]');
     if (b) b.click();
     const el = document.getElementById("v-settings");
     return {

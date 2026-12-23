@@ -296,13 +296,15 @@ const ck = (n, want, got) => {
     await page.waitForTimeout(900);
     const r = await page.evaluate(() => {
       const items = [...document.querySelectorAll("#nav .nav-item")];
+      // 短名只看分组列表项：底部的偏好钮本身只有短标（一排三钮装不下「偏好与安全」），
+      // 它归单独一条断言管，混进来会把「非 m3 皮肤导航不显示短名」这条判据带红。
       const allShort = [...document.querySelectorAll(".side .nav-item .nv-s")];
       const shown = allShort.filter(e => getComputedStyle(e).display !== "none");
       const isBand = e => e.dataset.v === "apply" || e.dataset.v === "backups";
       const dests = items.filter(e => !isBand(e));
       const band = items.filter(isBand);
-      const lblOf = e => e.querySelector(shown.length ? ".nv-s" : ".nv-l");
-      const clipped = items.concat([...document.querySelectorAll(".side-set")])
+      const lblOf = e => e.querySelector(".nv-s") || e.querySelector(".nv-l");
+      const clipped = items.concat([...document.querySelectorAll('.side-foot .foot-btn[data-v="settings"]')])
         .filter(e => { const l = lblOf(e); return l && l.scrollWidth > l.clientWidth + 1; })
         .map(e => e.dataset.v || e.className);
       // 60 是普通项高、72 是工具带项高；超过说明标签把项撑高了（折行）
@@ -321,6 +323,11 @@ const ck = (n, want, got) => {
         bandAboveLastDest: band.length ? Math.min(...band.map(e => e.getBoundingClientRect().top))
           >= Math.max(...dests.map(e => e.getBoundingClientRect().bottom)) : false,
         clipped: clipped.join(","),
+        footLabel: (() => { const b = document.querySelector('.side-foot .foot-btn[data-v="settings"]');
+          const l = b && b.querySelector(".nv-s");
+          if (!b || !l) return "missing";
+          const vis = getComputedStyle(l).display !== "none" && l.getBoundingClientRect().width > 0;
+          return vis && l.scrollWidth <= l.clientWidth + 1 ? "on" : "bad"; })(),
         wrap: wrap.join(","),
       };
     });
@@ -329,8 +336,9 @@ const ck = (n, want, got) => {
       ck("m3 轨道目的地 7 个", "overview,inbounds,traffic,outbounds,gen,hostopt,ops", r.dests);
       ck("m3 工具带落在目的地之后", true, r.bandAboveLastDest);
       ck("m3 视觉顺序=目的地 7 + 修订/备份", "overview,inbounds,traffic,outbounds,gen,hostopt,ops,apply,backups", r.bandOrder);
-      ck("m3 显示两字短名", 10, r.shortShown);
+      ck("m3 显示两字短名", 9, r.shortShown);
       ck("m3 短名不裁字", "", r.clipped);
+      ck("m3 底部偏好格短名在位且不裁", "on", r.footLabel);
       ck("m3 项高不折行", "", r.wrap);
       // 这一条以前漏了：22/400 那条规则被后面同特异性的组选择器压回 14，
       // 只改不量就以为改完了（v3.2.3 宣称的 22/400 实际没生效）。
