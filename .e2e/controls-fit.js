@@ -313,7 +313,9 @@ function cleanupServer() {
             const a = t.getBoundingClientRect();
             const out = [];
             if (a.width && a.height) {
-              for (const sel of [".cmdbar", ".side", "#nav"]) {
+              /* .side-apply 单列：M3 把它做成右下 FAB（56 高、底 24），toast 的右下角落
+                 正好落在它上面——它不在 .side 里，按前三样量不到。 */
+              for (const sel of [".cmdbar", ".side", "#nav", ".side-apply"]) {
                 const e = document.querySelector(sel);
                 if (!e) continue;
                 const b = e.getBoundingClientRect();

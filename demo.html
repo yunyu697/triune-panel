@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.4.5 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.4.6 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -2031,6 +2031,11 @@ body[data-overlay] .toasts{bottom:calc(124px + env(safe-area-inset-bottom))}
    18px 的顶距会把整条提示盖在它们上面（1440 实测 toast 18–63、顶栏 0–56，重叠 38px）。 */
 .toasts{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));right:calc(18px + env(safe-area-inset-right));
   z-index:200;display:flex;flex-direction:column;gap:9px;pointer-events:none}
+/* M3 的「应用配置」是右下 56 高的 FAB（右 24 / 底 24），toast 的右下角落正落在它上面：
+   1440 实测相交 123×13，把 FAB 上沿和文字压掉一截。抬到 FAB 顶上（56 + 24 + 8 空隙），
+   和浮层那条一样只改这一个骨架，别动基础值。 */
+html[data-skin="m3"] .toasts{bottom:calc(96px + env(safe-area-inset-bottom))}
+html[data-skin="m3"] body[data-overlay] .toasts{bottom:calc(140px + env(safe-area-inset-bottom))}
 /* 手机横幅：左右各留 12px，别让长提示（导入结果、错误信息）顶出屏幕 */
 @media (max-width:640px){.toasts{left:12px;right:12px}.toast{max-width:none}}
 /* 窄屏的顶栏和页签都贴在顶部，toast 从 18px 落下来会正压住页签与搜索框；
