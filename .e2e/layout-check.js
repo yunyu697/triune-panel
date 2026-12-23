@@ -323,11 +323,22 @@ const ck = (n, want, got) => {
         bandAboveLastDest: band.length ? Math.min(...band.map(e => e.getBoundingClientRect().top))
           >= Math.max(...dests.map(e => e.getBoundingClientRect().bottom)) : false,
         clipped: clipped.join(","),
-        footLabel: (() => { const b = document.querySelector('.side-foot .foot-btn[data-v="settings"]');
-          const l = b && b.querySelector(".nv-s");
-          if (!b || !l) return "missing";
-          const vis = getComputedStyle(l).display !== "none" && l.getBoundingClientRect().width > 0;
-          return vis && l.scrollWidth <= l.clientWidth + 1 ? "on" : "bad"; })(),
+        /* 底栏是「一组图标动作」：三枚必须同形（同盒、同图标、都不带字），各自有可访问名。
+           v3.4.6 及以前这条断言查的是「偏好格短名在位」——那是因为六字标签会撑到 123px
+           溢进主区；但只给偏好留字、另两枚光图标，同一列就变成三种形态（见 R8）。
+           轨宽 80 放不下一排三枚热区，所以竖排保留、形态统一成圆钮图标，
+           名称挪到 title / aria-label。口径换在这里，不是把红改绿。 */
+        footFamily: (() => {
+          const bs = [...document.querySelectorAll(".side-foot button")].filter(b => b.getClientRects().length && !b.closest(".tpop"));
+          if (bs.length !== 3) return "count=" + bs.length;
+          const m = bs.map(b => {
+            const q = b.getBoundingClientRect(), sv = b.querySelector("svg"), sq = sv && sv.getBoundingClientRect();
+            const txt = [...b.querySelectorAll("span")].some(sp => getComputedStyle(sp).display !== "none" && sp.getBoundingClientRect().width > 0);
+            return [Math.round(q.width), Math.round(q.height), sq ? Math.round(sq.width) : 0, txt ? 1 : 0,
+              b.getAttribute("aria-label") || b.getAttribute("title") ? 1 : 0].join("x");
+          });
+          return new Set(m).size === 1 && m[0].split("x")[3] === "0" && m[0].split("x")[4] === "1" ? "on" : m.join(" | ");
+        })(),
         wrap: wrap.join(","),
       };
     });
@@ -338,7 +349,7 @@ const ck = (n, want, got) => {
       ck("m3 视觉顺序=目的地 7 + 修订/备份", "overview,inbounds,traffic,outbounds,gen,hostopt,ops,apply,backups", r.bandOrder);
       ck("m3 显示两字短名", 9, r.shortShown);
       ck("m3 短名不裁字", "", r.clipped);
-      ck("m3 底部偏好格短名在位且不裁", "on", r.footLabel);
+      ck("m3 底部三枚图标动作同形且有可访问名", "on", r.footFamily);
       ck("m3 项高不折行", "", r.wrap);
       // 这一条以前漏了：22/400 那条规则被后面同特异性的组选择器压回 14，
       // 只改不量就以为改完了（v3.2.3 宣称的 22/400 实际没生效）。

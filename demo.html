@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.4.6 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.4.7 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -3680,7 +3680,9 @@ html[data-skin="m3"] .login-aside{
     width:48px;height:48px;padding:0;justify-content:center;border-radius:50%;
     border:0;background:transparent;color:var(--muted);box-shadow:none;
   }
-  html[data-skin="m3"] .theme-btn:not([data-v="settings"]) span,
+  /* 底栏一组图标动作一律不带字：只给偏好留字会让同组另一半「看起来不是一类」，
+     名称留在 title / aria-label 里。 */
+  html[data-skin="m3"] .theme-btn span,
   html[data-skin="m3"] .side-tools .btn span{display:none}
   html[data-skin="m3"] .theme-btn:hover,
   html[data-skin="m3"] .side-tools .btn:hover{background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text)}
@@ -4174,21 +4176,19 @@ html[data-skin="m3"] .sel-sm{height:40px}
 @media (min-width:961px){
   /* 导航滚动：rail 高度已经在下面按密度档算过，1440×900 与 1024×768 都能完整放下，
      不做渐变遮罩（皮肤层不许出现颜色字面量，见 internal/webui/skin_contract_test.go）。 */
-  /* 侧栏底部：稿上「偏好与安全」占一整行。rail 只有 80 宽，横排图标+六字标签会
-     撑到 123px 溢进主区（实测 pill 左边界 0、文字右边界 123）。改成与 nav-item
-     同形态：76 宽、图标上标签下、居中；主题/登出收成 40 圆按钮竖排，落在轨道内。 */
+  /* 侧栏底部是「一组图标动作」，三枚必须同形态：同尺寸圆钮、同图标盒、都不带字。
+     v3.4.6 及以前这里是「偏好 76×56 带标签 + 主题/退出 40 圆无标签」——一列里三种
+     形态（56 / 40 / 40 盒、24 / 18 / 18 图标、标签有无），同组不成一类。
+     轨宽 80 也放不下一排三枚 44 热区（3×40+2×6=132），所以仍竖排，只统一形态。 */
   html[data-skin="m3"] .side-foot{
     display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;
     padding:8px 0 0;margin-top:0;box-sizing:border-box;
   }
-  /* 80 宽的轨道装不下一排三个钮（3×40+间距=132），M3 保持竖排：偏好占一格、
-     主题与退出是两颗 40 圆钮。形态按「装得下」取舍，不是四皮肤一律拉平。 */
   html[data-skin="m3"] .side-foot .foot-btn[data-v="settings"]{
-    flex:0 0 auto;align-self:center;width:76px;height:56px;margin:0;padding:0;
-    flex-direction:column;justify-content:center;align-items:center;gap:3px;
-    border-radius:var(--shape-nav);font-size:12px;line-height:1.1;text-align:center;
+    flex:0 0 auto;align-self:center;width:40px;height:40px;margin:0;padding:0;gap:0;
+    border-radius:999px;font-size:0;justify-content:center;
   }
-  html[data-skin="m3"] .side-foot .foot-btn[data-v="settings"] svg{width:32px;height:32px;padding:4px;box-sizing:border-box}
+  html[data-skin="m3"] .side-foot .foot-btn[data-v="settings"] svg{width:18px;height:18px;padding:0}
   html[data-skin="m3"] .side-foot .foot-theme{flex:0 0 auto;width:auto;display:block}
   html[data-skin="m3"] .side-foot .theme-btn{
     width:40px;height:40px;padding:0;border-radius:999px;flex:0 0 auto;gap:0;
@@ -4220,11 +4220,11 @@ html[data-skin="m3"] .sel-sm{height:40px}
   html[data-skin="m3"] #nav .nav-item.on::after{width:48px;height:24px;top:4px}
   /* 8+24+3+17+4 下沿 +1 border = 57，52 装不下；按内容取 56 并把上沿收到 6 */
   html[data-skin="m3"] #nav .nav-item[data-v="backups"]{height:56px;padding-top:6px}
-  html[data-skin="m3"] .side-foot{padding-top:4px;gap:2px}
-  html[data-skin="m3"] .side-foot .foot-btn[data-v="settings"]{height:48px}
-  html[data-skin="m3"] .side-foot .foot-btn[data-v="settings"] svg{width:28px;height:28px;padding:2px}
+  html[data-skin="m3"] .side-foot{padding-top:4px;gap:4px}
+  html[data-skin="m3"] .side-foot .foot-btn[data-v="settings"],
   html[data-skin="m3"] .side-foot .theme-btn{width:36px;height:36px}
-  html[data-skin="m3"] .side-foot .side-tools{gap:2px}
+  html[data-skin="m3"] .side-foot .foot-btn[data-v="settings"] svg{width:18px;height:18px;padding:0}
+  html[data-skin="m3"] .side-foot .side-tools{gap:4px}
 }
 
 /* ===== Ant Design · 来自 design/v2/skins/ant.css ===== */
