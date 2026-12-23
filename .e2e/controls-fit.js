@@ -216,7 +216,7 @@ function cleanupServer() {
   await setupServer();
   const b = await launch();
   const report = [];
-  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0;
+  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0;
 
   for (const vp of vps) {
     for (const skin of skins) {
@@ -239,11 +239,13 @@ function cleanupServer() {
             ".ob-row > .card:nth-child(2){margin-top:20px !important}" +
             "table.is-empty tfoot,table.is-empty thead{display:table-header-group !important}" +
             /* 第四处：把 [hidden] 重新让回给作者 display —— 这正是主机页「调优」失效的成因。 */
-            "[hidden]{display:block !important}" });
+            "[hidden]{display:block !important}" +
+            /* 第五处：把 toast 压回顶栏（18px），R6 的注入点。 */
+            ".toasts{top:18px !important;bottom:auto !important}" });
         }
 
-        const views = await page.evaluate(() => [...document.querySelectorAll(".nav-item[data-v]")].map(e => e.dataset.v));
-        let fit = [], peer = [], empty = [];
+        const views = await page.evaluate(() => [...document.querySelectorAll(".side [data-v]")].map(e => e.dataset.v));
+        let fit = [], peer = [], empty = [], toastHits = [];
         for (const v of views) {
           await page.evaluate(x => { try { goto(x, null, false); } catch (e) {} }, v);
           await page.waitForTimeout(420);
@@ -251,6 +253,32 @@ function cleanupServer() {
           fit.push(...r.fit.map(x => ({ view: v, ...x })));
           peer.push(...r.peer.map(x => ({ view: v, ...x })));
           empty.push(...r.empty.map(x => ({ view: v, ...x })));
+
+          /* R6 —— 临时层不压常驻控件。
+             toast 是 position:fixed，不参与布局：压在顶栏上既不改任何盒子尺寸，也不让任何
+             元素越界，R1–R5 一条都看不见（v3.4.3 之前就是 18px 顶距压住搜索框与内核计数）。
+             量法：造一条真 toast，取它与顶栏 / 侧栏 / 页签的相交面积，>1px 就算压住。 */
+          const hit = await page.evaluate(() => {
+            try { if (typeof toast === "function") toast("判据自检：临时层不压常驻控件", "ok"); } catch (e) {}
+            const t = document.querySelector(".toast");
+            if (!t) return [];
+            t.style.transition = "none";
+            const a = t.getBoundingClientRect();
+            const out = [];
+            if (a.width && a.height) {
+              for (const sel of [".cmdbar", ".side", "#nav"]) {
+                const e = document.querySelector(sel);
+                if (!e) continue;
+                const b = e.getBoundingClientRect();
+                const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+                const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+                if (ox > 1 && oy > 1) out.push({ sel, ox: Math.round(ox), oy: Math.round(oy) });
+              }
+            }
+            document.querySelectorAll(".toast").forEach(e => e.remove());
+            return out;
+          });
+          if (hit.length) toastHits.push({ view: v, hit });
         }
 
         /* R3 —— 浮层首焦点 */
@@ -306,24 +334,25 @@ function cleanupServer() {
           }
         }
 
-        badFit += fit.length; badPeer += peer.length; badEmpty += empty.length; badSeg += segStale.length;
-        report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale });
-        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
+        badFit += fit.length; badPeer += peer.length; badEmpty += empty.length; badSeg += segStale.length; badToast += toastHits.length;
+        report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale, toastHits });
+        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
         for (const f of fit.slice(0, 8)) console.log(`   ✗ R1 ${f.view} ${f.cls}「${f.text}」 box=${f.box} over=${JSON.stringify(f.over)}`);
         for (const p of peer.slice(0, 4)) console.log(`   ✗ R2 ${p.view} ${p.group} row@${p.top} heights=${JSON.stringify(p.heights)}`);
         for (const e of empty.slice(0, 4)) console.log(`   ✗ R4 ${e.view} ${e.table}「${e.text}」还摆着表头`);
         for (const s of segStale.slice(0, 4)) console.log(`   ✗ R5 ${s.view} 切到「${s.sec}」后仍残留 ${JSON.stringify(s.stale)}`);
+        for (const t of toastHits.slice(0, 4)) console.log(`   ✗ R6 ${t.view} toast 压住 ${JSON.stringify(t.hit)}`);
         if (focus.onQh || focus.popOn) console.log(`   ✗ R3 首焦点 ${focus.ae} pop=${focus.popOn}`);
         await page.close();
       }
     }
   }
 
-  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg}`);
+  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast}`);
   fs.writeFileSync("/tmp/controls-fit.json", JSON.stringify(report, null, 1));
   await b.close();
   cleanupServer();
-  const total = badFit + badPeer + badFocus + badEmpty + badSeg;
+  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast;
   if (SELFTEST) {
     /* 五条必须**各自**有命中：只红一条的自证等于另外几条是瞎的（这个坑本项目踩过）。 */
     const miss = [];
@@ -332,6 +361,7 @@ function cleanupServer() {
     if (!badFocus) miss.push("R3");
     if (!badEmpty) miss.push("R4");
     if (!badSeg) miss.push("R5");
+    if (!badToast) miss.push("R6");
     if (miss.length) {
       console.log(`反证失败：注入后 ${miss.join("/")} 仍然全绿 —— 那几条判据是瞎的`);
       process.exit(2);

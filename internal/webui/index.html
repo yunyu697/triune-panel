@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.4.3 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.4.4 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -1668,7 +1668,8 @@ html[data-skin="ant"] .upd-acts .btn.rb{min-width:57px}
 /* 02 入站：列宽按稿的分配关系（勾选 34 / 名称 190 / 地址吃剩余 / 其余定宽），
    但定宽取「真实内容装得下」的宽度：稿的协议列只有协议名，产品还会挂 transport
    与 TLS 后缀（VLESS Reality / Hysteria2 TLS），96 会把品牌名截成「HYSTERIA...」。
-   协议 150、监听 104、用户 72、近 24h 下行 116、状态 84、操作 120（编辑 + 更多）。 */
+   协议 162（「HYSTERIA2 quic TLS」实测 151，150 差 1px 就截）、监听 104、用户 72、
+   近 24h 下行 116、状态 84、操作 132（编辑 + 更多）。 */
 @media (min-width:641px){
   #v-inbounds table > tbody > tr > td[data-col="proto"]{
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1676,12 +1677,12 @@ html[data-skin="ant"] .upd-acts .btn.rb{min-width:57px}
 /* 稿 02「窄屏先藏次要列，任何档位都不横滚」。
    断点不套稿里的 900/640：稿的 1000 是内容区宽度，我们的内容区 = 视口 − 侧栏 240 − 左右 72，
    所以按「九列合计宽 + 312」反推：
-     定宽合计 872（34+190+150+104+72+116+84+120）+ 地址最小 140 → 需视口 ≥1324
-       → 1330 起藏「地址 + 近 24h 下行(116)」，剩 756 → 需视口 ≥1068
-       → 1060 起再藏「用户(72) + 监听(104)」，剩 580 → 需视口 ≥892
+     定宽合计 884（44+190+162+116+72+104+84+132）+ 名称最小 140 + 地址最小 140 → 需视口 ≥1336
+       → 1342 起藏「地址 + 近 24h 下行(116)」，剩 768 → 需视口 ≥1080
+       → 1072 起再藏「用户(72) + 监听(104)」，剩 592 → 需视口 ≥904
      808 以下到卡片断点（700）由表格自己缩名称列吃掉，不再藏列（名称是主键，不能没）
    隐藏 th/td 时必须把 col 一起去掉，否则 table-layout:fixed 下 col 仍按定宽占位。 */
-@media (max-width:1330px){
+@media (max-width:1342px){
   #v-inbounds [data-vsect="inbound"] col:nth-child(3),
   #v-inbounds [data-vsect="inbound"] col:nth-child(7),
   #v-inbounds [data-vsect="inbound"] th:nth-child(3),
@@ -1689,7 +1690,7 @@ html[data-skin="ant"] .upd-acts .btn.rb{min-width:57px}
   #v-inbounds [data-vsect="inbound"] th:nth-child(7),
   #v-inbounds [data-vsect="inbound"] td:nth-child(7){display:none}
 }
-@media (max-width:1060px){
+@media (max-width:1072px){
   #v-inbounds [data-vsect="inbound"] col:nth-child(5),
   #v-inbounds [data-vsect="inbound"] col:nth-child(6),
   #v-inbounds [data-vsect="inbound"] th:nth-child(5),
@@ -1847,8 +1848,10 @@ html[data-skin="hig"] #qh-pop{background:var(--glass,var(--card));backdrop-filte
 
 /* ============ Toast ============ */
 /* 浮层开着时 toast 落到底部：顶部会和弹层标题、关闭按钮抢位置。 */
-body[data-overlay] .toasts{top:auto;bottom:calc(124px + env(safe-area-inset-bottom))}
-.toasts{position:fixed;top:calc(18px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));
+body[data-overlay] .toasts{bottom:calc(124px + env(safe-area-inset-bottom))}
+/* 落右下角，不压顶栏：顶栏 56px 里放着搜索、内核计数、实时速率、版本号，
+   18px 的顶距会把整条提示盖在它们上面（1440 实测 toast 18–63、顶栏 0–56，重叠 38px）。 */
+.toasts{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));right:calc(18px + env(safe-area-inset-right));
   z-index:200;display:flex;flex-direction:column;gap:9px;pointer-events:none}
 /* 手机横幅：左右各留 12px，别让长提示（导入结果、错误信息）顶出屏幕 */
 @media (max-width:640px){.toasts{left:12px;right:12px}.toast{max-width:none}}
@@ -5425,7 +5428,7 @@ html body .card table td:first-child{padding-left:0}
           <!-- 9 列（稿 336–355）：勾选 / 名称 / 地址 / 协议 / 监听 / 用户 / 下行 / 状态 / 操作。
                名称吃剩余宽度，其余定宽；数字列右对齐等宽，扫一眼就能竖着对账。
                排序挂在表头上（稿的工具条只放筛选），点一下换个账本，不额外占一个下拉。 -->
-          <colgroup><col style="width:44px"><col><col class="col-addr" style="width:190px"><col style="width:150px"><col style="width:116px"><col style="width:72px"><col style="width:104px"><col style="width:84px"><col style="width:132px"></colgroup>
+          <colgroup><col style="width:44px"><col><col class="col-addr" style="width:190px"><col style="width:162px"><col style="width:116px"><col style="width:72px"><col style="width:104px"><col style="width:84px"><col style="width:132px"></colgroup>
           <thead><tr>
             <th class="ib-selcol" aria-label="选择" title="勾选这一行用于批量操作"></th>
             <th><button class="th-sort" data-act="ibSortBy" data-args='["name"]' aria-label="按名称排序">名称<i class="th-i" aria-hidden="true"></i></button></th>

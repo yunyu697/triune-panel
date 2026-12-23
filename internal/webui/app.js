@@ -4096,7 +4096,7 @@ function renderInbounds() {
         ${IB_PICK.has(i.id) ? "checked" : ""} aria-label="选择 ${escHtml(i.name)}"></td>
       <td class="ib-name" data-col="name"><b>${escHtml(i.name)}</b></td>
       <td class="num mid" data-col="addr">${i.node_host ? escHtml(i.node_host) : '<span class="muted" title="客户端连接地址跟随设置里的节点公开地址">—</span>'}</td>
-      <td class="mid" data-col="proto" data-port="${i.port}">${escHtml(i.protocol.toUpperCase())}${i.transport && i.transport !== "tcp" ? ` <span class="muted">${escHtml(i.transport)}</span>` : ""}${tlsLabel(i.tls) ? ` <span class="muted">${escHtml(tlsLabel(i.tls))}</span>` : ""}</td>
+      <td class="mid" data-col="proto" data-port="${i.port}" title="${escHtml([i.protocol.toUpperCase(), i.transport && i.transport !== "tcp" ? i.transport : "", tlsLabel(i.tls) || ""].filter(Boolean).join(" "))}">${escHtml(i.protocol.toUpperCase())}${i.transport && i.transport !== "tcp" ? ` <span class="muted">${escHtml(i.transport)}</span>` : ""}${tlsLabel(i.tls) ? ` <span class="muted">${escHtml(tlsLabel(i.tls))}</span>` : ""}</td>
       <td class="num mid" data-col="listen" title="监听 ${escHtml((i.listen && i.listen !== "::" ? i.listen : "*") + ":" + i.port)}${i.transport && i.transport !== "tcp" ? " / " + escHtml(i.transport) : ""}">:${i.port}${i.listen && i.listen !== "::" && i.listen !== "0.0.0.0" ? ` <span class="muted">${escHtml(i.listen)}</span>` : ""}</td>
       <td class="ta-r num" data-col="users">${i.users ? `<button class="ib-u-btn" data-act="gotoInboundUsers" data-args="${escJson([i.id])}"
         title="看绑定到这条入站的用户">${i.users}</button>` : '<span class="muted">—</span>'}</td>
