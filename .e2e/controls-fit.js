@@ -20,7 +20,7 @@
  *   AUDIT_BASE=http://127.0.0.1:28089/ AUDIT_PASS='...' node .e2e/controls-fit.js
  *   node .e2e/controls-fit.js --vp=1440 --skin=m3 --mode=dark
  *   node .e2e/controls-fit.js --gate            # 有违规即退出 1
- *   node .e2e/controls-fit.js --self-test       # 注入三处破坏，三条判据都必须红
+ *   node .e2e/controls-fit.js --self-test       # 注入六处破坏，六条判据都必须红
  */
 const { launch } = require("./browser");
 const fs = require("fs");
@@ -80,7 +80,51 @@ const measure = (spec) => {
     return { l, t, r, b, empty: l === Infinity };
   };
 
-  const out = { fit: [], peer: [], focus: null, empty: [] };
+  const out = { fit: [], peer: [], focus: null, empty: [], axis: [] };
+
+  /* R7 —— 卡头与卡内容同轴，只判 .ap-log-h 这一族（「标题条 + 下面一叠内容」的卡）。
+     标题条的文本左边缘，必须与卡内第一块内容的文本左边缘落在同一条竖轴上。三套骨架
+     的 .card 自带左右内距，标题条若再叠一层，标题就比下面每一行右缩 20px：用户一眼
+     看出「标题没对齐」，而 R1 只管控件装不装得下、R2 只管同高、几何族只管裁切与间距
+     ——没有一条问「这两行是不是从同一处起排」。
+     不收 h3 卡头：那里首块内容常常自带内距、或是绝对定位的搜索框与居中提示，量出来
+     的「偏 200px」是内容自己的排法，不是标题错轴。表格卡按首个 th 的文字量（表贴卡边）。 */
+  /* base 不判：base 的卡内距由 .ap-card 系列规则统一给（20），chart-wrap 这类
+     width:100% + padding 的块盒左沿虽然贴在卡边，内容却已经起排在同一条轴上，
+     盒左沿量法会给假红。这一族改由 base 段那两条规则自己保证。 */
+  const SKIN_NOW = document.documentElement.dataset.skin;
+  for (const card of SKIN_NOW === "base" ? [] : document.querySelectorAll(".ap-card, .card")) {
+    if (!vis(card)) continue;
+    const head = card.querySelector(":scope > .ap-log-h > b");
+    if (!head || !vis(head)) continue;
+    const hl = head.getBoundingClientRect().left;
+    let body = null;
+    for (const ch of card.children) {
+      if (ch.contains(head) || !vis(ch)) continue;
+      body = ch; break;
+    }
+    if (!body) continue;
+    /* 非表格量盒左沿：首块可能是居中的搜索框或右置的开关，文字位置是它自己的排法，
+       块级容器的左沿才代表「这一叠从哪起排」。表格改量首个 th 的**文字**左沿——
+       base 把表格内距交给 th:first-child（20），量盒左沿会把它算成「内容贴卡边」。 */
+    const isTbl = body.classList.contains("tbl-wrap");
+    const target = isTbl ? body.querySelector("th") : body;
+    if (!target || !vis(target)) continue;
+    const bl = isTbl ? (() => {
+      const w = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = w.nextNode())) {
+        if (!n.nodeValue || !n.nodeValue.trim()) continue;
+        const rg = document.createRange();
+        rg.selectNodeContents(n);
+        const q = rg.getClientRects()[0];
+        if (q) return q.left;
+      }
+      return target.getBoundingClientRect().left;
+    })() : target.getBoundingClientRect().left;
+    const d = Math.round((bl - hl) * 10) / 10;
+    if (Math.abs(d) > TOL) out.axis.push({ head: label(head), d, hl: Math.round(hl), bl: Math.round(bl) });
+  }
 
   /* R4 —— 空表不摆表头。判法机械：tbody 只有一行、这一行只有一个 td 且 colspan ≥ 2，
      就说明「没有数据行」。这时 thead 若还可见，它指向的是一片空白——用户读到的
@@ -216,7 +260,7 @@ function cleanupServer() {
   await setupServer();
   const b = await launch();
   const report = [];
-  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0;
+  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0;
 
   for (const vp of vps) {
     for (const skin of skins) {
@@ -241,11 +285,13 @@ function cleanupServer() {
             /* 第四处：把 [hidden] 重新让回给作者 display —— 这正是主机页「调优」失效的成因。 */
             "[hidden]{display:block !important}" +
             /* 第五处：把 toast 压回顶栏（18px），R6 的注入点。 */
-            ".toasts{top:18px !important;bottom:auto !important}" });
+            ".toasts{top:18px !important;bottom:auto !important}" +
+            /* 第六处：把卡头那层 20 加回来（R7 的注入点）——正是 v3.4.4 及以前三套骨架的样子。 */
+            ".ap-log-h{padding-left:20px !important;padding-right:20px !important}" });
         }
 
         const views = await page.evaluate(() => [...document.querySelectorAll(".side [data-v]")].map(e => e.dataset.v));
-        let fit = [], peer = [], empty = [], toastHits = [];
+        let fit = [], peer = [], empty = [], toastHits = [], axis = [];
         for (const v of views) {
           await page.evaluate(x => { try { goto(x, null, false); } catch (e) {} }, v);
           await page.waitForTimeout(420);
@@ -253,6 +299,7 @@ function cleanupServer() {
           fit.push(...r.fit.map(x => ({ view: v, ...x })));
           peer.push(...r.peer.map(x => ({ view: v, ...x })));
           empty.push(...r.empty.map(x => ({ view: v, ...x })));
+          axis.push(...r.axis.map(x => ({ view: v, ...x })));
 
           /* R6 —— 临时层不压常驻控件。
              toast 是 position:fixed，不参与布局：压在顶栏上既不改任何盒子尺寸，也不让任何
@@ -334,25 +381,26 @@ function cleanupServer() {
           }
         }
 
-        badFit += fit.length; badPeer += peer.length; badEmpty += empty.length; badSeg += segStale.length; badToast += toastHits.length;
-        report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale, toastHits });
-        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
+        badFit += fit.length; badPeer += peer.length; badEmpty += empty.length; badSeg += segStale.length; badToast += toastHits.length; badAxis += axis.length;
+        report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale, toastHits, axis });
+        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
         for (const f of fit.slice(0, 8)) console.log(`   ✗ R1 ${f.view} ${f.cls}「${f.text}」 box=${f.box} over=${JSON.stringify(f.over)}`);
         for (const p of peer.slice(0, 4)) console.log(`   ✗ R2 ${p.view} ${p.group} row@${p.top} heights=${JSON.stringify(p.heights)}`);
         for (const e of empty.slice(0, 4)) console.log(`   ✗ R4 ${e.view} ${e.table}「${e.text}」还摆着表头`);
         for (const s of segStale.slice(0, 4)) console.log(`   ✗ R5 ${s.view} 切到「${s.sec}」后仍残留 ${JSON.stringify(s.stale)}`);
         for (const t of toastHits.slice(0, 4)) console.log(`   ✗ R6 ${t.view} toast 压住 ${JSON.stringify(t.hit)}`);
+        for (const a of axis.slice(0, 4)) console.log(`   ✗ R7 ${a.view} 卡头「${a.head}」比内容偏 ${a.d}px（头 ${a.hl} / 内容 ${a.bl}）`);
         if (focus.onQh || focus.popOn) console.log(`   ✗ R3 首焦点 ${focus.ae} pop=${focus.popOn}`);
         await page.close();
       }
     }
   }
 
-  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast}`);
+  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis}`);
   fs.writeFileSync("/tmp/controls-fit.json", JSON.stringify(report, null, 1));
   await b.close();
   cleanupServer();
-  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast;
+  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis;
   if (SELFTEST) {
     /* 五条必须**各自**有命中：只红一条的自证等于另外几条是瞎的（这个坑本项目踩过）。 */
     const miss = [];
@@ -362,11 +410,12 @@ function cleanupServer() {
     if (!badEmpty) miss.push("R4");
     if (!badSeg) miss.push("R5");
     if (!badToast) miss.push("R6");
+    if (!badAxis) miss.push("R7");
     if (miss.length) {
       console.log(`反证失败：注入后 ${miss.join("/")} 仍然全绿 —— 那几条判据是瞎的`);
       process.exit(2);
     }
-    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg}，五条都能红`);
+    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg}，六条都能红`);
     return;
   }
   if (arg.gate && total) process.exit(1);

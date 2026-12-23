@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.4.4 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.4.5 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -4686,6 +4686,13 @@ html[data-skin="base"] :is(.ap-card,.bk-card,.bk-policy) table td:last-child{pad
 /* 表格之外的卡内内容没有单元格可依附，左右留白得自己带：图例、图表都从卡片
    内容盒左沿起排，不给就是 0。 */
 html[data-skin="base"] .ap-card>:not(.ap-log-h):not(.tbl-wrap){padding-left:20px;padding-right:20px}
+/* 卡头与卡内容同轴：另三套骨架的 .card 自带左右内距（hig 18 / m3 16 / ant dens-pad），
+   .ap-log-h 的 20 是给 base 的（base 卡内距为 0）。在它们身上再叠 20，卡头标题就比
+   下面的第一行右缩整整 20px——肉眼读成「标题没对齐」，任何流内几何判据都看不见。
+   这里清零左右内距，卡头自然落在卡内距那条轴上，分隔线也撑到卡内沿。 */
+html[data-skin="hig"] .ap-log-h,
+html[data-skin="m3"] .ap-log-h,
+html[data-skin="ant"] .ap-log-h{padding-left:0;padding-right:0}
 /* 手机卡片化后序号是绝对定位 left:0、行左右 padding 只有 2，桌面靠卡片 padding
    兜住，base 卡片 padding 是 0，序号和右侧内容都贴边。抬到同一条 20 基准。 */
 @media (max-width:760px){
