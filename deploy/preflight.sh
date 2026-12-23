@@ -150,7 +150,7 @@ PY
 		fail "真后端首屏回归失败（日志 /tmp/preflight-e2e-server.log）"
 	fi
 
-	# 控件族（装不装得下 / 同行等高 / 首焦点）：同样要真后端，脚本自建临时实例。
+	# 控件族（装得下 / 同行等高 / 首焦点 / 空表 / 分段切换）：同样要真后端，脚本自建临时实例。
 	if node .e2e/controls-fit.js --gate >/tmp/preflight-e2e-controls-fit.log 2>&1; then
 		pass "控件族：$(grep -E '^合计' /tmp/preflight-e2e-controls-fit.log | tail -1)"
 	else

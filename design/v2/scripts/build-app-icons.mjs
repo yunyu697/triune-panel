@@ -6,13 +6,20 @@
  * 其余全是导出物，跑一遍就一致。
  *
  * 用法：
- *   node scripts/build-app-icons.mjs           导出（会覆盖 PNG / ico / PWA 副本）
+ *   node scripts/build-app-icons.mjs           导出（会覆盖 PNG / ico / PWA 副本 / 界面里的 .mark）
  *   node scripts/build-app-icons.mjs --check   只校验现有文件与 SVG 是否对得上，不写盘
+ *
+ * --check 除了「产物与 SVG 是否同源」，还量三件肉眼才会发现的事（都在 icon-512.png 的真像素上量）：
+ *   G1 标记占比：包围盒宽 / 画布宽 ∈ [0.49, 0.55]——占比一大，花瓣就往画布边缘顶，看着散
+ *   G2 标记居中：包围盒中心与画布中心偏移 ≤ 6px（512 画布），不会再出现「右边靠、上边飘」
+ *   G3 中环填充率：半径 100px 一圈里白色像素 ≥ 62%、且是 3 个瓣——瓣间缝宽了这里会掉下来
+ * 这三条正是用户指出的「图形占比大、三形之间很分散」，以前没有任何东西能拦住它。
  *
  * 渲染方式：SVG 是矢量，直接按目标尺寸让 Chrome 渲染，
  * 而不是先出 1024 再缩——小尺寸的笔画才不会糊成灰边。
  */
 import { readFile, writeFile, mkdtemp, rm, copyFile } from "node:fs/promises";
+import { inflateSync } from "node:zlib";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -45,6 +52,109 @@ const PWA_COPY = [
 
 const fails = [];
 const ok = (c, l, d) => { if (!c) fails.push(l + (d ? "  → " + d : "")); };
+
+/* 界面里的品牌标记（侧栏、登录页）一直是手抄的 24 视口路径，图标改形后它不会跟着变——
+   于是出现「桌面图标是新花瓣、界面里还是旧花瓣」。这里把它也变成导出物：
+   取 icon.svg 的 mark:start 段，整体缩到 24 视口（1024 → 24 就是 0.0234375），
+   所以界面标记与图标是同一份几何，占比也一致（51.8%）。 */
+const UI_MARK = [
+  [resolve(repo, "internal/webui/index.html")],
+  ...["base", "hig", "m3", "ant"].map(s => [resolve(repo, "design/source/v2", s + ".html")]),
+];
+const UI_MARK_RE = /<div class="mark"><svg class="mark-svg"[\s\S]*?<\/svg><\/div>/g;
+
+function markSegment(svg, file) {
+  const m = svg.match(/<!--mark:start-->([\s\S]*?)<!--mark:end-->/);
+  if (!m) throw new Error(`${file}: 没有 mark:start / mark:end 段，无法导出界面标记`);
+  return m[1];
+}
+/* 去掉 fill 才能比较形状：三份 SVG 只允许填充色不同 */
+const shapeOnly = s => s.replace(/\sfill="[^"]*"/g, "");
+
+/* Chrome 截图是 8bit 的 RGB/RGBA，没有透明通道以外的花样；够用的最小 PNG 解码。 */
+function decodePng(buf, file) {
+  let p = 8, w = 0, h = 0, depth = 0, ctype = 0;
+  const idat = [];
+  while (p + 8 <= buf.length) {
+    const len = buf.readUInt32BE(p), type = buf.toString("ascii", p + 4, p + 8);
+    const data = buf.subarray(p + 8, p + 8 + len);
+    if (type === "IHDR") { w = data.readUInt32BE(0); h = data.readUInt32BE(4); depth = data[8]; ctype = data[9]; }
+    else if (type === "IDAT") idat.push(data);
+    else if (type === "IEND") break;
+    p += 12 + len;
+  }
+  const ch = { 0: 1, 2: 3, 4: 2, 6: 4 }[ctype];
+  if (!w || !ch) throw new Error(`${file}: 读不出 IHDR`);
+  if (depth !== 8) throw new Error(`${file}: 只支持 8bit，实际 ${depth}bit`);
+  const raw = inflateSync(Buffer.concat(idat));
+  const stride = w * ch, out = Buffer.alloc(w * h * ch);
+  let prev = Buffer.alloc(stride), pos = 0;
+  for (let y = 0; y < h; y++) {
+    const f = raw[pos++];
+    const cur = Buffer.from(raw.subarray(pos, pos + stride));
+    pos += stride;
+    for (let x = 0; x < stride; x++) {
+      const a = x >= ch ? cur[x - ch] : 0, b = prev[x], c = x >= ch ? prev[x - ch] : 0;
+      if (f === 1) cur[x] = (cur[x] + a) & 255;
+      else if (f === 2) cur[x] = (cur[x] + b) & 255;
+      else if (f === 3) cur[x] = (cur[x] + ((a + b) >> 1)) & 255;
+      else if (f === 4) {
+        const q = a + b - c, pa = Math.abs(q - a), pb = Math.abs(q - b), pc = Math.abs(q - c);
+        cur[x] = (cur[x] + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
+      }
+    }
+    cur.copy(out, y * stride);
+    prev = cur;
+  }
+  return { w, h, ch, data: out };
+}
+
+/* 白色标记的几何：包围盒占比、居中偏移、指定半径一圈的白色覆盖率与瓣数 */
+function markGeometry(png) {
+  const { w, h, ch, data } = png;
+  const white = (x, y) => {
+    const i = (y * w + x) * ch;
+    if (ch === 4 && data[i + 3] < 160) return false;
+    return data[i] > 235 && data[i + 1] > 235 && data[i + 2] > 235;
+  };
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (white(x, y)) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (x1 < 0) throw new Error("icon-512.png: 画面里没有白色标记");
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const ring = (r) => {
+    let hit = 0, trans = 0, prev = false;
+    for (let a = 0; a < 720; a++) {
+      const th = (a / 720) * Math.PI * 2;
+      const x = Math.round(cx + Math.cos(th) * r), y = Math.round(cy + Math.sin(th) * r);
+      const on = x >= 0 && y >= 0 && x < w && y < h && white(x, y);
+      if (on) hit++;
+      if (on !== prev) trans++;
+      prev = on;
+    }
+    return { cover: hit / 720, lobes: Math.round(trans / 2) };
+  };
+  return {
+    ratio: (x1 - x0 + 1) / w,
+    dx: cx - w / 2, dy: cy - h / 2,
+    ring: (r) => { const { cover, lobes } = ring(r); return { cover, lobes }; },
+  };
+}
+
+/* G1 占比 / G2 居中 / G3 中环填充率——三条都在真实像素上量，导出后立刻自证，
+   免得又出现「PNG 出来了但标记没画上去」这种只看文件大小看不出的错。 */
+function geometryChecks(png) {
+  const g = markGeometry(png);
+  const ratio = +g.ratio.toFixed(3);
+  const mid = g.ring(100);
+  ok(ratio >= 0.49 && ratio <= 0.55, "G1 标记占比超出 0.49–0.55", `实际 ${ratio}`);
+  ok(Math.abs(g.dx) <= 6 && Math.abs(g.dy) <= 6, "G2 标记没对准画布中心",
+    `偏移 dx=${g.dx.toFixed(1)} dy=${g.dy.toFixed(1)}`);
+  ok(mid.cover >= 0.62 && mid.lobes === 3, "G3 中环太稀：花瓣之间的缝被拉开了",
+    `半径100 覆盖率 ${(mid.cover * 100).toFixed(1)}% / ${mid.lobes} 瓣`);
+  return { ratio, dx: g.dx, dy: g.dy, mid };
+}
 
 function pngSize(buf, file) {
   ok(buf.length > 24 && buf.readUInt32BE(0) === 0x89504e47, `${file}: 不是 PNG`);
@@ -118,6 +228,9 @@ const iconSvg = await readFile(resolve(BRAND, "icon.svg"), "utf8");
 const monoPath = resolve(BRAND, "icon-mono.svg");
 const maskPath = resolve(BRAND, "icon-maskable.svg");
 
+const brandMark = markSegment(iconSvg, "brand/icon.svg");
+const uiMark = () => `<div class="mark"><svg class="mark-svg" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><g transform="scale(0.0234375)">${brandMark.replace(/fill="#fff"/, 'fill="currentColor"')}</g></svg></div>`;
+
 if (CHECK) {
   for (const size of RASTER) {
     const file = resolve(BRAND, `icon-${size}.png`);
@@ -150,6 +263,25 @@ if (CHECK) {
     if (!a || !b) { fails.push(`PWA ${to}: 缺文件`); continue; }
     ok(a.equals(b), `PWA ${to}: 与 brand/${from} 不一致`);
   }
+
+  // 三份 SVG 必须是同一段形状：只允许填充色不同，否则「桌面图标与单色版不是一枚标记」
+  const monoMark = markSegment(await readFile(monoPath, "utf8"), "brand/icon-mono.svg");
+  const maskMark = markSegment(await readFile(maskPath, "utf8"), "brand/icon-maskable.svg");
+  ok(shapeOnly(monoMark) === shapeOnly(brandMark), "brand/icon-mono.svg: 标记几何与 icon.svg 不同");
+  ok(shapeOnly(maskMark).includes(shapeOnly(brandMark)), "brand/icon-maskable.svg: 标记几何与 icon.svg 不同");
+
+  // G1–G3：在 icon-512.png 的真像素上量占比 / 居中 / 中环填充率
+  const geom = geometryChecks(decodePng(await readFile(resolve(BRAND, "icon-512.png")), "icon-512.png"));
+  console.log(`  标记占比 ${geom.ratio}  居中偏移 ${geom.dx.toFixed(1)},${geom.dy.toFixed(1)}  中环 ${(geom.mid.cover * 100).toFixed(1)}% / ${geom.mid.lobes} 瓣`);
+
+  // 界面标记必须与 icon.svg 同源
+  for (const [file] of UI_MARK) {
+    const html = await readFile(file, "utf8").catch(() => null);
+    if (html === null) { fails.push(`${file.split("/").slice(-2).join("/")}: 缺文件`); continue; }
+    const hits = html.match(UI_MARK_RE) || [];
+    ok(hits.length > 0, `${file.split("/").pop()}: 找不到 .mark 标记`);
+    hits.forEach((h, i) => ok(h === uiMark(), `${file.split("/").pop()}: 第 ${i + 1} 个 .mark 与 icon.svg 不同源`));
+  }
 } else {
   for (const size of RASTER) {
     await render(iconSvg, size, resolve(BRAND, `icon-${size}.png`));
@@ -179,6 +311,16 @@ if (CHECK) {
   const ico = await readFile(resolve(BRAND, "favicon.ico"));
   console.log(`  favicon.ico            ${readIco(ico).map(e => e.size).join("/")}  ${ico.length} B`);
   for (const [from, to] of PWA_COPY) console.log(`  pwa/${to.padEnd(24)} ← brand/${from}`);
+  // 导出完立刻自证：SVG 写坏（注释里混进双连字符、标记没画上去）在文件大小上看不出来，这里会红
+  const g2 = geometryChecks(decodePng(await readFile(resolve(BRAND, "icon-512.png")), "icon-512.png"));
+  console.log(`  标记占比 ${g2.ratio}  居中偏移 ${g2.dx.toFixed(1)},${g2.dy.toFixed(1)}  中环 ${(g2.mid.cover * 100).toFixed(1)}% / ${g2.mid.lobes} 瓣`);
+  for (const [file] of UI_MARK) {
+    const html = await readFile(file, "utf8");
+    const before = (html.match(UI_MARK_RE) || []).length;
+    ok(before > 0, `${file.split("/").pop()}: 找不到 .mark 标记`);
+    await writeFile(file, html.replace(UI_MARK_RE, uiMark()), "utf8");
+    console.log(`  ${file.replace(repo + "/", "").padEnd(30)} .mark × ${before}`);
+  }
 }
 
 if (fails.length) {

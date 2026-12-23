@@ -216,7 +216,7 @@ function cleanupServer() {
   await setupServer();
   const b = await launch();
   const report = [];
-  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0;
+  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0;
 
   for (const vp of vps) {
     for (const skin of skins) {
@@ -237,7 +237,9 @@ function cleanupServer() {
           await page.addStyleTag({ content:
             ".cmdbar .side-apply{height:6px !important}" +
             ".ob-row > .card:nth-child(2){margin-top:20px !important}" +
-            "table.is-empty tfoot,table.is-empty thead{display:table-header-group !important}" });
+            "table.is-empty tfoot,table.is-empty thead{display:table-header-group !important}" +
+            /* 第四处：把 [hidden] 重新让回给作者 display —— 这正是主机页「调优」失效的成因。 */
+            "[hidden]{display:block !important}" });
         }
 
         const views = await page.evaluate(() => [...document.querySelectorAll(".nav-item[data-v]")].map(e => e.dataset.v));
@@ -272,35 +274,69 @@ function cleanupServer() {
         });
         if (focus.onQh || focus.popOn) badFocus++;
 
-        badFit += fit.length; badPeer += peer.length; badEmpty += empty.length;
-        report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus });
-        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
+        /* R5 —— 分段页签真的换内容。判据只认一件事：标了 hidden 的段不能还画在屏上。
+           主机页「调优」点了像没反应，就是 .ho-kpi/.ho-split 的作者 display 盖住了 [hidden]，
+           两段内容叠在同一屏——页签高亮变了、画面没换，用户只会说「点了没反应」。 */
+        const segStale = [];
+        for (const v of views) {
+          /* 必须先真的进这个视图：非当前视图 display:none，里面的页签矩形为 0，
+             按可见过滤会把它们全滤掉，R5 就永远没有对象（假绿）。 */
+          await page.evaluate(x => { try { goto(x, null, false); } catch (e) {} }, v);
+          await page.waitForTimeout(420);
+          const tabs = await page.evaluate(x => {
+            const el = document.getElementById("v-" + x);
+            if (!el) return [];
+            return [...el.querySelectorAll("button[data-vsec-go]")].filter(b => b.getClientRects().length).map(b => b.dataset.vsecGo);
+          }, v);
+          if (tabs.length < 2) continue;                 /* 单段页没有切换，不判 */
+          for (const sec of tabs) {
+            await page.evaluate(x => { const el = document.getElementById("v-" + x[0]); const b = el && el.querySelector(`button[data-vsec-go="${x[1]}"]`); if (b) b.click(); }, [v, sec]);
+            await page.waitForTimeout(260);
+            const r = await page.evaluate(([vid, want]) => {
+              const el = document.getElementById("v-" + vid);
+              const mem = [...el.querySelectorAll("[data-vsect]")];
+              const stale = mem.filter(m => m.hidden && m.getClientRects().length > 0)
+                .map(m => (m.className || m.tagName) + "@" + m.dataset.vsect);
+              const curVis = mem.filter(m => !m.hidden && m.dataset.vsect === want && m.getClientRects().length > 0).length;
+              const curAll = mem.filter(m => m.dataset.vsect === want).length;
+              return { stale, curVis, curAll };
+            }, [v, sec]);
+            if (r.stale.length) segStale.push({ view: v, sec, stale: r.stale });
+            if (r.curAll > 0 && r.curVis === 0) segStale.push({ view: v, sec, stale: ["切到「" + sec + "」后本段没有任何可见内容"] });
+          }
+        }
+
+        badFit += fit.length; badPeer += peer.length; badEmpty += empty.length; badSeg += segStale.length;
+        report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale });
+        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
         for (const f of fit.slice(0, 8)) console.log(`   ✗ R1 ${f.view} ${f.cls}「${f.text}」 box=${f.box} over=${JSON.stringify(f.over)}`);
         for (const p of peer.slice(0, 4)) console.log(`   ✗ R2 ${p.view} ${p.group} row@${p.top} heights=${JSON.stringify(p.heights)}`);
         for (const e of empty.slice(0, 4)) console.log(`   ✗ R4 ${e.view} ${e.table}「${e.text}」还摆着表头`);
+        for (const s of segStale.slice(0, 4)) console.log(`   ✗ R5 ${s.view} 切到「${s.sec}」后仍残留 ${JSON.stringify(s.stale)}`);
         if (focus.onQh || focus.popOn) console.log(`   ✗ R3 首焦点 ${focus.ae} pop=${focus.popOn}`);
         await page.close();
       }
     }
   }
 
-  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty}`);
+  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg}`);
   fs.writeFileSync("/tmp/controls-fit.json", JSON.stringify(report, null, 1));
   await b.close();
   cleanupServer();
-  const total = badFit + badPeer + badFocus + badEmpty;
+  const total = badFit + badPeer + badFocus + badEmpty + badSeg;
   if (SELFTEST) {
-    /* 四条必须**各自**有命中：只红一条的自证等于另外几条是瞎的（这个坑本项目踩过）。 */
+    /* 五条必须**各自**有命中：只红一条的自证等于另外几条是瞎的（这个坑本项目踩过）。 */
     const miss = [];
     if (!badFit) miss.push("R1");
     if (!badPeer) miss.push("R2");
     if (!badFocus) miss.push("R3");
     if (!badEmpty) miss.push("R4");
+    if (!badSeg) miss.push("R5");
     if (miss.length) {
       console.log(`反证失败：注入后 ${miss.join("/")} 仍然全绿 —— 那几条判据是瞎的`);
       process.exit(2);
     }
-    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty}，四条都能红`);
+    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg}，五条都能红`);
     return;
   }
   if (arg.gate && total) process.exit(1);
