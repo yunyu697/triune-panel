@@ -516,7 +516,15 @@ async function setupServer() {
   }
 }
 function cleanupServer() {
-  if (server) { try { server.kill("SIGTERM"); } catch (_) {} }
+  /* SIGTERM 交给 Go 服务做优雅退出，可能几秒才断；脚本这边不等待它，
+     子进程句柄又会把 node 的事件循环撑住——gate 跑完了却不退，preflight
+     就被吊在这一步（v3.4.9 预检实际卡了 25 分钟没结论）。这里直接 SIGKILL
+     并 unref，让退出不再依赖子进程。 */
+  if (server) {
+    try { server.kill("SIGKILL"); } catch (_) {}
+    try { server.unref(); } catch (_) {}
+    server = null;
+  }
   if (dataDir) { try { fs.rmSync(dataDir, { recursive: true, force: true }); } catch (_) {} }
   if (builtBin) { try { fs.rmSync(builtBin, { force: true }); } catch (_) {} }
 }
@@ -732,7 +740,8 @@ function cleanupServer() {
       process.exit(2);
     }
     console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip}，十一条都能红`);
-    return;
+    process.exit(0);
   }
-  if (arg.gate && total) process.exit(1);
+  /* 绿了也要显式退出：留下的 Playwright / 服务句柄会让 node 一直挂着。 */
+  if (arg.gate) process.exit(total ? 1 : 0);
 })();
