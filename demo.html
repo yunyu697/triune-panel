@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.3.9 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.3.10 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -5356,7 +5356,9 @@ html body .card table td:first-child{padding-left:0}
         </div>
 
         <div class="card">
-          <div class="ap-log-h"><b>DNS 与命中</b><span class="muted" id="ob_dns_src">—</span></div>
+          <!-- 卡名不再带「命中」：命中统计那一行已移走，逐条命中归下面的「活跃连接」。
+               卡名写着命中、卡里只有上游，是最容易让人以为数据没加载的那种不一致。 -->
+          <div class="ap-log-h"><b>DNS</b><span class="muted" id="ob_dns_src">—</span></div>
           <div class="ob-kv" id="ob_dns_kv"></div>
         </div>
       </div>
