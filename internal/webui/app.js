@@ -1425,8 +1425,6 @@ function paintSkin(persist = true) {
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
-  const now = $("skinNow");
-  if (now) now.textContent = SKIN_NAME[themeSkin] || "默认";
   paintThemeHead();   // 切换皮肤后头部那行也要跟着变
   composeSkin();      // 三套骨架的节点归属不同，见 composeSkin
   setTimeout(() => { if (typeof redrawCharts === "function") redrawCharts(); }, 60);

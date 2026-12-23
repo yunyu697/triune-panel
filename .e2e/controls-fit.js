@@ -14,13 +14,16 @@
  * R3 浮层首焦点不是帮助图标：打开 #mApply，activeElement 不得是 .qh，且 #qh-pop 不得展开。
  * R4 空表不摆表头：tbody 只剩「一行一格且跨列」的说明行时，thead 必须不可见；
  *    搜索筛空不算空表（这时候表头说明的是筛的维度）。
+ * R10 浮层与它的入口：不出视口、不压触发器所在的导航栏、展开态与同排兄弟可区分、
+ *    同组只留一块强调底。浮层会自己点开再关上，量的是打开后的真实位置与状态。
+ * R11 浮层入口不带原生 title：那个 tooltip 不受控，锚点在浮层旁边，必然压在内容上。
  *
  * 用法：
  *   node .e2e/controls-fit.js                   # 自建临时后端，4 皮肤 × 亮暗 × 1440/390
  *   AUDIT_BASE=http://127.0.0.1:28089/ AUDIT_PASS='...' node .e2e/controls-fit.js
  *   node .e2e/controls-fit.js --vp=1440 --skin=m3 --mode=dark
  *   node .e2e/controls-fit.js --gate            # 有违规即退出 1
- *   node .e2e/controls-fit.js --self-test       # 注入六处破坏，六条判据都必须红
+ *   node .e2e/controls-fit.js --self-test       # 注入十五处破坏，十一条判据都必须红
  */
 const { launch } = require("./browser");
 const fs = require("fs");
@@ -41,7 +44,7 @@ const GROUPS = [".ob-row", ".ov-pair", ".ho-kpi", ".mini-stats"];
 /* 控件里允许突出边界的装饰（绝对定位的角标、热区伪元素），不算溢出。 */
 const EXEMPT = ["[data-ov-act]", ".dot", ".cnt", ".pip", ".badge-abs"];
 
-const measure = (spec) => {
+const measure = async (spec) => {
   const { groups, exempt } = spec;
   const TOL = 1;
   const vis = el => {
@@ -80,7 +83,7 @@ const measure = (spec) => {
     return { l, t, r, b, empty: l === Infinity };
   };
 
-  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], indicator: [] };
+  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], indicator: [], pop: [], tip: [] };
 
   /* R7 —— 卡头与卡内容同轴，只判 .ap-log-h 这一族（「标题条 + 下面一叠内容」的卡）。
      标题条的文本左边缘，必须与卡内第一块内容的文本左边缘落在同一条竖轴上。三套骨架
@@ -295,6 +298,105 @@ const measure = (spec) => {
     }
   }
 
+  /* R10 —— 浮层与它的入口，四条一起判。浮层是全站唯一「触发器与内容分离」的控件族，
+     R1 只问盒子里装不装得下、R9 只问选中指示器落没落在图标上，没有一条问「点了它之后
+     它自己变了没有」「弹出来的东西压没压住它所在的那一栏」。v3.4.8 及以前 #themeBtn
+     展开后自身没有任何视觉，而底栏「偏好」那枚因为 CURRENT=settings 还亮着——用户点完
+     主题看到高亮停在齿轮上，以为没点中；M3 的浮层又从 40px 圆钮右边 6px 弹出，
+     整块压住 80px 的轨道右缘 14px。四条都量不到。
+
+     R10a 出视口：浮层矩形必须落在视口内（留 4px 呼吸），滚动容器不算越界。
+     R10b 压住所在栏：桌面（>960）浮层的矩形不得与触发器的导航容器相交——
+          手机档浮层是居中层，本来就该盖住底栏，豁免。
+     R10c 展开态可辨识：aria-expanded=true 时，触发器的底色 / 字色 / 图标笔画语法
+          必须与同组常态兄弟至少有一项不同，否则「点完看不出来点中了什么」。
+     R10d 同组只留一块强调底：展开时同一排里有底色的按钮不得超过 1 块，
+          否则「当前页」和「已展开」两块底并存，读不出焦点在哪。
+     R11 —— 浮层入口不许带原生 title：原生 tooltip 不受控，锚点就在浮层旁边，
+     必然压在浮层内容上（v3.4.8 的「主题外观」黑框正压在圆角段控上）。 */
+  const POP_TOL = 1;
+  const isFloat = el => {
+    const p = getComputedStyle(el).position;
+    return p === "fixed" || p === "absolute";
+  };
+  const hasFill = el => {
+    const c = getComputedStyle(el).backgroundColor;
+    return !!c && c !== "transparent" && !/,\s*0\)$/.test(c);
+  };
+  const nameOf = el => (el.getAttribute("aria-label") || el.textContent || el.id || "?").trim().slice(0, 8);
+  for (const trig of document.querySelectorAll("[aria-controls]")) {
+    if (!vis(trig)) continue;
+    const popID = trig.getAttribute("aria-controls");
+    const pop = document.getElementById(popID);
+    if (!pop) continue;
+    /* R11 静态即可判，不用打开浮层。 */
+    if (trig.hasAttribute("title")) {
+      out.tip.push({ group: "pop", kind: "原生提示", cls: sig(trig), v: trig.id || popID,
+        got: 'title="' + trig.getAttribute("title") + '"', want: "只用 aria-label" });
+    }
+    const wasOpen = trig.getAttribute("aria-expanded") === "true" || pop.classList.contains("show");
+    if (!wasOpen) { trig.click(); await new Promise(r => setTimeout(r, 180)); }
+    /* 折叠块（aria-controls 指向的普通 div）不是浮层：position 还在文档流里就跳过。 */
+    if (!vis(pop) || !isFloat(pop)) { if (!wasOpen) trig.click(); continue; }
+    const r = pop.getBoundingClientRect();
+    const tag = { group: "pop", cls: sig(trig), v: trig.id || popID };
+
+    /* a) 出视口 */
+    const vw = window.innerWidth, vh = window.innerHeight;
+    if (r.width && r.height) {
+      if (r.left < 4 - POP_TOL || r.top < 4 - POP_TOL || r.right > vw - 4 + POP_TOL || r.bottom > vh - 4 + POP_TOL) {
+        out.pop.push({ ...tag, kind: "出视口", got: "x" + Math.round(r.left) + "–" + Math.round(r.right) + " / y" + Math.round(r.top) + "–" + Math.round(r.bottom) + "（视口 " + vw + "×" + vh + "）", want: "整块在视口内" });
+      }
+    }
+
+    /* b) 压住触发器所在的导航栏（只桌面） */
+    if (vw > 960) {
+      const host = trig.closest("aside, nav, .side");
+      if (host) {
+        const h = host.getBoundingClientRect();
+        const ox = Math.min(r.right, h.right) - Math.max(r.left, h.left);
+        const oy = Math.min(r.bottom, h.bottom) - Math.max(r.top, h.top);
+        if (ox > POP_TOL && oy > POP_TOL) {
+          out.pop.push({ ...tag, kind: "压导航栏", got: "重叠 " + Math.round(ox) + "px", want: "与 " + Math.round(h.width) + "px 栏不相交" });
+        }
+      }
+    }
+
+    /* c) 展开态可辨识：与同一排里的常态兄弟逐项比。
+       对象取「整排」而不是 parentElement：主题钮被 .foot-theme 包了一层，
+       按父级取兄弟会取到零个（这一层包装是给弹窗做定位锚点的，不是控件分组）。 */
+    const row = trig.closest(".side-tools, .side-foot, nav, header, .cmdbar") || trig.parentElement;
+    const sibs = row ? [...row.querySelectorAll("button, a")]
+      .filter(x => x !== trig && vis(x) && !pop.contains(x) && x !== pop) : [];
+    if (sibs.length) {
+      const myBg = getComputedStyle(trig).backgroundColor, myCol = getComputedStyle(trig).color, myStyle = styleOf(trig);
+      const same = sibs.every(x => getComputedStyle(x).backgroundColor === myBg &&
+        getComputedStyle(x).color === myCol && styleOf(x) === myStyle);
+      if (same) {
+        out.pop.push({ ...tag, kind: "展开态", got: "与同组常态完全一致", want: "底色/字色/字形至少一项不同" });
+      }
+    }
+
+    /* d) 同组只留一块强调底：浮层内部的按钮先剔掉。
+       底色是带过渡的（展开态由 --acc-soft 进场、当前页降级到 transparent），
+       打开后立刻量会读到过渡中间值，把已经降级的当前页判成「还有底」——
+       base/dark 偶发过一次两块。判红前静置 260ms 复量，取稳定值。 */
+    const grp = row;
+    if (grp) {
+      const litOf = () => [...grp.querySelectorAll("button, a")]
+        .filter(x => vis(x) && !pop.contains(x) && x !== pop && hasFill(x));
+      let lit = litOf();
+      if (lit.length > 1) {
+        await new Promise(r => setTimeout(r, 260));
+        lit = litOf();
+      }
+      if (lit.length > 1) {
+        out.pop.push({ ...tag, kind: "强调底", got: lit.map(nameOf).join(" + ") + "（" + lit.length + " 块）", want: "展开时同组 1 块" });
+      }
+    }
+    if (!wasOpen) { trig.click(); await new Promise(r => setTimeout(r, 60)); }
+  }
+
   /* R4 —— 空表不摆表头。判法机械：tbody 只有一行、这一行只有一个 td 且 colspan ≥ 2，
      就说明「没有数据行」。这时 thead 若还可见，它指向的是一片空白——用户读到的
      是「这里本该有东西但坏了」。口径来自 v3.3.8 的出站页活跃连接表，同族必须一致；
@@ -429,7 +531,7 @@ function cleanupServer() {
   await setupServer();
   const b = await launch();
   const report = [];
-  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0, badFamily = 0, badInd = 0;
+  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0, badFamily = 0, badInd = 0, badPop = 0, badTip = 0;
 
   for (const vp of vps) {
     for (const skin of skins) {
@@ -467,11 +569,24 @@ function cleanupServer() {
             'html[data-skin="m3"] #nav .nav-item{--ico-fill:1 !important;--ico-sw:0 !important}' +
             /* 第十处：把选中指示器往下推 8px（R9 的注入点）——正是 v3.4.7 及以前
                工具带「修订/备份」被 padding-top:14 顶下去、药丸仍钉在 top:4 的错位。 */
-            'html[data-skin="m3"] #nav .nav-item.on::after{top:12px !important}' });
+            'html[data-skin="m3"] #nav .nav-item.on::after{top:12px !important}' +
+            /* 第十一处：浮层改回从圆钮右边 6px 弹出（R10b 的注入点）——正是 v3.4.8 及以前
+               M3 浮层压住 80px 轨道右缘 14px 的样子。 */
+            'html[data-skin="m3"] .tpop{left:calc(100% + 6px) !important}' +
+            /* 第十二处：展开态不给自己任何视觉（R10c 的注入点）——点完看不出点中了什么。 */
+            'html[data-tpop] .side-tools .foot-btn[aria-expanded="true"]{background:transparent !important;color:var(--muted) !important;--ico-fill:0 !important}' +
+            /* 第十三处：同排补第二块强调底（R10d 的注入点）——「当前页」与「已展开」两块底并存。 */
+            '.side-tools .foot-btn{background:rgba(0,0,0,.08) !important}' +
+            /* 第十四处：浮层顶出视口右侧（R10a 的注入点）。 */
+            '.tpop{width:2000px !important}' });
+          /* 第十五处：浮层入口带原生 title（R11 的注入点）——那个黑框必然压在浮层内容上。 */
+          await page.evaluate(() => { const t = document.getElementById("themeBtn"); if (t) t.setAttribute("title", "主题外观"); });
         }
 
         const views = await page.evaluate(() => [...document.querySelectorAll(".side [data-v]")].map(e => e.dataset.v));
-        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], ind = [];
+        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], ind = [], pop = [], tip = [];
+        /* 浮层判据跟页面无关，11 个视图各跑一遍会重复报同一条：按 kind+对象+读数去重。 */
+        const popSeen = new Set(), tipSeen = new Set();
         for (const v of views) {
           await page.evaluate(x => { try { goto(x, null, false); } catch (e) {} }, v);
           await page.waitForTimeout(420);
@@ -482,6 +597,14 @@ function cleanupServer() {
           axis.push(...r.axis.map(x => ({ view: v, ...x })));
           family.push(...r.family.map(x => ({ view: v, ...x })));
           ind.push(...r.indicator.map(x => ({ view: v, ...x })));
+          for (const x of r.pop) {
+            const k = x.kind + "|" + x.v + "|" + x.got;
+            if (!popSeen.has(k)) { popSeen.add(k); pop.push({ view: v, ...x }); }
+          }
+          for (const x of r.tip) {
+            const k = x.v + "|" + x.got;
+            if (!tipSeen.has(k)) { tipSeen.add(k); tip.push({ view: v, ...x }); }
+          }
 
           /* R6 —— 临时层不压常驻控件。
              toast 是 position:fixed，不参与布局：压在顶栏上既不改任何盒子尺寸，也不让任何
@@ -566,8 +689,9 @@ function cleanupServer() {
         }
 
         badFit += fit.length; badPeer += peer.length; badEmpty += empty.length; badSeg += segStale.length; badToast += toastHits.length; badAxis += axis.length; badFamily += family.length; badInd += ind.length;
-        report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale, toastHits, axis, family, ind });
-        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 指示器 ${ind.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
+        badPop += pop.length; badTip += tip.length;
+        report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale, toastHits, axis, family, ind, pop, tip });
+        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
         for (const f of fit.slice(0, 8)) console.log(`   ✗ R1 ${f.view} ${f.cls}「${f.text}」 box=${f.box} over=${JSON.stringify(f.over)}`);
         for (const p of peer.slice(0, 4)) console.log(`   ✗ R2 ${p.view} ${p.group} row@${p.top} heights=${JSON.stringify(p.heights)}`);
         for (const e of empty.slice(0, 4)) console.log(`   ✗ R4 ${e.view} ${e.table}「${e.text}」还摆着表头`);
@@ -576,17 +700,19 @@ function cleanupServer() {
         for (const a of axis.slice(0, 4)) console.log(`   ✗ R7 ${a.view} 卡头「${a.head}」比内容偏 ${a.d}px（头 ${a.hl} / 内容 ${a.bl}）`);
         for (const f of family.slice(0, 6)) console.log(`   ✗ R8 ${f.view} ${f.group} ${f.cls}${f.v ? "#" + f.v : ""} ${f.kind}：${f.got}，同组是 ${f.want}`);
         for (const i of ind.slice(0, 6)) console.log(`   ✗ R9 ${i.view} ${i.cls}${i.v ? "#" + i.v : ""} ${i.kind}：${i.got}，要求 ${i.want}`);
+        for (const p of pop.slice(0, 6)) console.log(`   ✗ R10 ${p.view} ${p.cls}${p.v ? "#" + p.v : ""} ${p.kind}：${p.got}，要求 ${p.want}`);
+        for (const t of tip.slice(0, 4)) console.log(`   ✗ R11 ${t.view} ${t.cls}${t.v ? "#" + t.v : ""} ${t.kind}：${t.got}，要求 ${t.want}`);
         if (focus.onQh || focus.popOn) console.log(`   ✗ R3 首焦点 ${focus.ae} pop=${focus.popOn}`);
         await page.close();
       }
     }
   }
 
-  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd}`);
+  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip}`);
   fs.writeFileSync("/tmp/controls-fit.json", JSON.stringify(report, null, 1));
   await b.close();
   cleanupServer();
-  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badInd;
+  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badInd + badPop + badTip;
   if (SELFTEST) {
     /* 每条必须**各自**有命中：只红一条的自证等于另外几条是瞎的（这个坑本项目踩过）。 */
     const miss = [];
@@ -599,11 +725,13 @@ function cleanupServer() {
     if (!badAxis) miss.push("R7");
     if (!badFamily) miss.push("R8");
     if (!badInd) miss.push("R9");
+    if (!badPop) miss.push("R10");
+    if (!badTip) miss.push("R11");
     if (miss.length) {
       console.log(`反证失败：注入后 ${miss.join("/")} 仍然全绿 —— 那几条判据是瞎的`);
       process.exit(2);
     }
-    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd}，九条都能红`);
+    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip}，十一条都能红`);
     return;
   }
   if (arg.gate && total) process.exit(1);

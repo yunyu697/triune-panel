@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.4.8 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.4.9 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -575,7 +575,7 @@ html[data-mode="dark"] .login-wrap{--lb-a:#123a78;--lb-b:#071427;--lb-glow:.13;-
 .nav-item.on::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:18px;
   border-radius:0 3px 3px 0;background:var(--acc)}
 .nav-item .badge{margin-left:auto;flex:none}
-.side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;position:relative;
+.side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;
   display:flex;flex-direction:column;gap:6px}
 /* 当前登录账号与角色（多管理员之后必须一眼看出「我是谁、我能干什么」）。 */
 .whoami{display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12.5px;min-width:0}
@@ -586,7 +586,10 @@ html[data-mode="dark"] .login-wrap{--lb-a:#123a78;--lb-b:#071427;--lb-glow:.13;-
    position:relative 留在这一排上：主题弹窗按「侧栏右侧」定位，挂到单颗钮上会从栏里钻出来。 */
 /* 一排三颗等分钮：三格各自有线框，才算「一排按钮」而不是三行文字。
    整排托底在 base 的 --hover 上几乎看不出来（实测等于没分格），所以边界给到每颗钮。 */
-.side-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;position:relative}
+/* 主题弹窗的定位基准是 .side-foot（整块侧栏底部），不是这一排三颗钮：
+   这一排的宽度随皮肤收缩（M3 竖排 40、base 撑满、HIG 略窄于栏），
+   按它算 left:100% 会让浮层从侧栏里钻出来 3–14px，压住轨道右缘。 */
+.side-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .side-tools .foot-btn{flex:1 1 0;width:auto;min-width:0;height:32px;padding:0 6px;border-radius:var(--r);
   border:1px solid var(--line);background:transparent;
   flex-direction:row;justify-content:center;align-items:center;gap:5px;font-size:12px;line-height:1.2}
@@ -594,6 +597,17 @@ html[data-mode="dark"] .login-wrap{--lb-a:#123a78;--lb-b:#071427;--lb-glow:.13;-
 .side-tools .foot-btn span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 设置页时这颗钮跟导航项一样点亮，否则侧栏看不出「我正停在偏好页」。 */
 .side-tools .foot-btn.on{background:var(--acc-soft);border-color:var(--acc-soft);color:var(--acc-text)}
+/* 浮层展开态（v3.4.9）：同一排里任一时刻只留一块强调底。
+   浮层打开时页面型的那块先让位，由触发器自己接管——否则「点了主题、亮的还是偏好」，
+   用户读不出到底点中了什么。两层都亮会把「停在哪个页面」和「展开了什么」混成一件。
+   用 html[data-tpop] 而不是 JS 打类：这个标记本来就是 openThemePop() 维护的。 */
+html[data-tpop] .side-tools .foot-btn.on{background:transparent;border-color:transparent;color:var(--muted)}
+html[data-tpop] .side-tools .foot-btn[aria-expanded="true"]{
+  background:var(--acc-soft);border-color:var(--acc-soft);color:var(--acc-text)}
+/* 选中底在这排里既表示「当前页」也表示「已展开」，光靠底色分不出，再补图标实心：
+   展开中的入口跟当前页一样是实心字形，眼睛先认形状再认颜色。走的是同一个
+   --ico-fill 令牌，不单独动 .i-o/.i-f 的透明度，免得两套开关各说各话。 */
+html[data-tpop] .side-tools .foot-btn[aria-expanded="true"]{--ico-fill:1;--ico-sw:0}
 /* 主题钮包一层：弹窗要相对整排定位，不能相对这颗钮。 */
 .foot-theme{min-width:0;display:flex}
 .foot-theme .foot-btn{width:100%}
@@ -1739,8 +1753,10 @@ html[data-skin="ant"] .upd-acts .btn.rb{min-width:57px}
 /* 侧栏 216px，文字照常显示；窄屏底栏才收成图标（见文末 @media）。 */
 .theme-btn span{display:block}
 .theme-btn:hover{background:var(--hover);color:var(--text)}
-/* 主题弹窗从窄栏右侧弹出，用 left:calc(100%+6px) 定位；不能按左对齐算，否则整块压在侧栏上。 */
-.tpop{position:absolute;bottom:0;left:calc(100% + 6px);width:640px;max-height:calc(100vh - 40px);overflow:auto;
+/* 主题弹窗从窄栏右侧弹出，用 left:calc(100%+6px) 定位；不能按左对齐算，否则整块压在侧栏上。
+   定位祖先是 .side（不是里面那一排钮）：整排宽度随皮肤收缩，按它算会从栏里钻出来 3–14px。
+   bottom:10px 是 .side 的下内距，让浮层底与侧栏内容底齐平，不贴着视口边。 */
+.tpop{position:absolute;bottom:10px;left:calc(100% + 6px);width:640px;max-height:calc(100vh - 40px);overflow:auto;
   background:var(--card);border:1px solid var(--line);
   border-radius:var(--r-xl);box-shadow:var(--shadow-lg);padding:14px;z-index:50;
   opacity:0;visibility:hidden;transform:translateY(8px) scale(.98);pointer-events:none;
@@ -3833,7 +3849,9 @@ html[data-skin="m3"] .sheet::before{
   background:color-mix(in srgb,var(--text) 24%,transparent);
 }
 html[data-skin="m3"] .tpop{
-  background:color-mix(in srgb,var(--acc) 4%,var(--card));
+  /* 浮层要浮在卡片之上：卡片是 acc 8% 的 container，这里给 containerHigh（15%），
+     比背后那张卡明显一档；原来 4% 比卡片还浅，浮层读起来是凹进去的，只剩阴影在撑。 */
+  background:var(--m3-surf-2);
   border:1px solid var(--m3-line);border-radius:var(--m3-radius-md);
   padding:12px;box-shadow:var(--m3-elev3);
 }
@@ -4192,6 +4210,14 @@ html[data-skin="m3"] .sel-sm{height:40px}
      图标笔画：这三枚是动作，永远不是「当前页」，跟轨道里未选中项一样走描边——
      整皮肤 --ico-fill:1 是给卡片/顶栏的填充字形用的，rail 里只有当前页该是实心（R8b）。 */
   html[data-skin="m3"] .side-foot .foot-btn{--ico-fill:0;--ico-sw:2}
+  /* 图标按钮在 M3 里没有线框：底色只来自 state layer（悬停 8%、按下 12%），
+     留下一圈 1px 描边就成了三枚「带框方形钮」，与 rail 里的裸图标不是一类。 */
+  html[data-skin="m3"] .side-foot .foot-btn{
+    border-color:transparent;
+  }
+  html[data-skin="m3"] .side-foot .foot-btn:hover{
+    background:color-mix(in srgb,var(--text) 8%,transparent);border-color:transparent;
+  }
   html[data-skin="m3"] .side-foot{
     display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;
     padding:8px 0 0;margin-top:0;box-sizing:border-box;
@@ -5138,7 +5164,7 @@ html body .card table td:first-child{padding-left:0}
           <span class="nv-s">偏好</span>
         </button>
         <div class="foot-theme">
-        <button class="theme-btn foot-btn" id="themeBtn" data-act="toggleThemePop" title="主题外观" aria-label="主题外观" aria-controls="themePop" aria-expanded="false">
+        <button class="theme-btn foot-btn" id="themeBtn" data-act="toggleThemePop" aria-label="主题外观" aria-controls="themePop" aria-expanded="false">
           <svg class="i" data-ms="language" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.7 1.2-1.5-.5-1.4.2-2.5 1.8-2.5h1.5c1.4 0 2.5-1.1 2.5-2.5A9 9 0 0 0 12 3z"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M325-111.5q-73-31.5-127.5-86t-86-127.5Q80-398 80-480.5t31.5-155q31.5-72.5 86-127t127.5-86Q398-880 480.5-880t155 31.5q72.5 31.5 127 86t86 127Q880-563 880-480.5T848.5-325q-31.5 73-86 127.5t-127 86Q563-80 480.5-80T325-111.5ZM480-162q26-36 45-75t31-83H404q12 44 31 83t45 75Zm-104-16q-18-33-31.5-68.5T322-320H204q29 50 72.5 87t99.5 55Zm208 0q56-18 99.5-55t72.5-87H638q-9 38-22.5 73.5T584-178ZM170-400h136q-3-20-4.5-39.5T300-480q0-21 1.5-40.5T306-560H170q-5 20-7.5 39.5T160-480q0 21 2.5 40.5T170-400Zm216 0h188q3-20 4.5-39.5T580-480q0-21-1.5-40.5T574-560H386q-3 20-4.5 39.5T380-480q0 21 1.5 40.5T386-400Zm268 0h136q5-20 7.5-39.5T800-480q0-21-2.5-40.5T790-560H654q3 20 4.5 39.5T660-480q0 21-1.5 40.5T654-400Zm-16-240h118q-29-50-72.5-87T584-782q18 33 31.5 68.5T638-640Zm-234 0h152q-12-44-31-83t-45-75q-26 36-45 75t-31 83Zm-200 0h118q9-38 22.5-73.5T376-782q-56 18-99.5 55T204-640Z"/></g></svg>
           <span>主题</span>
         </button>
@@ -5152,7 +5178,7 @@ html body .card table td:first-child{padding-left:0}
               <svg class="i" data-ms="dark_mode" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M480-120q-151 0-255.5-104.5T120-480q0-138 90-239.5T440-838q13-2 23 3.5t16 14.5q6 9 6.5 21t-7.5 23q-17 26-25.5 55t-8.5 61q0 90 63 153t153 63q31 0 61.5-9t54.5-25q11-7 22.5-6.5T819-479q10 5 15.5 15t3.5 24q-14 138-117.5 229T480-120Z"/></g></svg>
               暗色</button>
           </div>
-          <div class="tpop-sub">皮肤<span class="n" id="skinNow">默认</span></div>
+          <div class="tpop-sub">皮肤</div>
           <div class="mode-seg axis-seg skin-seg" id="skinSeg">
             <button data-skin-id="base" data-act="setSkin" data-args='["base"]' aria-pressed="true">默认</button>
             <button data-skin-id="hig" data-act="setSkin" data-args='["hig"]' aria-pressed="false">Apple HIG</button>
@@ -5161,12 +5187,12 @@ html body .card table td:first-child{padding-left:0}
           </div>
           <div class="tpop-sub">色彩方案<span class="n" id="schemeN"></span></div>
           <div class="schemes" id="schemes"></div>
-          <div class="tpop-sub">界面密度<span class="n">紧凑 · 舒适</span></div>
+          <div class="tpop-sub">界面密度</div>
           <div class="mode-seg axis-seg two" id="densitySeg">
             <button data-v="compact" data-act="setDensity" data-args='["compact"]'>紧凑</button>
             <button data-v="comfortable" data-act="setDensity" data-args='["comfortable"]'>舒适</button>
           </div>
-          <div class="tpop-sub">圆角风格<span class="n">方直 · 默认 · 柔和</span></div>
+          <div class="tpop-sub">圆角风格</div>
           <div class="mode-seg axis-seg" id="radiusSeg">
             <button data-v="sharp" data-act="setRadius" data-args='["sharp"]'>方直</button>
             <button data-v="normal" data-act="setRadius" data-args='["normal"]'>默认</button>
@@ -10659,8 +10685,6 @@ function paintSkin(persist = true) {
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
-  const now = $("skinNow");
-  if (now) now.textContent = SKIN_NAME[themeSkin] || "默认";
   paintThemeHead();   // 切换皮肤后头部那行也要跟着变
   composeSkin();      // 三套骨架的节点归属不同，见 composeSkin
   setTimeout(() => { if (typeof redrawCharts === "function") redrawCharts(); }, 60);
