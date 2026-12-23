@@ -11920,8 +11920,15 @@ async function loadComponents() {
         <td><div class="upd-acts">${primary}${rb}</div></td></tr>`);
     }
     $("updtbody").innerHTML = rows.join("");
+    $("updtbody").closest("table").classList.remove("is-empty");
     refreshComponentUpdates();
-  } catch(e){ $("updtbody").innerHTML = `<tr><td colspan="6" class="muted">加载失败</td></tr>`; }
+  } catch(e){
+    /* 错误态与空态是同一件事的两面：没有数据行时还摆着 6 个列头，读起来像「表是空的」
+       而不是「读失败了」。掩掉表头，并把原因写出来。 */
+    const t = $("updtbody") && $("updtbody").closest("table");
+    if (t) t.classList.add("is-empty");
+    $("updtbody").innerHTML = `<tr><td colspan="6" class="muted">加载失败：${escHtml(e.message || "接口无响应")}</td></tr>`;
+  }
 }
 
 /* ================= 组件更新提醒 =================

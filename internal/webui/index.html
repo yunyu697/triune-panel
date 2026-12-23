@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.4.9 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.5.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -4040,6 +4040,13 @@ html[data-skin="m3"] .sel-sm{height:40px}
   html[data-skin="m3"] .side-foot .foot-btn:hover{
     background:color-mix(in srgb,var(--text) 8%,transparent);border-color:transparent;
   }
+  /* M3 的 hover 规则带 html[data-skin] 前缀，特异性(0,4,1)与展开态那条持平，又排在后面，
+     于是「点完鼠标就停在钮上」时把强调底盖成 8% 中性灰——底色在、色相没了，读起来
+     跟 hover 一个样。展开态的底色必须压过自己这条 hover。 */
+  html[data-skin="m3"] .side-foot .foot-btn[aria-expanded="true"]:hover,
+  html[data-skin="m3"] .side-foot .foot-btn[aria-expanded="true"]{
+    background:var(--acc-soft);border-color:transparent;
+  }
   html[data-skin="m3"] .side-foot{
     display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;
     padding:8px 0 0;margin-top:0;box-sizing:border-box;
@@ -4981,13 +4988,13 @@ html body .card table td:first-child{padding-left:0}
         </span>
       </div>
       <div class="side-tools">
-        <button class="theme-btn foot-btn" data-v="settings" title="偏好与安全" aria-label="偏好与安全">
+        <button class="theme-btn foot-btn" data-v="settings" aria-label="偏好与安全">
           <svg class="i" data-ms="settings" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.5 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.5-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></g><g class="i-f"><path fill="currentColor" stroke="none" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></g></svg>
           <span class="nv-s">偏好</span>
         </button>
         <div class="foot-theme">
         <button class="theme-btn foot-btn" id="themeBtn" data-act="toggleThemePop" aria-label="主题外观" aria-controls="themePop" aria-expanded="false">
-          <svg class="i" data-ms="language" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.7 1.2-1.5-.5-1.4.2-2.5 1.8-2.5h1.5c1.4 0 2.5-1.1 2.5-2.5A9 9 0 0 0 12 3z"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M325-111.5q-73-31.5-127.5-86t-86-127.5Q80-398 80-480.5t31.5-155q31.5-72.5 86-127t127.5-86Q398-880 480.5-880t155 31.5q72.5 31.5 127 86t86 127Q880-563 880-480.5T848.5-325q-31.5 73-86 127.5t-127 86Q563-80 480.5-80T325-111.5ZM480-162q26-36 45-75t31-83H404q12 44 31 83t45 75Zm-104-16q-18-33-31.5-68.5T322-320H204q29 50 72.5 87t99.5 55Zm208 0q56-18 99.5-55t72.5-87H638q-9 38-22.5 73.5T584-178ZM170-400h136q-3-20-4.5-39.5T300-480q0-21 1.5-40.5T306-560H170q-5 20-7.5 39.5T160-480q0 21 2.5 40.5T170-400Zm216 0h188q3-20 4.5-39.5T580-480q0-21-1.5-40.5T574-560H386q-3 20-4.5 39.5T380-480q0 21 1.5 40.5T386-400Zm268 0h136q5-20 7.5-39.5T800-480q0-21-2.5-40.5T790-560H654q3 20 4.5 39.5T660-480q0 21-1.5 40.5T654-400Zm-16-240h118q-29-50-72.5-87T584-782q18 33 31.5 68.5T638-640Zm-234 0h152q-12-44-31-83t-45-75q-26 36-45 75t-31 83Zm-200 0h118q9-38 22.5-73.5T376-782q-56 18-99.5 55T204-640Z"/></g></svg>
+          <svg class="i" data-ms="palette" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><circle cx="12" cy="12" r="9"/><circle cx="7.4" cy="10.6" r="1.5"/><circle cx="12" cy="7.6" r="1.5"/><circle cx="16.6" cy="10.6" r="1.5"/></g><g class="i-f" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M20.86 13.56A9 9 0 1 0 16.23 19.95L14.3 15.3ZM7.4 8.9a1.9 1.9 0 1 0 0 3.8a1.9 1.9 0 1 0 0-3.8ZM12 5.9a1.9 1.9 0 1 0 0 3.8a1.9 1.9 0 1 0 0-3.8ZM16.6 8.9a1.9 1.9 0 1 0 0 3.8a1.9 1.9 0 1 0 0-3.8Z"/></g></svg>
           <span>主题</span>
         </button>
         <div class="tpop" id="themePop" role="dialog" aria-label="主题外观" aria-hidden="true" inert>
@@ -5022,7 +5029,7 @@ html body .card table td:first-child{padding-left:0}
           </div>
         </div>
       </div>
-      <button class="theme-btn foot-btn" data-act="logout" title="退出登录" aria-label="退出登录">
+      <button class="theme-btn foot-btn" data-act="logout" aria-label="退出登录">
         <svg class="i" data-ms="logout" data-sz="btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="i-o"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></g><g class="i-f" transform="scale(.025) translate(0 960)"><path fill="currentColor" stroke="none" d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h240q17 0 28.5 11.5T480-800q0 17-11.5 28.5T440-760H200v560h240q17 0 28.5 11.5T480-160q0 17-11.5 28.5T440-120H200Zm487-320H400q-17 0-28.5-11.5T360-480q0-17 11.5-28.5T400-520h287l-75-75q-11-11-11-27t11-28q11-12 28-12.5t29 11.5l143 143q12 12 12 28t-12 28L669-309q-12 12-28.5 11.5T612-310q-11-12-10.5-28.5T613-366l74-74Z"/></g></svg>
         <span>退出</span>
       </button>

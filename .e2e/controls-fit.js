@@ -16,14 +16,16 @@
  *    搜索筛空不算空表（这时候表头说明的是筛的维度）。
  * R10 浮层与它的入口：不出视口、不压触发器所在的导航栏、展开态与同排兄弟可区分、
  *    同组只留一块强调底。浮层会自己点开再关上，量的是打开后的真实位置与状态。
- * R11 浮层入口不带原生 title：那个 tooltip 不受控，锚点在浮层旁边，必然压在内容上。
+ * R10e 展开态那块底得是强调底：中性灰不算（「点完鼠标就在钮上」，hover 会盖掉它）。
+ * R11 入口不带原生 title：浮层触发器与同轨兄弟一律算——那个 tooltip 不受控，
+ *    锚点就在浮层旁边，必然压在内容上；与 aria-label 逐字相同的 title 更是纯复读。
  *
  * 用法：
  *   node .e2e/controls-fit.js                   # 自建临时后端，4 皮肤 × 亮暗 × 1440/390
  *   AUDIT_BASE=http://127.0.0.1:28089/ AUDIT_PASS='...' node .e2e/controls-fit.js
  *   node .e2e/controls-fit.js --vp=1440 --skin=m3 --mode=dark
  *   node .e2e/controls-fit.js --gate            # 有违规即退出 1
- *   node .e2e/controls-fit.js --self-test       # 注入十五处破坏，十一条判据都必须红
+ *   node .e2e/controls-fit.js --self-test       # 注入十七处破坏，十一条判据都必须红
  */
 const { launch } = require("./browser");
 const fs = require("fs");
@@ -324,6 +326,21 @@ const measure = async (spec) => {
     return !!c && c !== "transparent" && !/,\s*0\)$/.test(c);
   };
   const nameOf = el => (el.getAttribute("aria-label") || el.textContent || el.id || "?").trim().slice(0, 8);
+  /* R11b —— 同一条轨道里，凡 title 与 aria-label / 可见文本逐字相同的入口：纯复读，
+     唯一效果是一块黑框压在旁边（v3.4.9 只清了 #themeBtn，偏好与退出还留着原生的）。
+     信息型的 title（文本比可见字更长，补的是「为什么」）不算。 */
+  for (const rail of document.querySelectorAll(".side, nav, .cmdbar, footer")) {
+    for (const el of rail.querySelectorAll("button, a[href], [role='button']")) {
+      if (!vis(el) || !el.hasAttribute("title")) continue;
+      const t = (el.getAttribute("title") || "").trim();
+      const a = (el.getAttribute("aria-label") || "").trim();
+      const x = (el.textContent || "").trim();
+      if (t && (t === a || t === x)) {
+        out.tip.push({ group: "rail", kind: "重复原生提示", cls: sig(el), v: el.id || t,
+          got: 'title="' + t + '"', want: "删掉，aria-label 已经说了同一句" });
+      }
+    }
+  }
   for (const trig of document.querySelectorAll("[aria-controls]")) {
     if (!vis(trig)) continue;
     const popID = trig.getAttribute("aria-controls");
@@ -392,6 +409,26 @@ const measure = async (spec) => {
       }
       if (lit.length > 1) {
         out.pop.push({ ...tag, kind: "强调底", got: lit.map(nameOf).join(" + ") + "（" + lit.length + " 块）", want: "展开时同组 1 块" });
+      }
+    }
+    /* e) 展开态那块底必须是强调底，不能是中性灰。
+       「点完，鼠标就停在钮上」才是常态：M3 的 .foot-btn:hover 带 html[data-skin] 前缀，
+       特异性与展开态那条持平又排在后面，于是把 --acc-soft 盖成 8% 中性灰。底色还在、
+       色相没了，d) 只数「有几块底」、c) 只判「与常态不同」，两条都照样绿。 */
+    const probeBg = v => {
+      const d = document.createElement("div");
+      d.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;background:" + v;
+      document.body.appendChild(d);
+      const c = getComputedStyle(d).backgroundColor; d.remove(); return c;
+    };
+    const accSoft = probeBg("var(--acc-soft)");
+    const numv = x => (String(x).match(/[\d.]+/g) || []).map(Number);
+    const a0 = numv(accSoft), e0 = numv(getComputedStyle(trig).backgroundColor);
+    if (a0.length >= 3 && e0.length >= 3 && !(a0[3] === 0)) {
+      const near = a0.slice(0, 3).every((v, i) => Math.abs(v - e0[i]) <= 9);
+      if (!near) {
+        out.pop.push({ ...tag, kind: "展开底色", got: getComputedStyle(trig).backgroundColor,
+          want: "= --acc-soft " + accSoft + "（中性灰读不出「展开了主题」）" });
       }
     }
     if (!wasOpen) { trig.click(); await new Promise(r => setTimeout(r, 60)); }
@@ -586,9 +623,14 @@ function cleanupServer() {
             /* 第十三处：同排补第二块强调底（R10d 的注入点）——「当前页」与「已展开」两块底并存。 */
             '.side-tools .foot-btn{background:rgba(0,0,0,.08) !important}' +
             /* 第十四处：浮层顶出视口右侧（R10a 的注入点）。 */
-            '.tpop{width:2000px !important}' });
+            '.tpop{width:2000px !important}' +
+            /* 第十七处：让 M3 的展开态落回 8% 中性灰（R10e 的注入点）——底色还在、色相没了。 */
+            'html[data-skin="m3"] .side-foot .foot-btn[aria-expanded="true"],html[data-skin="m3"] .side-foot .foot-btn[aria-expanded="true"]:hover{background:color-mix(in srgb,var(--text) 8%,transparent) !important}' });
           /* 第十五处：浮层入口带原生 title（R11 的注入点）——那个黑框必然压在浮层内容上。 */
           await page.evaluate(() => { const t = document.getElementById("themeBtn"); if (t) t.setAttribute("title", "主题外观"); });
+          /* 第十六处：同轨兄弟留着与 aria-label 逐字相同的 title（R11b 的注入点）——
+             正是 v3.4.9「只清了主题钮、偏好与退出还留着」的半修。 */
+          await page.evaluate(() => { const b = document.querySelector('.side-tools .foot-btn[data-v="settings"]'); if (b) b.setAttribute("title", b.getAttribute("aria-label") || "偏好与安全"); });
         }
 
         const views = await page.evaluate(() => [...document.querySelectorAll(".side [data-v]")].map(e => e.dataset.v));
