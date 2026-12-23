@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.3.8 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.3.9 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -1277,7 +1277,11 @@ td.num .ib-u-btn{display:inline-flex;align-items:center;justify-content:center;
     grid-template-areas:"sel name st" "sel meta meta" "acts acts acts";
     gap:6px 10px;align-items:start;padding:12px 14px;
     border-bottom:1px solid var(--line);white-space:normal}
-  #v-inbounds [data-vsect="inbound"] tbody tr:hover{background:transparent}
+  /* 卡片形态下每行本身就是一张卡，hover 不该给它底色；只清 tr 不够——
+     骨干皮肤有一条 .ap-card tbody tr:hover td 的规则，会把三个格子各染一块，
+     在卡片视图里就成了一条阶梯状的灰。 */
+  #v-inbounds [data-vsect="inbound"] tbody tr:hover,
+  #v-inbounds [data-vsect="inbound"] tbody tr:hover td{background:transparent}
   #v-inbounds [data-vsect="inbound"] tbody td{display:block;height:auto;padding:0;border:0;
     white-space:normal;overflow:visible;text-overflow:clip}
   #v-inbounds [data-vsect="inbound"] [data-col="addr"],
