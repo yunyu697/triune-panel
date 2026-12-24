@@ -175,6 +175,15 @@ jobs:
             node ".e2e/${s}.js"
           done
 
+      - name: 元素—判据归属（未归属与违规必须都是 0）
+        env:
+          E2E_CHANNEL: bundled
+        run: |
+          set -euo pipefail
+          # 归属表和判据脚本必须一起进仓库，否则「未归属清零」只在某台机器上成立。
+          # 未归属 = 有东西没人判；违规 = 写了规则名但 where 指不到实现。两者都不许过。
+          node .e2e/coverage.js --gate
+
       - name: 几何判据反证（五条规则必须都能红）
         env:
           E2E_CHANNEL: bundled

@@ -11,6 +11,175 @@ const ck = (n, want, got) => {
 };
 
 (async () => {
+  /* ---- 自检：L 组每条判据都要能红 ----
+     判据能过不算数，能红才算。「把某个值改坏 → 对应违规数组必须非空」，
+     改坏的量与阈值同量级，避免「注入太轻打不红、判据其实没在管」。
+     用法：node layout-check.js --self-test */
+  if (process.argv.includes("--self-test")) {
+    const G = ([viewKey, map]) => {
+      const root = document.getElementById("v-" + viewKey);
+      const vis = (el) => {
+        if (!el) return false;
+        const s = getComputedStyle(el);
+        if (s.display === "none" || s.visibility === "hidden" || +s.opacity === 0) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0.5 && r.height > 0.5;
+      };
+      const txt = (el) => (el.textContent || "").replace(/\s+/g, " ").trim();
+      const flat = (el) => txt(el).replace(/\s+/g, "");
+      const isNum = (el) => /^\d+$/.test(txt(el));
+      const lum = (c) => {
+        const p = (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number).map((v) => {
+          v /= 255;
+          return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * (p[0] || 0) + 0.7152 * (p[1] || 0) + 0.0722 * (p[2] || 0);
+      };
+      const ratio = (fg, bg) => {
+        const a = lum(fg), b = lum(bg);
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      };
+      const out = { badLink: [], badLong: [], badAxis: [], badSem: [], badNoText: [], badContrast: [], badRole: [], badTh: [], badGap: [], badQhRow: [] };
+      const labs = [...root.querySelectorAll("label[for]")].filter(vis);
+      labs.forEach((l) => {
+        const t = document.getElementById(l.getAttribute("for"));
+        if (!t || !/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) out.badLink.push(l.getAttribute("for"));
+      });
+      [...root.querySelectorAll("label")].filter(vis).filter((l) => !l.querySelector("input,select,textarea"))
+        .forEach((l) => { if (flat(l).length > 16) out.badLong.push(flat(l)); });
+      const textLeft = (el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const b = r.getBoundingClientRect();
+        return b.width || b.height ? b.left : el.getBoundingClientRect().left;
+      };
+      labs.forEach((l) => {
+        const c = document.getElementById(l.getAttribute("for"));
+        if (!c || !vis(c)) return;
+        if (Math.abs(textLeft(l) - c.getBoundingClientRect().left) > 1.01) out.badAxis.push(l.getAttribute("for"));
+      });
+      const badges = [...root.querySelectorAll(".badge")].filter(vis);
+      badges.forEach((el) => {
+        const t = flat(el);
+        const cls = (el.className || "").split(/\s+/).filter((c) => c && c !== "badge").join(" ");
+        if (!isNum(el)) {
+          const want = map[t];
+          if (want === undefined || cls !== want) out.badSem.push(t);
+        }
+        if (!t) out.badNoText.push(el.className);
+        const st = getComputedStyle(el);
+        if (t && st.backgroundColor !== "rgba(0, 0, 0, 0)" && ratio(st.color, st.backgroundColor) < 3) out.badContrast.push(t);
+      });
+      [...root.querySelectorAll('#me_role_badge, [data-kv="角色"] .badge')].filter(vis).forEach((el) => {
+        if (!/(^|\s)b-idle(\s|$)/.test(el.className)) out.badRole.push(flat(el));
+      });
+      badges.filter(isNum).forEach((el) => {
+        const cell = el.closest("td, th");
+        if (cell) {
+          const tb = cell.closest("table");
+          const idx = [...cell.parentElement.children].indexOf(cell);
+          const headRow = tb && tb.querySelector("thead tr");
+          const th = headRow ? headRow.children[idx] : null;
+          if (!th || !txt(th)) out.badTh.push(flat(el));
+        }
+        const prev = el.previousElementSibling;
+        if (prev && prev.classList && prev.classList.contains("badge")) {
+          if (el.getBoundingClientRect().left - prev.getBoundingClientRect().right < 4) out.badGap.push(flat(prev) + "/" + flat(el));
+        }
+      });
+      [...root.querySelectorAll("button.qh")].filter(vis).forEach((el) => {
+        const host = el.closest("h3") || el.parentElement;
+        if (!host) return;
+        const hr = host.getBoundingClientRect(), er = el.getBoundingClientRect();
+        if (Math.abs(hr.top + hr.height / 2 - (er.top + er.height / 2)) > 4) out.badQhRow.push("dy");
+      });
+      return out;
+    };
+    const MAP = { 超级管理员: "b-idle", 管理员: "b-idle", 只读: "b-idle", 已开启: "b-idle", 未开启: "b-warn", 正常: "b-idle", 已禁用: "b-idle", 本机: "b-ok", 演示: "b-idle" };
+    const CASES = [
+      ["L1", "labels 指到不存在的 id", () => { const l = document.querySelector("#v-settings label[for]"); if (l) l.setAttribute("for", "nope_zzz"); }, (r) => r.badLink.length],
+      ["L2", "标签塞入 28 字说明", () => { const l = document.querySelector("#v-settings .frm label"); if (l) l.textContent = "节点公开地址订阅生成与客户端连接都用它请填完整域名"; }, (r) => r.badLong.length],
+      ["L3", "标签右移 20px", () => { const l = document.querySelector("#v-settings .frm label"); if (l) l.style.paddingLeft = "20px"; }, (r) => r.badAxis.length],
+      ["L4", "已开启 改成警告色", () => { const b = [...document.querySelectorAll("#v-settings .badge")].find((x) => x.textContent.trim() === "已开启"); if (b) b.className = "badge b-warn"; }, (r) => r.badSem.length],
+      ["L5a", "徽标清空文字只留色块", () => { const b = [...document.querySelectorAll("#v-settings .badge")].find((x) => x.textContent.trim() === "正常"); if (b) b.textContent = ""; }, (r) => r.badNoText.length],
+      ["L5b", "徽标文字与底色同色", () => { const b = document.querySelector("#v-settings .badge"); if (b) b.style.color = getComputedStyle(b).backgroundColor; }, (r) => r.badContrast.length],
+      ["L6", "角色徽标改成警告色", () => { const b = document.getElementById("me_role_badge"); if (b) b.className = "badge b-warn"; }, (r) => r.badRole.length],
+      ["L7", "数字角标所在列清空表头", () => {
+        const b = [...document.querySelectorAll("#v-settings .badge")].find((x) => /^\d+$/.test(x.textContent.trim()));
+        if (!b) return;
+        const td = b.closest("td");
+        const tb = td && td.closest("table");
+        const idx = [...td.parentElement.children].indexOf(td);
+        const th = tb && tb.querySelector("thead tr") && tb.querySelector("thead tr").children[idx];
+        if (th) th.textContent = "";
+      }, (r) => r.badTh.length],
+      ["L8", "数字角标之间去掉分隔并贴合", () => {
+        const bs = [...document.querySelectorAll("#v-settings .badge")].filter((x) => /^\d+$/.test(x.textContent.trim()));
+        const b = bs[0], sib = bs[1];
+        if (!b || !sib || b.parentElement !== sib.parentElement) return;
+        let n = b.nextSibling;
+        while (n && n !== sib) { const nx = n.nextSibling; n.remove(); n = nx; }
+        sib.style.marginLeft = "-3px";
+      }, (r) => r.badGap.length],
+      ["L9", "说明徽标下移 20px", () => { const q = [...document.querySelectorAll("#v-settings button.qh")].find((x) => x.getBoundingClientRect().width > 0); if (q) { q.style.position = "relative"; q.style.top = "20px"; } }, (r) => r.badQhRow.length],
+      ["L10a", "抽掉气泡层（悬停无处可出）", () => { const p = document.getElementById("qh-pop"); if (p) p.remove(); }, null],
+      ["L11b", "展开区被隐藏（点了不出内容）", () => { const b = document.getElementById("wbMoreBody"); if (b) b.style.display = "none"; }, null],
+    ];
+    const browser = await launch();
+    let hit = 0, miss = 0;
+    for (const [id, desc, mutate, pick] of CASES) {
+      const needOverview = id === "L11b";
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await page.goto(URL);
+      await page.waitForTimeout(900);
+      await page.evaluate((k) => window.goto(k), needOverview ? "overview" : "settings");
+      await page.waitForTimeout(500);
+      await page.evaluate(mutate);
+      await page.waitForTimeout(200);
+      let n;
+      if (id === "L10a") {
+        const q = await page.evaluate(() => {
+          const el = [...document.querySelectorAll("#v-settings button.qh")].find((x) => x.getBoundingClientRect().width > 0);
+          if (!el) return "no-qh";
+          el.setAttribute("data-probe-qh", "1");
+          el.scrollIntoView({ block: "center" });
+          return "ok";
+        });
+        await page.waitForTimeout(260);
+        if (q !== "ok") n = 0;
+        else {
+          const bb = await page.locator("[data-probe-qh='1']").boundingBox();
+          if (bb) await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2, { steps: 6 });
+          await page.waitForTimeout(200);
+          n = await page.evaluate(() => {
+            const p = document.getElementById("qh-pop");
+            return p && p.classList.contains("on") ? 0 : 1;
+          });
+        }
+      } else if (id === "L11b") {
+        n = await page.evaluate(async () => {
+          const btn = document.getElementById("wbMoreBtn");
+          const body = document.getElementById("wbMoreBody");
+          if (!btn || !body) return 1;
+          btn.click();
+          await new Promise((r) => setTimeout(r, 300));
+          const vis = getComputedStyle(body).display !== "none" && body.getBoundingClientRect().height > 0.5;
+          return btn.getAttribute("aria-expanded") === "true" && vis ? 0 : 1;
+        });
+      } else {
+        const r = await page.evaluate(G, [needOverview ? "overview" : "settings", MAP]);
+        n = pick(r);
+      }
+      const ok = n > 0;
+      ok ? hit++ : miss++;
+      console.log(`${ok ? "命中" : "未命中"} ${id} ${desc}  （${n} 处）`);
+      await page.close();
+    }
+    await browser.close();
+    console.log(`\n自检：${hit} 条能红 / ${miss} 条打不红`);
+    process.exit(miss ? 1 : 0);
+  }
+
   const browser = await launch();
 
   // ---- 1. 矮窗口：侧栏导航必须能滚，且滚到底后最后一个入口可见 ----
@@ -517,6 +686,248 @@ const ck = (n, want, got) => {
       if (w === 390) ck(`${skin} 390 滚到底末卡不被底栏压`, true, r.underNav <= 0);
       await page.close();
     }
+  }
+
+  // ---- 2e. 元素族判据 L1–L10：表单标签、状态徽标、数字角标、说明徽标 ----
+  // 这一组不量几何阈值，量的是「这个对象有没有被任何判据点名」。归属表
+  // （coverage.js）把设置页 14 项、概览 2 项判成未归属，原因就是这些族没有判据：
+  // 对象错了没人报（v3.3.0 的状态列只读胶囊、v3.5.9 的角色徽标用警告色，六族全绿）。
+  // 判据口径：
+  //   L1 关联有效：label[for] 指向真实存在的表单控件
+  //   L2 名称不承载说明：设置页标签文字 ≤16 字（说明走 .qh 或 placeholder）
+  //   L3 标签与控件同轴：左缘 ±1
+  //   L4 语义色唯一映射：同一文案只能对应一种语义色，且实际类与表一致
+  //   L5 不靠底色单独表意：徽标必须有文字，文字与底色对比 ≥3:1
+  //   L6 身份不用语义色：角色徽标只允许中性面
+  //   L7 数字必有指路：纯数字徽标所在列的表头不能为空
+  //   L8 相邻数字有分隔：同一格内两枚徽标之间 ≥4px 或夹着可见文字
+  //   L9 说明徽标同行：? 与其说明对象垂直中心差 ≤4
+  //   L10 说明可出：悬停与键盘聚焦都能让气泡出现，且气泡不盖住被说明控件
+  const BADGE_MAP = {
+    超级管理员: "b-idle", 管理员: "b-idle", 只读: "b-idle",
+    已开启: "b-idle", 未开启: "b-warn", 正常: "b-idle", 已禁用: "b-idle",
+    本机: "b-ok", 演示: "b-idle",
+  };
+  const gather = ([viewKey, map]) => {
+    const root = document.getElementById("v-" + viewKey);
+    const vis = (el) => {
+      if (!el) return false;
+      const s = getComputedStyle(el);
+      if (s.display === "none" || s.visibility === "hidden" || +s.opacity === 0) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0.5 && r.height > 0.5;
+    };
+    const txt = (el) => (el.textContent || "").replace(/\s+/g, " ").trim();
+    const flat = (el) => txt(el).replace(/\s+/g, "");
+    const isNum = (el) => /^\d+$/.test(txt(el));
+    const lum = (c) => {
+      const p = (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number).map((v) => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * (p[0] || 0) + 0.7152 * (p[1] || 0) + 0.0722 * (p[2] || 0);
+    };
+    const ratio = (fg, bg) => {
+      const a = lum(fg), b = lum(bg);
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    };
+    const out = {};
+
+    const labs = [...root.querySelectorAll("label[for]")].filter(vis);
+    out.labN = labs.length;
+    out.badLink = labs
+      .filter((l) => {
+        const t = document.getElementById(l.getAttribute("for"));
+        return !t || !/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName);
+      })
+      .map((l) => l.getAttribute("for"));
+    out.badLong = [...root.querySelectorAll("label")]
+      .filter(vis)
+      .filter((l) => !l.querySelector("input,select,textarea"))
+      .map(flat)
+      .filter((t) => t.length > 16);
+    out.badAxis = [];
+    // 量文字左缘，不量元素框：label 加 padding 时元素框不动，框口径永远量不出错轴。
+    const textLeft = (el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      const b = r.getBoundingClientRect();
+      return b.width || b.height ? b.left : el.getBoundingClientRect().left;
+    };
+    labs.forEach((l) => {
+      const c = document.getElementById(l.getAttribute("for"));
+      if (!c || !vis(c)) return;
+      const d = Math.abs(textLeft(l) - c.getBoundingClientRect().left);
+      if (d > 1.01) out.badAxis.push(l.getAttribute("for") + ":" + d.toFixed(1));
+    });
+
+    const badges = [...root.querySelectorAll(".badge")].filter(vis);
+    out.badgeN = badges.length;
+    out.badSem = []; out.badNoText = []; out.badContrast = []; out.badRole = []; out.badTh = []; out.badGap = [];
+    badges.forEach((el) => {
+      const t = flat(el);
+      const cls = (el.className || "").split(/\s+/).filter((c) => c && c !== "badge").join(" ");
+      if (!isNum(el)) {
+        const want = map[t];
+        if (want === undefined) out.badSem.push(t + "→未登记");
+        else if (cls !== want) out.badSem.push(t + "→" + cls + "（应 " + want + "）");
+      }
+      if (!t) out.badNoText.push(el.id || el.className);
+      const st = getComputedStyle(el);
+      const bg = st.backgroundColor;
+      if (t && bg && bg !== "rgba(0, 0, 0, 0)") {
+        const rr = ratio(st.color, bg);
+        if (rr < 3) out.badContrast.push(t + ":" + rr.toFixed(2));
+      }
+    });
+    [...root.querySelectorAll('#me_role_badge, [data-kv="角色"] .badge')].filter(vis).forEach((el) => {
+      if (!/(^|\s)b-idle(\s|$)/.test(el.className)) out.badRole.push(flat(el) + ":" + el.className);
+    });
+    badges.filter(isNum).forEach((el) => {
+      const cell = el.closest("td, th");
+      if (cell) {
+        const tb = cell.closest("table");
+        const idx = [...cell.parentElement.children].indexOf(cell);
+        const headRow = tb && tb.querySelector("thead tr");
+        const th = headRow ? headRow.children[idx] : null;
+        if (!th || !txt(th)) out.badTh.push(flat(el) + " @col" + idx);
+      }
+      const prev = el.previousElementSibling;
+      if (prev && prev.classList && prev.classList.contains("badge")) {
+        const gap = el.getBoundingClientRect().left - prev.getBoundingClientRect().right;
+        if (gap < 4) out.badGap.push(flat(prev) + "/" + flat(el) + ":" + gap.toFixed(1));
+      }
+    });
+
+    const qhs = [...root.querySelectorAll("button.qh")].filter(vis);
+    out.qhN = qhs.length;
+    out.badQhRow = [];
+    qhs.forEach((el) => {
+      const host = el.closest("h3") || el.parentElement;
+      if (!host) return;
+      const hr = host.getBoundingClientRect(), er = el.getBoundingClientRect();
+      const dy = Math.abs(hr.top + hr.height / 2 - (er.top + er.height / 2));
+      if (dy > 4) out.badQhRow.push((el.getAttribute("data-qh") || "").slice(0, 8) + ":dy" + dy.toFixed(1));
+    });
+    return out;
+  };
+
+  {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(URL);
+    await page.waitForTimeout(900);
+    await page.evaluate(() => window.goto("settings"));
+    await page.waitForSelector("#v-settings .nv", { state: "attached", timeout: 5000 });
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(gather, ["settings", BADGE_MAP]);
+    ck("L1 设置页 label[for] 全部指向真实表单控件", 0, r.badLink.length);
+    ck("L2 设置页标签不承载说明（≤16 字）", 0, r.badLong.length);
+    if (r.badLong.length) console.log("     超长标签：" + r.badLong.join(" | "));
+    ck("L3 标签与其控件左缘同轴（±1px）", 0, r.badAxis.length);
+    if (r.badAxis.length) console.log("     错轴：" + r.badAxis.join(" | "));
+    ck("L4 状态徽标语义色映射唯一且与表一致", 0, r.badSem.length);
+    if (r.badSem.length) console.log("     语义不符：" + r.badSem.join(" | "));
+    ck("L5a 徽标都有文字（不靠底色单独表意）", 0, r.badNoText.length);
+    ck("L5b 徽标文字与底色对比 ≥3:1", 0, r.badContrast.length);
+    if (r.badContrast.length) console.log("     对比不足：" + r.badContrast.join(" | "));
+    ck("L6 角色徽标只用中性面（身份不是健康度）", 0, r.badRole.length);
+    if (r.badRole.length) console.log("     角色用语义色：" + r.badRole.join(" | "));
+    ck("L7 数字角标所在列有表头指路", 0, r.badTh.length);
+    if (r.badTh.length) console.log("     无指路：" + r.badTh.join(" | "));
+    ck("L8 相邻数字角标之间有分隔（≥4px）", 0, r.badGap.length);
+    if (r.badGap.length) console.log("     贴太近：" + r.badGap.join(" | "));
+    ck("L9 说明徽标与说明对象同行（中心差 ≤4px）", 0, r.badQhRow.length);
+    if (r.badQhRow.length) console.log("     不同行：" + r.badQhRow.join(" | "));
+
+    // L10 说明能出：悬停一次、键盘聚焦一次，气泡都得出现且不压住被说明控件
+    const qhSel = "#v-settings button.qh";
+    const firstQh = await page.evaluate((sel) => {
+      const els = [...document.querySelectorAll(sel)].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0.5 && r.height > 0.5;
+      });
+      if (!els.length) return null;
+      els[0].setAttribute("data-probe-qh", "1");
+      return els[0].getAttribute("data-qh").slice(0, 6);
+    }, qhSel);
+    let hoverOk = "no-qh", focusOk = "no-qh", coverOk = "no-qh";
+    if (firstQh) {
+      // 悬停要按真人顺序来：先把 ? 滚进视口并等滚动停（滚动会收起气泡，这是设计），
+      // 再让鼠标真的落在按钮上。直接 page.hover 会先 scrollIntoView 再移动，
+      // 两步挤在一起时 pointerover 与 scroll 谁先谁后不定，采到的是假红。
+      await page.evaluate(() => {
+        const el = document.querySelector("[data-probe-qh='1']");
+        if (el) el.scrollIntoView({ block: "center" });
+      });
+      await page.waitForTimeout(260);
+      const bb = await page.locator("[data-probe-qh='1']").boundingBox();
+      if (bb) {
+        await page.mouse.move(bb.x + bb.width / 2, bb.y - 12);
+        await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2, { steps: 6 });
+      }
+      await page.waitForTimeout(220);
+      hoverOk = await page.evaluate(() => {
+        const p = document.getElementById("qh-pop");
+        return p && p.classList.contains("on") && p.textContent.trim().length > 0 ? "ok" : "不显示";
+      });
+      await page.evaluate(() => {
+        const el = document.querySelector("[data-probe-qh='1']");
+        if (el) el.blur();
+        document.body.focus();
+      });
+      await page.waitForTimeout(80);
+      await page.evaluate(() => {
+        const el = document.querySelector("[data-probe-qh='1']");
+        if (el) el.focus();
+      });
+      await page.waitForTimeout(150);
+      focusOk = await page.evaluate(() => {
+        const p = document.getElementById("qh-pop");
+        return p && p.classList.contains("on") && p.textContent.trim().length > 0 ? "ok" : "不显示";
+      });
+      // 覆盖判据：气泡矩形不得盖住被说明控件的矩形（气泡是 fixed 层，会压在任何内容上）
+      coverOk = await page.evaluate(() => {
+        const el = document.querySelector("[data-probe-qh='1']");
+        const p = document.getElementById("qh-pop");
+        if (!el || !p) return "缺元素";
+        const a = el.getBoundingClientRect(), b = p.getBoundingClientRect();
+        const ov = !(b.right <= a.left || b.left >= a.right || b.bottom <= a.top || b.top >= a.bottom);
+        return ov ? "盖住了按钮" : "ok";
+      });
+    }
+    ck("L10a 说明徽标悬停即出气泡", "ok", hoverOk);
+    ck("L10b 说明徽标键盘聚焦也出气泡", "ok", focusOk);
+    ck("L10c 气泡不覆盖被说明的按钮", "ok", coverOk);
+
+    // 概览页：同一套徽标判据 + 展开器「点下去有结果」
+    await page.evaluate(() => window.goto("overview"));
+    await page.waitForSelector("#ov_stats", { state: "attached", timeout: 5000 });
+    await page.waitForTimeout(300);
+    const o = await page.evaluate(gather, ["overview", { "2运行中": "b-ok" }]);
+    ck("L4 概览徽标语义色与表一致", 0, o.badSem.length);
+    if (o.badSem.length) console.log("     语义不符：" + o.badSem.join(" | "));
+    ck("L5 概览徽标都有文字与足够对比", 0, o.badNoText.length + o.badContrast.length);
+    const fold = await page.evaluate(async () => {
+      const btn = document.getElementById("wbMoreBtn");
+      const body = document.getElementById("wbMoreBody");
+      if (!btn || !body) return { err: "缺元素" };
+      const vis = (el) => {
+        const s = getComputedStyle(el);
+        return s.display !== "none" && s.visibility !== "hidden" && el.getBoundingClientRect().height > 0.5;
+      };
+      const before = { aria: btn.getAttribute("aria-expanded"), shown: vis(body) };
+      btn.click();
+      await new Promise((r) => setTimeout(r, 320));
+      const opened = { aria: btn.getAttribute("aria-expanded"), shown: vis(body), h: Math.round(body.getBoundingClientRect().height) };
+      btn.click();
+      await new Promise((r) => setTimeout(r, 320));
+      const closed = { aria: btn.getAttribute("aria-expanded"), shown: vis(body) };
+      return { before, opened, closed };
+    });
+    ck("L11a「更多数据」默认收起（aria-expanded=false）", "false", fold.before && fold.before.aria);
+    ck("L11b 点开后 aria 与内容同时成立", "true/true", fold.opened ? fold.opened.aria + "/" + fold.opened.shown : "缺元素");
+    ck("L11c 再点一次能收回", "false/false", fold.closed ? fold.closed.aria + "/" + fold.closed.shown : "缺元素");
+    await page.close();
   }
 
   // ---- 3. 截图留档 ----

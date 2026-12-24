@@ -12551,7 +12551,9 @@ async function loadMeOnce() {
       el.classList.remove("hide");
     }
     const badge = $("me_role_badge");
-    if (badge) { badge.textContent = ROLE_LABEL[ROLE] || ROLE; badge.className = "badge " + (ROLE === "owner" ? "b-warn" : ROLE === "viewer" ? "b-idle" : "b-ok"); }
+    // 角色是身份，不是健康度：三种角色一律中性面，靠文字区分。
+    // 给超管上 b-warn 等于每天给用户一个假警报；给管理员上 b-ok 又把身份说成了状态。
+    if (badge) { badge.textContent = ROLE_LABEL[ROLE] || ROLE; badge.className = "badge b-idle"; }
   } catch (e) { /* 401 已由 req 处理 */ }
 }
 
@@ -12744,7 +12746,10 @@ async function loadLoginHistory() {
       return;
     }
     tb.innerHTML = LH.map((h, i) => {
-      const fail = h.fail ? `<span class="badge b-warn">${h.fail}</span>` : '<span class="muted">0</span>';
+      // 成功/失败是一对数字：0 次成功不算「好」，用中性面；两枚之间给分隔符，
+      // 否则「0 5」两个色块紧挨着，只能靠底色猜哪个是成功。
+      const okB = h.ok ? `<span class="badge b-ok">${h.ok}</span>` : '<span class="badge b-idle">0</span>';
+      const failB = h.fail ? `<span class="badge b-warn">${h.fail}</span>` : '<span class="muted">0</span>';
       const ips = (h.ips || []).length
         ? h.ips.map(ip => `<span class="mono" style="font-size:12px">${escHtml(ip)}</span>`).join(", ")
         : '<span class="muted">—</span>';
@@ -12752,7 +12757,7 @@ async function loadLoginHistory() {
       // 所以传下标，函数里再回查
       return `<tr>
         <td><b>${escHtml(h.user)}</b>${h.user === (ME.user || "") ? ' <span class="muted" style="font-size:11px">（我）</span>' : ""}</td>
-        <td><span class="badge b-ok">${h.ok}</span> ${fail}</td>
+        <td>${okB}<span class="muted" style="margin:0 5px">/</span>${failB}</td>
         <td>${ips}</td>
         <td class="muted" style="font-size:12px">${escHtml(h.last_ok || "—")}</td>
         <td class="muted" style="font-size:12px">${escHtml(h.last_fail || "—")}</td>

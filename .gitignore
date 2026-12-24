@@ -60,6 +60,10 @@ screenshots/mobile-*.png
 !.e2e/block-bt.js
 !.e2e/scheme-preview.js
 !.e2e/ui-shape.js
+# 元素—判据归属表本身是判据层的一部分（与 layout-check / controls-fit 同地位），
+# 漏了白名单会让「未归属清零」只在某台机器上成立、CI 里根本没有这张表。
+!.e2e/coverage.js
+!.e2e/coverage-registry.json
 
 # Python 字节码（deploy 下的辅助脚本）
 __pycache__/

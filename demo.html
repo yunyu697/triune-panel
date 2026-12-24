@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.5.9 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.6.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -6401,7 +6401,7 @@ html body .card table td:first-child{padding-left:0}
            因此仍放在 need-admin 里，避免露出会 403 的入口。 -->
       <div class="need-admin">
       <div class="card" data-sect="security">
-        <h3>登录二次验证（2FA）<span class="spacer"></span><span class="hint" id="fa_mode"></span> <button type="button" class="qh" data-qh="登录时发送 6 位验证码（5 分钟有效），需配置可发信的 SMTP 通道。 验证器 App →「添加账号 / 扫描二维码」，对着左侧扫一下即可。 设备扫不了码时，再手动输入下方密钥。设备时间不准会让动态口令一直被判错。 验证器 App 每 30 秒生成一个 6 位口令；设备时间需准确。 在账号密码之外追加一道验证，失败同样计入防爆破锁定。两种方式二选一。" aria-label="说明"></button></h3>
+        <h3>登录二次验证（2FA）<span class="spacer"></span><span class="hint" id="fa_mode"></span> <button type="button" class="qh" data-qh="绑定 URI 是 otpauth 链接，可导入支持的应用；扫不了码时用它。 登录时发送 6 位验证码（5 分钟有效），需配置可发信的 SMTP 通道。 验证器 App →「添加账号 / 扫描二维码」，对着左侧扫一下即可。 设备扫不了码时，再手动输入下方密钥。设备时间不准会让动态口令一直被判错。 验证器 App 每 30 秒生成一个 6 位口令；设备时间需准确。 在账号密码之外追加一道验证，失败同样计入防爆破锁定。两种方式二选一。" aria-label="说明"></button></h3>
         <div class="seg sm" id="fa_method" role="group" aria-label="二次验证方式">
           <button class="on" data-act="faMethod" data-args='["totp"]' data-method="totp" aria-pressed="true">验证器 App</button>
           <button data-act="faMethod" data-args='["email"]' data-method="email" aria-pressed="false">邮箱验证码</button>
@@ -6420,9 +6420,9 @@ html body .card table td:first-child{padding-left:0}
               </div>
             </div>
             <div class="frm">
-              <div class="full"><label>密钥（base32，手动输入到验证器 App）</label><input id="fa_secret" class="input mono" readonly></div>
-              <div class="full"><label>绑定 URI（otpauth，可导入支持的应用）</label><input id="fa_uri" class="input mono" readonly style="font-size:11.5px"></div>
-              <div><label>输入 App 当前显示的 6 位口令确认绑定</label><input id="fa_totp_code" class="input mono" maxlength="6" placeholder="123456" style="letter-spacing:4px"></div>
+              <div class="full"><label>密钥 <span class="muted" style="font-weight:400">（base32）</span></label><input id="fa_secret" class="input mono" readonly></div>
+              <div class="full"><label>绑定 URI</label><input id="fa_uri" class="input mono" readonly style="font-size:11.5px"></div>
+              <div><label>当前 6 位口令</label><input id="fa_totp_code" class="input mono" maxlength="6" placeholder="123456" style="letter-spacing:4px"></div>
             </div>
             <div style="display:flex;gap:8px;margin-top:8px">
               <button class="btn sm primary" data-act="faTotpEnable">确认并启用 TOTP</button>
@@ -6436,7 +6436,7 @@ html body .card table td:first-child{padding-left:0}
           <div class="frm smtp-main">
             <div><label>收件邮箱</label><input id="s_auth_email" class="input" placeholder="me@example.com"></div>
             <div><label>SMTP 服务器</label><input id="s_smtp_host" class="input" placeholder="smtp.qq.com"></div>
-            <div><label>端口<span class="smtp-port-full">（465=SSL 直连，587=STARTTLS）</span></label><input id="s_smtp_port" class="input" placeholder="465 / 587"></div>
+            <div><label>端口<span class="smtp-port-full">（465 / 587）</span></label><input id="s_smtp_port" class="input" placeholder="465 = SSL 直连；587 = STARTTLS"></div>
           </div>
           <button type="button" class="smtp-more-toggle" id="fa_email_more_toggle"
                   data-act="faEmailMore" data-el="1" aria-expanded="false" aria-controls="fa_email_more_body">
@@ -6445,7 +6445,7 @@ html body .card table td:first-child{padding-left:0}
           <div class="frm smtp-more-body" id="fa_email_more_body">
             <div><label>SMTP 用户名</label><input id="s_smtp_user" class="input"></div>
             <div><label>发件人（留空同用户名）</label><input id="s_smtp_from" class="input"></div>
-            <div><label>SMTP 密码 / 授权码（留空保持已保存值）</label><input id="s_smtp_pass" class="input" type="password" autocomplete="new-password"></div>
+            <div><label>SMTP 密码 / 授权码</label><input id="s_smtp_pass" class="input" type="password" autocomplete="new-password" placeholder="留空 = 保持已保存的值"></div>
           </div>
           <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
             <button class="btn sm primary" data-act="faEmailEnable" aria-label="保存并启用（自动发测试邮件）">保存并启用<span class="smtp-btn-note">（自动发测试邮件）</span></button>
@@ -6535,7 +6535,7 @@ html body .card table td:first-child{padding-left:0}
           <summary>流量统计、指标与兼容内核（高级）</summary>
           <div class="frm" style="margin-top:10px">
             <div><label>统计 API 密钥</label><input id="s_stats_secret" class="input"></div>
-            <div><label>指标访问令牌（Prometheus）</label>
+            <div><label>指标访问令牌</label>
               <div style="display:flex;gap:6px"><input id="s_metrics_token" class="input mono" placeholder="留空则关闭 /metrics">
               <button class="btn sm" style="flex:none" data-act="genMetricsToken">生成</button></div>
             </div>
@@ -6551,13 +6551,13 @@ html body .card table td:first-child{padding-left:0}
           <button class="btn primary" data-act="saveSettings">保存设置</button><button type="button" class="qh" data-qh="基础项与高级项一起保存" aria-label="说明"></button></div>
       </div>
       <div class="card" id="set_card_notify" data-sect="notify">
-        <h3>变更通知<span class="spacer"></span><span class="muted" style="font-weight:400;font-size:12px" id="nt_state"></span> <button type="button" class="qh" data-qh="通知通道、脱敏与测试说明：邮件复用下方「登录二次验证」里的 SMTP 通道；Webhook 是 POST 一个 JSON。敏感值（密码 / 密钥 / 令牌）只写「已变更」，不推明文；「发送测试」只验证当前配置，不会保存。 改配置时推一条摘要：谁、何时、改了什么；设置项带字段级 diff，敏感值只写「已变更」。" aria-label="说明"></button></h3>
+        <h3>变更通知<span class="spacer"></span><span class="muted" style="font-weight:400;font-size:12px" id="nt_state"></span> <button type="button" class="qh" data-qh="全不选 = 默认集合（不含登录）。 通知通道、脱敏与测试说明：邮件复用下方「登录二次验证」里的 SMTP 通道；Webhook 是 POST 一个 JSON。敏感值（密码 / 密钥 / 令牌）只写「已变更」，不推明文；「发送测试」只验证当前配置，不会保存。 改配置时推一条摘要：谁、何时、改了什么；设置项带字段级 diff，敏感值只写「已变更」。" aria-label="说明"></button></h3>
         <div class="frm">
           <div><label>收件邮箱<span class="muted" style="font-weight:400">（留空 = 不发邮件）</span></label>
             <input id="s_notify_email" class="input" placeholder="ops@example.com"></div>
           <div><label>Webhook 地址<span class="muted" style="font-weight:400">（留空 = 不推）</span></label>
             <input id="s_notify_webhook" class="input mono" placeholder="https://hooks.example.com/triune"></div>
-          <div class="full"><label>订阅哪些事件<span class="muted" style="font-weight:400">（全不选 = 默认集合，不含登录）</span></label>
+          <div class="full"><label>订阅哪些事件</label>
             <div class="checks" id="nt_events"></div></div>
         </div>
         <div class="card-actions savebar" data-savebar="set_card_notify" hidden>
@@ -21982,7 +21982,9 @@ async function loadMeOnce() {
       el.classList.remove("hide");
     }
     const badge = $("me_role_badge");
-    if (badge) { badge.textContent = ROLE_LABEL[ROLE] || ROLE; badge.className = "badge " + (ROLE === "owner" ? "b-warn" : ROLE === "viewer" ? "b-idle" : "b-ok"); }
+    // 角色是身份，不是健康度：三种角色一律中性面，靠文字区分。
+    // 给超管上 b-warn 等于每天给用户一个假警报；给管理员上 b-ok 又把身份说成了状态。
+    if (badge) { badge.textContent = ROLE_LABEL[ROLE] || ROLE; badge.className = "badge b-idle"; }
   } catch (e) { /* 401 已由 req 处理 */ }
 }
 
@@ -22175,7 +22177,10 @@ async function loadLoginHistory() {
       return;
     }
     tb.innerHTML = LH.map((h, i) => {
-      const fail = h.fail ? `<span class="badge b-warn">${h.fail}</span>` : '<span class="muted">0</span>';
+      // 成功/失败是一对数字：0 次成功不算「好」，用中性面；两枚之间给分隔符，
+      // 否则「0 5」两个色块紧挨着，只能靠底色猜哪个是成功。
+      const okB = h.ok ? `<span class="badge b-ok">${h.ok}</span>` : '<span class="badge b-idle">0</span>';
+      const failB = h.fail ? `<span class="badge b-warn">${h.fail}</span>` : '<span class="muted">0</span>';
       const ips = (h.ips || []).length
         ? h.ips.map(ip => `<span class="mono" style="font-size:12px">${escHtml(ip)}</span>`).join(", ")
         : '<span class="muted">—</span>';
@@ -22183,7 +22188,7 @@ async function loadLoginHistory() {
       // 所以传下标，函数里再回查
       return `<tr>
         <td><b>${escHtml(h.user)}</b>${h.user === (ME.user || "") ? ' <span class="muted" style="font-size:11px">（我）</span>' : ""}</td>
-        <td><span class="badge b-ok">${h.ok}</span> ${fail}</td>
+        <td>${okB}<span class="muted" style="margin:0 5px">/</span>${failB}</td>
         <td>${ips}</td>
         <td class="muted" style="font-size:12px">${escHtml(h.last_ok || "—")}</td>
         <td class="muted" style="font-size:12px">${escHtml(h.last_fail || "—")}</td>

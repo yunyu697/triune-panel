@@ -1,0 +1,270 @@
+{
+  "_doc": "元素—判据归属表：页面上每个要人点/要看/被文案指路的东西，归属到哪一条判据、在哪执行。规则词表见 .e2e/coverage.js 的 RULES；没有 entries 的键就是未归属（覆盖缺口本身）。",
+  "_note": "C3 只能证明「不是死按钮」，不能证明「点下去结果对」；归到 C3 的项在报告里按浅覆盖计。",
+  "inbounds": {
+    "act:openExportModal": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:openInboundModal": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:openApply": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:ibSortBy": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:ibPick": {
+      "rule": "C1",
+      "where": "internal/webui/layout_test.go TestInboundStatusIsAControl（状态格必须是 label.sw+input 并绑定 toggleInbound）"
+    },
+    "act:gotoInboundUsers": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "summary.btn.sm[更多]": {
+      "rule": "R6",
+      "where": ".e2e/geometry.js R6（点开后整块可见、每个动作的命中测试必须落回自己）"
+    },
+    "sect:inbound": {
+      "rule": "C4",
+      "where": ".e2e/coverage.js probeSections（点每个页签，断言选中态唯一、对应分段卡片可见、其余分段卡片隐藏）"
+    },
+    "sect:user": {
+      "rule": "C4",
+      "where": ".e2e/coverage.js probeSections（点每个页签，断言选中态唯一、对应分段卡片可见、其余分段卡片隐藏）"
+    },
+    "id:ibQ": {
+      "rule": "C5",
+      "where": ".e2e/coverage.js probeFormNames（可见输入控件必须有 aria-label / label[for] 指向自己 / 祖先 label 带字；label[for] 不许悬空）"
+    },
+    "id:ibProto": {
+      "rule": "C5",
+      "where": ".e2e/coverage.js probeFormNames（可见输入控件必须有 aria-label / label[for] 指向自己 / 祖先 label 带字；label[for] 不许悬空）"
+    },
+    "id:ibState": {
+      "rule": "C5",
+      "where": ".e2e/coverage.js probeFormNames（可见输入控件必须有 aria-label / label[for] 指向自己 / 祖先 label 带字；label[for] 不许悬空）"
+    }
+  },
+  "overview": {
+    "act:goto": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:ovAlertLater": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:ovApplyAll": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:ovRestartCore": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:ovSpeedTest": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:ovNewBackup": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:ovRange": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:todoGo": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "id:wbMoreBtn": {
+      "rule": "L11",
+      "where": ".e2e/layout-check.js L11（点开后 aria-expanded=true 且内容可见高度>0，再点收回）"
+    },
+    "span.b-ok.badge[2 运行中]": {
+      "rule": "L4",
+      "where": ".e2e/layout-check.js L4（概览徽标语义色表：「2运行中」= b-ok，实际类必须一致）"
+    }
+  },
+  "settings": {
+    "act:focusPwd": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:revokeOtherDevices": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:toggleAdmin": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:resetAdminPassword": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:deleteAdmin": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:createAdmin": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:loadSessions": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:revokeSession": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:changeMyPassword": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:faMethod": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:faTotpSetup": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:faDisable": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:savePanelTLS": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:downloadPanelCert": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:loadLoginHistory": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "act:showLoginTimeline": {
+      "rule": "C3",
+      "where": ".e2e/actions.js（遍历每个视图，data-act / data-enter 必须在 window 上找到同名函数）"
+    },
+    "sect:security": {
+      "rule": "C4",
+      "where": ".e2e/coverage.js probeSections（点每个页签，断言选中态唯一、对应分段卡片可见、其余分段卡片隐藏）"
+    },
+    "sect:prefs": {
+      "rule": "C4",
+      "where": ".e2e/coverage.js probeSections（点每个页签，断言选中态唯一、对应分段卡片可见、其余分段卡片隐藏）"
+    },
+    "sect:notify": {
+      "rule": "C4",
+      "where": ".e2e/coverage.js probeSections（点每个页签，断言选中态唯一、对应分段卡片可见、其余分段卡片隐藏）"
+    },
+    "sect:debug": {
+      "rule": "C4",
+      "where": ".e2e/coverage.js probeSections（点每个页签，断言选中态唯一、对应分段卡片可见、其余分段卡片隐藏）"
+    },
+    "label[新管理员用户名]": {
+      "rule": "C5",
+      "where": ".e2e/coverage.js probeFormNames（可见输入控件必须有 aria-label / label[for] 指向自己 / 祖先 label 带字；label[for] 不许悬空）"
+    },
+    "id:adm_user": {
+      "rule": "C5",
+      "where": ".e2e/coverage.js probeFormNames（可见输入控件必须有 aria-label / label[for] 指向自己 / 祖先 label 带字；label[for] 不许悬空）"
+    },
+    "label[角色]": {
+      "rule": "C5",
+      "where": ".e2e/coverage.js probeFormNames（可见输入控件必须有 aria-label / label[for] 指向自己 / 祖先 label 带字；label[for] 不许悬空）"
+    },
+    "id:adm_role": {
+      "rule": "C5",
+      "where": ".e2e/coverage.js probeFormNames（可见输入控件必须有 aria-label / label[for] 指向自己 / 祖先 label 带字；label[for] 不许悬空）"
+    },
+    "id:adm_pass": {
+      "rule": "C5",
+      "where": ".e2e/coverage.js probeFormNames（可见输入控件必须有 aria-label / label[for] 指向自己 / 祖先 label 带字；label[for] 不许悬空）"
+    },
+    "id:me_old": {
+      "rule": "C5",
+      "where": ".e2e/coverage.js probeFormNames（可见输入控件必须有 aria-label / label[for] 指向自己 / 祖先 label 带字；label[for] 不许悬空）"
+    },
+    "label[新密码]": {
+      "rule": "C5",
+      "where": ".e2e/coverage.js probeFormNames（可见输入控件必须有 aria-label / label[for] 指向自己 / 祖先 label 带字；label[for] 不许悬空）"
+    },
+    "id:me_new": {
+      "rule": "C5",
+      "where": ".e2e/coverage.js probeFormNames（可见输入控件必须有 aria-label / label[for] 指向自己 / 祖先 label 带字；label[for] 不许悬空）"
+    },
+    "id:me_role_badge": {
+      "rule": "C5",
+      "where": ".e2e/coverage.js probeFormNames（可见输入控件必须有 aria-label / label[for] 指向自己 / 祖先 label 带字；label[for] 不许悬空）"
+    },
+    "label[初始密码]": {
+      "rule": "L1",
+      "where": ".e2e/layout-check.js L1/L3（label[for] 必须指向真实表单控件，且文字左缘对控件外框 ±1px）"
+    },
+    "label[原密码]": {
+      "rule": "L1",
+      "where": ".e2e/layout-check.js L1/L3（label[for] 必须指向真实表单控件，且文字左缘对控件外框 ±1px）"
+    },
+    "button.qh[]": {
+      "rule": "L9",
+      "where": ".e2e/layout-check.js L9/L10（与说明对象中心差 ≤4px；悬停与聚焦都出气泡；气泡不盖住按钮）"
+    },
+    "span.b-idle.badge[已开启]": {
+      "rule": "L4",
+      "where": ".e2e/layout-check.js L4（语义色表：已开启 = b-idle；表外文案即违规）"
+    },
+    "span.b-idle.badge[正常]": {
+      "rule": "L4",
+      "where": ".e2e/layout-check.js L4（语义色表：正常 = b-idle；表外文案即违规）"
+    },
+    "span.b-warn.badge[未开启]": {
+      "rule": "L4",
+      "where": ".e2e/layout-check.js L4（语义色表：未开启 = b-warn；表外文案即违规）"
+    },
+    "span.b-idle.badge[已禁用]": {
+      "rule": "L4",
+      "where": ".e2e/layout-check.js L4（语义色表：已禁用 = b-idle；表外文案即违规）"
+    },
+    "span.b-ok.badge[本机]": {
+      "rule": "L4",
+      "where": ".e2e/layout-check.js L4（语义色表：本机 = b-ok；表外文案即违规）"
+    },
+    "id:tls_state": {
+      "rule": "L4",
+      "where": ".e2e/layout-check.js L4（语义色表：演示 = b-idle；本徽标是代码写入，类与文案一起判）"
+    },
+    "span.b-ok.badge[3]": {
+      "rule": "L7",
+      "where": ".e2e/layout-check.js L7/L8（所在列表头非空、「成功 / 失败」两枚之间有 ≥4px 分隔）"
+    },
+    "span.b-warn.badge[1]": {
+      "rule": "L7",
+      "where": ".e2e/layout-check.js L7/L8（所在列表头非空、「成功 / 失败」两枚之间有 ≥4px 分隔）"
+    },
+    "span.b-ok.badge[2]": {
+      "rule": "L7",
+      "where": ".e2e/layout-check.js L7/L8（所在列表头非空、「成功 / 失败」两枚之间有 ≥4px 分隔）"
+    },
+    "span.b-warn.badge[5]": {
+      "rule": "L7",
+      "where": ".e2e/layout-check.js L7/L8（所在列表头非空、「成功 / 失败」两枚之间有 ≥4px 分隔）"
+    },
+    "span.b-idle.badge[0]": {
+      "rule": "L7",
+      "where": ".e2e/layout-check.js L7/L8（所在列表头非空；两枚之间有 ≥4px 分隔；0 次成功用中性面不用 b-ok）"
+    }
+  }
+}
