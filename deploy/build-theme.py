@@ -45,8 +45,10 @@ SCHEMES = [
          dark=dict(bg="#0d1016", side="#11151c", card="#151a22", text="#e6eaf0",
                    muted="#8b94a3", line="#232a34", hover="#1b222c",
                    acc="#5b9cf8", acc2="#2f6fd0", acc_text="#7cabf9", on_acc="#0b1017",
+                   # 2026-12-24：chart_down 原是 #2fca7f，与 ok 逐字节同值——
+                   # 图表下行线与「成功」分不开，方案卡上的第 3/4 枚色点也长得一样。
                    ok="#2fca7f", err="#f06a6a", warn="#eab308",
-                   chart_3="#2dd4bf", chart_down="#2fca7f", chart_4="#fbbf24")),
+                   chart_3="#2dd4bf", chart_down="#86efac", chart_4="#fbbf24")),
     dict(id="indigo", name="靛夜",
          light=dict(bg="#f5f6fd", side="#ffffff", card="#ffffff", text="#191c2e",
                     muted="#6b7194", line="#e4e7f5", hover="#eef0fb",
@@ -63,12 +65,15 @@ SCHEMES = [
                     muted="#5f7d6b", line="#dcebe2", hover="#e9f4ee",
                     acc="#16a34a", acc2="#65a30d", acc_text="#15803d", on_acc="#ffffff",
                     ok="#15803d", err="#c2410c", warn="#a16207",
-                    chart_down="#65a30d", chart_4="#d97706"),
+                    # 2026-12-24：chart_down 原是 #65a30d，与 acc2 同值，卡上两枚点同色。
+                    chart_down="#84cc16", chart_4="#d97706"),
          dark=dict(bg="#0a120e", side="#0f1a14", card="#111e17", text="#e3ece5",
                    muted="#83a08d", line="#1e3228", hover="#17271e",
                    acc="#34d399", acc2="#a3e635", acc_text="#5fe0b0", on_acc="#0a120e",
-                   ok="#34d399", err="#fb7185", warn="#facc15",
-                   chart_down="#a3e635", chart_4="#fbbf24")),
+                   # 2026-12-24：原来 ok==acc(#34d399)、chart_down==acc2(#a3e635)，
+                   # 深色森林的 5 枚色点实际只剩两种绿。
+                   ok="#7ee787", err="#fb7185", warn="#facc15",
+                   chart_down="#84cc16", chart_4="#fbbf24")),
     dict(id="rose", name="玫瑰",
          light=dict(bg="#fdf5f7", side="#ffffff", card="#ffffff", text="#2b1620",
                     muted="#8a6a76", line="#f2dfe5", hover="#fbebef",
