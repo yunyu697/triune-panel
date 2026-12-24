@@ -22,13 +22,17 @@
  * R12 色彩方案卡的色点：同一网格每卡同数，且两两 sRGB 距离 ≥ 24——缩略到两枚同色，
  *    读到的是「画错了」而不是「这套配色」。7 套方案 × 明暗 = 14 张卡逐张判。
  * R13 同一张浮层里的分段控件等高：四个段控是同一个东西的四次出现，差 > 1px 即红。
+ * R14 选中得看得出来，且同一张浮层里只讲一种语言：卡片选中若底色、边框、投影三样
+ *    全都没差，就是「点了没反应」；段控用填充时卡片也必须用填充，否则两套语言。
+ * R15 圆角档位要真的作用到浮层里的卡片：切「方直 / 柔和」后卡片圆角一模一样，
+ *    说明那根轴对这块内容没生效（原来 .scheme 写死 10px）。
  *
  * 用法：
  *   node .e2e/controls-fit.js                   # 自建临时后端，4 皮肤 × 亮暗 × 1440/390
  *   AUDIT_BASE=http://127.0.0.1:28089/ AUDIT_PASS='...' node .e2e/controls-fit.js
  *   node .e2e/controls-fit.js --vp=1440 --skin=m3 --mode=dark
  *   node .e2e/controls-fit.js --gate            # 有违规即退出 1
- *   node .e2e/controls-fit.js --self-test       # 注入十九处破坏，十三条判据都必须红
+ *   node .e2e/controls-fit.js --self-test       # 注入二十一处破坏，十五条判据都必须红
  */
 const { launch } = require("./browser");
 const fs = require("fs");
@@ -88,7 +92,7 @@ const measure = async (spec) => {
     return { l, t, r, b, empty: l === Infinity };
   };
 
-  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], indicator: [], pop: [], tip: [], dot: [], segH: [] };
+  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], indicator: [], pop: [], tip: [], dot: [], segH: [], rad: [] };
 
   /* R7 —— 卡头与卡内容同轴，只判 .ap-log-h 这一族（「标题条 + 下面一叠内容」的卡）。
      标题条的文本左边缘，必须与卡内第一块内容的文本左边缘落在同一条竖轴上。三套骨架
@@ -481,6 +485,58 @@ const measure = async (spec) => {
         out.segH.push({ ...tag, kind: "段控等高", got: hs.join("/"), want: "同一浮层内等高（±1）" });
       }
     }
+    /* R14 —— 选中要看得到，且同一张浮层只讲一种语言。
+       两件事分两步判：
+       (a) 卡片选中与未选中之间，底色 / 边框 / 投影三样全都没差 → 用户点完看不出选了哪张；
+       (b) 段控的选中是强调色打底（填充），卡片却只画细边框 → 同一浮层两套「选中」说法。
+       底色要穿过 color-mix() 的 color(srgb …) 形式，透明算没有填充。 */
+    const rgb255 = s => {
+      const t = String(s || "");
+      if (!t || /^transparent$/.test(t)) return null;
+      const n = t.match(/-?[\d.]+/g);
+      if (!n || n.length < 3) return null;
+      if (/rgba?\(/.test(t) && n.length >= 4 && Number(n[3]) === 0) return null;
+      let v = n.slice(0, 3).map(Number);
+      if (v.every(x => x <= 1) && !/rgba?\(/.test(t)) v = v.map(x => x * 255);
+      return v;
+    };
+    const dist = (a, b) => (a && b) ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) : 0;
+    const cards = [...pop.querySelectorAll(".scheme")].filter(vis);
+    const onCard = cards.find(c => c.classList.contains("on"));
+    const offCard = cards.find(c => !c.classList.contains("on"));
+    if (onCard && offCard) {
+      const co = getComputedStyle(onCard), cf = getComputedStyle(offCard);
+      const bgD = dist(rgb255(co.backgroundColor), rgb255(cf.backgroundColor));
+      const bcD = dist(rgb255(co.borderTopColor), rgb255(cf.borderTopColor));
+      const shD = (co.boxShadow !== cf.boxShadow) ? 1 : 0;
+      if (bgD < 6 && bcD < 20 && !shD) {
+        out.rad.push({ ...tag, kind: "卡片选中可辨", got: `底 ${bgD.toFixed(0)} 框 ${bcD.toFixed(0)} 投 同`, want: "底色差 ≥6 / 边框差 ≥20 / 投影不同，至少一样" });
+      }
+      const segOn = [...pop.querySelectorAll(".mode-seg button.on")].filter(vis)[0];
+      const segOff = [...pop.querySelectorAll(".mode-seg button:not(.on)")].filter(vis)[0];
+      if (segOn && segOff) {
+        const so = getComputedStyle(segOn), sf = getComputedStyle(segOff);
+        const segD = dist(rgb255(so.backgroundColor), rgb255(sf.backgroundColor));
+        const segFill = rgb255(so.backgroundColor) !== null && segD >= 10;
+        if (segFill && bgD < 6) {
+          out.rad.push({ ...tag, kind: "选中语言同族", got: `段控填 ${segD.toFixed(0)} / 卡片填 ${bgD.toFixed(0)}`, want: "段控用填充时卡片也用填充" });
+        }
+      }
+    }
+    /* R15 —— 圆角档位要真的作用到卡片上。
+       临时把 data-radius 切到另一档再量同一张卡：一模一样即红，说明这块内容是死值。
+       量完立刻恢复，不影响后面的判据。 */
+    if (cards.length) {
+      const root = document.documentElement;
+      const before = cards.map(c => getComputedStyle(c).borderTopLeftRadius);
+      const prevRad = root.getAttribute("data-radius");
+      root.setAttribute("data-radius", prevRad === "sharp" ? "soft" : "sharp");
+      const after = cards.map(c => getComputedStyle(c).borderTopLeftRadius);
+      if (prevRad === null) root.removeAttribute("data-radius"); else root.setAttribute("data-radius", prevRad);
+      if (before.every((v, i) => v === after[i])) {
+        out.rad.push({ ...tag, kind: "圆角跟轴", got: `${before[0]} 两档一样`, want: "切圆角档位后卡片圆角必须变" });
+      }
+    }
     if (!wasOpen) { trig.click(); await new Promise(r => setTimeout(r, 60)); }
   }
 
@@ -626,7 +682,7 @@ function cleanupServer() {
   await setupServer();
   const b = await launch();
   const report = [];
-  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0, badFamily = 0, badInd = 0, badPop = 0, badTip = 0, badDot = 0, badSegH = 0;
+  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0, badFamily = 0, badInd = 0, badPop = 0, badTip = 0, badDot = 0, badSegH = 0, badRad = 0;
 
   for (const vp of vps) {
     for (const skin of skins) {
@@ -681,7 +737,13 @@ function cleanupServer() {
             /* 第十九处：把三个轴的段控容器压矮（R13 的注入点）——正是 base 皮肤
                「亮暗段 42、皮肤/密度/圆角 38.4」那一列阶梯。压容器而不是按钮：
                三套皮肤给 .mode-seg 写了固定 height，压按钮改不动容器。 */
-            '.axis-seg{height:34px !important}' });
+            '.axis-seg{height:34px !important}' +
+            /* 第二十处：让方案卡的选中只剩「换了个边框色」以外什么都没有（R14 的注入点）——
+               底色、边框、投影三样全无差，正是 v3.5.1 及以前 M3 里选完看不出哪张的样子。 */
+            '.scheme.on{background:var(--card) !important;border-color:var(--line) !important;box-shadow:none !important}' +
+            /* 第二十一处：把方案卡圆角写死（R15 的注入点）——圆角档位对这块内容不生效，
+               正是 v3.5.1 及以前 .scheme 固定 10px 的样子。 */
+            '.scheme{border-radius:10px !important}' });
           /* 第十五处：浮层入口带原生 title（R11 的注入点）——那个黑框必然压在浮层内容上。 */
           await page.evaluate(() => { const t = document.getElementById("themeBtn"); if (t) t.setAttribute("title", "主题外观"); });
           /* 第十六处：同轨兄弟留着与 aria-label 逐字相同的 title（R11b 的注入点）——
@@ -699,7 +761,7 @@ function cleanupServer() {
         }
 
         const views = await page.evaluate(() => [...document.querySelectorAll(".side [data-v]")].map(e => e.dataset.v));
-        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], ind = [], pop = [], tip = [], dot = [], segH = [];
+        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], ind = [], pop = [], tip = [], dot = [], segH = [], rad = [];
         /* 浮层判据跟页面无关，11 个视图各跑一遍会重复报同一条：按 kind+对象+读数去重。 */
         const popSeen = new Set(), tipSeen = new Set();
         for (const v of views) {
@@ -727,6 +789,10 @@ function cleanupServer() {
           for (const x of r.segH) {
             const k = x.kind + "|" + x.v + "|" + x.got;
             if (!popSeen.has(k)) { popSeen.add(k); segH.push({ view: v, ...x }); }
+          }
+          for (const x of r.rad) {
+            const k = x.kind + "|" + x.v + "|" + x.got;
+            if (!popSeen.has(k)) { popSeen.add(k); rad.push({ view: v, ...x }); }
           }
 
           /* R6 —— 临时层不压常驻控件。
@@ -812,9 +878,9 @@ function cleanupServer() {
         }
 
         badFit += fit.length; badPeer += peer.length; badEmpty += empty.length; badSeg += segStale.length; badToast += toastHits.length; badAxis += axis.length; badFamily += family.length; badInd += ind.length;
-        badPop += pop.length; badTip += tip.length; badDot += dot.length; badSegH += segH.length;
-        report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale, toastHits, axis, family, ind, pop, tip, dot, segH });
-        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 色点 ${dot.length} 段控 ${segH.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
+        badPop += pop.length; badTip += tip.length; badDot += dot.length; badSegH += segH.length; badRad += rad.length;
+        report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale, toastHits, axis, family, ind, pop, tip, dot, segH, rad });
+        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 色点 ${dot.length} 段控 ${segH.length} 选中 ${rad.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
         for (const f of fit.slice(0, 8)) console.log(`   ✗ R1 ${f.view} ${f.cls}「${f.text}」 box=${f.box} over=${JSON.stringify(f.over)}`);
         for (const p of peer.slice(0, 4)) console.log(`   ✗ R2 ${p.view} ${p.group} row@${p.top} heights=${JSON.stringify(p.heights)}`);
         for (const e of empty.slice(0, 4)) console.log(`   ✗ R4 ${e.view} ${e.table}「${e.text}」还摆着表头`);
@@ -827,17 +893,18 @@ function cleanupServer() {
         for (const t of tip.slice(0, 4)) console.log(`   ✗ R11 ${t.view} ${t.cls}${t.v ? "#" + t.v : ""} ${t.kind}：${t.got}，要求 ${t.want}`);
         for (const d of dot.slice(0, 5)) console.log(`   ✗ R12 ${d.view} ${d.cls}${d.v ? "#" + d.v : ""} ${d.kind}：${d.got}，要求 ${d.want}`);
         for (const g of segH.slice(0, 3)) console.log(`   ✗ R13 ${g.view} ${g.cls}${g.v ? "#" + g.v : ""} ${g.kind}：${g.got}，要求 ${g.want}`);
+        for (const g of rad.slice(0, 3)) console.log(`   ✗ R14/R15 ${g.view} ${g.cls}${g.v ? "#" + g.v : ""} ${g.kind}：${g.got}，要求 ${g.want}`);
         if (focus.onQh || focus.popOn) console.log(`   ✗ R3 首焦点 ${focus.ae} pop=${focus.popOn}`);
         await page.close();
       }
     }
   }
 
-  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH}`);
+  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15 ${badRad}`);
   fs.writeFileSync("/tmp/controls-fit.json", JSON.stringify(report, null, 1));
   await b.close();
   cleanupServer();
-  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badInd + badPop + badTip + badDot + badSegH;
+  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badInd + badPop + badTip + badDot + badSegH + badRad;
   if (SELFTEST) {
     /* 每条必须**各自**有命中：只红一条的自证等于另外几条是瞎的（这个坑本项目踩过）。 */
     const miss = [];
@@ -854,11 +921,12 @@ function cleanupServer() {
     if (!badTip) miss.push("R11");
     if (!badDot) miss.push("R12");
     if (!badSegH) miss.push("R13");
+    if (!badRad) miss.push("R14/R15");
     if (miss.length) {
       console.log(`反证失败：注入后 ${miss.join("/")} 仍然全绿 —— 那几条判据是瞎的`);
       process.exit(2);
     }
-    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH}，十三条都能红`);
+    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15 ${badRad}，十五条都能红`);
     process.exit(0);
   }
   /* 绿了也要显式退出：留下的 Playwright / 服务句柄会让 node 一直挂着。 */

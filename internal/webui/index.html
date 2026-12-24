@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.5.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.5.2 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -1600,11 +1600,24 @@ html[data-skin="ant"] .upd-acts .btn.rb{min-width:57px}
 .schemes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 /* 宽浮层：皮肤四项并排，配色卡四列；窄屏再退回两列（见下方媒体查询）。 */
 .tpop .schemes{grid-template-columns:repeat(4,1fr)}
-.scheme{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px;cursor:pointer;
+/* 卡片圆角必须走半径轴：原来写死 10px，切「方直 / 柔和」时七张方案卡一动不动，
+   用户以为那根轴没生效。--r-lg 是各皮肤自己的卡片圆角，再乘用户级 --shape-f。 */
+.scheme{border:1px solid var(--line);background:var(--card);border-radius:var(--r-lg);padding:6px;cursor:pointer;
   font:inherit;text-align:left;transition:border-color var(--t-fast),box-shadow var(--t-fast),transform var(--t-fast)}
 .scheme:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
 .scheme.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-soft)}
-.scheme .prev{display:block;height:40px;border-radius:7px;position:relative;overflow:hidden;border:1px solid rgba(128,128,128,.18)}
+/* M3 的选中语言是「填充」：同浮层的段控、导航轨都是强调色打底。
+   方案卡原来只给 1px 边框 + 2px 淡光环，在 M3 里比段控弱一档，选完看不出
+   哪张是当前的。这里补 secondary container 填充，并把 hover 从「抬起来 +
+   投影」换成 M3 的 state layer（M3 不做位移）。
+   底色用 acc 12% 自混，不用 --m3-surf-2：那个是容器层的中性墨 4%，
+   填上去是一块灰底，跟「我选了这套配色」不是一件事。 */
+html[data-skin="m3"] .scheme:not(.on):hover{transform:none;box-shadow:none;background:var(--m3-surf-2)}
+html[data-skin="m3"] .scheme.on{background:color-mix(in srgb,var(--acc) 12%,var(--card));box-shadow:none}
+html[data-skin="m3"] .scheme.on .nm .chk{color:var(--acc)}
+/* 缩略图是卡里的一个窗，圆角按卡的 0.7 倍走同一根轴；里面那些假界面色块
+   （p-card / p-btn / p-ln）是示意图形，保持小圆角，不跟轴。 */
+.scheme .prev{display:block;height:40px;border-radius:calc(var(--r-lg) * .7);position:relative;overflow:hidden;border:1px solid rgba(128,128,128,.18)}
 .scheme .prev i{position:absolute;display:block}
 /* 迷你界面：左侧栏 + 卡片 + 强调色按钮，用真实变量画，配色一眼能认出来 */
 .scheme .prev .p-side{left:0;top:0;bottom:0;width:15px;border-right-width:1px;border-right-style:solid}
