@@ -17,6 +17,10 @@
  * R10 浮层与它的入口：不出视口、不压触发器所在的导航栏、展开态与同排兄弟可区分、
  *    同组只留一块强调底。浮层会自己点开再关上，量的是打开后的真实位置与状态。
  * R10e 展开态那块底得是强调底：中性灰不算（「点完鼠标就在钮上」，hover 会盖掉它）。
+ * R9 的对象族（v3.5.5 补齐）：轨道的当前项、底部动作排的当前项，**以及窄屏底栏的选中项**；
+ *    声明了图标垫的皮肤（--st-ind-r > 0）里，任何当前项都不许拿整项底色顶替垫。
+ * R10f 点亮态的底不许被悬停改掉：当前项与已展开的触发器，挪开光标与悬停时必须同色
+ *    （v3.5.5 的现症：M3 的 .on 特异性低于本皮肤 :hover，点完偏好蓝底变 8% 中性灰）。
  * R11 入口不带原生 title：浮层触发器与同轨兄弟一律算——那个 tooltip 不受控，
  *    锚点就在浮层旁边，必然压在内容上；与 aria-label 逐字相同的 title 更是纯复读。
  * R12 色彩方案卡的色点：同一网格每卡同数，且两两 sRGB 距离 ≥ 24——缩略到两枚同色，
@@ -33,7 +37,7 @@
  *   AUDIT_BASE=http://127.0.0.1:28089/ AUDIT_PASS='...' node .e2e/controls-fit.js
  *   node .e2e/controls-fit.js --vp=1440 --skin=m3 --mode=dark
  *   node .e2e/controls-fit.js --gate            # 有违规即退出 1
- *   node .e2e/controls-fit.js --self-test       # 注入二十四处破坏，十八条判据都必须红
+ *   node .e2e/controls-fit.js --self-test       # 注入二十六处破坏，十八条判据都必须红
  */
 const { launch } = require("./browser");
 const fs = require("fs");
@@ -350,7 +354,11 @@ const measure = async (spec) => {
      高亮框比图标高 10–11px、下沿切在图标腰上。交付截图里一眼就看得见，判据一条都没红。
      量法：读伪元素自己的 left/top/width/height（transform 里的平移要算进去），
      比它与图标盒的中心；再要求药丸整块落在项盒内、且不压住标签。 */
-  for (const it of document.querySelectorAll("#nav .nav-item.on, .side-foot button.on, .side-foot a.on")) {
+  /* 对象族（v3.5.5 补齐）：轨道的当前项、底部动作排的当前项，**以及窄屏底栏的选中项**。
+     前一版只取 #nav 与 .side-foot，390 的 .mnav-item.on 不在族里——底栏把 --acc-soft
+     刷在整项上（垫子从图标盖到标签），R9 一条都没看见。 */
+  const indR = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--st-ind-r")) || 0;
+  for (const it of document.querySelectorAll("#nav .nav-item.on, .side-foot button.on, .side-foot a.on, #navMobile .mnav-item.on")) {
     if (!vis(it)) continue;
     const pill = (() => {
       for (const pe of ["::after", "::before"]) {
@@ -368,13 +376,29 @@ const measure = async (spec) => {
       }
       return null;
     })();
-    if (!pill) continue;
+    const tag = { group: "indicator", cls: sig(it), v: it.dataset.v || null };
+    if (!pill) {
+      /* 这套皮肤在轨道上用了图标垫（--st-ind-r > 0），当前项就必须一律用垫表达。
+         390 的底栏原先走整项底色：垫子从图标一直盖到「入站」两个字，同一套皮肤里
+         两套「被选中」的写法。整项着色在别的皮肤里是对的（它们没有垫），所以只在
+         声明了垫的皮肤里判，避免把 base/hig/ant 的整行选中判成缺陷。
+
+         只判「带文字的项」。底部动作排那三枚是无标签的图标钮，它们自己就是 40×40 的
+         圆底——底色本身就是指示器，没有「盖到标签」这回事（全矩阵第一次跑就报了 4 处
+         `.foot-btn#settings`，全是灯蛾：判据比缺陷宽）。 */
+      const hasLabel = [...it.querySelectorAll("span")].some(sp => vis(sp) && sp.textContent.trim());
+      const bg = getComputedStyle(it).backgroundColor;
+      const lit = bg && bg !== "transparent" && !/,\s*0\)$/.test(bg);
+      if (indR > 0 && lit && hasLabel) {
+        out.indicator.push({ ...tag, kind: "载体", got: "整项底色 " + bg, want: "图标垫（这套皮肤 --st-ind-r=" + indR + "px）" });
+      }
+      continue;
+    }
     const svg = it.querySelector("svg");
     if (!svg || !vis(svg)) continue;
     const s = svg.getBoundingClientRect(), q = it.getBoundingClientRect();
     const dx = pill.cx - (s.left + s.right) / 2, dy = pill.cy - (s.top + s.bottom) / 2;
     const label = [...it.querySelectorAll("span")].find(sp => vis(sp) && sp.textContent.trim());
-    const tag = { group: "indicator", cls: sig(it), v: it.dataset.v || null };
     if (Math.abs(dx) > TOL || Math.abs(dy) > TOL) {
       out.indicator.push({ ...tag, kind: "同轴", got: "偏 x" + Math.round(dx) + "/y" + Math.round(dy) + "px", want: "与图标同心" });
     } else if (pill.t < q.top - TOL || pill.bottom > q.bottom + TOL) {
@@ -841,7 +865,14 @@ function cleanupServer() {
                正是用户看到的「同一列里图标风格混着来」。 */
             '#nav .nav-item[data-v="traffic"]{--ico-fill:1!important;--ico-sw:0!important}' +
             /* 第二十四处：给一列里某一项换个间距（R18 的注入点）——节奏不齐。 */
-            '#nav .nav-item[data-v="inbounds"]{margin-bottom:9px!important}' });
+            '#nav .nav-item[data-v="inbounds"]{margin-bottom:9px!important}' +
+            /* 第二十五处：让窄屏底栏的选中项回落到「整项底色」（R9 载体的注入点）——
+               正是 v3.5.4 及以前 M3 断栏的样子：垫子从图标一直盖到标签。 */
+            '#navMobile .mnav-item.on{background:var(--acc-soft) !important}' +
+            '#navMobile .mnav-item.on::after{content:none !important}' +
+            /* 第二十六处：点亮态一悬停就掉色（R10f 的注入点）——正是 M3 `.on` 特异性
+               低于本皮肤 :hover、点完蓝底变 8% 中性灰的样子。 */
+            '#nav .nav-item.on:hover,#navMobile .mnav-item.on:hover,.side-foot .foot-btn.on:hover{background:rgb(136,136,136) !important}' });
           /* 第十五处：浮层入口带原生 title（R11 的注入点）——那个黑框必然压在浮层内容上。 */
           await page.evaluate(() => { const t = document.getElementById("themeBtn"); if (t) t.setAttribute("title", "主题外观"); });
           /* 第十六处：同轨兄弟留着与 aria-label 逐字相同的 title（R11b 的注入点）——
@@ -922,6 +953,42 @@ function cleanupServer() {
             return out;
           });
           if (hit.length) toastHits.push({ view: v, hit });
+        }
+
+        /* R10f —— 悬停不许把已经点亮的底色顶成中性灰。
+           对象族（v3.5.5 补齐）：「当前项」与「已展开的触发器」——这两族都是**已经亮着**的
+           控件，而用户点完，光标就停在它上面，所以「亮着 + 悬停」才是它们最常见的样子。
+           判法：光标挪到中性点读一次底色，悬停再读一次，两次必须同色。
+           v3.5.5 的现症：M3 的 `.side-tools .foot-btn.on` 特异性 (0,3,1) 低于本皮肤自己的
+           `:hover` (0,4,1)，点完「偏好」蓝底当场变 8% 中性灰——底色还在、色相没了；
+           另三套皮肤两次同色。R10c 只判「与常态兄弟不同」、R10d 只数「有几块底」、
+           R10e 只判 aria-expanded 那个触发器，三条都照样绿。 */
+        {
+          const litSel = '#nav .nav-item.on, #navMobile .mnav-item.on, .side-foot .foot-btn.on';
+          const neutral = [Math.round(vp.w / 2), Math.round(vp.h / 2)];
+          /* 必须真进那两个视图再量：视图循环结束时停在最后一个视图（.side 里 data-v 的
+             末项），那个视图在轨道的当前项与底栏的当前项里都可能不存在——此时两族都取不到
+             对象，这条判据就成了空判。当前位置 = 目的地（概览）+ 底部动作（偏好）两态。 */
+          for (const lv of ["overview", "settings"]) {
+            await page.evaluate(x => { try { goto(x, null, false); } catch (e) {} }, lv);
+            await page.waitForTimeout(420);
+            const n = await page.locator(litSel).count();
+            for (let i = 0; i < n; i++) {
+              const loc = page.locator(litSel).nth(i);
+              if (!(await loc.isVisible())) continue;
+              const name = await loc.evaluate(e => (e.dataset.v || e.id || e.getAttribute("aria-label") || "当前项").toString().slice(0, 16));
+              await page.mouse.move(neutral[0], neutral[1]);
+              await page.waitForTimeout(200);
+              const rest = await loc.evaluate(e => getComputedStyle(e).backgroundColor);
+              await loc.hover();
+              await page.waitForTimeout(280);
+              const hov = await loc.evaluate(e => getComputedStyle(e).backgroundColor);
+              if (rest !== hov) {
+                pop.push({ view: lv + "/hover", group: "lit", cls: name, v: name, kind: "悬停改底色", got: rest + " → " + hov, want: "点亮态的底色不随悬停改变" });
+              }
+            }
+            await page.mouse.move(neutral[0], neutral[1]);
+          }
         }
 
         /* R3 —— 浮层首焦点 */

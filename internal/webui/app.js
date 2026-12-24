@@ -542,7 +542,6 @@ function goto(v, sect, animate = true) {
   labelize();
   $("pageTitle").textContent = TITLES[v];
   $("pageSub").textContent = SUBS[v] || "";
-  dedupeCmdbar();
   loadAll();
   if (v === "overview") {
     setTimeout(loadOverview, 30);
@@ -1168,29 +1167,9 @@ function trapTab(e){
   return true;   // 在圈内，放行
 }
 document.addEventListener("keydown", e => { trapTab(e); }, true);
-/* 顶栏那两枚常驻快捷动作（新增入站 / 生成配置）在页面里往往已经有同一个入口：
-   入站页的卡头就有一枚「+ 新增入站」，概览的快捷卡也有一枚。同屏两个同名按钮，
-   用户会以为其中一个能带出不一样的结果。这里按「同动作 + 同参数」在当页找孪生，
-   找到就把顶栏那枚藏起来（页面内的那个更贴近上下文，留着它）。 */
-function dedupeCmdbar() {
-  const bar = document.querySelector("#cmdbar .cmd-quick");
-  if (!bar) return;
-  const view = document.getElementById("v-" + CURRENT);
-  bar.querySelectorAll("button").forEach(b => {
-    b.hidden = false;
-    if (!view) return;
-    const act = b.dataset.act || "", args = b.dataset.args || "";
-    if (!act) return;
-    const twin = [...view.querySelectorAll("button,a")].some(x => {
-      if ((x.dataset.act || "") !== act) return false;
-      if ((x.dataset.args || "") !== args) return false;
-      if (x.closest(".hide")) return false;
-      const r = x.getBoundingClientRect();
-      return r.width > 0 && r.height > 0;
-    });
-    if (twin) b.hidden = true;
-  });
-}
+/* 顶栏那两枚常驻快捷动作（新增入站 / 生成配置）已在 v3.4.4「去掉与页内重复的入口」
+   时从 DOM 里删掉，跟着走的 dedupeCmdbar() 从那一刻起每次都 `querySelector` 取到 null
+   直接早退——留着它只会让后来的人以为「顶栏还做着一层去重」。v3.5.5 一并删掉。 */
 /* 弹窗开着时锁住页面滚动。窄屏是文档滚动，不锁的话手指在遮罩上一拖，
    背后的页面跟着滑，看着像整页在抖。按 DOM 现状重算而不做计数——
    计数一旦漏减就会把页面永久锁死，那是比不锁严重得多的故障。 */

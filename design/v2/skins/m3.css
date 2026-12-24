@@ -498,8 +498,21 @@ html[data-skin="m3"] .la-feature .la-note{font-size:11px;line-height:1.5;color:c
   /* 窄屏底部导航的图标语义跟 rail 一致：未选中描边、选中填充。
      M3 整皮肤是 --ico-fill:1（卡片与顶栏的填充字形要它），rail 早就收回了，
      底部导航漏收——390 档五项全是实心，读起来像「五个都是当前页」。 */
-  html[data-skin="m3"] .mnav-item{--ico-fill:0;--ico-sw:2;border-radius:999px;padding:5px 2px}
-  html[data-skin="m3"] .mnav-item.on{--ico-fill:1;--ico-sw:0;background:var(--acc-soft)}
+  html[data-skin="m3"] .mnav-item{--ico-fill:0;--ico-sw:2;position:relative}
+  /* 选中垫只包图标，不包标签（v3.5.5）。原先 `.on` 直接把 --acc-soft 刷在整项上，
+     垫子从图标一直盖到「入站」这两个字——M3 的 nav bar 是「图标背后一块药丸、
+     标签在药丸外面」，整项着色读起来像「这一格被选中成一块牌子」。
+     垫子用绝对定位、只占图标那一格的高度：底栏是内容撑高的，往项里塞 32 高的槽
+     会把整条底栏顶高 8px（R5 稿机差异当场报 69.375 / 61.1875）。这里不参与布局，
+     尺寸按「图标 18 + 上下各 3」取 24 高、48 宽，中心与图标同心、下沿停在标签之上。 */
+  html[data-skin="m3"] .mnav-item svg{position:relative;z-index:1}
+  html[data-skin="m3"] .mnav-item span{position:relative;z-index:1}
+  html[data-skin="m3"] .mnav-item.on{--ico-fill:1;--ico-sw:0}
+  html[data-skin="m3"] .mnav-item.on::after{
+    content:"";position:absolute;left:50%;top:1px;transform:translateX(-50%);
+    width:48px;max-width:calc(100% - 4px);height:24px;border-radius:min(var(--st-ind-r),12px);
+    background:var(--acc-soft);z-index:0;
+  }
 }
 @media (max-width:760px){
   /* 卡片矮于视口时要居中，高于视口时从顶部开始（margin:auto 两态兼顾）；
@@ -726,6 +739,16 @@ html[data-skin="m3"] .sel-sm{height:40px}
      跟 hover 一个样。展开态的底色必须压过自己这条 hover。 */
   html[data-skin="m3"] .side-foot .foot-btn[aria-expanded="true"]:hover,
   html[data-skin="m3"] .side-foot .foot-btn[aria-expanded="true"]{
+    background:var(--acc-soft);border-color:transparent;
+  }
+  /* 同一个坑的第二处（v3.5.5）：`[aria-expanded]` 补过了，「当前页」漏了。
+     `.side-tools .foot-btn.on` 的特异性是 (0,3,1)，本皮肤自己的 hover 是 (0,4,1)
+     又排在后面——点完「偏好」光标还停在钮上，强调底当场被 8% 中性灰顶掉：
+     底色还在、色相没了，看着就是「高亮按错了地方」。三套老皮肤这一对读出来同色，
+     只有 M3 会变（实测：base/hig/ant 悬停前后都是 rgb(222,232,246)）。
+     用 :not([data-tpop]) 收口，浮层展开时页面型入口仍要让位（v3.4.9 那条不变）。 */
+  html[data-skin="m3"]:not([data-tpop]) .side-foot .foot-btn.on,
+  html[data-skin="m3"]:not([data-tpop]) .side-foot .foot-btn.on:hover{
     background:var(--acc-soft);border-color:transparent;
   }
   html[data-skin="m3"] .side-foot{
