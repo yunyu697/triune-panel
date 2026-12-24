@@ -136,10 +136,13 @@ for (const m of block.matchAll(comboRe)) {
   combos[`${m[1]}/${m[2]}`] = vars;
 }
 const schemeIds = [...new Set(Object.keys(combos).map(k => k.split("/")[1]))].sort();
-if (schemeIds.length !== 7) fail(`期望 7 套配色，解析到 ${schemeIds.length}：${schemeIds}`);
-if (Object.keys(combos).length !== 14) fail(`期望 14 个亮暗组合，解析到 ${Object.keys(combos).length}`);
+/* v3.5.3 把配色补到 8 套（新增紫罗兰）后，这里的期望值一直停在 7，
+   稿从此重建不了——`panel.html` 冻结在 7 套那一版，任何「按稿 789 对齐」的说法
+   读到的都是过期产物。数量与名字表一起跟上，别再让稿掉队。 */
+if (schemeIds.length !== 8) fail(`期望 8 套配色，解析到 ${schemeIds.length}：${schemeIds}`);
+if (Object.keys(combos).length !== 16) fail(`期望 16 个亮暗组合，解析到 ${Object.keys(combos).length}`);
 
-const NAMES = { azure: "蔚蓝", indigo: "靛夜", forest: "森野", rose: "玫瑰", solar: "暖阳", steel: "雾蓝", ocean: "海盐" };
+const NAMES = { azure: "蔚蓝", indigo: "靛夜", forest: "森野", rose: "玫瑰", solar: "暖阳", steel: "雾蓝", ocean: "海盐", violet: "紫罗兰" };
 await writeFile(resolve(v2, "tokens/schemes.json"), JSON.stringify({
   "$comment": "从 demo.html 的 THEME 块解析而来，是验收比对的唯一色值来源；不要手改，改原版主题请跑 deploy/build-theme.py 后重新生成。",
   generatedFrom: "demo.html#THEME",

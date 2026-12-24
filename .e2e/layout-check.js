@@ -94,8 +94,14 @@ const ck = (n, want, got) => {
 
   // ---- 1.5 设置页：左栏段导航 + 内容区必须一套几何 ----
   // 分组条曾经是「左右 padding 为 0 的实色带」，玻璃层一开就成了一条通栏白带，
-  // 里面再嵌一个灰底胶囊，看着像另一个系统的顶栏。v2.7.3 起改成左侧段导航
-  // （稿 789）：左栏 180 + 24 间距 + 内容区，卡片只在内容区里排，左右缘一律对齐。
+  // 里面再嵌一个灰底胶囊，看着像另一个系统的顶栏。v2.7.3 起改成左侧段导航：
+  // 左栏 180 + 24 间距 + 内容区，卡片只在内容区里排，左右缘一律对齐。
+  //
+  // 别再拿「稿 789」当依据（v3.5.7 起）：design/v2/panel.html 是 build-preview.mjs
+  // 从 demo.html 派生出来的合成稿，行号随重建漂移，而且 demo.html 又是从
+  // index.html 生成的——用它的行号当设计依据，等于拿实现给实现作证。曾经这样
+  // 把「左栏是裸文字列」锁成约束，四套皮肤里三套就一直是错的。几何的稳定依据是
+  // 本文件这些读数与 design/DEVIATIONS.md 里登记的口径，不是合成稿的行号。
   {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.goto(URL);
@@ -110,7 +116,7 @@ const ck = (n, want, got) => {
           left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top),
           w: Math.round(b.width), radius: parseFloat(c.borderTopLeftRadius),
           padL: parseFloat(c.paddingLeft), border: parseFloat(c.borderTopWidth) || 0,
-          shadow: c.boxShadow,
+          shadow: c.boxShadow, bg: c.backgroundColor,
         };
       };
       const body = document.getElementById("set_body");
@@ -127,7 +133,7 @@ const ck = (n, want, got) => {
       };
     });
     console.log("\n-- 设置页 1440x900 --");
-    ck("左栏宽 180（稿 789）", 180, r.rail.w);
+    ck("左栏宽 180", 180, r.rail.w);
     ck("左栏与内容区间距 24", 24, r.body.left - r.rail.right);
     ck("左栏与内容区同顶", true, Math.abs(r.rail.top - r.body.top) <= 1);
     ck("内容区吃满剩余宽度（左栏+间距+内容=整块）", true,
@@ -137,9 +143,15 @@ const ck = (n, want, got) => {
     // 一行三列那种内部栅格卡不算：它们本来就该窄。这里只钉「整宽卡」。
     ck(`内容区整宽卡左右缘一致（${r.cardEdges.join(",")}）`, 1,
       r.cardEdges.filter(e => e === r.body.left + "-" + r.body.right).length);
-    ck("左栏不是胶囊壳（无描边、无圆角外壳、无内距）", true,
-      r.rail.radius === 0 && r.rail.padL === 0 && r.rail.border === 0 &&
-      (r.rail.shadow === "none" || r.rail.shadow === ""));
+    /* v3.5.7 反转（原断言是「左栏不是胶囊壳」）：左栏从来不是一列裸文字——四个字直接
+       铺在页面底上，读起来就是「页面上另开了一张表」，与卡 + 线的语言接不上。判三件
+       必须件：面（≥1px 描边，或非全透明底色——M3 只给色调面、不描边）、圆角、内距。
+       投影仍然不许有：层级靠面与线表达，不靠阴影（与浮层族的边界口径一致）。 */
+    const railFace = r.rail.border >= 1 ||
+      !/^rgba\(0,\s*0,\s*0,\s*0\)$/.test(String(r.rail.bg || ""));
+    ck("左栏是容器（有面、有圆角、有内距）", true,
+      railFace && r.rail.radius > 0 && r.rail.padL > 0);
+    ck("左栏容器不投影", true, r.rail.shadow === "none" || r.rail.shadow === "");
     await page.close();
   }
 

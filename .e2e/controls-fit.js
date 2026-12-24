@@ -681,14 +681,23 @@ const measure = async (spec) => {
       const bw = parseFloat(cs.borderTopWidth) || 0;
       const lineA = alphaOf(cs.borderTopColor);
       const hasFace = fillA >= 0.5 || (bw >= 1 && lineA >= 0.05);
-      /* 面只对 M3 判：稿 789 把这条左栏定成裸列（layout-check 的「不是胶囊壳」钉着），
-         默认 / HIG / ant 加填充或圆角会与稿冲突。M3 的二三级导航是 tonal 面，裸列在
-         这套皮肤里读不出层级——这条偏离记在 design/DEVIATIONS.md。 */
-      const wantFace = document.documentElement.getAttribute("data-skin") === "m3";
-      if (wantFace && !hasFace) {
+      /* v3.5.7 起四套皮肤都要面，不再有皮肤开关。v3.5.6 曾按「稿 789 把左栏定成裸列」
+         只对 M3 判 —— 等于把稿的一处错决定锁进判据，还让另外三套继续裸列；用户当场
+         指出「设置项左侧导航本来就应该有容器」。稿与 layout-check 已同步反转。 */
+      const radC = parseFloat(cs.borderTopLeftRadius) || 0;
+      const padL = parseFloat(cs.paddingLeft) || 0;
+      if (!hasFace) {
         out.sect.push({ group: "sect", cls: "#set_sect_seg", kind: "面",
           got: "底 " + cs.backgroundColor + " / 边 " + bw + "px " + cs.borderTopColor,
-          want: "M3 的容器要有可见填充，或 ≥1px 可见描边" });
+          want: "容器要有可见填充（alpha ≥ .5），或 ≥1px 可见描边" });
+      }
+      if (radC <= 0) {
+        out.sect.push({ group: "sect", cls: "#set_sect_seg", kind: "圆角",
+          got: radC + "px", want: "> 0（跟各自皮肤的形状轴）" });
+      }
+      if (padL <= 0) {
+        out.sect.push({ group: "sect", cls: "#set_sect_seg", kind: "内距",
+          got: padL + "px", want: "> 0（项不能贴着容器边）" });
       }
       const nvs = [...SN.querySelectorAll(".nv")].filter(vis);
       if (nvs.length >= 2) {
@@ -934,9 +943,10 @@ function cleanupServer() {
             /* 第二十六处：点亮态一悬停就掉色（R10f 的注入点）——正是 M3 `.on` 特异性
                低于本皮肤 :hover、点完蓝底变 8% 中性灰的样子。 */
             '#nav .nav-item.on:hover,#navMobile .mnav-item.on:hover,.side-foot .foot-btn.on:hover{background:rgb(136,136,136) !important}' +
-            /* 第二十七处：把设置页段导航打回裸文字列（R19 的注入点）——正是 v3.5.5 及以前
-               四套皮肤「四个字直接铺在页面底上、容器既没有面也没有线」的样子。 */
-            '#set_sect_seg{background:transparent !important;border-color:transparent !important}' });
+            /* 第二十七处：把设置页段导航打回裸文字列（R19 的注入点）——三件分别打掉，
+               对应 R19 的三条：容器没有面 / 没有圆角 / 没有内距。v3.5.5 及以前就是这样。 */
+            '#set_sect_seg{background:transparent !important;border-color:transparent !important;' +
+            'border-radius:0 !important;padding:0 !important}' });
           /* 第十五处：浮层入口带原生 title（R11 的注入点）——那个黑框必然压在浮层内容上。 */
           await page.evaluate(() => { const t = document.getElementById("themeBtn"); if (t) t.setAttribute("title", "主题外观"); });
           /* 第十六处：同轨兄弟留着与 aria-label 逐字相同的 title（R11b 的注入点）——

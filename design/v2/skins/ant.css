@@ -431,7 +431,11 @@ html[data-skin="ant"] .wb-more-btn{
   background:var(--card);border:1px solid var(--ant-hair);font-size:14px;
 }
 
-/* 设置页段导航（v3.5.6）：容器按稿保持裸列，只收项——行高 32、行圆角 6。 */
+/* 设置页段导航（v3.5.7 改口径）：Ant 的菜单容器是 1px 细线 + 8 圆角 + 内距 4，
+   项高 32、项圆角 6（--ant-radius-control）。面沿用 --card，边用 --ant-hair。 */
+html[data-skin="ant"] .set-wrap .subnav{
+  padding:4px;border:1px solid var(--ant-hair);border-radius:var(--ant-radius-card);
+}
 html[data-skin="ant"] .set-wrap .subnav .nv{
   height:32px;border:0;border-radius:var(--ant-radius-control);font-size:var(--ant-fs-body);
 }
