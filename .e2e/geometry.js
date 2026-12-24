@@ -29,11 +29,10 @@
  *              阈：|实测 − gap| ≤1px。理由：间距是声明值，量出别的数说明还有
  *                  margin/padding 在兼职（PO13 的多来源叠加），不是审美差异。
  *
- *   R5 稿机    同一角色在稿侧与机侧的解析值必须相等（gap / flex-grow / flex-basis /
- *              flex-direction / position / padding-bottom）。
- *              量：同一视口同一皮肤，分别读 demo 与 design/v2/panel.html 的 computed。
- *              阈：数值 ≤1px、枚举全等。理由：这两个值都不是我编的，是稿上真实渲染出来的；
- *                  「设计稿要求多少」不许靠记忆，只能从稿读。
+ *   R5 稿新鲜  design/v2/panel.html 必须是当前 demo.html 的最新派生（v3.5.7 改口径）。
+ *              量：剥掉登录页预览注入段后与 demo.html 逐字节比 + 稿能渲染出同角色。
+ *              为什么不再逐项比 computed：稿本身由 demo 派生，比两侧解析值是拿实现
+ *                  自证——同源恒等（假绿），两侧一个数据态一个空态时又假红。
  *
  *   R6 浮层可达 点击弹出的菜单/面板，必须整块可见、且每个动作真的点得中。
  *              量：点开每个「更多」后，读面板矩形 + 逐个动作按钮求中心点做命中测试
@@ -62,6 +61,33 @@ const fs = require("fs");
 
 const DEMO = "file://" + path.resolve(__dirname, "..", "demo.html") + "#demo";
 const DRAFT = "file://" + path.resolve(__dirname, "..", "design", "v2", "panel.html");
+const DEMO_PATH = path.resolve(__dirname, "..", "demo.html");
+const DRAFT_PATH = path.resolve(__dirname, "..", "design", "v2", "panel.html");
+
+/* 稿 = demo + 登录页预览注入（build-preview.mjs 的 LOGIN_BOOT）。
+   判「稿是否最新」＝把注入段剥掉后与当前 demo 逐字节比。 */
+function stripPreviewBoot(text) {
+  const k = text.indexOf("设计稿要能停在登录页");
+  if (k < 0) return { text, found: false };
+  const s = text.lastIndexOf("<script>", k);
+  const e = text.indexOf("</script>", k);
+  if (s < 0 || e < 0) return { text, found: false };
+  /* 注入块的形态是 "\n<script>…</script>\n"，插在 </body> 之前；
+     剥的时候连同两侧的换行一起去掉，才能回到 demo.html 的原始字节。 */
+  let a = s, b = e + "</script>".length;
+  if (text[a - 1] === "\n") a -= 1;
+  if (text[b] === "\n") b += 1;
+  return { text: text.slice(0, a) + text.slice(b), found: true };
+}
+function draftFreshness(demoText, draftText) {
+  const { text, found } = stripPreviewBoot(draftText);
+  if (!found) return "稿里找不到登录页预览注入段（注入口径变了，先跑 build-preview.mjs）";
+  if (text === demoText) return null;
+  let i = 0;
+  const n = Math.min(text.length, demoText.length);
+  while (i < n && text[i] === demoText[i]) i++;
+  return `与当前 demo 不一致（第 ${i} 字符起）：稿「${text.slice(i, i + 50)}」/ 机「${demoText.slice(i, i + 50)}」`;
+}
 
 // 合理溢出件：类名 → 理由。只允许精确类名，不许通配。
 const EXCLUDES = {
@@ -354,7 +380,7 @@ const menuAudit = async () => {
   return out;
 };
 
-/* R5 稿机角色一致：同一视口同一皮肤，稿与机的解析值逐项比。数值全部来自渲染，不手写。 */
+/* R5 稿新鲜：稿是 demo 的派生，只多一段登录页预览注入；剥掉它必须与当前 demo 逐字节相等。 */
 const ROLES = [
   { name: "双卡容器 .ov-pair", sel: ".ov-pair", props: ["flexDirection", "flexGrow", "flexBasis", "rowGap", "columnGap"] },
   { name: "双卡子卡 .ov-card", sel: ".ov-pair > .ov-card", props: ["flexGrow", "flexBasis", "minHeight"] },
@@ -476,39 +502,29 @@ const scroller = () => {
     }
   }
 
-  /* R5：稿机同角色解析值。稿目录不入库（design/v2 在 .gitignore 里），
-     CI 上没有稿可比——这时必须显式 SKIP 并写清原因，不许静默当成通过；
-     发布前本地必须跑出 0 差异。 */
-  const draftOnDisk = fs.existsSync(path.resolve(__dirname, "..", "design", "v2", "panel.html"));
-  if (!draftOnDisk) console.log("SKIP R5 稿机角色：design/v2/panel.html 不在工作区（不入库），本机发布前必须跑出 0 差异");
-  for (const skin of (draftOnDisk ? SKINS : [])) {
-    for (const vp of vps) {
-      const ctxs = [{ tag: "机", url: DEMO, boot: true }, { tag: "稿", url: DRAFT, boot: false }];
-      const snaps = {};
-      for (const c of ctxs) {
-        const page = await browser.newPage({ viewport: { width: vp.w, height: vp.h }, isMobile: vp.mobile, hasTouch: vp.mobile });
-        await page.addInitScript(s => localStorage.setItem("triune_skin", s), skin);
-        await page.goto(c.url);
-        await page.waitForTimeout(700);
-        if (!c.boot) await page.evaluate(() => { try { showApp(); } catch (e) {} }).catch(() => {});
-        await page.waitForTimeout(400);
-        snaps[c.tag] = await page.evaluate(roleSnapshot, ROLES);
-        await page.close();
-      }
-      for (let i = 0; i < ROLES.length; i++) {
-        const a = snaps["机"][i], b = snaps["稿"][i];
-        // 角色缺失也算差异：稿里没有这个角色 = 无判据可对，不许静默跳过
-        if (!a || a.missing) { roleDiffs.push({ skin, vp: vp.w, role: ROLES[i].name, prop: "(机侧缺角色)", mine: "-", draft: "-" }); continue; }
-        if (!b || b.missing) { roleDiffs.push({ skin, vp: vp.w, role: ROLES[i].name, prop: "(稿侧缺角色)", mine: "-", draft: "-" }); continue; }
-        for (const p of ROLES[i].props) {
-          const va = a.vals[p], vb = b.vals[p];
-          const na = parseFloat(va), nb = parseFloat(vb);
-          const numeric = !isNaN(na) && !isNaN(nb) && /px$/.test(va) && /px$/.test(vb);
-          const same = numeric ? Math.abs(na - nb) <= 1 : String(va) === String(vb);
-          if (!same) roleDiffs.push({ skin, vp: vp.w, role: ROLES[i].name, prop: p, mine: va, draft: vb });
-        }
-      }
-    }
+  /* R5：稿必须是当前界面的最新派生。v3.5.7 改口径——design/v2/panel.html 由
+     design/v2/scripts/build-preview.mjs 从 demo.html 派生，只多一段登录页预览注入，
+     不是独立设计稿。原来这里按角色逐项比 computed，那是拿实现给自己作证：两侧同源
+     时恒等（假绿）；两侧运行态不同（一个数据态、一个空态）时又假红——本版 390 档
+     就是这么红的，量到「.ov-card minHeight 机 220 / 稿 0」，与段导航毫无关系。
+     真正会坏的是「稿陈旧」：v3.5.3 配色补到 8 套后 build-preview 的数量校验还停在
+     7 套，稿从那时起重建不了、冻在旧版，任何「按稿对齐」都在引用过期产物。
+     所以判据改成三件：稿存在（不入库则显式 SKIP）、稿剥掉注入段后与当前 demo
+     逐字节相等、稿能起得来并渲染出同角色。computed 逐项比不再做。 */
+  const draftOnDisk = fs.existsSync(DRAFT_PATH);
+  if (!draftOnDisk) console.log("SKIP R5 稿新鲜度：design/v2/panel.html 不在工作区（不入库），本机发布前必须跑出 0 差异");
+  else {
+    const stale = draftFreshness(fs.readFileSync(DEMO_PATH, "utf8"), fs.readFileSync(DRAFT_PATH, "utf8"));
+    if (stale) roleDiffs.push({ skin: "-", vp: "-", role: "稿新鲜度", prop: "panel.html 过期", mine: "与当前 demo 一致", draft: stale });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.addInitScript(s => localStorage.setItem("triune_skin", s), "base");
+    await page.goto(DRAFT);
+    await page.waitForTimeout(700);
+    await page.evaluate(() => { try { showApp(); } catch (e) {} }).catch(() => {});
+    await page.waitForTimeout(400);
+    const snap = await page.evaluate(roleSnapshot, ROLES);
+    await page.close();
+    for (const r of snap) if (r.missing) roleDiffs.push({ skin: "base", vp: 1440, role: r.name, prop: "稿侧缺角色", mine: "-", draft: "-" });
   }
 
   }
@@ -526,28 +542,15 @@ const scroller = () => {
     let bad = 0;
     for (const id of ids) {
       if (id === "R5") {
-        /* 稿机角色判据的反证：把机侧双卡 gap 改成 44，稿仍是 20。
-           数值必须能分出差异，否则「对稿一致」只是没在比。 */
-        const mp = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-        await mp.goto(DEMO); await mp.waitForTimeout(700);
-        await mp.addStyleTag({ content: ".ov-pair{gap:44px !important}" });
-        await mp.evaluate(() => { try { goto("overview", null, false); } catch (e) {} });
-        await mp.waitForTimeout(300);
-        const mine = await mp.evaluate(roleSnapshot, ROLES);
-        const dp = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-        await dp.goto(DRAFT); await dp.waitForTimeout(700);
-        await dp.evaluate(() => { try { showApp(); } catch (e) {} });
-        await dp.waitForTimeout(300);
-        const draft = await dp.evaluate(roleSnapshot, ROLES);
-        let diffs = 0;
-        for (let i = 0; i < ROLES.length; i++) {
-          if (!mine[i] || !draft[i] || mine[i].missing || draft[i].missing) continue;
-          for (const pr of ROLES[i].props) if (String(mine[i].vals[pr]) !== String(draft[i].vals[pr])) diffs++;
-        }
-        const ok5 = diffs > 0;
+        /* 稿新鲜度判据的反证：当前稿必须判新鲜；把它改一个字符后必须报差异。
+           它抓的是「稿陈旧」，不是数值——数值比对已按上面理由撤掉。 */
+        const demoText = fs.readFileSync(DEMO_PATH, "utf8");
+        const draftText = fs.readFileSync(DRAFT_PATH, "utf8");
+        const now = draftFreshness(demoText, draftText);
+        const tampered = draftFreshness(demoText, draftText.replace("</body>", "<i></i></body>"));
+        const ok5 = now === null && tampered !== null;
         if (!ok5) bad++;
-        console.log(`${ok5 ? "RED " : "GREEN"} 反证 R5（机侧双卡 gap 改 44、稿仍是 20）→ ${diffs} 项差异${ok5 ? "" : "  ⚠ 判据抓不住，属假绿"}`);
-        await mp.close(); await dp.close();
+        console.log(`${ok5 ? "RED " : "GREEN"} 反证 R5（当前稿应新鲜 / 改一个字符必须报差异）→ 当前=${now ? "报差异" : "新鲜"}，篡改后=${tampered ? "报差异" : "被放过"}${ok5 ? "" : "  ⚠ 判据抓不住，属假绿"}`);
         continue;
       }
       if (id === "R6") {
@@ -617,7 +620,7 @@ const scroller = () => {
     }
   }
   console.log(`\nR6 打开菜单 ${r6.opened} 次 / 命中测试 ${r6.items} 个动作`);
-  console.log(`\nR5  稿机角色差异 ${roleDiffs.length}`);
+  console.log(`\nR5  稿新鲜度差异 ${roleDiffs.length}`);
   for (const d of roleDiffs.slice(0, 12)) console.log(`  ✗ ${d.role} ${d.prop} 机=${d.mine} 稿=${d.draft}  ${d.skin} ${d.vp}`);
 
   const report = { runs, audited, violations, roleDiffs };
