@@ -625,3 +625,9 @@ html[data-skin="hig"] .ov-acts>.btn[data-act="ovApplyAll"]:hover{
    读起来像多出一列。kit 的表格排序指示器一律紧跟标签，不因对齐方式换边。 */
 html[data-skin="hig"] .th-sort.rt{flex-direction:row}
 html[data-skin="hig"] th.ta-r .th-sort{justify-content:flex-end}
+
+/* 设置页段导航（v3.5.6）：容器按稿保持裸列，只收项——行高 28（与工具栏控件同高）、
+   行圆角 6，选中沿用强调底 + 强调字 + 600。 */
+html[data-skin="hig"] .set-wrap .subnav .nv{
+  height:28px;border:0;border-radius:var(--hig-radius-control);font-size:var(--hig-fs-body);
+}

@@ -37,7 +37,7 @@
  *   AUDIT_BASE=http://127.0.0.1:28089/ AUDIT_PASS='...' node .e2e/controls-fit.js
  *   node .e2e/controls-fit.js --vp=1440 --skin=m3 --mode=dark
  *   node .e2e/controls-fit.js --gate            # 有违规即退出 1
- *   node .e2e/controls-fit.js --self-test       # 注入二十六处破坏，十八条判据都必须红
+ *   node .e2e/controls-fit.js --self-test       # 注入二十七处破坏，十九条判据都必须红
  */
 const { launch } = require("./browser");
 const fs = require("fs");
@@ -97,7 +97,7 @@ const measure = async (spec) => {
     return { l, t, r, b, empty: l === Infinity };
   };
 
-  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], iconFamily: [], rhythm: [], indicator: [], pop: [], tip: [], dot: [], segH: [], rad: [] };
+  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], iconFamily: [], rhythm: [], indicator: [], pop: [], tip: [], dot: [], segH: [], rad: [], sect: [] };
 
   /* R7 —— 卡头与卡内容同轴，只判 .ap-log-h 这一族（「标题条 + 下面一叠内容」的卡）。
      标题条的文本左边缘，必须与卡内第一块内容的文本左边缘落在同一条竖轴上。三套骨架
@@ -654,6 +654,67 @@ const measure = async (spec) => {
     if (!wasOpen) { trig.click(); await new Promise(r => setTimeout(r, 60)); }
   }
 
+  /* R19 —— 页面内的段导航必须是一块「面」，不是一列裸文字。
+     设置页左侧那条段导航（#set_sect_seg）以前没有容器：四个文字按钮直接铺在页面底上，
+     选中项只有一块裸的强调圆角。四套皮肤读下来都像「另开了一张表」，与主壳的语言接不上
+     ——R1 只管装不装得下、R2 只管同高、R8 只管组内形态，没有一条问「它自己有没有面」。
+     判三件，分开报，改的时候知道是哪个没做：
+       (a) 面：容器有可见填充，或者有 ≥1px 的可见描边。两样都没有＝裸文字列。
+       (b) 项高：同组各项等高（±1），且不低到 28px 以下——13px 文字加点击热区装不进去。
+       (c) 选中态：选中项与未选中项在底色 / 字重 / 字色上至少差一项。
+     底色要穿过 color-mix() 的 color(srgb … / a) 形式，透明算没有填充。 */
+  {
+    const SN = document.querySelector("#set_sect_seg");
+    if (SN && vis(SN)) {
+      const cs = getComputedStyle(SN);
+      const alphaOf = v => {
+        const t = String(v || "");
+        if (!t || /^transparent$/.test(t)) return 0;
+        const n = t.match(/-?[\d.]+/g);
+        if (!n) return 0;
+        const slashed = /\/\s*([\d.]+)\s*\)/.test(t);
+        if (slashed) return Number(t.match(/\/\s*([\d.]+)\s*\)/)[1]);
+        if (/rgba?\(/.test(t) && n.length >= 4) return Number(n[3]);
+        return 1;
+      };
+      const fillA = alphaOf(cs.backgroundColor);
+      const bw = parseFloat(cs.borderTopWidth) || 0;
+      const lineA = alphaOf(cs.borderTopColor);
+      const hasFace = fillA >= 0.5 || (bw >= 1 && lineA >= 0.05);
+      /* 面只对 M3 判：稿 789 把这条左栏定成裸列（layout-check 的「不是胶囊壳」钉着），
+         默认 / HIG / ant 加填充或圆角会与稿冲突。M3 的二三级导航是 tonal 面，裸列在
+         这套皮肤里读不出层级——这条偏离记在 design/DEVIATIONS.md。 */
+      const wantFace = document.documentElement.getAttribute("data-skin") === "m3";
+      if (wantFace && !hasFace) {
+        out.sect.push({ group: "sect", cls: "#set_sect_seg", kind: "面",
+          got: "底 " + cs.backgroundColor + " / 边 " + bw + "px " + cs.borderTopColor,
+          want: "M3 的容器要有可见填充，或 ≥1px 可见描边" });
+      }
+      const nvs = [...SN.querySelectorAll(".nv")].filter(vis);
+      if (nvs.length >= 2) {
+        const hs = nvs.map(n => n.getBoundingClientRect().height);
+        const hMin = Math.min(...hs), hMax = Math.max(...hs);
+        if (hMax - hMin > 1) {
+          out.sect.push({ group: "sect", cls: "#set_sect_seg .nv", kind: "项高",
+            got: hs.map(h => Math.round(h)).join("/"), want: "同组各项等高（±1）" });
+        }
+        if (hMin < 28) {
+          out.sect.push({ group: "sect", cls: "#set_sect_seg .nv", kind: "项高下限",
+            got: Math.round(hMin) + "px", want: "≥ 28px" });
+        }
+        const onN = nvs.find(n => n.classList.contains("on"));
+        const offN = nvs.find(n => !n.classList.contains("on"));
+        if (onN && offN) {
+          const a = getComputedStyle(onN), b = getComputedStyle(offN);
+          if (a.backgroundColor === b.backgroundColor && a.fontWeight === b.fontWeight && a.color === b.color) {
+            out.sect.push({ group: "sect", cls: "#set_sect_seg .nv.on", kind: "选中态",
+              got: "与未选中项底/字重/字色全同", want: "底色 / 字重 / 字色至少差一项" });
+          }
+        }
+      }
+    }
+  }
+
   /* R4 —— 空表不摆表头。判法机械：tbody 只有一行、这一行只有一个 td 且 colspan ≥ 2，
      就说明「没有数据行」。这时 thead 若还可见，它指向的是一片空白——用户读到的
      是「这里本该有东西但坏了」。口径来自 v3.3.8 的出站页活跃连接表，同族必须一致；
@@ -796,7 +857,7 @@ function cleanupServer() {
   await setupServer();
   const b = await launch();
   const report = [];
-  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0, badFamily = 0, badIconFam = 0, badRhythm = 0, badInd = 0, badPop = 0, badTip = 0, badDot = 0, badSegH = 0, badRad = 0;
+  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0, badFamily = 0, badIconFam = 0, badRhythm = 0, badInd = 0, badPop = 0, badTip = 0, badDot = 0, badSegH = 0, badRad = 0, badSect = 0;
 
   for (const vp of vps) {
     for (const skin of skins) {
@@ -872,7 +933,10 @@ function cleanupServer() {
             '#navMobile .mnav-item.on::after{content:none !important}' +
             /* 第二十六处：点亮态一悬停就掉色（R10f 的注入点）——正是 M3 `.on` 特异性
                低于本皮肤 :hover、点完蓝底变 8% 中性灰的样子。 */
-            '#nav .nav-item.on:hover,#navMobile .mnav-item.on:hover,.side-foot .foot-btn.on:hover{background:rgb(136,136,136) !important}' });
+            '#nav .nav-item.on:hover,#navMobile .mnav-item.on:hover,.side-foot .foot-btn.on:hover{background:rgb(136,136,136) !important}' +
+            /* 第二十七处：把设置页段导航打回裸文字列（R19 的注入点）——正是 v3.5.5 及以前
+               四套皮肤「四个字直接铺在页面底上、容器既没有面也没有线」的样子。 */
+            '#set_sect_seg{background:transparent !important;border-color:transparent !important}' });
           /* 第十五处：浮层入口带原生 title（R11 的注入点）——那个黑框必然压在浮层内容上。 */
           await page.evaluate(() => { const t = document.getElementById("themeBtn"); if (t) t.setAttribute("title", "主题外观"); });
           /* 第十六处：同轨兄弟留着与 aria-label 逐字相同的 title（R11b 的注入点）——
@@ -890,7 +954,7 @@ function cleanupServer() {
         }
 
         const views = await page.evaluate(() => [...document.querySelectorAll(".side [data-v]")].map(e => e.dataset.v));
-        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], iconFamily = [], rhythm = [], ind = [], pop = [], tip = [], dot = [], segH = [], rad = [];
+        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], iconFamily = [], rhythm = [], ind = [], pop = [], tip = [], dot = [], segH = [], rad = [], sect = [];
         /* 浮层判据跟页面无关，11 个视图各跑一遍会重复报同一条：按 kind+对象+读数去重。 */
         const popSeen = new Set(), tipSeen = new Set();
         for (const v of views) {
@@ -925,6 +989,7 @@ function cleanupServer() {
             const k = x.kind + "|" + x.v + "|" + x.got;
             if (!popSeen.has(k)) { popSeen.add(k); rad.push({ view: v, ...x }); }
           }
+          sect.push(...(r.sect || []).map(x => ({ view: v, ...x })));
 
           /* R6 —— 临时层不压常驻控件。
              toast 是 position:fixed，不参与布局：压在顶栏上既不改任何盒子尺寸，也不让任何
@@ -1045,9 +1110,9 @@ function cleanupServer() {
         }
 
         badFit += fit.length; badPeer += peer.length; badEmpty += empty.length; badSeg += segStale.length; badToast += toastHits.length; badAxis += axis.length; badFamily += family.length; badIconFam += iconFamily.length; badRhythm += rhythm.length; badInd += ind.length;
-        badPop += pop.length; badTip += tip.length; badDot += dot.length; badSegH += segH.length; badRad += rad.length;
-        report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale, toastHits, axis, family, iconFamily, rhythm, ind, pop, tip, dot, segH, rad });
-        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 图标族 ${iconFamily.length} 节奏 ${rhythm.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 色点 ${dot.length} 段控 ${segH.length} 选中 ${rad.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
+        badPop += pop.length; badTip += tip.length; badDot += dot.length; badSegH += segH.length; badRad += rad.length; badSect += sect.length;
+        report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale, toastHits, axis, family, iconFamily, rhythm, ind, pop, tip, dot, segH, rad, sect });
+        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 图标族 ${iconFamily.length} 节奏 ${rhythm.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 色点 ${dot.length} 段控 ${segH.length} 选中 ${rad.length} 段导航 ${sect.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
         for (const f of fit.slice(0, 8)) console.log(`   ✗ R1 ${f.view} ${f.cls}「${f.text}」 box=${f.box} over=${JSON.stringify(f.over)}`);
         for (const p of peer.slice(0, 4)) console.log(`   ✗ R2 ${p.view} ${p.group} row@${p.top} heights=${JSON.stringify(p.heights)}`);
         for (const e of empty.slice(0, 4)) console.log(`   ✗ R4 ${e.view} ${e.table}「${e.text}」还摆着表头`);
@@ -1063,17 +1128,18 @@ function cleanupServer() {
         for (const d of dot.slice(0, 5)) console.log(`   ✗ R12 ${d.view} ${d.cls}${d.v ? "#" + d.v : ""} ${d.kind}：${d.got}，要求 ${d.want}`);
         for (const g of segH.slice(0, 3)) console.log(`   ✗ R13 ${g.view} ${g.cls}${g.v ? "#" + g.v : ""} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of rad.slice(0, 3)) console.log(`   ✗ R14/R15 ${g.view} ${g.cls}${g.v ? "#" + g.v : ""} ${g.kind}：${g.got}，要求 ${g.want}`);
+        for (const g of sect.slice(0, 4)) console.log(`   ✗ R19 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         if (focus.onQh || focus.popOn) console.log(`   ✗ R3 首焦点 ${focus.ae} pop=${focus.popOn}`);
         await page.close();
       }
     }
   }
 
-  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm}`);
+  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect}`);
   fs.writeFileSync("/tmp/controls-fit.json", JSON.stringify(report, null, 1));
   await b.close();
   cleanupServer();
-  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badIconFam + badRhythm + badInd + badPop + badTip + badDot + badSegH + badRad;
+  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badIconFam + badRhythm + badInd + badPop + badTip + badDot + badSegH + badRad + badSect;
   if (SELFTEST) {
     /* 每条必须**各自**有命中：只红一条的自证等于另外几条是瞎的（这个坑本项目踩过）。 */
     const miss = [];
@@ -1093,11 +1159,12 @@ function cleanupServer() {
     if (!badRad) miss.push("R14/R15/R16");
     if (!badIconFam) miss.push("R17");
     if (!badRhythm) miss.push("R18");
+    if (!badSect) miss.push("R19");
     if (miss.length) {
       console.log(`反证失败：注入后 ${miss.join("/")} 仍然全绿 —— 那几条判据是瞎的`);
       process.exit(2);
     }
-    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm}，十八条都能红`);
+    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect}，十九条都能红`);
     process.exit(0);
   }
   /* 绿了也要显式退出：留下的 Playwright / 服务句柄会让 node 一直挂着。 */

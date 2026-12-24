@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.5.5 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.5.6 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -692,8 +692,14 @@ html[data-skin] .list-toolbar input[type=search]{padding-left:30px}
    top:calc(--st-bar-h + 8) 才不被顶栏压住；现在滚动容器就是视图本身，
    视图已经在命令条下方，再让一次 56 就会比右边内容低一截（实测差 64）。
    留 8px 是滚动时与视图上沿的呼吸间隙。 */
+/* 容器保持裸列（稿 789：左栏是「页内锚点列」，不是一张卡）——layout-check 有一条
+   「左栏不是胶囊壳」在 1440 钉着这条，加填充/内距/圆角都会红。M3 有自己的二三级
+   导航形态（tonal 面 + 整项药丸），偏离记在 design/v2/PARITY-BACKLOG.md。
+   项高统一 32 由容器给，不靠各项 padding 撑：`.nv` 以前是 padding 8/12，改字号或
+   字重就会把同组项撑成不同高。 */
 .subnav{width:180px;flex:none;display:flex;flex-direction:column;gap:2px;position:sticky;top:0}
-.subnav .nv{display:block;width:100%;text-align:left;padding:8px 12px;border-radius:var(--r);
+.subnav .nv{display:flex;align-items:center;width:100%;height:32px;text-align:left;padding:0 12px;
+  border-radius:var(--r);
   border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:13px;
   line-height:1.5;cursor:pointer;transition:background var(--t),color var(--t)}
 .subnav .nv:hover{background:var(--hover);color:var(--text)}
@@ -3338,6 +3344,12 @@ html[data-skin="hig"] .ov-acts>.btn[data-act="ovApplyAll"]:hover{
 html[data-skin="hig"] .th-sort.rt{flex-direction:row}
 html[data-skin="hig"] th.ta-r .th-sort{justify-content:flex-end}
 
+/* 设置页段导航（v3.5.6）：容器按稿保持裸列，只收项——行高 28（与工具栏控件同高）、
+   行圆角 6，选中沿用强调底 + 强调字 + 600。 */
+html[data-skin="hig"] .set-wrap .subnav .nv{
+  height:28px;border:0;border-radius:var(--hig-radius-control);font-size:var(--hig-fs-body);
+}
+
 /* ===== Material 3 · 来自 design/v2/skins/m3.css ===== */
 /* ==========================================================================
    Triune Panel · 皮肤层：Material 3
@@ -4139,6 +4151,42 @@ html[data-skin="m3"] .sel-sm{height:40px}
   html[data-skin="m3"] .side-foot .side-tools{gap:4px}
 }
 
+/* 设置页段导航（v3.5.6）：共用层给的是「卡片底 + 32 高文字行」，放进 M3 就成了一条
+   方角文字表——主壳是 80 宽图标轨 + 药丸垫，页面里这条跟它不像一套东西。按 M3 的
+   二三级导航收：tonal 面当容器、44 高整项药丸、选中 acc-soft + 强调文字。
+   容器改用 --m3-surf（accent 2%）而不是卡片白，与页面背景拉开一档；项间 2px
+   与 rail 的 4px 不同——文字项比图标项密，2 才不散。 */
+/* 容器不能用 --m3-surf：它在 light 下算出来与 --card 同色（实测两边都是
+   color(srgb 0.9821 0.9885 0.9976)），导航就成了一张白卡，与右侧内容卡分不开。
+   这里显式压在页面上方一档（light accent 6% over side / dark accent 12% over card），
+   读起来是「页面左侧的一条索引面」，不是第三张卡。 */
+html[data-skin="m3"] .set-wrap .subnav{
+  padding:8px;gap:2px;border:0;border-radius:var(--m3-radius-md);
+  background:color-mix(in srgb,var(--acc) 6%,var(--side));
+}
+html[data-skin="m3"] .set-wrap .subnav .nv{
+  height:44px;padding:0 16px;border:0;border-radius:var(--m3-radius-full);
+  font-size:var(--m3-fs-label);color:color-mix(in srgb,var(--text) 72%,transparent);
+}
+html[data-skin="m3"] .set-wrap .subnav .nv:hover:not(.on){
+  background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);
+}
+/* 选中项不能直接用 --acc-soft：容器面本身已经是 accent 6%，acc-soft 落在上面只比
+   容器亮一点，选中项读成一块「更白的方块」。压到 accent 16% over side，与容器面
+   （6%）拉开一档，才读得出「这一项是当前段」。 */
+html[data-skin="m3"] .set-wrap .subnav .nv.on{
+  background:color-mix(in srgb,var(--acc) 16%,var(--side));
+  color:var(--acc-text);font-weight:600;
+}
+
+html[data-mode="dark"][data-skin="m3"] .set-wrap .subnav{
+  background:color-mix(in srgb,var(--acc) 12%,var(--card));
+}
+
+html[data-mode="dark"][data-skin="m3"] .set-wrap .subnav .nv.on{
+  background:color-mix(in srgb,var(--acc) 22%,var(--card));
+}
+
 /* ===== Ant Design · 来自 design/v2/skins/ant.css ===== */
 /* ==========================================================================
    Triune Panel · 皮肤层：Ant Design
@@ -4571,6 +4619,11 @@ html[data-skin="ant"]{
 html[data-skin="ant"] .wb-more-btn{
   height:48px;padding:0 24px;border-radius:var(--ant-radius-card);
   background:var(--card);border:1px solid var(--ant-hair);font-size:14px;
+}
+
+/* 设置页段导航（v3.5.6）：容器按稿保持裸列，只收项——行高 32、行圆角 6。 */
+html[data-skin="ant"] .set-wrap .subnav .nv{
+  height:32px;border:0;border-radius:var(--ant-radius-control);font-size:var(--ant-fs-body);
 }
 
 /* ===== 结构层 三套骨架 · 来自 design/v2/skins/structure.css ===== */

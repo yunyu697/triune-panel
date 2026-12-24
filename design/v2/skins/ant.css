@@ -430,3 +430,8 @@ html[data-skin="ant"] .wb-more-btn{
   height:48px;padding:0 24px;border-radius:var(--ant-radius-card);
   background:var(--card);border:1px solid var(--ant-hair);font-size:14px;
 }
+
+/* 设置页段导航（v3.5.6）：容器按稿保持裸列，只收项——行高 32、行圆角 6。 */
+html[data-skin="ant"] .set-wrap .subnav .nv{
+  height:32px;border:0;border-radius:var(--ant-radius-control);font-size:var(--ant-fs-body);
+}

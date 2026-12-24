@@ -797,3 +797,39 @@ html[data-skin="m3"] .sel-sm{height:40px}
   html[data-skin="m3"] .side-foot .foot-btn[data-v="settings"] svg{width:18px;height:18px;padding:0}
   html[data-skin="m3"] .side-foot .side-tools{gap:4px}
 }
+
+/* 设置页段导航（v3.5.6）：共用层给的是「卡片底 + 32 高文字行」，放进 M3 就成了一条
+   方角文字表——主壳是 80 宽图标轨 + 药丸垫，页面里这条跟它不像一套东西。按 M3 的
+   二三级导航收：tonal 面当容器、44 高整项药丸、选中 acc-soft + 强调文字。
+   容器改用 --m3-surf（accent 2%）而不是卡片白，与页面背景拉开一档；项间 2px
+   与 rail 的 4px 不同——文字项比图标项密，2 才不散。 */
+/* 容器不能用 --m3-surf：它在 light 下算出来与 --card 同色（实测两边都是
+   color(srgb 0.9821 0.9885 0.9976)），导航就成了一张白卡，与右侧内容卡分不开。
+   这里显式压在页面上方一档（light accent 6% over side / dark accent 12% over card），
+   读起来是「页面左侧的一条索引面」，不是第三张卡。 */
+html[data-skin="m3"] .set-wrap .subnav{
+  padding:8px;gap:2px;border:0;border-radius:var(--m3-radius-md);
+  background:color-mix(in srgb,var(--acc) 6%,var(--side));
+}
+html[data-skin="m3"] .set-wrap .subnav .nv{
+  height:44px;padding:0 16px;border:0;border-radius:var(--m3-radius-full);
+  font-size:var(--m3-fs-label);color:color-mix(in srgb,var(--text) 72%,transparent);
+}
+html[data-skin="m3"] .set-wrap .subnav .nv:hover:not(.on){
+  background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);
+}
+/* 选中项不能直接用 --acc-soft：容器面本身已经是 accent 6%，acc-soft 落在上面只比
+   容器亮一点，选中项读成一块「更白的方块」。压到 accent 16% over side，与容器面
+   （6%）拉开一档，才读得出「这一项是当前段」。 */
+html[data-skin="m3"] .set-wrap .subnav .nv.on{
+  background:color-mix(in srgb,var(--acc) 16%,var(--side));
+  color:var(--acc-text);font-weight:600;
+}
+
+html[data-mode="dark"][data-skin="m3"] .set-wrap .subnav{
+  background:color-mix(in srgb,var(--acc) 12%,var(--card));
+}
+
+html[data-mode="dark"][data-skin="m3"] .set-wrap .subnav .nv.on{
+  background:color-mix(in srgb,var(--acc) 22%,var(--card));
+}
