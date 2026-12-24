@@ -699,6 +699,42 @@ const measure = async (spec) => {
         out.sect.push({ group: "sect", cls: "#set_sect_seg", kind: "内距",
           got: padL + "px", want: "> 0（项不能贴着容器边）" });
       }
+      /* v3.5.8 追加三条：容器有面只是下限。用户对「加了容器还是格格不入」给的判据是
+         「和其它页一致」+「导航常驻」，落成两条可判的读数：
+         (d) 卡头：右列每张卡都有卡头，左栏没有就只是一个贴边的盒子。窄屏横排芯片组不判
+             （那时它本来就不是一块侧栏）。
+         (e) 卡头与项文字同左缘（±1）：两者各写一个左内距，M3 把项改 16 时卡头还是 12，
+             卡头比四项左 4px——用户看不出 4px，但看得出「卡头不跟项对齐」。
+         (f) 容器内距 = 内容卡内距（±1）：左栏与右卡同列，内距不同就一边字靠边。 */
+      const rowDir = cs.flexDirection === "row";
+      if (!rowDir) {
+        const hd = getComputedStyle(SN, "::before");
+        const hdOn = hd.display !== "none" && hd.content && hd.content !== "none" && hd.content !== "normal";
+        if (!hdOn) {
+          out.sect.push({ group: "sect", cls: "#set_sect_seg::before", kind: "卡头",
+            got: "无（content=" + hd.content + " display=" + hd.display + "）",
+            want: "有卡头：右列卡都有卡头，左栏也得有" });
+        } else {
+          const hdPad = parseFloat(hd.paddingLeft) || 0;
+          const nv0 = SN.querySelector(".nv");
+          const nvPadL = nv0 ? (parseFloat(getComputedStyle(nv0).paddingLeft) || 0) : 0;
+          const nvBw = nv0 ? (parseFloat(getComputedStyle(nv0).borderLeftWidth) || 0) : 0;
+          if (Math.abs(hdPad - (nvPadL + nvBw)) > 1) {
+            out.sect.push({ group: "sect", cls: "#set_sect_seg::before", kind: "卡头对齐",
+              got: "卡头左距 " + hdPad + " / 项左距 " + (nvPadL + nvBw),
+              want: "卡头文字与项文字同左缘（±1）" });
+          }
+        }
+        const card = SN.closest(".set-wrap") && SN.closest(".set-wrap").querySelector(".set-body .card");
+        if (card && vis(card)) {
+          const cPadL = parseFloat(getComputedStyle(card).paddingLeft) || 0;
+          if (Math.abs(cPadL - padL) > 1) {
+            out.sect.push({ group: "sect", cls: "#set_sect_seg", kind: "内距对卡",
+              got: "左栏 " + padL + " / 卡 " + cPadL,
+              want: "左栏内距 = 内容卡内距（±1）" });
+          }
+        }
+      }
       const nvs = [...SN.querySelectorAll(".nv")].filter(vis);
       if (nvs.length >= 2) {
         const hs = nvs.map(n => n.getBoundingClientRect().height);
@@ -946,7 +982,11 @@ function cleanupServer() {
             /* 第二十七处：把设置页段导航打回裸文字列（R19 的注入点）——三件分别打掉，
                对应 R19 的三条：容器没有面 / 没有圆角 / 没有内距。v3.5.5 及以前就是这样。 */
             '#set_sect_seg{background:transparent !important;border-color:transparent !important;' +
-            'border-radius:0 !important;padding:0 !important}' });
+            'border-radius:0 !important;padding:0 !important}' +
+            /* 第二十八处：把左栏卡头与内距一起打回 v3.5.7 的样子（R19 的 (d)(e)(f) 注入点）——
+               卡头没有、卡头与项不同左缘、左栏内距不等于卡内距，三条各报一条。 */
+            '#set_sect_seg::before{display:none !important}' +
+            '#set_sect_seg{padding:2px !important}' });
           /* 第十五处：浮层入口带原生 title（R11 的注入点）——那个黑框必然压在浮层内容上。 */
           await page.evaluate(() => { const t = document.getElementById("themeBtn"); if (t) t.setAttribute("title", "主题外观"); });
           /* 第十六处：同轨兄弟留着与 aria-label 逐字相同的 title（R11b 的注入点）——

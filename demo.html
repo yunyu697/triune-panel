@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.5.7 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.5.8 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -865,7 +865,9 @@ html[data-skin] .list-toolbar input[type=search]{padding-left:30px}
    横向页签换成左侧段导航。差别不只是朝向：页签是「同一层里再切一层」，
    段导航是「换区」——四段各有自己的保存与危险度排序，横着排会让人以为
    它们是一屏里的四块内容。选中一段，页内只留这一段，不跨段拼凑。 */
-.set-wrap{display:flex;align-items:flex-start;gap:24px}
+/* 列间距取 20，与 .set-body 的卡间距同值：左栏与右列之间、右列卡与卡之间
+   是同一种「分区」，两个值不一样时左栏会看起来比右列松散。（原来 24 对 20） */
+.set-wrap{display:flex;align-items:flex-start;gap:20px}
 /* 段导航在视图里吸顶。以前 .cmdbar 是 sticky top:0、base 高 56，这里要写
    top:calc(--st-bar-h + 8) 才不被顶栏压住；现在滚动容器就是视图本身，
    视图已经在命令条下方，再让一次 56 就会比右边内容低一截（实测差 64）。
@@ -876,11 +878,23 @@ html[data-skin] .list-toolbar input[type=search]{padding-left:30px}
    再各皮肤换成自己的面层与刻度（HIG 发丝线、ant 细线、M3 色调面）。
    稿 789 与 .e2e/layout-check.js 同步改了口径：那条断言已从「不是胶囊壳」反转为
    「左栏是容器（有面 / 有圆角 / 有内距）」，别再照旧注释回退成裸列。
-   项高统一 32 由容器给，不靠各项 padding 撑：`.nv` 以前是 padding 8/12，改字号或
-   字重就会把同组项撑成不同高。 */
+   项高统一 36 由容器给，不靠各项 padding 撑：`.nv` 以前是 padding 8/12，改字号或
+   字重就会把同组项撑成不同高。
+   v3.5.8 再改一层（用户：「加了容器也还是很不协调」）：容器有了面与圆角，但它仍是
+   「一张没有卡头的短卡」——右列每张卡都有卡头，左栏没有，于是它读起来不是一个分区，
+   而是一个贴在内容旁边的盒子。现在补齐三件：① 卡头（::before 的「设置」，不占
+   可访问树、不新增 DOM）；② 内距 = 本皮肤 .card 的 padding（基座 20/22），四皮肤各自跟随（原来 8，文字比卡内文字靠边）；
+   ③ 列间距 20 = 卡间距，左栏与右列成为同一网格的两栏。 */
 .subnav{width:180px;flex:none;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;
-  padding:8px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg)}
-.subnav .nv{display:flex;align-items:center;width:100%;height:32px;text-align:left;padding:0 12px;
+  padding:20px 22px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);
+  /* 项与卡头共用同一个左内距变量：两处各写一个字面值，M3 把项改成 16 时卡头还是 12，
+     卡头就比四项左 4px——「同一网格」不是靠两个值相等维持，而是靠只有一处可改。 */
+  --nv-pad-x:12px}
+/* 卡头是容器的一部分，不参与 tablist（伪元素不进可访问树），所以不破坏 nav 的
+   role=tablist / role=tab 结构。窄屏横排时不显示——那时它是一行芯片组。 */
+.subnav::before{content:"设置";flex:0 0 100%;margin:0 0 8px;padding:0 var(--nv-pad-x,12px);
+  font-size:12px;font-weight:600;letter-spacing:.04em;line-height:16px;color:var(--muted)}
+.subnav .nv{display:flex;align-items:center;width:100%;height:36px;text-align:left;padding:0 var(--nv-pad-x,12px);
   border-radius:var(--r);
   border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:13px;
   line-height:1.5;cursor:pointer;transition:background var(--t),color var(--t)}
@@ -895,6 +909,8 @@ html[data-skin] .list-toolbar input[type=search]{padding-left:30px}
      换成 column 后子项按内容宽度收缩，内容区会被最长一行撑到 834px 横向溢出。 */
   .set-wrap{flex-direction:column;gap:16px;align-items:stretch}
   .subnav{width:100%;flex-direction:row;flex-wrap:wrap;position:static;gap:6px;padding:6px}
+  /* 横排芯片组不需要卡头：它自己就在一屏最上面，再给一行「设置」是重复。 */
+  .subnav::before{display:none}
   .subnav .nv{width:auto}
 }
 /* 账号条：跨段常驻，它是「我」的锚点（稿 790）。只回答五个问题，不放可编辑字段。 */
@@ -3526,15 +3542,16 @@ html[data-skin="hig"] .ov-acts>.btn[data-act="ovApplyAll"]:hover{
 html[data-skin="hig"] .th-sort.rt{flex-direction:row}
 html[data-skin="hig"] th.ta-r .th-sort{justify-content:flex-end}
 
-/* 设置页段导航（v3.5.7 改口径）：容器要有面——HIG 的侧栏是发丝线勾边的材质面，
-   不投影、不加厚边。面沿用 --card、边 --hig-hair（比通用 --line 更细）、圆角 12
-   （--hig-radius-card）、内距 6（工具栏 28 高控件的一半）。
-   项高 28 与工具栏控件同高，项圆角 6，选中沿用强调底 + 强调字 + 600。 */
+/* 设置页段导航（v3.5.7 改口径、v3.5.8 补卡头与内距）：
+   容器要有面——HIG 的侧栏是发丝线勾边的材质面，不投影、不加厚边。面沿用 --card、
+   边 --hig-hair（比通用 --line 更细）、圆角 12（--hig-radius-card）。
+   内距 16/18 抄本皮肤的 .card（v3.5.7 是 6，文字比右卡内文字靠边，两栏读起来不是一个网格）。
+   项高 32、项圆角 6，选中沿用强调底 + 强调字 + 600。 */
 html[data-skin="hig"] .set-wrap .subnav{
-  padding:6px;border:1px solid var(--hig-hair);border-radius:var(--hig-radius-card);
+  padding:16px 18px;border:1px solid var(--hig-hair);border-radius:var(--hig-radius-card);
 }
 html[data-skin="hig"] .set-wrap .subnav .nv{
-  height:28px;border:0;border-radius:var(--hig-radius-control);font-size:var(--hig-fs-body);
+  height:32px;border:0;border-radius:var(--hig-radius-control);font-size:var(--hig-fs-body);
 }
 
 /* ===== Material 3 · 来自 design/v2/skins/m3.css ===== */
@@ -4347,7 +4364,7 @@ html[data-skin="m3"] .sel-sm{height:40px}
    这里显式压在页面上方一档（light accent 6% over side / dark accent 12% over card），
    读起来是「页面左侧的一条索引面」，不是第三张卡。 */
 html[data-skin="m3"] .set-wrap .subnav{
-  padding:8px;gap:2px;border:0;border-radius:var(--m3-radius-md);
+  padding:16px;gap:2px;border:0;border-radius:var(--m3-radius-md);--nv-pad-x:16px;
   background:color-mix(in srgb,var(--acc) 6%,var(--side));
 }
 html[data-skin="m3"] .set-wrap .subnav .nv{
@@ -4807,13 +4824,14 @@ html[data-skin="ant"] .wb-more-btn{
   background:var(--card);border:1px solid var(--ant-hair);font-size:14px;
 }
 
-/* 设置页段导航（v3.5.7 改口径）：Ant 的菜单容器是 1px 细线 + 8 圆角 + 内距 4，
-   项高 32、项圆角 6（--ant-radius-control）。面沿用 --card，边用 --ant-hair。 */
+/* 设置页段导航（v3.5.7 改口径、v3.5.8 补卡头与内距）：Ant 的菜单容器是 1px 细线 +
+   8 圆角；内距用 --dens-pad，与本皮肤 .card 同值（v3.5.7 是 4，左栏文字比右卡内文字靠边一截）。
+   项高 36、项圆角 6（--ant-radius-control）。面沿用 --card，边用 --ant-hair。 */
 html[data-skin="ant"] .set-wrap .subnav{
-  padding:4px;border:1px solid var(--ant-hair);border-radius:var(--ant-radius-card);
+  padding:var(--dens-pad);border:1px solid var(--ant-hair);border-radius:var(--ant-radius-card);
 }
 html[data-skin="ant"] .set-wrap .subnav .nv{
-  height:32px;border:0;border-radius:var(--ant-radius-control);font-size:var(--ant-fs-body);
+  height:36px;border:0;border-radius:var(--ant-radius-control);font-size:var(--ant-fs-body);
 }
 
 /* ===== 结构层 三套骨架 · 来自 design/v2/skins/structure.css ===== */
@@ -4834,6 +4852,11 @@ html[data-skin] .cmdbar{flex:0 0 auto}
    但「同皮肤同档 maxWidth 只有一种值」这条判据读到的就成了两个值（1672 是 none、390 是 1240px）。
    用 html[data-skin] 通配补一次，一处挡全部皮肤（同 RL17 挡特异性的写法）。 */
 @media (max-width:960px){ html[data-skin] .content{max-width:none} }
+
+/* 窄屏段导航回「一行芯片组」（v3.5.8）：容器内距在四套皮肤里各有声明（16/18/ dens-pad），
+   特异性 0,3,1 高于共用层 @media 里的 .subnav（0,1,0）——于是 390 下左栏仍是 22 内距、
+   84 高的厚框，而不是一行芯片。结构层最后注入，用同特异性的 html[data-skin] 兜住。 */
+@media (max-width:880px){ html[data-skin] .set-wrap .subnav{padding:6px} }
 
 /* SKINS:END */
 /* ---- 块间距的唯一出处 ----

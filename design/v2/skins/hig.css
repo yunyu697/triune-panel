@@ -626,13 +626,14 @@ html[data-skin="hig"] .ov-acts>.btn[data-act="ovApplyAll"]:hover{
 html[data-skin="hig"] .th-sort.rt{flex-direction:row}
 html[data-skin="hig"] th.ta-r .th-sort{justify-content:flex-end}
 
-/* 设置页段导航（v3.5.7 改口径）：容器要有面——HIG 的侧栏是发丝线勾边的材质面，
-   不投影、不加厚边。面沿用 --card、边 --hig-hair（比通用 --line 更细）、圆角 12
-   （--hig-radius-card）、内距 6（工具栏 28 高控件的一半）。
-   项高 28 与工具栏控件同高，项圆角 6，选中沿用强调底 + 强调字 + 600。 */
+/* 设置页段导航（v3.5.7 改口径、v3.5.8 补卡头与内距）：
+   容器要有面——HIG 的侧栏是发丝线勾边的材质面，不投影、不加厚边。面沿用 --card、
+   边 --hig-hair（比通用 --line 更细）、圆角 12（--hig-radius-card）。
+   内距 16/18 抄本皮肤的 .card（v3.5.7 是 6，文字比右卡内文字靠边，两栏读起来不是一个网格）。
+   项高 32、项圆角 6，选中沿用强调底 + 强调字 + 600。 */
 html[data-skin="hig"] .set-wrap .subnav{
-  padding:6px;border:1px solid var(--hig-hair);border-radius:var(--hig-radius-card);
+  padding:16px 18px;border:1px solid var(--hig-hair);border-radius:var(--hig-radius-card);
 }
 html[data-skin="hig"] .set-wrap .subnav .nv{
-  height:28px;border:0;border-radius:var(--hig-radius-control);font-size:var(--hig-fs-body);
+  height:32px;border:0;border-radius:var(--hig-radius-control);font-size:var(--hig-fs-body);
 }

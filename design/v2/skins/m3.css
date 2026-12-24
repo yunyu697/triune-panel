@@ -807,7 +807,7 @@ html[data-skin="m3"] .sel-sm{height:40px}
    这里显式压在页面上方一档（light accent 6% over side / dark accent 12% over card），
    读起来是「页面左侧的一条索引面」，不是第三张卡。 */
 html[data-skin="m3"] .set-wrap .subnav{
-  padding:8px;gap:2px;border:0;border-radius:var(--m3-radius-md);
+  padding:16px;gap:2px;border:0;border-radius:var(--m3-radius-md);--nv-pad-x:16px;
   background:color-mix(in srgb,var(--acc) 6%,var(--side));
 }
 html[data-skin="m3"] .set-wrap .subnav .nv{

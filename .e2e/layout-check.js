@@ -130,11 +130,35 @@ const ck = (n, want, got) => {
           .filter(c => !c.hidden && c.getBoundingClientRect().width > 0)
           .map(c => { const b = c.getBoundingClientRect(); return Math.round(b.left) + "-" + Math.round(b.right); }))],
         railPad: getComputedStyle(document.getElementById("set_sect_seg")).paddingLeft,
+        // 左栏卡头（v3.5.8）：容器有面有圆角还不够——右列每张卡都有卡头，左栏没有，
+        // 它就读成一个「贴在内容旁边的盒子」而不是一个分区。卡头走 ::before，不进可访问树。
+        // 伪元素没有 rect，只能读声明值：内容、左内距（必须与项文字同一网格）。
+        railHd: (() => {
+          const t = getComputedStyle(document.getElementById("set_sect_seg"), "::before");
+          if (t.display === "none" || t.content === "none" || t.content === "normal") return null;
+          return { content: t.content.replace(/"/g, ""), padL: parseFloat(t.paddingLeft) || 0 };
+        })(),
+        nvPad: parseFloat(getComputedStyle(document.querySelector("#set_sect_seg .nv")).paddingLeft) || 0,
+        bodyGap: parseFloat(getComputedStyle(body).gap) || 0,
+        /* 表首列的判据不是「内距够不够」，而是「与卡头同不同轴」：卡内距 + 表首列内距
+           拼起来，看起来是一处缩进还是两处，取决于卡头在哪。v3.5.8 曾给这张表补 14px
+           首列内距，结果表首列比卡头右 14、而且撞了 R7（卡头错轴）。 */
+        tableAxis: (() => {
+          const card = document.querySelector("#v-settings .card:has(.adm-tbl)");
+          if (!card) return null;
+          const th = card.querySelector("thead th"), hd = card.querySelector("h3");
+          if (!th || !hd) return null;
+          const tl = n => { const r = document.createRange(); r.selectNodeContents(n); return +r.getBoundingClientRect().x.toFixed(1); };
+          return { head: tl(hd), th: tl(th), thPad: parseFloat(getComputedStyle(th).paddingLeft) || 0 };
+        })(),
       };
     });
     console.log("\n-- 设置页 1440x900 --");
     ck("左栏宽 180", 180, r.rail.w);
-    ck("左栏与内容区间距 24", 24, r.body.left - r.rail.right);
+    /* 原断言写死 24（v3.5.7）。列间距和卡间距是两个「分区距」，写死一个值就会出现
+       「左栏与右列 24、右列卡与卡 20」这种同层级两个数——所以判等，不判数：
+       左栏到内容区的距离必须等于内容区自己卡与卡的间距。 */
+    ck(`左栏与内容区间距 = 卡间距（${r.bodyGap}）`, r.bodyGap, r.body.left - r.rail.right);
     ck("左栏与内容区同顶", true, Math.abs(r.rail.top - r.body.top) <= 1);
     ck("内容区吃满剩余宽度（左栏+间距+内容=整块）", true,
       r.rail.w + (r.body.left - r.rail.right) + r.body.w === r.wrap.w);
@@ -152,6 +176,20 @@ const ck = (n, want, got) => {
     ck("左栏是容器（有面、有圆角、有内距）", true,
       railFace && r.rail.radius > 0 && r.rail.padL > 0);
     ck("左栏容器不投影", true, r.rail.shadow === "none" || r.rail.shadow === "");
+    /* v3.5.8：容器三件只是下限。用户对「有容器了还是格格不入」给的判据是「和其它页一致」
+       ——其它页每张卡都有卡头，左栏也得有；而卡头的左内距必须与项文字同值，否则卡头
+       与四项不落在同一条竖线上，看起来像两套东西。 */
+    ck("左栏有卡头（与卡同一层级语言）", true, !!(r.railHd && r.railHd.content));
+    ck("左栏卡头与项文字同左缘（同一网格）", r.nvPad, r.railHd ? r.railHd.padL : -1);
+    /* 内距不判「>0」，判「= 卡内距」：左栏与右卡同列，两者内距不同就会一边字靠边。 */
+    /* 卡内距实测 22.88（22 经一层缩放取整），左栏 22 —— 差 0.88 是像素取整，不是两条网格线。
+       判等给 1px 容差；差 1px 以上才算「一边字靠边」。 */
+    ck("左栏内距 = 卡内距（±1 像素取整）", true, Math.abs(r.card.padL - r.rail.padL) <= 1);
+    /* 表首列与卡头同轴（v3.5.8）：表在卡里，卡头是第一行文字，表首列是第二行——
+       两者错开就是「表和卡头各缩各的」。±1 容忍像素取整。 */
+    ck("设置页表首列与卡头同轴（±1）", true,
+      !!(r.tableAxis && Math.abs(r.tableAxis.head - r.tableAxis.th) <= 1));
+    ck("设置页表首列不额外缩进（缩进由卡内距给）", 0, r.tableAxis ? r.tableAxis.thPad : -1);
     await page.close();
   }
 
