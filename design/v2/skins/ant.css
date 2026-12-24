@@ -87,19 +87,13 @@ html[data-skin="ant"]{
     border:1px solid var(--ant-hair);border-radius:var(--ant-radius-control);
     background:var(--card);font-size:12px;color:var(--muted);
   }
-  html[data-skin="ant"] .cmd-quick{gap:2px}
-  html[data-skin="ant"] .cmd-quick .btn{
-    width:var(--ant-toolbar-h);height:var(--ant-toolbar-h);min-width:0;padding:0;
-    justify-content:center;border:0;border-radius:var(--ant-radius-control);
-    background:transparent;color:var(--muted);
-  }
-  html[data-skin="ant"] .cmd-quick .btn span{display:none}
-  html[data-skin="ant"] .cmd-quick .btn:hover{background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}
 
   html[data-skin="ant"] .content{max-width:none;padding:24px}
 
   /* 侧栏底部：账号一行、角色降为 11px 次要文字 */
   html[data-skin="ant"] .side-foot{border-top:1px solid var(--ant-hair);padding-top:6px}
+  /* 一排三钮：跟 ant 控件高 32，同行等高。 */
+  html[data-skin="ant"] .side-foot .foot-btn{height:var(--ant-toolbar-h);justify-content:center;gap:5px;padding:0 6px}
   html[data-skin="ant"] .whoami{padding:2px 8px 6px;gap:6px;font-size:12px}
   html[data-skin="ant"] .whoami-role{padding:0;border:0;background:none;font-size:var(--ant-fs-sec);font-weight:400;color:var(--muted)}
   html[data-skin="ant"] .theme-btn,
@@ -227,7 +221,7 @@ html[data-skin="ant"] .mode-seg button.on{
 html[data-skin="ant"] .card{
   background:var(--card);border:1px solid var(--ant-hair);
   border-radius:var(--ant-radius-card);
-  padding:var(--dens-pad);margin-bottom:var(--dens-gap);box-shadow:0 1px 2px -2px color-mix(in srgb,var(--text) 16%,transparent),0 3px 6px 0 color-mix(in srgb,var(--text) 12%,transparent);
+  padding:var(--dens-pad);box-shadow:0 1px 2px -2px color-mix(in srgb,var(--text) 16%,transparent),0 3px 6px 0 color-mix(in srgb,var(--text) 12%,transparent);
 }
 html[data-skin="ant"] .card::before{display:none}
 html[data-skin="ant"] .card h3{
@@ -391,12 +385,6 @@ html[data-skin="ant"] #forgot_hint code{
     justify-content:center;border:0;background:transparent;
   }
   html[data-skin="ant"] .cmd-trigger>span:not(.ci){display:none}
-  html[data-skin="ant"] .cmd-quick{order:2;gap:0}
-  html[data-skin="ant"] .cmd-quick .btn{
-    width:45px;height:45px;min-width:0;padding:0;margin:0;
-    justify-content:center;border:0;background:transparent;box-shadow:none;
-  }
-  html[data-skin="ant"] .cmd-quick .btn span{display:none}
   html[data-skin="ant"] .cmd-status{
     order:3;flex:1 0 100%;height:24px;padding:0 4px;gap:10px;
     font-size:11px;overflow:hidden;white-space:nowrap;

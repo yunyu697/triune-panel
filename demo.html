@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.5.3 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.5.4 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -4014,8 +4014,11 @@ html[data-skin="m3"] .la-feature .la-note{font-size:11px;line-height:1.5;color:c
   html[data-skin="m3"] .cmd-status #verinfo{display:none}
   html[data-skin="m3"] .side{background:color-mix(in srgb,var(--acc) 4%,var(--side));box-shadow:none}
   html[data-skin="m3"] #navMobile{gap:3px}
-  html[data-skin="m3"] .mnav-item{border-radius:999px;padding:5px 2px}
-  html[data-skin="m3"] .mnav-item.on{background:var(--acc-soft)}
+  /* 窄屏底部导航的图标语义跟 rail 一致：未选中描边、选中填充。
+     M3 整皮肤是 --ico-fill:1（卡片与顶栏的填充字形要它），rail 早就收回了，
+     底部导航漏收——390 档五项全是实心，读起来像「五个都是当前页」。 */
+  html[data-skin="m3"] .mnav-item{--ico-fill:0;--ico-sw:2;border-radius:999px;padding:5px 2px}
+  html[data-skin="m3"] .mnav-item.on{--ico-fill:1;--ico-sw:0;background:var(--acc-soft)}
 }
 @media (max-width:760px){
   /* 卡片矮于视口时要居中，高于视口时从顶部开始（margin:auto 两态兼顾）；

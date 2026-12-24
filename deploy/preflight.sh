@@ -323,6 +323,31 @@ else
 	fail "${TESTS_BROKEN} 个离线回归失败"
 fi
 
+# ============ 13b. 设计与生成物同源 ============
+# design/v2/skins/*.css 与 tokens/shape.json 都是「源」，index.html 里那两块是
+# 生成物。两个生成器都带 --check，但从来没有人调用它们：结果皮肤块与源双向漂移了
+# 47 处、100 行源规则写了从没进过产品，而本地预检一直是绿的（v3.5.3 及以前）。
+# 生成物不是事实源，源也不是 —— 两边一致才是。这里只做一件机器能查的事。
+step "设计与生成物同源（皮肤块 / SHAPE 块）"
+SAME_DRIFT=0
+if S_OUT="$(python3 "${SELF_DIR}/build-skins.py" --check 2>&1)"; then
+	pass "皮肤块与 design/v2/skins 一致"
+else
+	SAME_DRIFT=$((SAME_DRIFT + 1))
+	printf '%s\n' "$S_OUT" | sed 's/^/  /' >&2
+fi
+if SP_OUT="$(python3 "${SELF_DIR}/../design/v2/scripts/build-shape.py" --check 2>&1)"; then
+	pass "SHAPE 块与 tokens/shape.json 一致"
+else
+	SAME_DRIFT=$((SAME_DRIFT + 1))
+	printf '%s\n' "$SP_OUT" | sed 's/^/  /' >&2
+fi
+if [[ "$SAME_DRIFT" -eq 0 ]]; then
+	pass "设计与生成物同源"
+else
+	fail "${SAME_DRIFT} 处生成物与源不一致（改源后要跑生成器）"
+fi
+
 # ============ 14. 设计基准状态 ============
 # 「界面按设计稿做」最容易糊弄的一步：没有设计稿，就把现有界面当基准，
 # 然后所有测试都绿、所有截图都「和现在一样」。DPP-1.1 要求把这层状态显式

@@ -68,7 +68,7 @@
       "gapCard": 16,
       "structure": {
         "sideW": 80,
-        "barH": 112,
+        "barH": 64,
         "barR": 0,
         "container": "tonal",
         "apply": "fab",

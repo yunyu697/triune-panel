@@ -103,14 +103,6 @@ html[data-skin="hig"]{
     background:var(--card);font-size:12px;color:var(--muted);
   }
   html[data-skin="hig"] .cmd-page{max-width:calc(100% - 2 * (var(--hig-search-w) + 96px))}
-  html[data-skin="hig"] .cmd-quick{gap:2px}
-  html[data-skin="hig"] .cmd-quick .btn{
-    width:var(--hig-toolbar-h);height:var(--hig-toolbar-h);min-width:0;padding:0;
-    justify-content:center;border:0;border-radius:var(--hig-radius-control);
-    background:transparent;color:var(--muted);
-  }
-  html[data-skin="hig"] .cmd-quick .btn span{display:none}
-  html[data-skin="hig"] .cmd-quick .btn:hover{background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}
 
   /* 工具栏脱离文档流后，内容自己让出 52px，滚动时从栏下穿过。 */
   html[data-skin="hig"] .main{padding-top:var(--st-bar-h)}
@@ -118,6 +110,8 @@ html[data-skin="hig"]{
 
   /* 侧栏底部：账号一行、角色降为 11px 次要文字 */
   html[data-skin="hig"] .side-foot{border-top:1px solid var(--hig-hair);padding-top:6px}
+  /* 一排三钮：HIG 控件高 28，同行必须等高（控件盒 R2），故 foot-btn 跟着 28。 */
+  html[data-skin="hig"] .side-foot .foot-btn{height:var(--hig-toolbar-h);justify-content:center;gap:5px;padding:0 6px}
   html[data-skin="hig"] .whoami{padding:2px 8px 6px;gap:6px;font-size:12px}
   html[data-skin="hig"] .whoami-role{padding:0;border:0;background:none;font-size:var(--hig-fs-sec);font-weight:400;color:var(--muted)}
   html[data-skin="hig"] .theme-btn,
@@ -253,14 +247,10 @@ html[data-skin="hig"] .mode-seg button.on{
 /* ==========================================================================
    四、内容面
    ========================================================================== */
-/* 键值行紧排、留白落底：共用层 .kvlist 为了等高用 space-between 均分，
-   1440 下 6 行被拉开成 108px 行距，读成一串互不相干的文本；脚注已有
-   margin-top:auto 兜底，行本身不需要参与分配。 */
-html[data-skin="hig"] .kvlist{justify-content:flex-start}
 html[data-skin="hig"] .card{
   background:var(--card);border:1px solid var(--hig-hair);
   border-radius:var(--hig-radius-card);
-  padding:16px 18px;margin-bottom:14px;
+  padding:16px 18px;
   box-shadow:0 1px 1px color-mix(in srgb,var(--text) 4%,transparent),
              0 8px 24px -20px color-mix(in srgb,var(--text) 30%,transparent);
 }
@@ -411,8 +401,11 @@ html[data-skin="hig"] #forgot_hint code{
    ========================================================================== */
 @media (max-width:960px){
   /* iOS 导航条：标题 + 图标动作一行，状态压成 24 高的第二行 */
+  /* 顶栏在 390 曾是一张浮起白卡（margin 12/16 + 12 圆角 + 358 宽），而 base/ant 是贴边通栏：
+     挖掉 32px 横向、28px 纵向只装一个标题，窄屏最贵的就是这两项。统一为贴边通栏。 */
   html[data-skin="hig"] .cmdbar{
-    position:static;left:auto;right:auto;
+    position:static;left:auto;right:auto;width:auto;max-width:none;margin:0;
+    border:0;border-bottom:1px solid var(--hig-hair);border-radius:0;box-shadow:none;
     height:auto;min-height:0;padding:4px 6px;gap:2px;flex-wrap:wrap;
     background:color-mix(in srgb,var(--card) 94%,transparent);
   }
@@ -425,12 +418,6 @@ html[data-skin="hig"] #forgot_hint code{
     justify-content:center;border:0;background:transparent;
   }
   html[data-skin="hig"] .cmd-trigger>span:not(.ci){display:none}
-  html[data-skin="hig"] .cmd-quick{order:2;gap:0}
-  html[data-skin="hig"] .cmd-quick .btn{
-    width:44px;height:44px;min-width:0;padding:0;margin:0;
-    justify-content:center;border:0;background:transparent;box-shadow:none;
-  }
-  html[data-skin="hig"] .cmd-quick .btn span{display:none}
   html[data-skin="hig"] .cmd-status{
     order:3;flex:1 0 100%;height:24px;padding:0 4px;gap:10px;
     font-size:11px;overflow:hidden;white-space:nowrap;
@@ -573,7 +560,7 @@ html[data-skin="hig"] .lnk:hover{text-decoration:underline;text-underline-offset
   html[data-skin="hig"] #v-backups .bk-card table,
   html[data-skin="hig"] #v-backups .bk-card tbody,
   html[data-skin="hig"] #v-backups .bk-card tr,
-  html[data-skin="hig"] #v-backups .bk-card td{display:block;width:auto;min-width:0}
+  html[data-skin="hig"] #v-backups .bk-card td{display:block;width:auto;min-width:0;white-space:normal;overflow-wrap:anywhere}
   html[data-skin="hig"] #v-backups .bk-card thead{display:none}
   html[data-skin="hig"] #v-backups .bk-card tbody{display:flex;flex-direction:column;gap:var(--sh-gap-card)}
   html[data-skin="hig"] #v-backups .bk-card tbody tr{
@@ -605,10 +592,13 @@ html[data-skin="hig"] .lnk:hover{text-decoration:underline;text-underline-offset
   html[data-skin="hig"] #v-backups .bk-card td:nth-child(6) .lnk+.lnk{margin-left:14px}
   html[data-skin="hig"] #v-backups .bk-card td:nth-child(6)::before{display:none}
 
-  /* 底栏：5 个 tab 等分到满宽后，第 6 格（偏好与安全）只剩一个无标签圆图标贴在最右，
-     既不在 tab 的节奏上、也不是一个可读入口。偏好与安全在「设置」页是第一张卡，
-     这里不再重复。 */
-  html[data-skin="hig"] .side-foot{display:none}
+  /* 底栏入口数量三皮肤必须一致：base 与 m3 都是「5 tab + 1 个主题入口」。
+     HIG 曾整块 display:none，窄屏下 HIG 用户没有切明暗 / 皮肤 / 配色的入口，
+     属入口缺失而不是形态差异。这里恢复，压成与 tab 同高的无边框图标位。 */
+  html[data-skin="hig"] .side-foot{width:52px;align-items:center;justify-content:center;
+    border-top:0;padding:0}
+  html[data-skin="hig"] .side-foot .theme-btn{width:44px;height:44px;padding:0;
+    justify-content:center;border-radius:12px}
 }
 
 /* 概览的动作条：共用层是「4 等分 grid + 12 gap」，HIG 按钮高 24，落到 1440 就是

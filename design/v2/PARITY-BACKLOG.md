@@ -154,3 +154,40 @@
 每档宽度无横滚；`login-history` 与 `admin` 表列宽按 09 稿（表头 40 / 行 44）。
 状态：已落地并跑过对稿（`e2e/support-panel`、`ui-legibility`、`android-scroll` 全绿）；宽档管理员表、
 窄档（≤560）转卡片行的差异记在 `design/DEVIATIONS.md` 的 D-09 段，不回灌本节。
+
+## 皮肤源与生成物的漂移（2026-12-24 清点，已收口）
+
+`design/v2/skins/*.css` 是源，`index.html` 的 `SKINS` 块是生成物。两个生成器
+（`deploy/build-skins.py`、`design/v2/scripts/build-shape.py`）都带 `--check`，
+但预检从来没调用过它们，两边于是各自漂移：源里 100 行规则从未进过产品，
+生成物里 125 行改动从未回写源（47 处）。
+
+本轮以实现为权威反向同步，两侧重新一致，两条 `--check` 接进预检第 13b 步。
+漂移期间源里那批「写了但没生效」的规则，按性质分三类，逐条记录如下 ——
+判定一律看 `design-baseline/v3` 稿侧截图，不再手改 `index.html`。
+
+**A. 死规则（元素或类名已不存在，随本轮同步清掉）**
+
+- `.cmd-quick`（hig / m3 / ant 三套）：`index.html` 里没有这个容器，`app.js`
+  的 `dedupeCmdbar()` 因此永远在 `querySelector` 后直接 return。顶栏那两枚
+  常驻快捷动作在 v3.x 的「去掉与页内重复的入口」里已经被移除，对应的皮肤规则
+  成了没人引用的历史残留。若以后要把这套形态请回来，得同时改 HTML、`app.js`
+  与三套皮肤，不能只往 CSS 里加。
+- `.side-set`（m3）：类名早已改成 `.foot-btn`，源里那条 `flex-direction:column` 等
+  一整组规则从未命中，一并清掉。
+
+**B. 仍存在的元素、但结论未定（先记着，等稿）**
+
+- `m3 .main{padding-bottom:104px}`：为右下角 56 的 FAB 让位。现状是 `0`。
+  1024 档长列表的最后一行是否被 FAB 压住还没在有数据现场复测过，属「可能真缺」。
+- `hig .side-foot{display:none}`：源里把 HIG 底栏整块隐藏（理由：偏好与安全在
+  设置页首卡，底栏那枚无标签圆图标不是可读入口）。但 v3.4.8「底栏三枚同形」
+  是按「底栏存在」修的形状，两者矛盾 —— 先定 HIG 底栏去留。
+- `m3 .mnav-item{border-radius:999px;padding:5px 2px}`：窄屏底部导航改成药丸。
+  现状是 4px 圆角矩形，与 M3 的「导航目的地用满圆」不一致，待稿判。
+
+**C. 与现状等价的写法（不必改）**
+
+- `hig .kvlist{justify-content:flex-start}`：共用层 `.kvlist` 已经是这个值。
+- 各皮肤卡片的内外距（`padding:16px` / `margin-bottom`）：数值与现有的
+  `--sh-pad-card` / `--sh-gap-card` 后果相同，只是没走令牌。
