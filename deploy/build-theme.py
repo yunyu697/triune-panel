@@ -107,6 +107,20 @@ SCHEMES = [
                    acc="#7f9bd1", acc2="#5fa8c9", acc_text="#9db4e0", on_acc="#0e1319",
                    ok="#34d399", err="#f87171", warn="#eab308",
                    chart_down="#5eead4", chart_4="#eab308")),
+    dict(id="violet", name="紫罗兰",
+         # 2026-12-24：第八套。原来 7 套摆在 4 列网格里，最后一行只有 3 张、右边空一格，
+         # 读起来像「第 8 套没加载出来」。这里补的是色相空缺（285°），不是又一支蓝或绿：
+         # 主紫 #7c3aed、辅品红 #c026d3，语义三色仍走青绿/红/橙，状态灯不跟主色变紫。
+         light=dict(bg="#f7f4fd", side="#ffffff", card="#ffffff", text="#1f1832",
+                    muted="#6f6486", line="#e7e2f5", hover="#f1ecfb",
+                    acc="#7c3aed", acc2="#c026d3", acc_text="#6d28d9", on_acc="#ffffff",
+                    ok="#0f766e", err="#be123c", warn="#b45309",
+                    chart_3="#0ea5e9", chart_down="#16a34a", chart_4="#f59e0b"),
+         dark=dict(bg="#100c18", side="#161020", card="#1b1426", text="#eae4f5",
+                   muted="#9d92b5", line="#2c2440", hover="#241b33",
+                   acc="#a78bfa", acc2="#e879f9", acc_text="#bda6fb", on_acc="#100c18",
+                   ok="#34d399", err="#fb7185", warn="#fbbf24",
+                   chart_3="#38bdf8", chart_down="#86efac", chart_4="#fbbf24")),
     dict(id="ocean", name="海盐",
          light=dict(bg="#eef6f7", side="#ffffff", card="#ffffff", text="#12303a",
                     muted="#5b7f8a", line="#d7e6ea", hover="#e5f0f3",
@@ -342,7 +356,7 @@ def main():
         if want != cur:
             print("index.html 的主题令牌块与生成器不一致，请跑 python3 deploy/build-theme.py")
             return 1
-        print("主题令牌块已同步：14 组合 / 四层令牌")
+        print("主题令牌块已同步：%d 组合 / 四层令牌" % (len(SCHEMES) * 2))
         return 0
     if want != cur:
         INDEX.write_text(want, encoding="utf-8")

@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// 主题契约：7 套配色 × 亮暗 14 个组合，必须由生成器展开**同一组**四层令牌。
+// 主题契约：配色表 × 亮暗两套（当前 8 套 16 个组合），必须由生成器展开**同一组**四层令牌。
 // 手写 CSS 时最容易漏的就是「某个方案少覆盖几个中性色键、语义色与阴影只挂在
 // mode 层」——换配色于是只改了几个按钮。这里从 index.html 的真实内容解析，
 // 而不是去读生成器，保证测的是浏览器实际会拿到的那份样式。
@@ -49,7 +49,7 @@ func parseCombos(t *testing.T) map[string]map[string]string {
 	return out
 }
 
-func TestThemeHasAllFourteenCombos(t *testing.T) {
+func TestThemeHasAllSchemeCombos(t *testing.T) {
 	combos := parseCombos(t)
 	gen, err := os.ReadFile("../../deploy/build-theme.py")
 	if err != nil {
@@ -62,8 +62,10 @@ func TestThemeHasAllFourteenCombos(t *testing.T) {
 	for _, m := range ids {
 		want = append(want, m[1])
 	}
-	if len(want) != 7 {
-		t.Fatalf("生成器里应有 7 套配色，实际 %d", len(want))
+	// 套数不再钉死成常量：加一套配色只需改配色表与应用清单，这里只守住
+	// 「生成器里的每套都必须有亮暗两套组合」这条不变量。
+	if len(want) < 2 {
+		t.Fatalf("生成器里的配色数不对：%d 套", len(want))
 	}
 	for _, mode := range []string{"light", "dark"} {
 		for _, id := range want {

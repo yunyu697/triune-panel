@@ -63,7 +63,7 @@ var BOOT_VIEW_SECTS = {
  * 旧版把亮暗与配色揉成一个 triune_theme，升级后第一次刷新也要直接画对，
  * 不能等 app.js 迁移完再跳一次。 */
 var BOOT_MODES = ["light", "dark"];
-var BOOT_SCHEMES = ["azure", "indigo", "forest", "rose", "solar", "steel", "ocean"];
+var BOOT_SCHEMES = ["azure", "indigo", "forest", "rose", "solar", "steel", "ocean", "violet"];
 
 /* 皮肤只改骨架（形状/材质），不参与配色计算。与 mode/scheme 一样必须在首帧
    写上：等 app.js 起来再挂 data-skin，HIG/M3 用户刷新会先闪一帧原版。 */

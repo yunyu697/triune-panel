@@ -1221,7 +1221,7 @@ function viewContent(title, body) { $("vw_title").textContent = title; $("vw_bod
    点下去一个是白底一个是黑底。现在拆成两层，色块画的是**真实配色组合**。 */
 const SCHEMES = [
   ["azure", "蔚蓝"], ["indigo", "靛夜"], ["forest", "森野"], ["rose", "玫瑰"],
-  ["solar", "暖阳"], ["steel", "雾蓝"], ["ocean", "海盐"]
+  ["solar", "暖阳"], ["steel", "雾蓝"], ["ocean", "海盐"], ["violet", "紫罗兰"]
 ];
 const MODE_NAME = { light: "浅色", dark: "暗色" };
 // 旧版把亮暗和配色揉进一个 theme id。升级后要把 localStorage 里的旧值

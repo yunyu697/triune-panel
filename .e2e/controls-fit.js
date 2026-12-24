@@ -26,13 +26,14 @@
  *    全都没差，就是「点了没反应」；段控用填充时卡片也必须用填充，否则两套语言。
  * R15 圆角档位要真的作用到浮层里的卡片：切「方直 / 柔和」后卡片圆角一模一样，
  *    说明那根轴对这块内容没生效（原来 .scheme 写死 10px）。
+ * R16 配色卡要铺满整行：末行张数少于首行时网格右边留空位，读起来像「少了一套」。
  *
  * 用法：
  *   node .e2e/controls-fit.js                   # 自建临时后端，4 皮肤 × 亮暗 × 1440/390
  *   AUDIT_BASE=http://127.0.0.1:28089/ AUDIT_PASS='...' node .e2e/controls-fit.js
  *   node .e2e/controls-fit.js --vp=1440 --skin=m3 --mode=dark
  *   node .e2e/controls-fit.js --gate            # 有违规即退出 1
- *   node .e2e/controls-fit.js --self-test       # 注入二十一处破坏，十五条判据都必须红
+ *   node .e2e/controls-fit.js --self-test       # 注入二十二处破坏，十六条判据都必须红
  */
 const { launch } = require("./browser");
 const fs = require("fs");
@@ -537,6 +538,19 @@ const measure = async (spec) => {
         out.rad.push({ ...tag, kind: "圆角跟轴", got: `${before[0]} 两档一样`, want: "切圆角档位后卡片圆角必须变" });
       }
     }
+    /* R16 —— 配色卡要铺满整行。
+       4 列网格里放 7 张，最后一行只剩 3 张、右边空一格，读起来像「第 8 套没加载
+       出来」。判法：按 offsetTop 分行，最后一行的张数必须与首行相等——网格不满行
+       本身就是缺陷，跟「有几套配色」无关，加套数时要连着列数一起想。 */
+    if (cards.length >= 2) {
+      const rowTop = c => Math.round(c.getBoundingClientRect().top);
+      const tops = [...new Set(cards.map(rowTop))].sort((a, b) => a - b);
+      const countAt = t => cards.filter(c => rowTop(c) === t).length;
+      const last = countAt(tops[tops.length - 1]);
+      if (tops.length > 1 && last < countAt(tops[0])) {
+        out.rad.push({ ...tag, kind: "方案卡铺满", got: `${cards.length} 张 ${tops.length} 行，末行 ${last} 张`, want: "末行张数 = 首行张数（网格不留空位）" });
+      }
+    }
     if (!wasOpen) { trig.click(); await new Promise(r => setTimeout(r, 60)); }
   }
 
@@ -743,7 +757,10 @@ function cleanupServer() {
             '.scheme.on{background:var(--card) !important;border-color:var(--line) !important;box-shadow:none !important}' +
             /* 第二十一处：把方案卡圆角写死（R15 的注入点）——圆角档位对这块内容不生效，
                正是 v3.5.1 及以前 .scheme 固定 10px 的样子。 */
-            '.scheme{border-radius:10px !important}' });
+            '.scheme{border-radius:10px !important}' +
+            /* 第二十二处：藏掉最后一张配色卡（R16 的注入点）——正是 v3.5.2 及以前 7 套
+               放在 4 列网格里、末行只有 3 张的样子。 */
+            '.scheme:last-child{display:none !important}' });
           /* 第十五处：浮层入口带原生 title（R11 的注入点）——那个黑框必然压在浮层内容上。 */
           await page.evaluate(() => { const t = document.getElementById("themeBtn"); if (t) t.setAttribute("title", "主题外观"); });
           /* 第十六处：同轨兄弟留着与 aria-label 逐字相同的 title（R11b 的注入点）——
@@ -926,7 +943,7 @@ function cleanupServer() {
       console.log(`反证失败：注入后 ${miss.join("/")} 仍然全绿 —— 那几条判据是瞎的`);
       process.exit(2);
     }
-    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15 ${badRad}，十五条都能红`);
+    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15 ${badRad}，十六条都能红`);
     process.exit(0);
   }
   /* 绿了也要显式退出：留下的 Playwright / 服务句柄会让 node 一直挂着。 */

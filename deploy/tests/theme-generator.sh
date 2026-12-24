@@ -31,5 +31,5 @@ a, b = block("internal/webui/index.html"), block("demo.html")
 if a != b:
     print("demo.html 的主题令牌块与 index.html 不一致，请跑 python3 deploy/build-demo.py")
     sys.exit(1)
-print("主题生成器一致性：14 组合已同步，demo 与 index 一致")
+print("主题生成器一致性：%d 组合已同步，demo 与 index 一致" % (a.count('[data-scheme="')))
 PY

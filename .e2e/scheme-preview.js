@@ -16,7 +16,9 @@ const { launch, evalStable } = require("./browser");
 const path = require("path");
 
 const URL = "file://" + path.resolve(__dirname, "..", "demo.html") + "#demo";
-const SCHEMES = ["azure", "indigo", "forest", "rose", "solar", "steel", "ocean"];
+// 配色套数不写死：页面起来后从样式表里读（生成器按配色表顺序输出，最后一支是
+// 当前「最新加的那套」）。加一套配色不该让这个脚本红。
+let SCHEMES = [];
 
 let pass = 0, fail = 0;
 const ck = (n, want, got) => {
@@ -65,7 +67,9 @@ let page;
   await openPopover();
   await page.waitForTimeout(120);
 
-  ck("浮层里 7 张配色卡", 7, await evalStable(page, () => document.querySelectorAll("#schemes .scheme").length));
+  SCHEMES = Object.keys(await readTokens("light"));
+  ck("浮层里张数 = 样式表里的方案套数", SCHEMES.length,
+     await evalStable(page, () => document.querySelectorAll("#schemes .scheme").length));
 
   for (const mode of ["light", "dark"]) {
     console.log(`\n[${mode}]`);
@@ -77,11 +81,11 @@ let page;
     await page.waitForTimeout(80);
 
     const tokens = await readTokens(mode);
-    ck(`${mode} 样式表里 7 套 --acc 都读得到`, SCHEMES.length,
+    ck(`${mode} 每套 --acc 都读得到`, SCHEMES.length,
        SCHEMES.filter(s => tokens[s]).length);
 
     const hex = await cardHex();
-    ck(`${mode} 七张卡两两不同`, 7, new Set(Object.values(hex)).size);
+    ck(`${mode} 全部卡两两不同`, SCHEMES.length, new Set(Object.values(hex)).size);
     const mismatched = SCHEMES.filter(s => !String(hex[s] || "").startsWith(tokens[s] || "\u0000"));
     ck(`${mode} 每张卡等于它自己方案的 --acc`, [], mismatched);
 
@@ -99,13 +103,13 @@ let page;
       }
       before = now;
     }
-    ck(`${mode} 切 7 次配色，其他卡颜色不变`, [], drift);
+    ck(`${mode} 逐张切一遍，其他卡颜色不变`, [], drift);
 
     const active = await evalStable(page, () => {
       const c = document.querySelector("#schemes .scheme.on");
       return c ? c.dataset.s : "none";
     });
-    ck(`${mode} 有且只有一张选中`, "ocean", active);
+    ck(`${mode} 有且只有一张选中且是最后点的`, SCHEMES[SCHEMES.length - 1], active);
   }
 
   ck("无脚本错误", [], errors);
