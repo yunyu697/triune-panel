@@ -20,3 +20,33 @@ html[data-skin] .cmdbar{flex:0 0 auto}
    特异性 0,3,1 高于共用层 @media 里的 .subnav（0,1,0）——于是 390 下左栏仍是 22 内距、
    84 高的厚框，而不是一行芯片。结构层最后注入，用同特异性的 html[data-skin] 兜住。 */
 @media (max-width:880px){ html[data-skin] .set-wrap .subnav{padding:6px} }
+
+/* 窄屏底栏是「n+1 个同形态的格」（v3.5.9）：五格导航 + 一格主题，六格等宽、形态一致。
+   两件事以前都没对齐，各皮肤又各写一套宽度（base 64 / HIG 62 / M3 68），尾格与五格不等宽；
+   尾格里还是一个 44/48 的圆钮悬在格中间，而其余五格都是「24 图标压 11 标签」。
+   用户在 390 截图里的原话是「5 格 + 第 6 枚圆形主题钮不等分」。
+   共用层的 @media 段写在皮肤层之前，特异性又低于各皮肤，只能由结构层最后兜（同 subnav）。 */
+@media (max-width:880px){
+  html[data-skin] #navMobile{flex:5 1 0;gap:0}
+  html[data-skin] .side-foot{width:auto;flex:1 1 0;min-width:0;padding:0;border-top:0;
+    justify-content:center;align-items:center}
+  html[data-skin] .side-foot .side-tools{display:flex;flex-direction:row;align-items:center;justify-content:center;
+    gap:0;width:100%;height:auto;padding:0;background:none}
+  html[data-skin] .side-foot .foot-theme{flex:0 0 auto;width:100%;display:flex;justify-content:center}
+  html[data-skin] .side-foot .theme-btn{width:100%;height:auto;min-height:48px;padding:4px 1px;
+    border:none;background:none;border-radius:0;flex:0 1 auto;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    font:11px/1.2 var(--font);color:var(--muted)}
+  html[data-skin] .side-foot .theme-btn span{display:block;max-width:100%;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html[data-skin] .side-foot .theme-btn svg.i{width:24px;height:24px}
+  /* 描边语法跟五格导航项一致：M3 的「底栏图标收描边」写在 min-width:961px 的媒体块里，
+     窄屏落空、整列回落成整皮肤的填充字形——同一列里五个描边加一个实心调色板。
+     展开态仍按「当前项实心」的老口径给填充。 */
+  html[data-skin] .side-foot .foot-btn{--ico-fill:0;--ico-sw:2}
+  html[data-skin] .side-foot .foot-btn[aria-expanded="true"]{--ico-fill:1;--ico-sw:0}
+  /* 那一格的 .theme-btn 与另外两枚「偏好 / 退出」共用一个类：本段的 display:flex
+     特异性不低于窄屏隐藏它们的规则，会把这俩一起放出来。这里补回隐藏。 */
+  html[data-skin] .side-foot .foot-btn[data-v="settings"],
+  html[data-skin] .side-foot [data-act="logout"].theme-btn{display:none}
+}

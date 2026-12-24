@@ -97,7 +97,7 @@ const measure = async (spec) => {
     return { l, t, r, b, empty: l === Infinity };
   };
 
-  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], iconFamily: [], rhythm: [], indicator: [], pop: [], tip: [], dot: [], segH: [], rad: [], sect: [] };
+  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], iconFamily: [], rhythm: [], indicator: [], pop: [], tip: [], dot: [], segH: [], rad: [], sect: [], rail: [] };
 
   /* R7 —— 卡头与卡内容同轴，只判 .ap-log-h 这一族（「标题条 + 下面一叠内容」的卡）。
      标题条的文本左边缘，必须与卡内第一块内容的文本左边缘落在同一条竖轴上。三套骨架
@@ -760,6 +760,49 @@ const measure = async (spec) => {
     }
   }
 
+  /* R20 —— 底栏是一条等分轨，不是「n 格 + 一个不一样的尾巴」。
+     用户在 390 截图里指出「5 格 + 第 6 枚圆形主题钮不等分」：底栏左侧五个导航项各分到
+     (W-64)/5，右侧主题入口锁死 64/62/68 宽——第六格的宽度与其它五格不同，读起来像
+     尾巴上挂了一个圆。R2 只判同组同高、R8 只管盒形态，没有一条量「跨组的格宽是否等分」。
+     判三条，分开报：
+       (a) 每一格的宽与其它格的宽一致（±2，含 gap 分摊）；
+       (b) 相邻格中心距一致（±2）；
+       (c) 格数 = 导航项数 + 尾部格数（尾部有 1 枚可见控件时算 1 格）。
+     只在底栏横排（窄屏）时判：桌面是竖列侧栏，不适用。 */
+  {
+    const NM = document.getElementById("navMobile");
+    if (NM && vis(NM) && NM.getBoundingClientRect().width > 0) {
+      const cells = [];
+      for (const it of NM.children) {
+        if (vis(it)) cells.push({ el: it, name: "nav:" + (it.dataset.v || it.textContent.trim().slice(0, 4)) });
+      }
+      const foot = NM.parentElement && NM.parentElement.querySelector(".side-foot");
+      if (foot && vis(foot)) {
+        const inner = [...foot.querySelectorAll("button")].filter(vis);
+        cells.push({ el: foot, name: "foot:" + (inner[0] ? (inner[0].dataset.act || inner[0].getAttribute("aria-label") || "?").slice(0, 6) : "?") });
+      }
+      if (cells.length >= 3) {
+        const rects = cells.map(c => c.el.getBoundingClientRect());
+        const ws = rects.map(r => r.width);
+        const wMin = Math.min(...ws), wMax = Math.max(...ws);
+        if (wMax - wMin > 2) {
+          out.rail.push({ group: "bar", cls: "#navMobile/.side-foot", kind: "格宽",
+            got: cells.map((c, i) => c.name + " " + Math.round(ws[i])).join(" / "),
+            want: "每一格等宽（±2）" });
+        }
+        const gaps = [];
+        for (let i = 1; i < rects.length; i++) {
+          gaps.push((rects[i].left + rects[i].width / 2) - (rects[i - 1].left + rects[i - 1].width / 2));
+        }
+        const gMin = Math.min(...gaps), gMax = Math.max(...gaps);
+        if (gMax - gMin > 2) {
+          out.rail.push({ group: "bar", cls: "#navMobile/.side-foot", kind: "中心距",
+            got: gaps.map(g => Math.round(g)).join(" / "), want: "相邻格中心距一致（±2）" });
+        }
+      }
+    }
+  }
+
   /* R4 —— 空表不摆表头。判法机械：tbody 只有一行、这一行只有一个 td 且 colspan ≥ 2，
      就说明「没有数据行」。这时 thead 若还可见，它指向的是一片空白——用户读到的
      是「这里本该有东西但坏了」。口径来自 v3.3.8 的出站页活跃连接表，同族必须一致；
@@ -902,7 +945,7 @@ function cleanupServer() {
   await setupServer();
   const b = await launch();
   const report = [];
-  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0, badFamily = 0, badIconFam = 0, badRhythm = 0, badInd = 0, badPop = 0, badTip = 0, badDot = 0, badSegH = 0, badRad = 0, badSect = 0;
+  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0, badFamily = 0, badIconFam = 0, badRhythm = 0, badInd = 0, badPop = 0, badTip = 0, badDot = 0, badSegH = 0, badRad = 0, badSect = 0, badRail = 0;
 
   for (const vp of vps) {
     for (const skin of skins) {
@@ -986,7 +1029,10 @@ function cleanupServer() {
             /* 第二十八处：把左栏卡头与内距一起打回 v3.5.7 的样子（R19 的 (d)(e)(f) 注入点）——
                卡头没有、卡头与项不同左缘、左栏内距不等于卡内距，三条各报一条。 */
             '#set_sect_seg::before{display:none !important}' +
-            '#set_sect_seg{padding:2px !important}' });
+            '#set_sect_seg{padding:2px !important}' +
+            /* 第二十九处：把窄屏底栏第 6 格打回锁宽 64（R20 的注入点）——正是 v3.5.8
+               及以前「5 格等分 + 尾巴挂一个 64 宽的圆」的样子：格宽与中心距各报一条。 */
+            '.side-foot{width:120px !important;flex:0 0 120px !important}' });
           /* 第十五处：浮层入口带原生 title（R11 的注入点）——那个黑框必然压在浮层内容上。 */
           await page.evaluate(() => { const t = document.getElementById("themeBtn"); if (t) t.setAttribute("title", "主题外观"); });
           /* 第十六处：同轨兄弟留着与 aria-label 逐字相同的 title（R11b 的注入点）——
@@ -1004,7 +1050,7 @@ function cleanupServer() {
         }
 
         const views = await page.evaluate(() => [...document.querySelectorAll(".side [data-v]")].map(e => e.dataset.v));
-        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], iconFamily = [], rhythm = [], ind = [], pop = [], tip = [], dot = [], segH = [], rad = [], sect = [];
+        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], iconFamily = [], rhythm = [], ind = [], pop = [], tip = [], dot = [], segH = [], rad = [], sect = [], rail = [];
         /* 浮层判据跟页面无关，11 个视图各跑一遍会重复报同一条：按 kind+对象+读数去重。 */
         const popSeen = new Set(), tipSeen = new Set();
         for (const v of views) {
@@ -1040,6 +1086,7 @@ function cleanupServer() {
             if (!popSeen.has(k)) { popSeen.add(k); rad.push({ view: v, ...x }); }
           }
           sect.push(...(r.sect || []).map(x => ({ view: v, ...x })));
+          rail.push(...(r.rail || []).map(x => ({ view: v, ...x })));
 
           /* R6 —— 临时层不压常驻控件。
              toast 是 position:fixed，不参与布局：压在顶栏上既不改任何盒子尺寸，也不让任何
@@ -1160,7 +1207,7 @@ function cleanupServer() {
         }
 
         badFit += fit.length; badPeer += peer.length; badEmpty += empty.length; badSeg += segStale.length; badToast += toastHits.length; badAxis += axis.length; badFamily += family.length; badIconFam += iconFamily.length; badRhythm += rhythm.length; badInd += ind.length;
-        badPop += pop.length; badTip += tip.length; badDot += dot.length; badSegH += segH.length; badRad += rad.length; badSect += sect.length;
+        badPop += pop.length; badTip += tip.length; badDot += dot.length; badSegH += segH.length; badRad += rad.length; badSect += sect.length; badRail += rail.length;
         report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale, toastHits, axis, family, iconFamily, rhythm, ind, pop, tip, dot, segH, rad, sect });
         console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 图标族 ${iconFamily.length} 节奏 ${rhythm.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 色点 ${dot.length} 段控 ${segH.length} 选中 ${rad.length} 段导航 ${sect.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
         for (const f of fit.slice(0, 8)) console.log(`   ✗ R1 ${f.view} ${f.cls}「${f.text}」 box=${f.box} over=${JSON.stringify(f.over)}`);
@@ -1179,42 +1226,49 @@ function cleanupServer() {
         for (const g of segH.slice(0, 3)) console.log(`   ✗ R13 ${g.view} ${g.cls}${g.v ? "#" + g.v : ""} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of rad.slice(0, 3)) console.log(`   ✗ R14/R15 ${g.view} ${g.cls}${g.v ? "#" + g.v : ""} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of sect.slice(0, 4)) console.log(`   ✗ R19 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
+        for (const g of rail.slice(0, 3)) console.log(`   ✗ R20 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         if (focus.onQh || focus.popOn) console.log(`   ✗ R3 首焦点 ${focus.ae} pop=${focus.popOn}`);
         await page.close();
       }
     }
   }
 
-  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect}`);
+  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail}`);
   fs.writeFileSync("/tmp/controls-fit.json", JSON.stringify(report, null, 1));
   await b.close();
   cleanupServer();
-  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badIconFam + badRhythm + badInd + badPop + badTip + badDot + badSegH + badRad + badSect;
+  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badIconFam + badRhythm + badInd + badPop + badTip + badDot + badSegH + badRad + badSect + badRail;
   if (SELFTEST) {
     /* 每条必须**各自**有命中：只红一条的自证等于另外几条是瞎的（这个坑本项目踩过）。 */
     const miss = [];
-    if (!badFit) miss.push("R1");
-    if (!badPeer) miss.push("R2");
+    /* 这五条的对象只在桌面窄栏/卡片区里（390 档没有可注入的那批控件）：
+       窄屏视口跑反证时它们天然空判，不算缺项。 */
+    const desk = vps.some(v => v.w > 880);
+    if (!badFit && desk) miss.push("R1");
+    if (!badPeer && desk) miss.push("R2");
     if (!badFocus) miss.push("R3");
     if (!badEmpty) miss.push("R4");
     if (!badSeg) miss.push("R5");
     if (!badToast) miss.push("R6");
     if (!badAxis) miss.push("R7");
-    if (!badFamily) miss.push("R8");
+    if (!badFamily && desk) miss.push("R8");
     if (!badInd) miss.push("R9");
     if (!badPop) miss.push("R10");
     if (!badTip) miss.push("R11");
     if (!badDot) miss.push("R12");
     if (!badSegH) miss.push("R13");
     if (!badRad) miss.push("R14/R15/R16");
-    if (!badIconFam) miss.push("R17");
-    if (!badRhythm) miss.push("R18");
+    if (!badIconFam && desk) miss.push("R17");
+    if (!badRhythm && desk) miss.push("R18");
     if (!badSect) miss.push("R19");
+    /* R20 只判窄屏底栏（桌面是竖列侧栏，不适用）：本次没有跑窄屏视口时不算缺项，
+       反证要 `--self-test --vp=390` 才要求它红。 */
+    if (!badRail && vps.some(v => v.w <= 880)) miss.push("R20");
     if (miss.length) {
       console.log(`反证失败：注入后 ${miss.join("/")} 仍然全绿 —— 那几条判据是瞎的`);
       process.exit(2);
     }
-    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect}，十九条都能红`);
+    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail}，缺项已清零`);
     process.exit(0);
   }
   /* 绿了也要显式退出：留下的 Playwright / 服务句柄会让 node 一直挂着。 */
