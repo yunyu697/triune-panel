@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -213,11 +212,15 @@ func runConnCell(t *testing.T, bin string, c connCell, certPath, keyPath string)
 	want := dialExpect{}
 	if c.core == "xray" {
 		// xray 的 freedom 会黑洞私网/保留地址，回环目标必然不通（与导出无关）。
-		// 这一族改用公网字面 IP 当目标：拿到任何 HTTP 响应就说明整条链通了。
-		if !publicHTTPReady() {
+		// 这一族改用公网字面 IP 当目标：服务端日志出现 accepted 就说明整条链通了。
+		//
+		// 判据不绑这个 IP 的响应——它自己会回 301、回空体或不发响应就关连接，
+		// 拿它当判据会让同一份配置一次红一次绿。
+		if !tcpReachable(net.JoinHostPort(xrayTargetAddr, "80")) {
 			return fmt.Errorf("%w", errNoEgress)
 		}
-		want = dialExpect{url: "http://1.1.1.1/", code: 0}
+		want = dialExpect{url: "http://" + xrayTargetAddr + "/",
+			forwardMarker: "accepted tcp:" + xrayTargetAddr + ":80"}
 	}
 	return dialThroughExpect(t, srvBin, cliBin, srvCfg, raw, port, c.udp, socksPort, want)
 }
@@ -347,19 +350,9 @@ func realityEgressReady() bool {
 	return true
 }
 
-// publicHTTPReady 判断本机能不能在 5 秒内直连到公网 HTTP 目标（xray 族要用）。
-//
-// xray 的 freedom 会黑洞私网地址，回环目标不可用，只能打公网字面 IP。这条链路
-// 被限速时同样会假红，所以先用一次真请求确认目标可用。
-func publicHTTPReady() bool {
-	client := &http.Client{Timeout: 5 * time.Second}
-	resp, err := client.Get("http://" + xrayTargetAddr + "/")
-	if err != nil {
-		return false
-	}
-	_ = resp.Body.Close()
-	return true
-}
+// publicHTTPReady 已删：它用一次 HTTP 请求判断目标可用，而那个 IP 会不发响应就关连接，
+// 于是整族被悄悄记成「未覆盖」——看着像本机没网，其实是判据绑了别人的响应。
+// xray 族现在只要求 TCP 可达（tcpReachable），节点是否转发成立由服务端日志 accepted 判。
 
 func envBin(key string) string {
 	return os.Getenv(key)

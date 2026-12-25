@@ -170,6 +170,17 @@ type dialExpect struct {
 	url  string
 	code int // 0 表示只要是 HTTP 响应（非 0）就算通
 	body string
+
+	// forwardMarker 把判据从「拿到 HTTP 响应」降到「这一跳确实把连接转发到了目标」。
+	//
+	// 只在目标行为不受我们控制的格子用：xray 的 freedom 黑洞私网，目标只能是公网
+	// 字面 IP（1.1.1.1:80），而这个 IP 会自己决定回 301、回空体还是不发响应就关连接。
+	// 拿它的响应当判据，等于把「导出能不能连」绑在别人的服务器上——实测同一份配置
+	// 一次过、一次报 `Get "http://1.1.1.1/": EOF`，而服务端日志里 accepted 已经在。
+	//
+	// 判据强度没有放松：导出参数错时 TLS/ws 或认证就断了，服务端根本走不到 accepted，
+	// 这一格照样红。兑现的是「节点转发成立」，不是「目标心情好不好」。
+	forwardMarker string
 }
 
 // dialThrough2 允许服务端与客户端用不同内核：服务端可能是 xray 渲染的配置，
@@ -207,6 +218,12 @@ func dialThroughExpect(t *testing.T, srvBin, cliBin string, srvCfg, cliCfg []byt
 
 	code, body, err := getViaSocks(fmt.Sprintf("socks5://127.0.0.1:%d", socksPort), targetURL)
 	if err != nil {
+		// 目标在我们控制之外时（公网字面 IP），它不发响应就关连接不算失败——
+		// 只要服务端日志证明这一跳已经把连接转发出去了。
+		if want.forwardMarker != "" && strings.Contains(srvProc.log(), want.forwardMarker) {
+			t.Logf("%s 没回响应（%v），服务端日志已出现 %q，按「节点转发成立」计入", targetURL, err, want.forwardMarker)
+			return nil
+		}
 		return fmt.Errorf("按导出的节点连不上：%w\n客户端日志:\n%s\n服务端日志:\n%s", err, cliProc.log(), srvProc.log())
 	}
 	if want.code == 0 {
