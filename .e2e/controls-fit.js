@@ -290,7 +290,33 @@ const measure = async (spec) => {
       if (!byParent.has(par)) byParent.set(par, []);
       byParent.get(par).push(a);
     }
+    /* 分组必须有两种：容器组（同一 parentElement）与行簇组（同一水平行，跨容器）。
+       只有容器组时，390 底栏的六格有三格在 #navMobile 里、第 6 格「主题」挂在
+       div.foot-theme 下（.side-foot > .side-tools > .foot-theme > button），
+       它在 DOM 上从来不是那五格的兄弟——单独成组、长度 1、直接跳过，
+       于是六格里有一格从来没被这条判据看过一眼（六族全绿，肉眼才看得出混）。
+       行簇把「视觉上同一行」当组，与容器组并列判；同一元素两侧都报只记一次。 */
+    const rows = [];
+    for (const a of acts) {
+      const r = a.getBoundingClientRect();
+      const cy = r.top + r.height / 2;
+      /* 同一行的判据是「中心对齐且竖向基本重叠」，不是「高度相等」：
+         390 底栏里五个导航格是 44 高、第 6 格主题钮是 48 高（它跟浮层触发器的
+         工具条高度走），拿高度相等去分桶会让它们各成一桶，等于没分组。 */
+      let hit = rows.find(g => Math.abs(g.cy - cy) <= 3 &&
+        Math.min(g.bottom, r.bottom) - Math.max(g.top, r.top) >= 0.8 * Math.min(g.h, r.height));
+      if (!hit) { hit = { cy, top: r.top, bottom: r.bottom, h: r.height, items: [] }; rows.push(hit); }
+      hit.items.push(a);
+    }
+    const groups = [];
     for (const [par, arr] of byParent) {
+      groups.push({ name: "container:" + (par.className.split(" ").filter(Boolean)[0] || par.tagName.toLowerCase()), arr });
+    }
+    for (const g of rows) groups.push({ name: "row:" + Math.round(g.cy), arr: g.items });
+
+    const seen = new Set();
+    for (const g of groups) {
+      const arr = g.arr;
       if (arr.length < 2) continue;
       const rec = arr.map(a => ({
         el: a,
@@ -304,9 +330,10 @@ const measure = async (spec) => {
       if (kinds.size === 1 && kinds.has("outlined")) continue;
       for (const r of rec) {
         const wantFilled = r.on;
-        if ((r.style === "filled") !== wantFilled) {
+        if ((r.style === "filled") !== wantFilled && !seen.has(r.el)) {
+          seen.add(r.el);
           out.iconFamily.push({
-            group: "container:" + (par.className.split(" ").filter(Boolean)[0] || par.tagName.toLowerCase()),
+            group: g.name,
             cls: sig(r.el), v: r.el.dataset.v || null,
             kind: "图标风格", got: r.style + (r.on ? "（当前项）" : ""), want: wantFilled ? "filled" : "outlined",
           });
@@ -1013,6 +1040,11 @@ function cleanupServer() {
             /* 第二十三处：把一列里第 2 枚导航项的图标改成实心（R17 的注入点）——
                正是用户看到的「同一列里图标风格混着来」。 */
             '#nav .nav-item[data-v="traffic"]{--ico-fill:1!important;--ico-sw:0!important}' +
+            /* 第二十三处之二：把窄屏底栏第 6 格（.side-foot > .side-tools > .foot-theme 里的
+               主题钮）改成实心（R17 行簇分组的注入点）。这一格与 #navMobile 的五格在 DOM
+               上不是兄弟，只有容器分组时它单独成组、直接跳过——六格里有一格没人看。
+               按行簇分组后，它与同行的五格混在一起，必须红。 */
+            '.side-foot .foot-theme .foot-btn{--ico-fill:1!important;--ico-sw:0!important}' +
             /* 第二十四处：给一列里某一项换个间距（R18 的注入点）——节奏不齐。 */
             '#nav .nav-item[data-v="inbounds"]{margin-bottom:9px!important}' +
             /* 第二十五处：让窄屏底栏的选中项回落到「整项底色」（R9 载体的注入点）——

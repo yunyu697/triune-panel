@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.6.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.6.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -5223,6 +5223,35 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
    首列右内距与其它列的左右内距都不动，列间距不受影响。 */
 html body .card table th:first-child,
 html body .card table td:first-child{padding-left:0}
+
+/* ============ 表格首列冻结（v3.6.1） ============
+   横向滚动的表要冻结首列。390 下「登录设备」8 列共 778 宽，滑到右侧时「设备」整列消失，
+   屏幕上只剩 IP 与两个日期——读数没有主语；1024 档同样溢出（只有 20–320 的滚动余量，
+   一滑就丢列），所以不按断点分叉，全档一个行为：不溢出时 sticky 不产生任何视觉变化。
+   三件必须件：
+   - 底色取卡片面色，不能透明——否则滑过去的文字会从列底穿过来；
+   - 行悬浮时首列跟着换 --hover（--hover 在四皮肤都是实色），否则一行里只有首列不变色；
+   - 分隔用 1px 的 --line 线压右缘，让「钉住的」与「滚动的」在视觉上分开。
+   行头表（<tbody> 里第一格是 <th> 的键值表，例如「面板 HTTPS」）要一起钉：
+   只写 td 会让这类表整列滑走（实测滑到右端首格落在 −38）。
+   thead th 的 z-index 抬到滚动单元格之上，否则表头会被首列压住一条边。
+   .adm-tbl 在 ≤700 已转成「一条对象一张卡」，那里 td 是 display:block，sticky 无从谈起，
+   所以只在 ≤700 这一档把它压回 static。 */
+.tbl-wrap table thead th:first-child,
+.tbl-wrap table tbody tr > th:first-child,
+.tbl-wrap table tbody tr > td:first-child{
+  position:sticky;left:0;z-index:1;background:var(--card);
+  box-shadow:1px 0 0 var(--line)}
+.tbl-wrap table thead th:first-child{z-index:3}
+.tbl-wrap table tbody tr:hover > th:first-child,
+.tbl-wrap table tbody tr:hover > td:first-child{background:var(--hover)}
+/* 行内 details 展开时表格要露出来（见 .card.list-card:has(details[open])），
+   此时真空区域不滚动，sticky 也就没有意义，但保留不会出错。 */
+@media (max-width:700px){
+  #v-settings .adm-tbl thead th:first-child,
+  #v-settings .adm-tbl tbody td:first-child{
+    position:static;box-shadow:none;background:transparent}
+}
 </style>
 </head>
 <body>
