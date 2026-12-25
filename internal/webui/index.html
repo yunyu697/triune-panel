@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.6.5 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.6.6 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -5179,6 +5179,34 @@ html body .view .bk-foot{padding-left:var(--foot-pl,20px)}
 /* 概览是「首屏双卡按视口高算」的版式，给它留 96 会让双卡各少 96、内容溢出：
    浮钮压不到它（它不滚），所以只给会滚的视图让位。 */
 @media (min-width:961px){html[data-skin="m3"] .view.active:not(#v-overview){padding-bottom:96px}}
+
+/* —— v3.6.6：卡内垂直节奏由一处给值 ——
+   两张卡的两个毛病，读数完全一致（四皮肤都是）：卡头底与表顶 0 间距；提示条比表左缩
+   16、窄 32、与表 0 间距。根因同一个：卡内距从「卡 padding 承担」改成「落在子块与
+   单元格上」之后，卡内每一块都得自己知道该缩多少——新加一块就漏一块。
+   这里把「卡内块之间」的距离收成一个变量，宽度一律交给卡的内距，块自己不带左右外距。 */
+:root{--lcard-gap:12px}
+/* 提示条与批量条：左右外距清零，落回卡内距那条轴，与表同宽。原来 16px 是卡 padding
+   为 0 时代留下的；卡有了内距之后，它就变成比表窄 32 的一条，两边对不齐。
+   底部给卡内块间距：以前是 0，提示条直接贴在表头上，两条边合成一条。 */
+.card.list-card>.drift,
+.card.list-card>.ib-batch{margin-left:0;margin-right:0;margin-bottom:var(--lcard-gap)}
+/* 卡的第一块不再自带顶边距：卡自己有 16–28 的内距，再叠一份 12 就是双份（与「相邻块
+   叠成 24」同一个毛病）。容器内距管到内容第一行，块间距只管块与块之间。 */
+.card.list-card>:first-child,
+.card.ap-card>:first-child{margin-top:0}
+/* 卡头与表之间留白。卡头的内距只管「文字到卡头边界」，表从这个边界直接开始，
+   中间没有任何空隙，读起来就是表贴在标题上；间距在这里补，一处给值。 */
+.card.list-card>.tbl-wrap,
+.card.ap-card>.tbl-wrap{margin-top:var(--lcard-gap)}
+/* 表前面已经站了一块卡内块（提示条 / 批量条）时，间距由那一块的底部给，
+   两边各给一次就叠成 24——同一段距离只能有一处出处。 */
+.card.list-card>.drift+.tbl-wrap,
+.card.list-card>.ib-batch+.tbl-wrap{margin-top:0}
+/* 卡内最后一块的底部空白由卡自己的 padding 兜，表不再额外压一条：
+   否则表底与卡底之间是 padding + margin 两层，行数少时读起来空得没道理。 */
+.card.list-card>.tbl-wrap:last-child,
+.card.ap-card>.tbl-wrap:last-child{margin-bottom:0}
 </style>
 </head>
 <body>
