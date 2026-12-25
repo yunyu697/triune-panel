@@ -97,7 +97,7 @@ const measure = async (spec) => {
     return { l, t, r, b, empty: l === Infinity };
   };
 
-  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], iconFamily: [], rhythm: [], indicator: [], pop: [], tip: [], dot: [], segH: [], rad: [], sect: [], rail: [], narrow: [], subaddr: [], theadbg: [], footalign: [], footorder: [], fabpad: [] };
+  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], iconFamily: [], rhythm: [], indicator: [], pop: [], tip: [], dot: [], segH: [], rad: [], sect: [], rail: [], narrow: [], subaddr: [], theadbg: [], footalign: [], footorder: [], fabpad: [], rowbg: [] };
 
   /* R7 —— 卡头与卡内容同轴，只判 .ap-log-h 这一族（「标题条 + 下面一叠内容」的卡）。
      标题条的文本左边缘，必须与卡内第一块内容的文本左边缘落在同一条竖轴上。三套骨架
@@ -913,6 +913,28 @@ const measure = async (spec) => {
      文字左缩一整格内距——看着像从卡片里掉出来。口径：脚注首字的 x 等于它上面那张卡
      内容区的左缘（卡 x + 左内距 + 左边框），误差 1px。
      找不到同列卡时不判：概览那种脚注挂在卡内，不适用这条。 */
+  /* R27 —— 行首列与同一行其它格同色（v3.6.5）。
+     表头修完还剩表体：行首列为了横滚钉住写死了卡底色，M3 的卡面是浅灰，于是每一行
+     第一格浮出一块带圆角的白。口径：同一行里第一格与第二格底色必须一致。只判 >=701。 */
+  if (innerWidth > 700) {
+    /* 单元格本身多半是透明的，真正的底色来自祖先卡面；所以两边都取合成后的有效底色，
+       否则「同色」永远比不成立（透明 vs 卡面）。 */
+    const eff = el => {
+      for (let n = el; n; n = n.parentElement) {
+        const c = getComputedStyle(n).backgroundColor;
+        if (c && c !== "rgba(0, 0, 0, 0)" && c !== "transparent") return c;
+      }
+      return "rgba(0, 0, 0, 0)";
+    };
+    for (const tr of document.querySelectorAll("table tbody tr")) {
+      if (!vis(tr) || tr.cells.length < 2) continue;
+      const a = eff(tr.cells[0]), b = eff(tr.cells[1]);
+      if (a === b) continue;
+      out.rowbg.push({ group: "row", cls: "第 1 格 " + a,
+        kind: "行首格另色", got: a + " vs " + b, want: "同一行同色" });
+    }
+  }
+
   /* R24 的口径：脚注首字必须落在它上方那张卡的内容起点上。
      不用「量卡内第一个字的 x」——卡里第一个文本可能是隐藏工具栏、也可能要先走完
      一层空节点，量到的是哪一段全看渲染时机（第一版这样写，hig 上抓到一个远右的读
@@ -1126,7 +1148,7 @@ function cleanupServer() {
   const b = await launch();
   const report = [];
   let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0, badFamily = 0, badIconFam = 0, badRhythm = 0, badInd = 0, badPop = 0, badTip = 0, badDot = 0, badSegH = 0, badRad = 0, badSect = 0, badRail = 0, badNarrow = 0, badSub = 0;
-  let badTheadBg = 0, badFootAlign = 0, badFootOrder = 0, badFabPad = 0;
+  let badTheadBg = 0, badFootAlign = 0, badFootOrder = 0, badFabPad = 0, badRowBg = 0;
 
   for (const vp of vps) {
     for (const skin of skins) {
@@ -1246,7 +1268,7 @@ function cleanupServer() {
         }
 
         const views = await page.evaluate(() => [...document.querySelectorAll(".side [data-v]")].map(e => e.dataset.v));
-        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], iconFamily = [], rhythm = [], ind = [], pop = [], tip = [], dot = [], segH = [], rad = [], sect = [], rail = [], narrow = [], subaddr = [], theadbg = [], footalign = [], footorder = [], fabpad = [];
+        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], iconFamily = [], rhythm = [], ind = [], pop = [], tip = [], dot = [], segH = [], rad = [], sect = [], rail = [], narrow = [], subaddr = [], theadbg = [], footalign = [], footorder = [], fabpad = [], rowbg = [];
         /* 浮层判据跟页面无关，11 个视图各跑一遍会重复报同一条：按 kind+对象+读数去重。 */
         const popSeen = new Set(), tipSeen = new Set();
         for (const v of views) {
@@ -1273,6 +1295,9 @@ function cleanupServer() {
               d.className = "x-st364"; d.textContent = "";
               f.parentNode.insertBefore(d, f);
             }
+          } else if (vv === "outbounds") {
+            /* R27：行首列打回卡底色——正是 v3.6.4 及以前 M3 每行第一格露白的样子 */
+            st.textContent = "tbody td:first-child{background:#fff !important}";
           } else if (vv === "ops") {
             /* R26：抹掉视图底部让位——正是滚到底时最后一行压在 FAB 下面的样子 */
             st.textContent = ".view.active{padding-bottom:0 !important}";
@@ -1340,6 +1365,7 @@ function cleanupServer() {
           }
           sect.push(...(r.sect || []).map(x => ({ view: v, ...x })));
           theadbg.push(...(r.theadbg || []).map(x => ({ view: v, ...x })));
+          rowbg.push(...(r.rowbg || []).map(x => ({ view: v, ...x })));
           footalign.push(...(r.footalign || []).map(x => ({ view: v, ...x })));
           footorder.push(...(r.footorder || []).map(x => ({ view: v, ...x })));
           fabpad.push(...(r.fabpad || []).map(x => ({ view: v, ...x })));
@@ -1467,9 +1493,9 @@ function cleanupServer() {
 
         badFit += fit.length; badPeer += peer.length; badEmpty += empty.length; badSeg += segStale.length; badToast += toastHits.length; badAxis += axis.length; badFamily += family.length; badIconFam += iconFamily.length; badRhythm += rhythm.length; badInd += ind.length;
         badPop += pop.length; badTip += tip.length; badDot += dot.length; badSegH += segH.length; badRad += rad.length; badSect += sect.length; badRail += rail.length; badNarrow += narrow.length; badSub += subaddr.length;
-        badTheadBg += theadbg.length; badFootAlign += footalign.length; badFootOrder += footorder.length; badFabPad += fabpad.length;
+        badTheadBg += theadbg.length; badRowBg += rowbg.length; badFootAlign += footalign.length; badFootOrder += footorder.length; badFabPad += fabpad.length;
         report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale, toastHits, axis, family, iconFamily, rhythm, ind, pop, tip, dot, segH, rad, sect });
-        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 图标族 ${iconFamily.length} 节奏 ${rhythm.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 色点 ${dot.length} 段控 ${segH.length} 选中 ${rad.length} 段导航 ${sect.length} 窄屏表 ${narrow.length} 订阅地址 ${subaddr.length} 表头首格 ${theadbg.length} 脚注对齐 ${footalign.length} 脚注位置 ${footorder.length} FAB 让位 ${fabpad.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
+        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 图标族 ${iconFamily.length} 节奏 ${rhythm.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 色点 ${dot.length} 段控 ${segH.length} 选中 ${rad.length} 段导航 ${sect.length} 窄屏表 ${narrow.length} 订阅地址 ${subaddr.length} 表头首格 ${theadbg.length} 行首格 ${rowbg.length} 脚注对齐 ${footalign.length} 脚注位置 ${footorder.length} FAB 让位 ${fabpad.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
         for (const f of fit.slice(0, 8)) console.log(`   ✗ R1 ${f.view} ${f.cls}「${f.text}」 box=${f.box} over=${JSON.stringify(f.over)}`);
         for (const p of peer.slice(0, 4)) console.log(`   ✗ R2 ${p.view} ${p.group} row@${p.top} heights=${JSON.stringify(p.heights)}`);
         for (const e of empty.slice(0, 4)) console.log(`   ✗ R4 ${e.view} ${e.table}「${e.text}」还摆着表头`);
@@ -1490,6 +1516,7 @@ function cleanupServer() {
         for (const g of narrow.slice(0, 4)) console.log(`   ✗ R21 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of subaddr.slice(0, 4)) console.log(`   ✗ R22 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of theadbg.slice(0, 4)) console.log(`   ✗ R23 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
+        for (const g of rowbg.slice(0, 4)) console.log(`   ✗ R27 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of footalign.slice(0, 4)) console.log(`   ✗ R24 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of footorder.slice(0, 4)) console.log(`   ✗ R25 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of fabpad.slice(0, 4)) console.log(`   ✗ R26 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
@@ -1499,12 +1526,12 @@ function cleanupServer() {
     }
   }
 
-  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow} / R22 ${badSub} / R23 ${badTheadBg} / R24 ${badFootAlign} / R25 ${badFootOrder} / R26 ${badFabPad}`);
+  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow} / R22 ${badSub} / R23 ${badTheadBg} / R24 ${badFootAlign} / R25 ${badFootOrder} / R26 ${badFabPad} / R27 ${badRowBg}`);
   fs.writeFileSync("/tmp/controls-fit.json", JSON.stringify(report, null, 1));
   await b.close();
   cleanupServer();
   const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badIconFam + badRhythm + badInd + badPop + badTip + badDot + badSegH + badRad + badSect + badRail + badNarrow + badSub
-    + badTheadBg + badFootAlign + badFootOrder + badFabPad;
+    + badTheadBg + badFootAlign + badFootOrder + badFabPad + badRowBg;
   if (SELFTEST) {
     /* 每条必须**各自**有命中：只红一条的自证等于另外几条是瞎的（这个坑本项目踩过）。 */
     const miss = [];
@@ -1540,6 +1567,7 @@ function cleanupServer() {
        但要打出来——不打印就等于默认它过了。 */
     const skip = [];
     if (!badTheadBg) { if (vps.some(v => v.w > 700)) miss.push("R23"); else skip.push("R23（需桌面视口）"); }
+    if (!badRowBg) { if (vps.some(v => v.w > 700)) miss.push("R27"); else skip.push("R27（需桌面视口）"); }
     if (!badFootAlign) miss.push("R24");
     if (!badFootOrder) miss.push("R25");
     if (!badFabPad) { if (skins.includes("m3") && vps.some(v => v.w > 960)) miss.push("R26"); else skip.push("R26（需 M3 桌面视口）"); }
@@ -1547,7 +1575,7 @@ function cleanupServer() {
       console.log(`反证失败：注入后 ${miss.join("/")} 仍然全绿 —— 那几条判据是瞎的`);
       process.exit(2);
     }
-    console.log(`反证通过：注入后判出 R23 ${badTheadBg} / R24 ${badFootAlign} / R25 ${badFootOrder} / R26 ${badFabPad} / R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow} / R22 ${badSub}，缺项已清零`);
+    console.log(`反证通过：注入后判出 R23 ${badTheadBg} / R24 ${badFootAlign} / R25 ${badFootOrder} / R26 ${badFabPad} / R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow} / R22 ${badSub} / R27 ${badRowBg}，缺项已清零`);
     if (skip.length) console.log("本次未验：" + skip.join(" / ") + " —— 全矩阵里判，单档不作数");
     process.exit(0);
   }

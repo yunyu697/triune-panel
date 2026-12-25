@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.6.4 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.6.5 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -5142,9 +5142,11 @@ html body .card table td:first-child{padding-left:0}
    **只在 ≥701 生效**：≤700 三张表都转成了「一条对象一张卡」，不再横滚，
    留着 sticky 等于给一个不会滚动的表格加阴影（v3.6.1 的 390 就是这么错的）。 */
 @media (min-width:701px){
+  /* 行首列同理不写死卡底色：M3 的卡面是 --m3-surf（浅灰），写死 --card（纯白）
+     会在每一行的第一格浮出一块带圆角的白。底色由 --row-bg 给（跟卡面同源）。 */
   .tbl-wrap table tbody tr > th:first-child,
   .tbl-wrap table tbody tr > td:first-child{
-    position:sticky;left:0;z-index:1;background:var(--card);
+    position:sticky;left:0;z-index:1;background:var(--row-bg,var(--card));
     box-shadow:1px 0 0 var(--line)}
   /* 表头首列只管钉住，不碰底色。原来这条把首列三组选择器写在一起、底色写死卡底色，
      M3/Ant 的表头是 tonal 灰，桌面档每张表第一格露出一块白（同一行表头两种底色）。
@@ -5161,7 +5163,8 @@ html body .card table td:first-child{padding-left:0}
    列表卡的内距在单元格上（14 + 边框 1，卡本身 padding 0），普通卡的内距由皮肤给
    （base 的 .card padding 是 0，文字内距在子块里 20 —— 所以按皮肤给值，不按卡 padding 算）。
    实测四皮肤卡内文字左缘：base 20 / hig 19 / m3 17 / ant 29.32。 */
-:root{--foot-pl:20px;--lcard-pl:22px}
+:root{--foot-pl:20px;--lcard-pl:22px;--row-bg:var(--card)}
+html[data-skin="m3"]{--row-bg:var(--m3-surf)}
 html[data-skin="hig"]{--foot-pl:19px;--lcard-pl:18px}
 html[data-skin="m3"]{--foot-pl:17px;--lcard-pl:16px}
 html[data-skin="ant"]{--foot-pl:29px;--lcard-pl:28px}
