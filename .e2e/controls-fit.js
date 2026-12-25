@@ -109,7 +109,7 @@ const measure = async (spec) => {
     return { l, t, r, b, empty: l === Infinity };
   };
 
-  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], iconFamily: [], rhythm: [], indicator: [], pop: [], tip: [], dot: [], segH: [], rad: [], sect: [], rail: [], narrow: [], subaddr: [], theadbg: [], footalign: [], footorder: [], fabpad: [], rowbg: [], cardaxis: [], headgap: [], cardblk: [] };
+  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], iconFamily: [], rhythm: [], indicator: [], pop: [], tip: [], dot: [], segH: [], rad: [], sect: [], rail: [], narrow: [], subaddr: [], theadbg: [], footalign: [], footorder: [], fabpad: [], rowbg: [], cardaxis: [], headgap: [], cardblk: [], cellpad: [] };
 
   /* R7 —— 卡头与卡内容同轴，只判 .ap-log-h 这一族（「标题条 + 下面一叠内容」的卡）。
      标题条的文本左边缘，必须与卡内第一块内容的文本左边缘落在同一条竖轴上。三套骨架
@@ -136,21 +136,15 @@ const measure = async (spec) => {
     /* 非表格量盒左沿：首块可能是居中的搜索框或右置的开关，文字位置是它自己的排法，
        块级容器的左沿才代表「这一叠从哪起排」。表格改量首个 th 的**文字**左沿——
        base 把表格内距交给 th:first-child（20），量盒左沿会把它算成「内容贴卡边」。 */
-    const isTbl = body.classList.contains("tbl-wrap");
-    const target = isTbl ? body.querySelector("th") : body;
+    /* 表格卡量表格外沿（v3.6.7 起）。v3.6.6 及以前量的是首格 th 里文字的左沿，
+       因为那时首列内距是 0，表外沿与首格文字同一条线，两种量法读数一样。
+       现在首列自己有了一格内距（R31），首格文字必然比表外沿右 12——再量文字就会
+       把「格子内距」当成「标题错轴」。表格卡的内容起排线是表格自己这条边：
+       标题、表格外沿同线，格子里的字各自内缩，这是 R28 与 R31 一起给出的形态。
+       非表格卡仍量首块的块左沿（搜索框、开关簇的左沿才是起排线）。 */
+    const target = body;
     if (!target || !vis(target)) continue;
-    const bl = isTbl ? (() => {
-      const w = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
-      let n;
-      while ((n = w.nextNode())) {
-        if (!n.nodeValue || !n.nodeValue.trim()) continue;
-        const rg = document.createRange();
-        rg.selectNodeContents(n);
-        const q = rg.getClientRects()[0];
-        if (q) return q.left;
-      }
-      return target.getBoundingClientRect().left;
-    })() : target.getBoundingClientRect().left;
+    const bl = target.getBoundingClientRect().left;
     const d = Math.round((bl - hl) * 10) / 10;
     if (Math.abs(d) > TOL) out.axis.push({ head: label(head), d, hl: Math.round(hl), bl: Math.round(bl) });
   }
@@ -925,6 +919,27 @@ const measure = async (spec) => {
      文字左缩一整格内距——看着像从卡片里掉出来。口径：脚注首字的 x 等于它上面那张卡
      内容区的左缘（卡 x + 左内距 + 左边框），误差 1px。
      找不到同列卡时不判：概览那种脚注挂在卡内，不适用这条。 */
+  /* R31 —— 表格首列有自己的左内距（v3.6.7）。首列曾被清成 0（为了让表头首列与卡标题
+     同轴），序号、勾选框从此贴着表头灰带的左边线，一列「#」看着像被裁掉半格。
+     口径：>=701 的重表档，首列单元格的左内距 >= 8。表与卡内容盒同轴由 R28 管，
+     格子里的文字离那条线多远由这条管，两件事不互相抵销。 */
+  if (innerWidth > 700) {
+    for (const t of document.querySelectorAll(".card table")) {
+      /* 只判当前视图里的表：隐藏视图里的表 computed display 仍是 table，
+         不加这道过滤会把别的页一起算进来，读数指向看不见的地方。 */
+      if (t.closest(".view") && !t.closest(".view.active")) continue;
+      if (getComputedStyle(t).display !== "table") continue;
+      if (t.querySelectorAll("thead th").length < 2) continue;
+      const c = t.querySelector("thead th:first-child") || t.querySelector("tbody tr > td:first-child, tbody tr > th:first-child");
+      if (!c) continue;
+      const pl = parseFloat(getComputedStyle(c).paddingLeft) || 0;
+      if (pl < 8) {
+        out.cellpad.push({ group: "row", cls: "表首列 " + (c.textContent || "").trim().slice(0, 6),
+          kind: "首列无内距", got: pl.toFixed(1) + "px", want: ">= 8px" });
+      }
+    }
+  }
+
   /* R28–R30 —— 卡内块与表格同轴、卡头与表之间留白、卡内块与表同宽（v3.6.6）。
      这三条是同一件事的三面：卡内距从「卡 padding 承担」改成「落在子块与单元格上」之后，
      卡里每加一块都得自己知道该缩多少，漏一块就对不齐。 */
@@ -1216,7 +1231,7 @@ function cleanupServer() {
   const b = await launch();
   const report = [];
   let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0, badFamily = 0, badIconFam = 0, badRhythm = 0, badInd = 0, badPop = 0, badTip = 0, badDot = 0, badSegH = 0, badRad = 0, badSect = 0, badRail = 0, badNarrow = 0, badSub = 0;
-  let badTheadBg = 0, badFootAlign = 0, badFootOrder = 0, badFabPad = 0, badRowBg = 0, badCardAxis = 0, badHeadGap = 0, badCardBlk = 0;
+  let badCellPad = 0, badTheadBg = 0, badFootAlign = 0, badFootOrder = 0, badFabPad = 0, badRowBg = 0, badCardAxis = 0, badHeadGap = 0, badCardBlk = 0;
 
   for (const vp of vps) {
     for (const skin of skins) {
@@ -1281,6 +1296,9 @@ function cleanupServer() {
             /* 第二十二处：藏掉最后一张配色卡（R16 的注入点）——正是 v3.5.2 及以前 7 套
                放在 4 列网格里、末行只有 3 张的样子。 */
             '.scheme:last-child{display:none !important}' +
+            /* 第三十二处：把卡头标题文字往右推 12（R7 的注入点）——正是标题与内容
+               不再同线的样子，非表格卡与表格卡各报一条。 */
+            '.card>.ap-log-h>b{padding-left:12px !important}' +
             /* 第二十三处：把一列里第 2 枚导航项的图标改成实心（R17 的注入点）——
                正是用户看到的「同一列里图标风格混着来」。 */
             '#nav .nav-item[data-v="traffic"]{--ico-fill:1!important;--ico-sw:0!important}' +
@@ -1336,7 +1354,7 @@ function cleanupServer() {
         }
 
         const views = await page.evaluate(() => [...document.querySelectorAll(".side [data-v]")].map(e => e.dataset.v));
-        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], iconFamily = [], rhythm = [], ind = [], pop = [], tip = [], dot = [], segH = [], rad = [], sect = [], rail = [], narrow = [], subaddr = [], theadbg = [], footalign = [], footorder = [], fabpad = [], rowbg = [], cardaxis = [], headgap = [], cardblk = [];
+        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], iconFamily = [], rhythm = [], ind = [], pop = [], tip = [], dot = [], segH = [], rad = [], sect = [], rail = [], narrow = [], subaddr = [], theadbg = [], footalign = [], footorder = [], fabpad = [], rowbg = [], cardaxis = [], headgap = [], cardblk = [], cellpad = [];
         /* 浮层判据跟页面无关，11 个视图各跑一遍会重复报同一条：按 kind+对象+读数去重。 */
         const popSeen = new Set(), tipSeen = new Set();
         for (const v of views) {
@@ -1356,6 +1374,7 @@ function cleanupServer() {
             /* 提示条平时是隐藏的（没有未应用改动就不出现），自证不能依赖真实状态；
                假块由 measure 在同一帧插（跨 evaluate 会被重渲染冲掉）。 */
             st.textContent = ".tbl-wrap table thead th:first-child{background:#fff !important}" +
+              ".card table th:first-child,.card table td:first-child{padding-left:0 !important}" +
               ".card.list-card>.drift{margin-left:16px !important;margin-right:16px !important}";
           } else if (vv === "backups") {
             /* R24：脚注左内距清零——正是脚注贴卡边、比卡内文字左缩一整格内距的样子 */
@@ -1443,6 +1462,7 @@ function cleanupServer() {
           sect.push(...(r.sect || []).map(x => ({ view: v, ...x })));
           theadbg.push(...(r.theadbg || []).map(x => ({ view: v, ...x })));
           rowbg.push(...(r.rowbg || []).map(x => ({ view: v, ...x })));
+          cellpad.push(...(r.cellpad || []).map(x => ({ view: v, ...x })));
           cardaxis.push(...(r.cardaxis || []).map(x => ({ view: v, ...x })));
           headgap.push(...(r.headgap || []).map(x => ({ view: v, ...x })));
           cardblk.push(...(r.cardblk || []).map(x => ({ view: v, ...x })));
@@ -1573,9 +1593,9 @@ function cleanupServer() {
 
         badFit += fit.length; badPeer += peer.length; badEmpty += empty.length; badSeg += segStale.length; badToast += toastHits.length; badAxis += axis.length; badFamily += family.length; badIconFam += iconFamily.length; badRhythm += rhythm.length; badInd += ind.length;
         badPop += pop.length; badTip += tip.length; badDot += dot.length; badSegH += segH.length; badRad += rad.length; badSect += sect.length; badRail += rail.length; badNarrow += narrow.length; badSub += subaddr.length;
-        badTheadBg += theadbg.length; badRowBg += rowbg.length; badCardAxis += cardaxis.length; badHeadGap += headgap.length; badCardBlk += cardblk.length; badFootAlign += footalign.length; badFootOrder += footorder.length; badFabPad += fabpad.length;
+        badTheadBg += theadbg.length; badRowBg += rowbg.length; badCellPad += cellpad.length; badCardAxis += cardaxis.length; badHeadGap += headgap.length; badCardBlk += cardblk.length; badFootAlign += footalign.length; badFootOrder += footorder.length; badFabPad += fabpad.length;
         report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale, toastHits, axis, family, iconFamily, rhythm, ind, pop, tip, dot, segH, rad, sect });
-        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 图标族 ${iconFamily.length} 节奏 ${rhythm.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 色点 ${dot.length} 段控 ${segH.length} 选中 ${rad.length} 段导航 ${sect.length} 窄屏表 ${narrow.length} 订阅地址 ${subaddr.length} 表头首格 ${theadbg.length} 行首格 ${rowbg.length} 脚注对齐 ${footalign.length} 脚注位置 ${footorder.length} FAB 让位 ${fabpad.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
+        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 图标族 ${iconFamily.length} 节奏 ${rhythm.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 色点 ${dot.length} 段控 ${segH.length} 选中 ${rad.length} 段导航 ${sect.length} 窄屏表 ${narrow.length} 订阅地址 ${subaddr.length} 表头首格 ${theadbg.length} 行首格 ${rowbg.length} 脚注对齐 ${footalign.length} 脚注位置 ${footorder.length} FAB 让位 ${fabpad.length} 首列内距 ${cellpad.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
         for (const f of fit.slice(0, 8)) console.log(`   ✗ R1 ${f.view} ${f.cls}「${f.text}」 box=${f.box} over=${JSON.stringify(f.over)}`);
         for (const p of peer.slice(0, 4)) console.log(`   ✗ R2 ${p.view} ${p.group} row@${p.top} heights=${JSON.stringify(p.heights)}`);
         for (const e of empty.slice(0, 4)) console.log(`   ✗ R4 ${e.view} ${e.table}「${e.text}」还摆着表头`);
@@ -1600,6 +1620,7 @@ function cleanupServer() {
         for (const g of headgap.slice(0, 4)) console.log(`   ✗ R29 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of cardblk.slice(0, 4)) console.log(`   ✗ R30 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of rowbg.slice(0, 4)) console.log(`   ✗ R27 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
+        for (const g of cellpad.slice(0, 4)) console.log(`   ✗ R31 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of footalign.slice(0, 4)) console.log(`   ✗ R24 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of footorder.slice(0, 4)) console.log(`   ✗ R25 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of fabpad.slice(0, 4)) console.log(`   ✗ R26 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
@@ -1609,12 +1630,12 @@ function cleanupServer() {
     }
   }
 
-  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow} / R22 ${badSub} / R23 ${badTheadBg} / R24 ${badFootAlign} / R25 ${badFootOrder} / R26 ${badFabPad} / R27 ${badRowBg} / R28 ${badCardAxis} / R29 ${badHeadGap} / R30 ${badCardBlk}`);
+  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow} / R22 ${badSub} / R23 ${badTheadBg} / R24 ${badFootAlign} / R25 ${badFootOrder} / R26 ${badFabPad} / R27 ${badRowBg} / R28 ${badCardAxis} / R29 ${badHeadGap} / R30 ${badCardBlk} / R31 ${badCellPad}`);
   fs.writeFileSync("/tmp/controls-fit.json", JSON.stringify(report, null, 1));
   await b.close();
   cleanupServer();
   const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badIconFam + badRhythm + badInd + badPop + badTip + badDot + badSegH + badRad + badSect + badRail + badNarrow + badSub
-    + badTheadBg + badFootAlign + badFootOrder + badFabPad + badRowBg + badCardAxis + badHeadGap + badCardBlk;
+    + badTheadBg + badFootAlign + badFootOrder + badFabPad + badRowBg + badCardAxis + badHeadGap + badCardBlk + badCellPad;
   if (SELFTEST) {
     /* 每条必须**各自**有命中：只红一条的自证等于另外几条是瞎的（这个坑本项目踩过）。 */
     const miss = [];
@@ -1651,6 +1672,7 @@ function cleanupServer() {
     const skip = [];
     if (!badTheadBg) { if (vps.some(v => v.w > 700)) miss.push("R23"); else skip.push("R23（需桌面视口）"); }
     if (!badRowBg) { if (vps.some(v => v.w > 700)) miss.push("R27"); else skip.push("R27（需桌面视口）"); }
+    if (!badCellPad) { if (vps.some(v => v.w > 700)) miss.push("R31"); else skip.push("R31（需桌面视口）"); }
     if (!badCardAxis) miss.push("R28");
     if (!badHeadGap) miss.push("R29");
     if (!badCardBlk) skip.push("R30（需可见的卡内提示条/批量条）");
@@ -1661,7 +1683,7 @@ function cleanupServer() {
       console.log(`反证失败：注入后 ${miss.join("/")} 仍然全绿 —— 那几条判据是瞎的`);
       process.exit(2);
     }
-    console.log(`反证通过：注入后判出 R23 ${badTheadBg} / R24 ${badFootAlign} / R25 ${badFootOrder} / R26 ${badFabPad} / R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow} / R22 ${badSub} / R27 ${badRowBg} / R28 ${badCardAxis} / R29 ${badHeadGap} / R30 ${badCardBlk}，缺项已清零`);
+    console.log(`反证通过：注入后判出 R23 ${badTheadBg} / R24 ${badFootAlign} / R25 ${badFootOrder} / R26 ${badFabPad} / R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow} / R22 ${badSub} / R27 ${badRowBg} / R28 ${badCardAxis} / R29 ${badHeadGap} / R30 ${badCardBlk} / R31 ${badCellPad}，缺项已清零`);
     if (skip.length) console.log("本次未验：" + skip.join(" / ") + " —— 全矩阵里判，单档不作数");
     process.exit(0);
   }

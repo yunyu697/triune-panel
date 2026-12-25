@@ -309,16 +309,20 @@ const ck = (n, want, got) => {
         })(),
         nvPad: parseFloat(getComputedStyle(document.querySelector("#set_sect_seg .nv")).paddingLeft) || 0,
         bodyGap: parseFloat(getComputedStyle(body).gap) || 0,
-        /* 表首列的判据不是「内距够不够」，而是「与卡头同不同轴」：卡内距 + 表首列内距
-           拼起来，看起来是一处缩进还是两处，取决于卡头在哪。v3.5.8 曾给这张表补 14px
-           首列内距，结果表首列比卡头右 14、而且撞了 R7（卡头错轴）。 */
+        /* 对齐判据的对象是「卡头对表格外沿」，不是「卡头对首格文字」（v3.6.7 改）。
+           v3.6.6 及以前首列内距是 0，两条量法读数一样，才拿首格文字当口径；
+           现在首列有了自己的内距（--cell-pl），首格文字必然比表外沿右 12——
+           那是格子里的留白，不是错轴。表格卡的内容起排线就是表格自己这条边。 */
         tableAxis: (() => {
           const card = document.querySelector("#v-settings .card:has(.adm-tbl)");
           if (!card) return null;
           const th = card.querySelector("thead th"), hd = card.querySelector("h3");
           if (!th || !hd) return null;
           const tl = n => { const r = document.createRange(); r.selectNodeContents(n); return +r.getBoundingClientRect().x.toFixed(1); };
-          return { head: tl(hd), th: tl(th), thPad: parseFloat(getComputedStyle(th).paddingLeft) || 0 };
+          const tw = card.querySelector(".tbl-wrap");
+          if (!tw) return null;
+          return { head: tl(hd), th: tl(th), thPad: parseFloat(getComputedStyle(th).paddingLeft) || 0,
+            tblL: +tw.getBoundingClientRect().left.toFixed(1) };
         })(),
       };
     });
@@ -356,9 +360,9 @@ const ck = (n, want, got) => {
     ck("左栏内距 = 卡内距（±1 像素取整）", true, Math.abs(r.card.padL - r.rail.padL) <= 1);
     /* 表首列与卡头同轴（v3.5.8）：表在卡里，卡头是第一行文字，表首列是第二行——
        两者错开就是「表和卡头各缩各的」。±1 容忍像素取整。 */
-    ck("设置页表首列与卡头同轴（±1）", true,
-      !!(r.tableAxis && Math.abs(r.tableAxis.head - r.tableAxis.th) <= 1));
-    ck("设置页表首列不额外缩进（缩进由卡内距给）", 0, r.tableAxis ? r.tableAxis.thPad : -1);
+    ck("设置页卡头与表格外沿同轴（±1）", true,
+      !!(r.tableAxis && Math.abs(r.tableAxis.head - r.tableAxis.tblL) <= 1));
+    ck("设置页表首列有自己的内距（≥8）", true, !!(r.tableAxis && r.tableAxis.thPad >= 8));
     await page.close();
   }
 
