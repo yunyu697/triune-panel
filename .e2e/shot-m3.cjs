@@ -34,6 +34,17 @@ const NAME = {
   ops: "更新与证书", backups: "备份管理", apply: "修订与运维", settings: "偏好与安全",
 };
 
+/* 三个浮层（v3.7.0 补）：主题 / 命令条 / 更多。它们不是视图，任何视图上都盖得出来，
+   所以不进视图循环，在每档的视图跑完后各开一次、截一张、关掉。
+   入口一律走页面里的真实按钮或它调用的同名函数，不自己拼类名。 */
+const OVERLAYS = [
+  { key: "theme", name: "主题浮层", open: () => { document.getElementById("themeBtn").click(); } },
+  { key: "cmd", name: "命令条", open: () => { document.querySelector('[data-act="openCommand"]').click(); } },
+  /* 「更多」是窄屏抽屉，桌面底栏没有这个入口：1440 档拍出来是人为撑开的全宽抽屉，
+     不作证据（v3.7.0 记一笔）。 */
+  { key: "more", name: "更多浮层", narrowOnly: true, open: () => { openMoreSheet(); } },
+];
+
 (async () => {
   fs.mkdirSync(path.join(OUT, "mech"), { recursive: true });
   fs.mkdirSync(path.join(OUT, "draft"), { recursive: true });
@@ -100,6 +111,36 @@ const NAME = {
             truncated: writable && parts * step < H.h, contentH: H.h, ...box });
         }
         continue;
+      }
+      /* 浮层只拍机侧：稿侧是静态演示副本，浮层行为不在它的职责里。 */
+      if (side === "mech") {
+        for (const ov of OVERLAYS) {
+          if (ov.narrowOnly && vp.w > 700) continue;
+          const opened = await page.evaluate(fn => {
+            try { new Function("return (" + fn + ")")()(); return true; } catch (e) { return false; }
+          }, ov.open.toString());
+          if (!opened) { manifest.push({ side, vp: vp.w, view: ov.key, overlay: true, skipped: true }); continue; }
+          await page.waitForTimeout(520);
+          const file = `m3-${vp.w}-00-${ov.name}.png`;
+          await page.screenshot({ path: path.join(OUT, side, file) });
+          manifest.push({ side, vp: vp.w, view: ov.key, overlay: true, file, scrollW: 0, clientW: 0 });
+          /* 关：先按 Esc（浮层族统一支持），没关掉就点遮罩自身。 */
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(280);
+          const still = await page.evaluate(k => {
+            const m = { theme: "themePop", cmd: "cmdOverlay", more: "moreSheet" }[k];
+            const el = m && document.getElementById(m);
+            return !!(el && (el.classList.contains("show") || el.classList.contains("on")));
+          }, ov.key);
+          if (still) {
+            await page.evaluate(k => {
+              if (k === "cmd") { try { closeCommand && closeCommand(); } catch (e) {} }
+              if (k === "more") { try { closeMoreSheet(); } catch (e) {} }
+              if (k === "theme") { try { toggleThemePop && toggleThemePop(); } catch (e) {} }
+            }, ov.key);
+            await page.waitForTimeout(240);
+          }
+        }
       }
       await page.close();
     }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.6.7 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.7.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -1715,8 +1715,11 @@ html[data-skin="m3"] .scheme.on{background:color-mix(in srgb,var(--acc) 12%,var(
 .cert-tbl{width:100%;border-collapse:collapse;table-layout:fixed}
 .cert-tbl th{height:40px;padding:0 14px;text-align:left;font-size:12px;font-weight:500;
   color:var(--muted);border-bottom:1px solid var(--line);white-space:nowrap}
-.cert-tbl th:first-child,.cert-tbl td:first-child{padding-left:0}
-.cert-tbl th:last-child,.cert-tbl td:last-child{padding-right:20px}
+/* 证书表的首末列不再各带一个例外（v3.7.0）：首列 0 是当年「表贴卡边、靠首列 0 与卡头
+   对齐」的写法，末列 20 是为了让操作列离开卡右边——两个数把同一张表做成左 0 右 20。
+   现在格内距统一由 --cell-pl 给值、末列跟随本表的 14，左右差值落在 2 以内（R32 管）。 */
+.cert-tbl th:first-child,.cert-tbl td:first-child{padding-left:var(--cell-pl,12px)}
+.cert-tbl th:last-child,.cert-tbl td:last-child{padding-right:14px}
 .cert-tbl td{height:44px;padding:0 14px;font-size:13px;border-bottom:1px solid var(--line-2);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cert-tbl tr:last-child td{border-bottom:0}
@@ -3535,6 +3538,11 @@ html[data-skin="m3"] .cmd-panel,
 html[data-skin="m3"] .tpop,
 html[data-skin="m3"] .login-aside{
   -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+/* 去模糊必须同时恢复实底：玻璃层给的是 .82 白，只去 blur 不改背景，页面文字会直接
+   透到命令面板里（v3.7.0 机侧取证抓到「还没有修订记录」压在菜单项上）。 */
+html[data-skin="m3"] .cmd-panel{
+  background:var(--m3-surf);background-image:none;border-color:var(--m3-line);
 }
 
 /* ==========================================================================
