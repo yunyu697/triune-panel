@@ -73,6 +73,11 @@ html[data-skin="m3"] .tpop,
 html[data-skin="m3"] .login-aside{
   -webkit-backdrop-filter:none;backdrop-filter:none;
 }
+/* 去模糊必须同时恢复实底：玻璃层给的是 .82 白，只去 blur 不改背景，页面文字会直接
+   透到命令面板里（v3.7.0 机侧取证抓到「还没有修订记录」压在菜单项上）。 */
+html[data-skin="m3"] .cmd-panel{
+  background:var(--m3-surf);background-image:none;border-color:var(--m3-line);
+}
 
 /* ==========================================================================
    一、骨架（导航轨 + top app bar + tonal 面 + FAB）
