@@ -5173,7 +5173,9 @@ html body .view .ap-foot,
 html body .view .bk-foot{padding-left:var(--foot-pl,20px)}
 /* 3) M3 的「应用配置」是右下 fixed 的 56 高 FAB（右 24 / 底 24）：
    滚到底时最后一行会被它压住，给视图底部让出 56 + 24 + 16。窄档没有这颗 FAB，只在桌面档加。 */
-@media (min-width:961px){html[data-skin="m3"] .view.active{padding-bottom:96px}}
+/* 概览是「首屏双卡按视口高算」的版式，给它留 96 会让双卡各少 96、内容溢出：
+   浮钮压不到它（它不滚），所以只给会滚的视图让位。 */
+@media (min-width:961px){html[data-skin="m3"] .view.active:not(#v-overview){padding-bottom:96px}}
 </style>
 </head>
 <body>

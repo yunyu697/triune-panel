@@ -967,7 +967,10 @@ const measure = async (spec) => {
      桌面档 M3 的「应用配置」是 fixed 的 56 高 FAB（右 24 / 底 24）。视图不留底部让位时，
      滚到底的最后一行（更新页的 sha256 输入框、按钮）正好在它下面，点不到也读不全。
      口径：这档视图的 padding-bottom ≥ FAB 高 + 24 底距 + 16 空隙。窄档没有这颗 FAB，不判。 */
-  if (document.documentElement.dataset.skin === "m3" && innerWidth > 960) {
+  /* 概览不判：它是首屏双卡按视口高算的版式、整页不滚，浮钮压不到它；
+     给它留 96 反而把双卡各挤掉 96、内容溢出（v3.6.4 预检就是这么红的）。 */
+  if (document.documentElement.dataset.skin === "m3" && innerWidth > 960 &&
+      document.querySelector(".view.active") && document.querySelector(".view.active").id !== "v-overview") {
     const fab = document.querySelector(".side-apply");
     const v = document.querySelector(".view.active");
     if (fab && v && getComputedStyle(fab).position === "fixed") {
