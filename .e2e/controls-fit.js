@@ -97,7 +97,7 @@ const measure = async (spec) => {
     return { l, t, r, b, empty: l === Infinity };
   };
 
-  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], iconFamily: [], rhythm: [], indicator: [], pop: [], tip: [], dot: [], segH: [], rad: [], sect: [], rail: [], narrow: [] };
+  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], iconFamily: [], rhythm: [], indicator: [], pop: [], tip: [], dot: [], segH: [], rad: [], sect: [], rail: [], narrow: [], subaddr: [] };
 
   /* R7 —— 卡头与卡内容同轴，只判 .ap-log-h 这一族（「标题条 + 下面一叠内容」的卡）。
      标题条的文本左边缘，必须与卡内第一块内容的文本左边缘落在同一条竖轴上。三套骨架
@@ -856,6 +856,38 @@ const measure = async (spec) => {
     }
   }
 
+  /* R22 —— 订阅链接得能给别人用（v3.6.3）。
+     订阅链接是要发出去的：发给别人、贴进 Clash、扫码。此前那一格只写 `/sub/xxxx…`，
+     既没有主机名、也不是完整地址，看起来像内部标识而不像链接；用 127.0.0.1 打开面板时
+     拼出来的地址只有本机能用，而界面一个字都不说——用户把链接发出去，对方拉不到。
+     口径：用户行里那个订阅链接，显示的主机名只有本机能用（空 / localhost / 127.x /
+     0.0.0.0 / ::1）时，同一格必须出现 `.sub-hint` 提示；主机名是对外地址时，反而不许有
+     提示（配好了还劝你配，等于永远在报警）。读显示文本而不是 href：demo 页的 href 是
+     占位，用户看的是文本。 */
+  {
+    /* 不能只按 data-vsect="user" 取：工具条与页脚也挂这个属性，querySelector 拿到的是
+       第一个（工具条），里面没有一行用户，判据永远读不到对象。
+       实测过一次：判据、注入都「成功」，R22 始终 0。 */
+    const card = document.querySelector('#v-inbounds .list-card[data-vsect="user"]');
+    const hintEl = document.getElementById("clSubHint");
+    /* 判据不看可见性：用户段与概览只差一个 display，注入与判读都可能落在别的视图上。 */
+    const cells = card ? [...card.querySelectorAll(".cl-sub")].filter(td => td.querySelector("a")) : [];
+    if (cells.length) {
+      const txt = (cells[0].querySelector("a").textContent || "").trim();
+      const m = txt.match(/^(.+?)\/sub\//);
+      const host = m ? m[1].replace(/:\d+$/, "").replace(/^\[|\]$/g, "") : "";
+      const local = !host || /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|::1|::)$/i.test(host);
+      const shown = !!hintEl && !hintEl.hidden;
+      if (local && !shown) {
+        out.subaddr.push({ group: "sub", cls: "#clSubHint", kind: "本机地址没提示",
+          got: txt.slice(0, 32), want: "链接只有本机能用时，表上给一次提示与去设置的出口" });
+      } else if (!local && shown) {
+        out.subaddr.push({ group: "sub", cls: "#clSubHint", kind: "对外地址还报警",
+          got: host, want: "主机名是对外地址时不出现提示" });
+      }
+    }
+  }
+
   /* R4 —— 空表不摆表头。判法机械：tbody 只有一行、这一行只有一个 td 且 colspan ≥ 2，
      就说明「没有数据行」。这时 thead 若还可见，它指向的是一片空白——用户读到的
      是「这里本该有东西但坏了」。口径来自 v3.3.8 的出站页活跃连接表，同族必须一致；
@@ -998,7 +1030,7 @@ function cleanupServer() {
   await setupServer();
   const b = await launch();
   const report = [];
-  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0, badFamily = 0, badIconFam = 0, badRhythm = 0, badInd = 0, badPop = 0, badTip = 0, badDot = 0, badSegH = 0, badRad = 0, badSect = 0, badRail = 0, badNarrow = 0;
+  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0, badFamily = 0, badIconFam = 0, badRhythm = 0, badInd = 0, badPop = 0, badTip = 0, badDot = 0, badSegH = 0, badRad = 0, badSect = 0, badRail = 0, badNarrow = 0, badSub = 0;
 
   for (const vp of vps) {
     for (const skin of skins) {
@@ -1111,15 +1143,49 @@ function cleanupServer() {
               if (d.length >= 4) d[3].style.background = getComputedStyle(d[2]).backgroundColor;
             }
           });
+          /* 第三十一处：订阅链接打回「只有本机能用、且一个字不说」（R22 的注入点）——
+             正是 v3.6.2 及以前的样子：那一格只写 /sub/xxxx…，用 127.0.0.1 打开时
+             发出去的地址对方拉不到，界面不提示。两半各注入一处：回环无提示要红，
+             对外地址还挂着提示也要红（否则这条判据只会单向报警）。 */
         }
 
         const views = await page.evaluate(() => [...document.querySelectorAll(".side [data-v]")].map(e => e.dataset.v));
-        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], iconFamily = [], rhythm = [], ind = [], pop = [], tip = [], dot = [], segH = [], rad = [], sect = [], rail = [], narrow = [];
+        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], iconFamily = [], rhythm = [], ind = [], pop = [], tip = [], dot = [], segH = [], rad = [], sect = [], rail = [], narrow = [], subaddr = [];
         /* 浮层判据跟页面无关，11 个视图各跑一遍会重复报同一条：按 kind+对象+读数去重。 */
         const popSeen = new Set(), tipSeen = new Set();
         for (const v of views) {
           await page.evaluate(x => { try { goto(x, null, false); } catch (e) {} }, v);
           await page.waitForTimeout(420);
+          /* R22 的注入必须在切视图之后：goto 会重渲染用户表，把提示按真实状态写回去，
+             先在循环外注入的话，一 goto 就被冲掉——判据从没吃到过破坏状态（自检全绿）。
+             两半分给不同视图各破坏一次：一条判据只被单向验证，等于没验证。 */
+          if (SELFTEST) await page.evaluate(vv => {
+            const card = document.querySelector('#v-inbounds .list-card[data-vsect="user"]');
+            if (!card) return;
+            if (!card.querySelector(".cl-sub")) {
+              const body = document.getElementById("cltbody");
+              if (!body) return;
+              body.innerHTML = '<tr><td class="cl-name"><b>u1</b></td><td class="cl-cred">-</td>' +
+                '<td class="cl-sub"><span class="sub-token"><a href="#" class="mono">127.0.0.1:28097/sub/c49e71cb…</a></span></td>' +
+                '<td class="cl-quota">不限</td><td class="cl-exp">永久</td><td class="cl-sw">-</td><td class="cl-acts">-</td></tr>';
+            }
+            const a = card.querySelector(".cl-sub a");
+            if (!a) return;
+            let hint = document.getElementById("clSubHint");
+            if (vv === "inbounds") {
+              a.textContent = "127.0.0.1:28097/sub/c49e71cb…";
+              /* 直接摘掉提示元素：只把 hidden 置真会被下一次 renderClients 写回来，
+                 而重渲染不重建这个静态标记，摘掉就是真的没有。 */
+              if (hint) hint.remove();
+            } else {
+              a.textContent = "panel.example.com/sub/c49e71cb…";
+              if (!hint) {
+                card.insertAdjacentHTML("afterbegin", '<div class="sub-hint" id="clSubHint"></div>');
+                hint = document.getElementById("clSubHint");
+              }
+              hint.hidden = false;
+            }
+          }, v);
           const r = await page.evaluate(measure, { groups: GROUPS, exempt: EXEMPT });
           fit.push(...r.fit.map(x => ({ view: v, ...x })));
           peer.push(...r.peer.map(x => ({ view: v, ...x })));
@@ -1152,6 +1218,7 @@ function cleanupServer() {
           sect.push(...(r.sect || []).map(x => ({ view: v, ...x })));
           rail.push(...(r.rail || []).map(x => ({ view: v, ...x })));
           narrow.push(...(r.narrow || []).map(x => ({ view: v, ...x })));
+          subaddr.push(...(r.subaddr || []).map(x => ({ view: v, ...x })));
 
           /* R6 —— 临时层不压常驻控件。
              toast 是 position:fixed，不参与布局：压在顶栏上既不改任何盒子尺寸，也不让任何
@@ -1272,9 +1339,9 @@ function cleanupServer() {
         }
 
         badFit += fit.length; badPeer += peer.length; badEmpty += empty.length; badSeg += segStale.length; badToast += toastHits.length; badAxis += axis.length; badFamily += family.length; badIconFam += iconFamily.length; badRhythm += rhythm.length; badInd += ind.length;
-        badPop += pop.length; badTip += tip.length; badDot += dot.length; badSegH += segH.length; badRad += rad.length; badSect += sect.length; badRail += rail.length; badNarrow += narrow.length;
+        badPop += pop.length; badTip += tip.length; badDot += dot.length; badSegH += segH.length; badRad += rad.length; badSect += sect.length; badRail += rail.length; badNarrow += narrow.length; badSub += subaddr.length;
         report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale, toastHits, axis, family, iconFamily, rhythm, ind, pop, tip, dot, segH, rad, sect });
-        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 图标族 ${iconFamily.length} 节奏 ${rhythm.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 色点 ${dot.length} 段控 ${segH.length} 选中 ${rad.length} 段导航 ${sect.length} 窄屏表 ${narrow.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
+        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 图标族 ${iconFamily.length} 节奏 ${rhythm.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 色点 ${dot.length} 段控 ${segH.length} 选中 ${rad.length} 段导航 ${sect.length} 窄屏表 ${narrow.length} 订阅地址 ${subaddr.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
         for (const f of fit.slice(0, 8)) console.log(`   ✗ R1 ${f.view} ${f.cls}「${f.text}」 box=${f.box} over=${JSON.stringify(f.over)}`);
         for (const p of peer.slice(0, 4)) console.log(`   ✗ R2 ${p.view} ${p.group} row@${p.top} heights=${JSON.stringify(p.heights)}`);
         for (const e of empty.slice(0, 4)) console.log(`   ✗ R4 ${e.view} ${e.table}「${e.text}」还摆着表头`);
@@ -1293,17 +1360,18 @@ function cleanupServer() {
         for (const g of sect.slice(0, 4)) console.log(`   ✗ R19 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of rail.slice(0, 3)) console.log(`   ✗ R20 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of narrow.slice(0, 4)) console.log(`   ✗ R21 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
+        for (const g of subaddr.slice(0, 4)) console.log(`   ✗ R22 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         if (focus.onQh || focus.popOn) console.log(`   ✗ R3 首焦点 ${focus.ae} pop=${focus.popOn}`);
         await page.close();
       }
     }
   }
 
-  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow}`);
+  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow} / R22 ${badSub}`);
   fs.writeFileSync("/tmp/controls-fit.json", JSON.stringify(report, null, 1));
   await b.close();
   cleanupServer();
-  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badIconFam + badRhythm + badInd + badPop + badTip + badDot + badSegH + badRad + badSect + badRail + badNarrow;
+  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badIconFam + badRhythm + badInd + badPop + badTip + badDot + badSegH + badRad + badSect + badRail + badNarrow + badSub;
   if (SELFTEST) {
     /* 每条必须**各自**有命中：只红一条的自证等于另外几条是瞎的（这个坑本项目踩过）。 */
     const miss = [];
@@ -1331,11 +1399,13 @@ function cleanupServer() {
        反证要 `--self-test --vp=390` 才要求它红。 */
     if (!badRail && vps.some(v => v.w <= 880)) miss.push("R20");
     if (!badNarrow && vps.some(v => v.w <= 880)) miss.push("R21");
+    /* R22 与视口无关（桌面也有那一格）：self-test 下必须两条都红过。 */
+    if (!badSub) miss.push("R22");
     if (miss.length) {
       console.log(`反证失败：注入后 ${miss.join("/")} 仍然全绿 —— 那几条判据是瞎的`);
       process.exit(2);
     }
-    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow}，缺项已清零`);
+    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow} / R22 ${badSub}，缺项已清零`);
     process.exit(0);
   }
   /* 绿了也要显式退出：留下的 Playwright / 服务句柄会让 node 一直挂着。 */

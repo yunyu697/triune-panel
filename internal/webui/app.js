@@ -3851,6 +3851,9 @@ async function loadClients() {
   try {
     const j0 = await clientsJob();
     CLIENT_N = j0.length;
+    // 订阅链接的主机名取自「节点公开地址」，渲染前必须先拿到它：
+    // 否则表格先画一版当前访问地址、再画一版对外地址，用户会看到链接跳一下。
+    await loadServerAddr();
     // 页签上的「用户」计数：与入站同一个口径，数量未知时写「—」而不是 0
     const cn = $("clTabN"); if (cn) cn.textContent = CLIENT_N ? String(CLIENT_N) : "—";
     // 只读账号拿到的凭据与订阅令牌是空的（服务端置空 + masked 标记）。
@@ -3898,11 +3901,15 @@ function renderClients() {
       : `<span class="cell-copy"><span class="mono" title="${escHtml(c.credential)}">${escHtml(c.credential.slice(0,14))}…</span>
       <button class="btn sm" title="复制完整凭据（UUID / 密码）" data-act="copyCred" data-args="${escJson([c.credential])}">复制</button></span>`;
     /* 订阅列只留「链接 + 复制」这一个高频动作；完整凭据、二维码、重置、删除
-       收进「更多」，桌面上操作列也从三颗按钮变回「编辑 + 更多」，手机才有位置做卡片。 */
+       收进「更多」，桌面上操作列也从三颗按钮变回「编辑 + 更多」，手机才有位置做卡片。
+       链接必须显示主机名：只写 `/sub/xxx…` 时看不出这是哪个站点的订阅，也没法直接念给别人。
+       主机名只有本机能用时的提示不放在这一格里——那是整张表同一个状态，
+       renderClients 末尾写一次到表上方，逐行重复只会让表格变成一排黄字。 */
+    const subFull = subURL(c.sub_token);
     const sub = m
       ? '<span class="muted" title="只读账号看不到订阅令牌">—</span>'
-      : `<span class="sub-token"><a href="${DEMO?"#":"/sub/"+c.sub_token}" target="_blank" class="mono">/sub/${c.sub_token.slice(0,10)}…</a>
-      <button class="btn sm" title="复制订阅链接" data-act="copySub" data-args="${escJson([c.sub_token])}">
+      : `<span class="sub-token"><a href="${DEMO?"#":escHtml(subFull)}" target="_blank" rel="noopener" class="mono" title="${escHtml(subFull)}">${escHtml(subHost())}/sub/${escHtml(c.sub_token.slice(0,8))}…</a>
+      <button class="btn sm" title="复制 Clash 订阅链接（mihomo / Clash 直接粘贴即可）" data-act="copySub" data-args="${escJson([c.sub_token,"clash"])}">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
       复制</button></span>`;
     const sw = m
@@ -3910,6 +3917,8 @@ function renderClients() {
       : `<label class="sw"><input type="checkbox" ${c.enabled?"checked":""} data-act="toggleClient" data-args="${escJson([c.id])}" data-el="checked"><i></i></label>`;
     const more = m ? "" : `<details class="cl-more"><summary class="btn sm"><span class="mo">更多</span><span class="mc">收起</span></summary><div class="cl-more-list" data-more-panel="cl">
       <button class="btn sm" title="复制这条用户的完整凭据，便于手工导入客户端" data-act="copyCred" data-args="${escJson([c.credential])}">复制凭据</button>
+      <button class="btn sm" title="通用格式：base64 的节点链接列表，v2rayN / Shadowrocket 等直接导入" data-act="copySub" data-args="${escJson([c.sub_token,""])}">复制通用订阅</button>
+      <button class="btn sm" title="sing-box 格式：outbounds JSON，贴进 config.json 即用" data-act="copySub" data-args="${escJson([c.sub_token,"singbox"])}">复制 sing-box 订阅</button>
       <button class="btn sm" title="生成订阅/节点二维码，手机扫码即用" data-act="userQRSub" data-args="${escJson([c.sub_token,c.name])}">二维码</button>
       <button class="btn sm" title="重置后旧订阅链接立即失效" data-act="resetSubToken" data-args="${escJson([c.id])}">重置订阅</button>
       <button class="btn sm danger need-admin" data-act="delClient" data-args="${escJson([c.id])}">删除</button></div></details>`;
@@ -3929,6 +3938,16 @@ function renderClients() {
     : (CL_INB != null
       ? `<tr class="cl-empty-tr"><td colspan="7" class="empty">这条入站还没有绑定用户；编辑用户时勾上它即可</td></tr>`
       : `<tr class="cl-empty-tr"><td colspan="7" class="empty">暂无用户，点击右上角「+ 新增用户」创建</td></tr>`));
+  /* 订阅地址的主机名取自「节点公开地址」：没填时每条链接都只有本机能用。
+     这是整张表同一个状态，说一次就够；有出口（跳去填），不做解释。 */
+  const hint = $("clSubHint");
+  if (hint) {
+    const on = !CL_MASKED && CL_ALL.length > 0 && subHostIsLocal();
+    hint.hidden = !on;
+    hint.innerHTML = on
+      ? '订阅地址只有本机能用 · <button type="button" class="sub-hint-a" data-act="gotoPublicHost">填面板对外地址</button>'
+      : "";
+  }
 }
 let INB_ROWS = [];      // 最近一次拉到的入站
 /* 筛选词跨刷新保留（与用户段同一条口径）：第二次进来还是同一批入站，
@@ -7667,11 +7686,47 @@ async function delClient(id) {
   if (!(await ask("删除用户", "删除后该用户的订阅立即失效（运行配置在下次应用后更新）。确定删除？"))) return;
   try { await req("/api/clients/"+id, { method:"DELETE" }); toast("已删除"); loadClients(); } catch(e){ toast(e.message,"err"); }
 }
-function copySub(token) {
-  const url = location.origin + "/sub/" + token;
+/* ---- 订阅链接的唯一出处 ----
+   链接必须能被别人在别的机器上打开，所以主机名不能取 location.host：
+   用 127.0.0.1 / 内网 IP 打开面板时，location.host 拼出来的链接只有本机能用，
+   而界面此前不告诉用户这件事。主名取「偏好与安全 → 节点公开地址」，
+   那里留空才回退到当前访问地址。
+   端口：订阅端点挂在面板端口上，public_host 只填域名时要补上当前端口，
+   否则发出去的链接会打到 80/443。 */
+function subHost() {
+  const ph = String(IB_ADDR.public_host || "").trim();
+  if (!ph) return location.host;
+  if (/:\d+$/.test(ph) || /^\[.*\]$/.test(ph)) return ph;   // 已带端口 / IPv6 字面量
+  return location.port ? ph + ":" + location.port : ph;
+}
+function subURL(token, fmt) {
+  const q = fmt ? "?target=" + fmt : "";
+  return location.protocol + "//" + subHost() + "/sub/" + token + q;
+}
+/* 只有本机能用：与后端 isLoopbackHost 同一判定口径（空 / localhost / 127.0.0.0/8 / ::1 / 0.0.0.0）。 */
+function subHostIsLocal() {
+  const h = subHost().replace(/^\[|\]$/g, "");
+  const host = h.replace(/:\d+$/, "");
+  if (!host) return true;
+  if (host.toLowerCase() === "localhost") return true;
+  if (/^127\./.test(host) || host === "0.0.0.0" || host === "::1" || host === "::") return true;
+  return false;
+}
+const SUB_FMT_LABEL = { "": "通用（base64 链接列表）", clash: "Clash / mihomo（YAML）", singbox: "sing-box（outbounds JSON）" };
+function copySub(token, fmt) {
+  const url = subURL(token, fmt);
   (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
-    .then(() => toast("订阅链接已复制"))
-    .catch(() => viewContent("订阅链接", url));
+    .then(() => toast("已复制：" + (SUB_FMT_LABEL[fmt || ""] || "通用")))
+    .catch(() => viewContent("订阅链接（" + (SUB_FMT_LABEL[fmt || ""] || "通用") + "）", url));
+}
+/* 提示里给出口，不给解释：链接为什么只有本机能用是设置项的问题，直接跳过去改。 */
+function gotoPublicHost() {
+  const el = $("s_host");
+  if (el) {
+    el.scrollIntoView({ block: "center" });
+    el.focus();
+    toast("在这填面板的对外地址，订阅链接会立刻跟着变", "info");
+  }
 }
 /* 凭据在表格里只显示前 14 位，手机上没有 hover 看不到完整值；
    收进「更多」提供一个显式复制入口，不额外占用默认行动作位。 */
@@ -7744,7 +7799,9 @@ function userQRSub(token, name) {
   if (DEMO) return showQRModal(
     ["vless://a1b2c3d4-1111-2222-3333-444455556666@demo.example.com:443?security=reality&sni=www.apple.com&pbk=demo-pubkey&sid=ab12&fp=chrome#" + name],
     name + "（演示节点）");
-  showQRModal([location.origin + "/sub/" + token], name + " 的订阅");
+  /* 二维码里必须是「手机能拉到」的地址，和单元格显示同一个口径：
+     用 location.origin 在 127.0.0.1 打开时，扫出来的码只有本机能用。 */
+  showQRModal([subURL(token)], name + " 的订阅");
 }
 
 async function exportInboundQR() {

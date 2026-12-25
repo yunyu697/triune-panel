@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.6.2 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.6.3 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -2076,8 +2076,17 @@ canvas{display:block;width:100%}
 .radio-row{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px}
 .radio-row label{display:flex;align-items:center;gap:6px;margin:0;color:var(--text);font-size:13.5px;cursor:pointer}
 .radio-row input{width:16px;height:16px;accent-color:var(--acc)}
-.sub-token{display:inline-flex;align-items:center;gap:6px;max-width:300px;flex-wrap:wrap}
-.sub-token a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 值与复制永远同一行：换行时「复制」会掉到第二行、和旁边几列的动作错开一格。
+   宽了挤值不挤按钮（与 .cell-copy 同一条口径）。 */
+.sub-token{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0}
+.sub-token a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* 订阅链接只有本机能用时的提示：跟在链接下面一行，不占列宽，
+   出口是「去设置」而不是解释——为什么不能用在设置项里写着。 */
+.sub-hint{font-size:12.5px;color:var(--warn);white-space:normal}
+#clSubHint{margin:0 0 8px}
+.sub-hint-a{padding:0;border:0;background:none;font:inherit;color:inherit;
+  text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.sub-hint-a:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:3px}
 /* 值 + 复制 这一对是列表里所有「放不全的长串」的统一形态：凭据、订阅链接都用它。
    值自己截断，复制按钮永远在，宽度不够时先挤值不挤按钮。 */
 .cell-copy{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0}
@@ -5779,11 +5788,14 @@ html body .card table td:first-child{padding-left:0}
         </span>
       </div>
       <div class="card list-card" data-vsect="user">
+        <!-- 订阅地址的主机名取自「偏好与安全 → 节点公开地址」：没填时链接只有本机能用。
+             这是整张表共用的一个状态，写一次就够；每行重复一遍只会让表格变成一排黄字。 -->
+        <div class="sub-hint" id="clSubHint" hidden></div>
         <div class="tbl-wrap"><table>
           <!-- 启用列 64 装不下 38 的开关：td 左右各 14 内边距，可用只剩 36，
                开关被裁 2px 并在右侧挤出一个省略号（DT-1006）。66 才是底线，
                给到 72 留 6 的余量，且仍与 96/96 的相邻定宽列同属 4 的倍数。 -->
-          <colgroup><col><col style="width:150px"><col style="width:190px"><col style="width:96px"><col style="width:96px"><col style="width:72px"><col style="width:132px"></colgroup>
+          <colgroup><col><col style="width:150px"><col style="width:240px"><col style="width:88px"><col style="width:88px"><col style="width:72px"><col style="width:132px"></colgroup>
           <thead><tr><th>名称</th><th>凭据</th><th>订阅链接</th><th>配额</th><th>到期</th><th>启用</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="cltbody"></tbody>
         </table></div>
