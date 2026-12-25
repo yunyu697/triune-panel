@@ -113,8 +113,9 @@ const OVERLAYS = [
         }
         continue;
       }
-      /* 浮层只拍机侧：稿侧是静态演示副本，浮层行为不在它的职责里。 */
-      if (side === "mech") {
+      /* 浮层两侧都拍（v3.7.1）：稿侧 panel.html 与机侧同一份内联逻辑，浮层也同源，
+         只拍机侧会留一个「交付要求两张原图、稿侧却没有对应物」的缺口。 */
+      {
         for (const ov of OVERLAYS) {
           if (ov.narrowOnly && vp.w > 700) continue;
           const opened = await page.evaluate(fn => {
