@@ -37,7 +37,7 @@
  *   AUDIT_BASE=http://127.0.0.1:28089/ AUDIT_PASS='...' node .e2e/controls-fit.js
  *   node .e2e/controls-fit.js --vp=1440 --skin=m3 --mode=dark
  *   node .e2e/controls-fit.js --gate            # 有违规即退出 1
- *   node .e2e/controls-fit.js --self-test       # 注入二十七处破坏，十九条判据都必须红
+ *   node .e2e/controls-fit.js --self-test       # 注入三十处破坏，二十条判据都必须红
  */
 const { launch } = require("./browser");
 const fs = require("fs");
@@ -97,7 +97,7 @@ const measure = async (spec) => {
     return { l, t, r, b, empty: l === Infinity };
   };
 
-  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], iconFamily: [], rhythm: [], indicator: [], pop: [], tip: [], dot: [], segH: [], rad: [], sect: [], rail: [] };
+  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], iconFamily: [], rhythm: [], indicator: [], pop: [], tip: [], dot: [], segH: [], rad: [], sect: [], rail: [], narrow: [] };
 
   /* R7 —— 卡头与卡内容同轴，只判 .ap-log-h 这一族（「标题条 + 下面一叠内容」的卡）。
      标题条的文本左边缘，必须与卡内第一块内容的文本左边缘落在同一条竖轴上。三套骨架
@@ -830,6 +830,32 @@ const measure = async (spec) => {
     }
   }
 
+  /* R21 —— 窄屏的表不许横滚（v3.6.2）。
+     390 只有 320 可用宽，六列 778 宽的表横滚到最右只剩「设备 / 时间尾巴 / 踢下线」，
+     中间四列留在滚动条里，而同一页的「管理员账号」早就转成了「一条对象一张卡」——
+     同一页同类对象两种读法，用户读到的不是两种布局，是两个产品。
+     sticky 首列救不回这个尺度（它只保证不丢主语，不保证看得见内容）。
+     口径：<=700 时对象表族（`.adm-tbl` / `.obj-tbl` / `.kv-tbl`）的 `.tbl-wrap` 不得
+     scrollWidth 超出 clientWidth 1px 以上。族外不判：九列以上的宽表（活跃连接、分流回归、
+     流量趋势）横滚是有意的——那几张表要同时看「域名、命中规则、去向」，卡片化只会把
+     一条连接摊成五行，比滑一下难读得多；它们各自的窄屏列集另有专门口径。
+     ≥701 不判：那里容器够宽，横滚 + 首列冻结是正确做法（1024 登录设备只余 20px）。 */
+  if (innerWidth <= 700) {
+    for (const w of document.querySelectorAll(".tbl-wrap")) {
+      if (!vis(w)) continue;
+      const t0 = w.querySelector("table");
+      if (!t0 || !(t0.classList.contains("adm-tbl") || t0.classList.contains("obj-tbl")
+        || t0.classList.contains("kv-tbl"))) continue;
+      const over = w.scrollWidth - w.clientWidth;
+      if (over <= 1) continue;
+      const card = w.closest(".card");
+      const tbl = w.querySelector("table");
+      const nm = card && card.querySelector("h3") ? card.querySelector("h3").innerText.trim().split("\n")[0] : "?";
+      out.narrow.push({ group: "wrap", cls: "table." + ((tbl && tbl.className) || "?") + " @ " + nm,
+        kind: "窄屏横滚", got: "溢出 " + over + "px", want: "一条对象一张卡，不横滚" });
+    }
+  }
+
   /* R4 —— 空表不摆表头。判法机械：tbody 只有一行、这一行只有一个 td 且 colspan ≥ 2，
      就说明「没有数据行」。这时 thead 若还可见，它指向的是一片空白——用户读到的
      是「这里本该有东西但坏了」。口径来自 v3.3.8 的出站页活跃连接表，同族必须一致；
@@ -972,7 +998,7 @@ function cleanupServer() {
   await setupServer();
   const b = await launch();
   const report = [];
-  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0, badFamily = 0, badIconFam = 0, badRhythm = 0, badInd = 0, badPop = 0, badTip = 0, badDot = 0, badSegH = 0, badRad = 0, badSect = 0, badRail = 0;
+  let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0, badFamily = 0, badIconFam = 0, badRhythm = 0, badInd = 0, badPop = 0, badTip = 0, badDot = 0, badSegH = 0, badRad = 0, badSect = 0, badRail = 0, badNarrow = 0;
 
   for (const vp of vps) {
     for (const skin of skins) {
@@ -1064,7 +1090,13 @@ function cleanupServer() {
             '#set_sect_seg{padding:2px !important}' +
             /* 第二十九处：把窄屏底栏第 6 格打回锁宽 64（R20 的注入点）——正是 v3.5.8
                及以前「5 格等分 + 尾巴挂一个 64 宽的圆」的样子：格宽与中心距各报一条。 */
-            '.side-foot{width:120px !important;flex:0 0 120px !important}' });
+            '.side-foot{width:120px !important;flex:0 0 120px !important}' +
+            /* 第三十处：把「一行一对象」的两张表打回横滚表（R21 的注入点）——
+               正是 v3.6.1 及以前 390 的样子：六列 778 宽，一屏只能看见两列。 */
+            '.obj-tbl thead{display:table-header-group !important}' +
+            '.obj-tbl tbody tr{display:table-row !important;padding:0 !important}' +
+            '.obj-tbl tbody td{display:table-cell !important;padding:8px !important;'
+            + 'border-bottom:1px solid var(--line) !important;white-space:nowrap !important}' });
           /* 第十五处：浮层入口带原生 title（R11 的注入点）——那个黑框必然压在浮层内容上。 */
           await page.evaluate(() => { const t = document.getElementById("themeBtn"); if (t) t.setAttribute("title", "主题外观"); });
           /* 第十六处：同轨兄弟留着与 aria-label 逐字相同的 title（R11b 的注入点）——
@@ -1082,7 +1114,7 @@ function cleanupServer() {
         }
 
         const views = await page.evaluate(() => [...document.querySelectorAll(".side [data-v]")].map(e => e.dataset.v));
-        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], iconFamily = [], rhythm = [], ind = [], pop = [], tip = [], dot = [], segH = [], rad = [], sect = [], rail = [];
+        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], iconFamily = [], rhythm = [], ind = [], pop = [], tip = [], dot = [], segH = [], rad = [], sect = [], rail = [], narrow = [];
         /* 浮层判据跟页面无关，11 个视图各跑一遍会重复报同一条：按 kind+对象+读数去重。 */
         const popSeen = new Set(), tipSeen = new Set();
         for (const v of views) {
@@ -1119,6 +1151,7 @@ function cleanupServer() {
           }
           sect.push(...(r.sect || []).map(x => ({ view: v, ...x })));
           rail.push(...(r.rail || []).map(x => ({ view: v, ...x })));
+          narrow.push(...(r.narrow || []).map(x => ({ view: v, ...x })));
 
           /* R6 —— 临时层不压常驻控件。
              toast 是 position:fixed，不参与布局：压在顶栏上既不改任何盒子尺寸，也不让任何
@@ -1239,9 +1272,9 @@ function cleanupServer() {
         }
 
         badFit += fit.length; badPeer += peer.length; badEmpty += empty.length; badSeg += segStale.length; badToast += toastHits.length; badAxis += axis.length; badFamily += family.length; badIconFam += iconFamily.length; badRhythm += rhythm.length; badInd += ind.length;
-        badPop += pop.length; badTip += tip.length; badDot += dot.length; badSegH += segH.length; badRad += rad.length; badSect += sect.length; badRail += rail.length;
+        badPop += pop.length; badTip += tip.length; badDot += dot.length; badSegH += segH.length; badRad += rad.length; badSect += sect.length; badRail += rail.length; badNarrow += narrow.length;
         report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale, toastHits, axis, family, iconFamily, rhythm, ind, pop, tip, dot, segH, rad, sect });
-        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 图标族 ${iconFamily.length} 节奏 ${rhythm.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 色点 ${dot.length} 段控 ${segH.length} 选中 ${rad.length} 段导航 ${sect.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
+        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 图标族 ${iconFamily.length} 节奏 ${rhythm.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 色点 ${dot.length} 段控 ${segH.length} 选中 ${rad.length} 段导航 ${sect.length} 窄屏表 ${narrow.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
         for (const f of fit.slice(0, 8)) console.log(`   ✗ R1 ${f.view} ${f.cls}「${f.text}」 box=${f.box} over=${JSON.stringify(f.over)}`);
         for (const p of peer.slice(0, 4)) console.log(`   ✗ R2 ${p.view} ${p.group} row@${p.top} heights=${JSON.stringify(p.heights)}`);
         for (const e of empty.slice(0, 4)) console.log(`   ✗ R4 ${e.view} ${e.table}「${e.text}」还摆着表头`);
@@ -1259,17 +1292,18 @@ function cleanupServer() {
         for (const g of rad.slice(0, 3)) console.log(`   ✗ R14/R15 ${g.view} ${g.cls}${g.v ? "#" + g.v : ""} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of sect.slice(0, 4)) console.log(`   ✗ R19 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of rail.slice(0, 3)) console.log(`   ✗ R20 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
+        for (const g of narrow.slice(0, 4)) console.log(`   ✗ R21 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         if (focus.onQh || focus.popOn) console.log(`   ✗ R3 首焦点 ${focus.ae} pop=${focus.popOn}`);
         await page.close();
       }
     }
   }
 
-  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail}`);
+  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow}`);
   fs.writeFileSync("/tmp/controls-fit.json", JSON.stringify(report, null, 1));
   await b.close();
   cleanupServer();
-  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badIconFam + badRhythm + badInd + badPop + badTip + badDot + badSegH + badRad + badSect + badRail;
+  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badIconFam + badRhythm + badInd + badPop + badTip + badDot + badSegH + badRad + badSect + badRail + badNarrow;
   if (SELFTEST) {
     /* 每条必须**各自**有命中：只红一条的自证等于另外几条是瞎的（这个坑本项目踩过）。 */
     const miss = [];
@@ -1296,11 +1330,12 @@ function cleanupServer() {
     /* R20 只判窄屏底栏（桌面是竖列侧栏，不适用）：本次没有跑窄屏视口时不算缺项，
        反证要 `--self-test --vp=390` 才要求它红。 */
     if (!badRail && vps.some(v => v.w <= 880)) miss.push("R20");
+    if (!badNarrow && vps.some(v => v.w <= 880)) miss.push("R21");
     if (miss.length) {
       console.log(`反证失败：注入后 ${miss.join("/")} 仍然全绿 —— 那几条判据是瞎的`);
       process.exit(2);
     }
-    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail}，缺项已清零`);
+    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow}，缺项已清零`);
     process.exit(0);
   }
   /* 绿了也要显式退出：留下的 Playwright / 服务句柄会让 node 一直挂着。 */

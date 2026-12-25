@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.6.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.6.2 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -1936,6 +1936,80 @@ html[data-skin="m3"] .scheme.on{background:color-mix(in srgb,var(--acc) 12%,var(
   #v-inbounds [data-vsect="inbound"] td:nth-child(5),
   #v-inbounds [data-vsect="inbound"] th:nth-child(6),
   #v-inbounds [data-vsect="inbound"] td:nth-child(6){display:none}
+}
+
+/* 09b 对象表族（设置页两张 + 节点与配置页的进程表、修订表）：窄屏转「一条对象一张卡」
+   （v3.6.2）。族内只改列序，不改形态——同一族里两种读法就是「有的是卡、有的是横滚表」。
+   同一页里同类对象不许两种读法——管理员表早就卡片化了，登录设备与登录历史原来还是
+   横滚表：390 只有 320 可用宽，六列 778 宽，滑到最右只剩「设备 / 时间尾巴 / 踢下线」，
+   中间四列在滚动条里，等于没有。首列冻结救不回这个尺度。
+   字段名走 data-th（labelize 从 thead 抄），操作列不挂前缀——按钮自带语义。 */
+@media (max-width:700px){
+  .obj-tbl thead{display:none}
+  .obj-tbl tbody tr{display:flex!important;flex-wrap:wrap;align-items:center;
+    gap:6px 10px;padding:12px 14px;height:auto!important;white-space:normal!important}
+  .obj-tbl tbody tr + tr{border-top:1px solid var(--line)}
+  /* 皮肤层 `.card table td` 的 table-cell 与 40 的行高会盖掉裸 td 规则（入站用户卡踩过同一条），
+     这里必须压到 !important：否则每格自带的分隔线会在卡片里画出一排横线、字段之间撑出 40 的空白。 */
+  .obj-tbl tbody td{display:block!important;height:auto!important;min-height:0;
+    padding:0!important;border:0!important;background:transparent!important;
+    white-space:normal!important;text-align:left;line-height:1.6;min-width:0}
+  /* 字段名占固定宽，值才能对齐成一列：否则「设备 / 账号 / 登录时间 / 最后活跃」四个标签
+     宽度各不相同，一行行读下来是参差的句子流，不是卡片里的字段表。 */
+  .obj-tbl tbody td[data-th]::before{content:attr(data-th);display:inline-block;
+    min-width:5em;margin-right:6px;font-size:11.5px;font-weight:400;color:var(--muted)}
+  /* 空态 / 加载中这类整行提示：横跨整张表，独占一行、不上字段名、也不跟着主语放大 */
+  .obj-tbl tbody td[colspan]{flex:1 1 100%;order:9;font-size:12.5px;color:var(--muted);
+    text-align:left}
+  .obj-tbl tbody td[colspan]::before{display:none}
+  /* 首列是这张卡的主语（设备名 / 账号），独占一行且不挂字段名 */
+  .obj-tbl tbody td:nth-child(1){flex:1 1 100%;order:1;font-size:14px}
+  .obj-tbl tbody td:nth-child(4),
+  .obj-tbl tbody td:nth-child(5){flex:1 1 100%;order:4;font-size:12px}
+  .obj-tbl tbody td:nth-child(6){flex:1 1 100%;order:6;display:flex;flex-wrap:wrap;
+    align-items:center;gap:6px}
+  .obj-tbl tbody td:nth-child(6)::before{display:none}
+  /* 登录设备：账号与 IP 都短，同排读起来是「谁、从哪来」 */
+  .sess-tbl tbody td:nth-child(2){flex:0 0 auto;order:2;font-size:12.5px;color:var(--muted)}
+  .sess-tbl tbody td:nth-child(3){flex:0 0 auto;order:2;font-size:12.5px;color:var(--muted)}
+  /* 登录历史：成功 / 失败 是这张卡最关键的两个数，不许着成次要色 */
+  .lh-tbl tbody td:nth-child(2){flex:1 1 100%;order:2;font-size:12.5px}
+  .lh-tbl tbody td:nth-child(3){flex:1 1 100%;order:3;font-size:12px;color:var(--muted)}
+  /* 进程表：名称占一行（进程名可能很长），CPU / 内存 / 运行时长三个数是同一类，
+     挤在同一行才比得出来——一条一行铺开会把 12 个进程拉成三屏。 */
+  .ho-tbl tbody td:nth-child(2),
+  .ho-tbl tbody td:nth-child(3),
+  .ho-tbl tbody td:nth-child(4){flex:0 0 auto;order:2;font-size:12px}
+  /* 修订表：时间在最先（同一内核的修订是按时间读的），内核与状态是它的两个属性、同行；
+     变更说明是这张卡的主体，独占一行；操作落末行且不挂字段名（按钮自带语义）。 */
+  .rev-tbl tbody td:nth-child(2){flex:0 0 auto;order:2}
+  .rev-tbl tbody td:nth-child(4){flex:0 0 auto;order:2}
+  /* 变更说明是这里唯一会折行的值。字段名留在行内流里时，折下来的第二行会回退到
+     标签左边，读起来像「变更」这个字段名被拆成了「变更 / 规则」两行——把标签提出流、
+     值留出等宽左内距，折行就始终在值这一列。 */
+  .rev-tbl tbody td:nth-child(3){flex:1 1 100%;order:3;white-space:normal;
+    word-break:break-word;font-size:12.5px;position:relative;padding-left:5.6em!important}
+  .rev-tbl tbody td:nth-child(3)::before{position:absolute;left:0;top:0;margin:0}
+  .rev-tbl tbody td:nth-child(5){flex:1 1 100%;order:6;display:flex;flex-wrap:wrap;
+    align-items:center;gap:6px}
+  .rev-tbl tbody td:nth-child(5)::before{display:none}
+}
+
+/* 09c 键值表（面板 HTTPS）：窄屏「键一行、值一行」单列堆叠（v3.6.2）。
+   两列 297+297 在 320 可用宽里必然溢出 69，横滚后键名（行头）滑走，指纹没处对照。
+   堆叠后每行是「字段名小字 + 值」，长指纹靠 overflow-wrap 折行。 */
+@media (max-width:700px){
+  .kv-tbl tbody tr{display:block!important;padding:8px 0;height:auto!important}
+  .kv-tbl tbody tr + tr{border-top:1px solid var(--line)}
+  .kv-tbl tbody tr:first-child{padding-top:0}
+  /* th 在数据表里是行头、在这里是「字段名」：皮肤层给表头的 --soft 底与 40 的行高都要去掉，
+     否则窄屏读到的是一叠灰块，而不是「字段名小字 + 值」。 */
+  .kv-tbl tbody th{display:block!important;width:auto!important;padding:0!important;
+    border:0!important;background:transparent!important;box-shadow:none!important;
+    font-size:11.5px;font-weight:400;color:var(--muted);text-align:left;height:auto!important}
+  .kv-tbl tbody td{display:block!important;padding:2px 0 0!important;border:0!important;
+    background:transparent!important;text-align:left;font-size:13px;height:auto!important;
+    overflow-wrap:anywhere}
 }
 
 /* 09 管理员表：窄屏按稿的「一条对象一张卡」转卡片行，任何档位都不横滚。
@@ -5129,7 +5203,8 @@ html[data-skin="base"] .ap-foot{font-size:12px;line-height:1.7;margin:0;padding:
  .ho-split{display:flex;gap:24px;align-items:flex-start;flex:none}
 /* 进程表 4 列：480 是「名称 190 + 88 + 104 + 104」的底线。
    套 .tr-tbl 会继承流量页那张 8 列表的 900 底线与移动卡片规则，4 列用不上。 */
-html[data-skin="base"] .ho-tbl{table-layout:fixed;min-width:480px}
+/* 进程表的 480 死宽只在 ≥701 成立：≤700 已卡片化，留着它只会撑出一条横滚。 */
+@media (min-width:701px){html[data-skin="base"] .ho-tbl{table-layout:fixed;min-width:480px}}
  .ho-proc{flex:1;min-width:0}
  .ho-side{flex:0 0 340px;display:flex;flex-direction:column;gap:20px}
 html[data-skin="base"] .ho-kv{padding:6px 20px 12px}
@@ -5224,10 +5299,8 @@ html[data-skin="base"] .ob-hits{margin-bottom:0}
 html body .card table th:first-child,
 html body .card table td:first-child{padding-left:0}
 
-/* ============ 表格首列冻结（v3.6.1） ============
-   横向滚动的表要冻结首列。390 下「登录设备」8 列共 778 宽，滑到右侧时「设备」整列消失，
-   屏幕上只剩 IP 与两个日期——读数没有主语；1024 档同样溢出（只有 20–320 的滚动余量，
-   一滑就丢列），所以不按断点分叉，全档一个行为：不溢出时 sticky 不产生任何视觉变化。
+/* ============ 表格首列冻结（v3.6.1 起，v3.6.2 收窄到 ≥701） ============
+   横向滚动的表要冻结首列：1024 档「登录设备」仍溢出 20–320，一滑就丢「设备」这列主语。
    三件必须件：
    - 底色取卡片面色，不能透明——否则滑过去的文字会从列底穿过来；
    - 行悬浮时首列跟着换 --hover（--hover 在四皮肤都是实色），否则一行里只有首列不变色；
@@ -5235,22 +5308,17 @@ html body .card table td:first-child{padding-left:0}
    行头表（<tbody> 里第一格是 <th> 的键值表，例如「面板 HTTPS」）要一起钉：
    只写 td 会让这类表整列滑走（实测滑到右端首格落在 −38）。
    thead th 的 z-index 抬到滚动单元格之上，否则表头会被首列压住一条边。
-   .adm-tbl 在 ≤700 已转成「一条对象一张卡」，那里 td 是 display:block，sticky 无从谈起，
-   所以只在 ≤700 这一档把它压回 static。 */
-.tbl-wrap table thead th:first-child,
-.tbl-wrap table tbody tr > th:first-child,
-.tbl-wrap table tbody tr > td:first-child{
-  position:sticky;left:0;z-index:1;background:var(--card);
-  box-shadow:1px 0 0 var(--line)}
-.tbl-wrap table thead th:first-child{z-index:3}
-.tbl-wrap table tbody tr:hover > th:first-child,
-.tbl-wrap table tbody tr:hover > td:first-child{background:var(--hover)}
-/* 行内 details 展开时表格要露出来（见 .card.list-card:has(details[open])），
-   此时真空区域不滚动，sticky 也就没有意义，但保留不会出错。 */
-@media (max-width:700px){
-  #v-settings .adm-tbl thead th:first-child,
-  #v-settings .adm-tbl tbody td:first-child{
-    position:static;box-shadow:none;background:transparent}
+   **只在 ≥701 生效**：≤700 三张表都转成了「一条对象一张卡」，不再横滚，
+   留着 sticky 等于给一个不会滚动的表格加阴影（v3.6.1 的 390 就是这么错的）。 */
+@media (min-width:701px){
+  .tbl-wrap table thead th:first-child,
+  .tbl-wrap table tbody tr > th:first-child,
+  .tbl-wrap table tbody tr > td:first-child{
+    position:sticky;left:0;z-index:1;background:var(--card);
+    box-shadow:1px 0 0 var(--line)}
+  .tbl-wrap table thead th:first-child{z-index:3}
+  .tbl-wrap table tbody tr:hover > th:first-child,
+  .tbl-wrap table tbody tr:hover > td:first-child{background:var(--hover)}
 }
 </style>
 </head>
@@ -5710,7 +5778,7 @@ html body .card table td:first-child{padding-left:0}
         <div class="card ap-card ho-proc">
           <div class="ap-log-h"><b>进程</b><span class="muted">按内存排序 · 前 12 个</span>
             <span class="spacer"></span><span class="muted">CPU 为运行以来均值</span></div>
-          <div class="tbl-wrap"><table class="ho-tbl">
+          <div class="tbl-wrap"><table class="obj-tbl ho-tbl">
             <thead><tr><th>名称</th><th class="ta-r" style="width:88px">CPU</th>
               <th class="ta-r" style="width:104px">内存</th><th class="ta-r" style="width:104px">运行时长</th></tr></thead>
             <tbody id="ho_procs"></tbody>
@@ -6401,7 +6469,7 @@ html body .card table td:first-child{padding-left:0}
           <span class="muted" style="font-weight:400;font-size:12px" id="sess_count"></span>
           <button class="btn sm" data-act="loadSessions">刷新</button>
         </h3>
-        <div class="tbl-wrap"><table>
+        <div class="tbl-wrap"><table class="obj-tbl sess-tbl">
           <thead><tr><th>设备</th><th>账号</th><th>IP</th><th>登录时间</th><th>最后活跃</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="sessbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
         </table></div>
@@ -6497,7 +6565,7 @@ html body .card table td:first-child{padding-left:0}
         <h3>面板 HTTPS<span class="spacer"></span>
           <span class="badge b-idle" id="tls_state">—</span>
         </h3>
-        <div class="tbl-wrap"><table>
+        <div class="tbl-wrap"><table class="kv-tbl">
           <tbody>
             <tr><th style="width:140px">实际监听</th><td id="tls_active">—</td></tr>
             <tr><th>证书来源</th><td id="tls_source">—</td></tr>
@@ -6526,7 +6594,7 @@ html body .card table td:first-child{padding-left:0}
           </select>
           <button class="btn sm" data-act="loadLoginHistory">刷新</button>
         </h3>
-        <div class="tbl-wrap"><table>
+        <div class="tbl-wrap"><table class="obj-tbl lh-tbl">
           <thead><tr><th>账号</th><th>成功 / 失败</th><th>来源 IP</th><th>最近成功</th><th>最近失败</th><th class="ta-r">操作</th></tr></thead>
           <tbody id="lhbody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
         </table></div>
@@ -6643,7 +6711,7 @@ html body .card table td:first-child{padding-left:0}
           <span class="muted ap-note">保留最近 50 条</span>
         </div>
         <div class="card ap-card">
-          <div class="tbl-wrap"><table class="rev-tbl">
+          <div class="tbl-wrap"><table class="obj-tbl rev-tbl">
             <thead><tr>
               <th style="width:170px">时间</th><th style="width:120px">内核</th><th>变更</th>
               <th style="width:110px">状态</th><th class="ta-r" style="width:88px">操作</th>
@@ -10559,13 +10627,16 @@ function labelize(root){
       // 最后一道：用 id 当名字，至少读屏不会只报「编辑框」
       if (ctl.id) ctl.setAttribute("aria-label", ctl.id.replace(/_/g, " "));
     });
-  // 3) 窄屏卡片化的表格：表头在 700 以下被隐藏，值里又没有字段名，
+  // 3) 窄屏卡片化的表格（adm-tbl / obj-tbl / ho-tbl / rev-tbl）：表头在 700 以下被隐藏，值里又没有字段名，
   //    「admin（我） 正常 超级管理员 已开启」四个短词混排，看不出谁是谁。
   //    把表头文字写到每个 td 的 data-th，供 CSS 的 td::before 显示。
-  scope.querySelectorAll("table.adm-tbl").forEach(t => {
+  scope.querySelectorAll("table.adm-tbl,table.obj-tbl,table.ho-tbl,table.rev-tbl").forEach(t => {
     const ths = Array.prototype.map.call(t.querySelectorAll("thead th"), th => clean(th.textContent));
     t.querySelectorAll("tbody tr").forEach(tr => {
       Array.prototype.forEach.call(tr.children, (td, i) => {
+        /* 合并单元格的整行（空态、加载中）不是一条对象的字段表：给它挂上「时间 / 名称」
+           这类前缀，读起来像「这一格属于那一列」，而它其实横跨整张表。 */
+        if (td.hasAttribute("colspan")) return;
         if (ths[i] && !td.hasAttribute("data-th")) td.setAttribute("data-th", ths[i]);
       });
     });
@@ -12769,6 +12840,8 @@ function renderHostStats() {
     /* 一行进程都没有时表头只是在指空白；有数据才需要「名称/CPU/内存/运行时长」这行字。 */
     const tbl = tb.closest("table");
     if (tbl) tbl.classList.toggle("is-empty", procs.length === 0);
+    /* 刚写进去的行：窄屏卡片化要靠 data-th 出字段名（与管理员表同一套）。 */
+    labelize();
   }
   /* 平台不支持时，同一句原因已经在进程表空态里说过一次；
      页尾再说一遍等于同一屏出现两行等义文字。 */
@@ -20080,6 +20153,8 @@ function renderRevisions() {
   /* 只有「一条修订都没有」才收表头；关键词筛空时表头说明的是筛的维度，要留着。 */
   const tbl = body.closest("table");
   if (tbl) tbl.classList.toggle("is-empty", REV_ROWS.length === 0);
+  /* 刚写进去的行：窄屏卡片化要靠 data-th 出字段名（与管理员表同一套）。 */
+  labelize();
 }
 
 function simpleDiff(a, b) {

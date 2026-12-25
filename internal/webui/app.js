@@ -1099,13 +1099,16 @@ function labelize(root){
       // 最后一道：用 id 当名字，至少读屏不会只报「编辑框」
       if (ctl.id) ctl.setAttribute("aria-label", ctl.id.replace(/_/g, " "));
     });
-  // 3) 窄屏卡片化的表格：表头在 700 以下被隐藏，值里又没有字段名，
+  // 3) 窄屏卡片化的表格（adm-tbl / obj-tbl / ho-tbl / rev-tbl）：表头在 700 以下被隐藏，值里又没有字段名，
   //    「admin（我） 正常 超级管理员 已开启」四个短词混排，看不出谁是谁。
   //    把表头文字写到每个 td 的 data-th，供 CSS 的 td::before 显示。
-  scope.querySelectorAll("table.adm-tbl").forEach(t => {
+  scope.querySelectorAll("table.adm-tbl,table.obj-tbl,table.ho-tbl,table.rev-tbl").forEach(t => {
     const ths = Array.prototype.map.call(t.querySelectorAll("thead th"), th => clean(th.textContent));
     t.querySelectorAll("tbody tr").forEach(tr => {
       Array.prototype.forEach.call(tr.children, (td, i) => {
+        /* 合并单元格的整行（空态、加载中）不是一条对象的字段表：给它挂上「时间 / 名称」
+           这类前缀，读起来像「这一格属于那一列」，而它其实横跨整张表。 */
+        if (td.hasAttribute("colspan")) return;
         if (ths[i] && !td.hasAttribute("data-th")) td.setAttribute("data-th", ths[i]);
       });
     });
@@ -3309,6 +3312,8 @@ function renderHostStats() {
     /* 一行进程都没有时表头只是在指空白；有数据才需要「名称/CPU/内存/运行时长」这行字。 */
     const tbl = tb.closest("table");
     if (tbl) tbl.classList.toggle("is-empty", procs.length === 0);
+    /* 刚写进去的行：窄屏卡片化要靠 data-th 出字段名（与管理员表同一套）。 */
+    labelize();
   }
   /* 平台不支持时，同一句原因已经在进程表空态里说过一次；
      页尾再说一遍等于同一屏出现两行等义文字。 */
@@ -10620,6 +10625,8 @@ function renderRevisions() {
   /* 只有「一条修订都没有」才收表头；关键词筛空时表头说明的是筛的维度，要留着。 */
   const tbl = body.closest("table");
   if (tbl) tbl.classList.toggle("is-empty", REV_ROWS.length === 0);
+  /* 刚写进去的行：窄屏卡片化要靠 data-th 出字段名（与管理员表同一套）。 */
+  labelize();
 }
 
 function simpleDiff(a, b) {
