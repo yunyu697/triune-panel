@@ -97,7 +97,7 @@ const measure = async (spec) => {
     return { l, t, r, b, empty: l === Infinity };
   };
 
-  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], iconFamily: [], rhythm: [], indicator: [], pop: [], tip: [], dot: [], segH: [], rad: [], sect: [], rail: [], narrow: [], subaddr: [] };
+  const out = { fit: [], peer: [], focus: null, empty: [], axis: [], family: [], iconFamily: [], rhythm: [], indicator: [], pop: [], tip: [], dot: [], segH: [], rad: [], sect: [], rail: [], narrow: [], subaddr: [], theadbg: [], footalign: [], footorder: [], fabpad: [] };
 
   /* R7 —— 卡头与卡内容同轴，只判 .ap-log-h 这一族（「标题条 + 下面一叠内容」的卡）。
      标题条的文本左边缘，必须与卡内第一块内容的文本左边缘落在同一条竖轴上。三套骨架
@@ -888,6 +888,98 @@ const measure = async (spec) => {
     }
   }
 
+  /* R23 —— 表头是一整条，不是「第一格白、其余灰」（v3.6.4）。
+     首列为了横滚时钉住，底色写死了卡底色；表头底色由皮肤给（M3/Ant 是 tonal 灰），
+     两条规则一叠，桌面档每张表的第一格都露出一块白：同一行表头两种底色，读起来像
+     那一格没被选中。口径：同一 thead 里第一格与第二格的底色必须一致。
+     只判 >=701：窄档三张表都转成「一条对象一张卡」，没有 sticky 首列，这条恒成立。 */
+  if (innerWidth > 700) {
+    for (const table of document.querySelectorAll("table")) {
+      if (!vis(table)) continue;
+      const tr = table.tHead && table.tHead.rows[0];
+      if (!tr || tr.cells.length < 2) continue;
+      const a = getComputedStyle(tr.cells[0]).backgroundColor;
+      const b = getComputedStyle(tr.cells[1]).backgroundColor;
+      if (a === b) continue;
+      const card = table.closest(".card");
+      const nm = card && card.querySelector("h3") ? card.querySelector("h3").innerText.trim().split("\n")[0] : "?";
+      out.theadbg.push({ group: "thead", cls: nm + " / 首格 " + a,
+        kind: "表头首格另色", got: a + " vs " + b, want: "同一行表头同色" });
+    }
+  }
+
+  /* R24 —— 卡外脚注与卡内文字同一条左基准线（v3.6.4）。
+     卡有 16/22 的内距 + 1px 边框，脚注挂在卡外、左对齐卡边，于是「共 N 条」比卡内
+     文字左缩一整格内距——看着像从卡片里掉出来。口径：脚注首字的 x 等于它上面那张卡
+     内容区的左缘（卡 x + 左内距 + 左边框），误差 1px。
+     找不到同列卡时不判：概览那种脚注挂在卡内，不适用这条。 */
+  /* R24 的口径：脚注首字必须落在它上方那张卡的内容起点上。
+     不用「量卡内第一个字的 x」——卡里第一个文本可能是隐藏工具栏、也可能要先走完
+     一层空节点，量到的是哪一段全看渲染时机（第一版这样写，hig 上抓到一个远右的读
+     数）。改用算式：卡左缘 + 左边框 + 卡内距 + 首列单元格内距，四个值都是确定量。
+     列表卡的首列内距在单元格上（14），普通卡就在卡内距本身上；
+     base 的普通卡把内距给在子块里（卡 padding 0），这一族在 base 上不判。 */
+  for (const f of document.querySelectorAll(".list-foot, .ap-foot, .bk-foot")) {
+    if (!vis(f)) continue;
+    if (f.closest(".card")) continue;
+    const card = f.previousElementSibling;
+    const cardish = card && card.classList && (card.classList.contains("card") || card.classList.contains("ho-split"));
+    if (!cardish) continue;
+    const cc = getComputedStyle(card);
+    const cardPad = parseFloat(cc.paddingLeft) || 0;
+    const borderL = parseFloat(cc.borderLeftWidth) || 0;
+    let want;
+    if (f.classList.contains("list-foot")) {
+      const th = card.querySelector("thead th");
+      want = card.getBoundingClientRect().x + borderL + cardPad + (th ? (parseFloat(getComputedStyle(th).paddingLeft) || 0) : 0);
+    } else {
+      if (cardPad === 0) continue;
+      want = card.getBoundingClientRect().x + borderL + cardPad;
+    }
+    const got = f.getBoundingClientRect().x + (parseFloat(getComputedStyle(f).paddingLeft) || 0);
+    if (Math.abs(got - want) <= 1) continue;
+    out.footalign.push({ group: "foot", cls: (f.id || f.className).toString().slice(0, 24),
+      kind: "脚注与卡内文字不同轴", got: (Math.round(got * 10) / 10) + " / 卡内 " + (Math.round(want * 10) / 10),
+      want: "脚注首字与卡内文字同一条基准线" });
+  }
+
+  /* R25 —— 脚注必须紧跟它统计的那张表（v3.6.4）。
+     脚注是列表的一部分：「共 N 条」离表越远、中间再插一张卡，读者就不知道这个数在数谁。
+     口径：视图级脚注的前一个兄弟必须是 `.card`；中间隔着别的卡、或前面不是卡，都算错。
+     实测两处：流量的「共 1 个用户」排在趋势图卡之后，备份的「共 0 份」排在保留策略卡之后。 */
+  for (const f of document.querySelectorAll(".list-foot, .ap-foot, .bk-foot")) {
+    if (!vis(f)) continue;
+    /* 挂在卡内的脚注不适用这条（它本来就是卡的内容）。 */
+    if (f.closest(".card")) continue;
+    const prev = f.previousElementSibling;
+    /* 前项是卡、或「整块由卡组成」的分栏容器（主机状态页的 .ho-split 左右两张卡），
+       都算紧邻——分栏容器不是「插在中间的别的块」。 */
+    const cardish = prev && prev.classList && (prev.classList.contains("card") ||
+      prev.classList.contains("ho-split") ||
+      (prev.children.length > 0 && [...prev.children].every(c => c.classList && c.classList.contains("card"))));
+    if (cardish) continue;
+    out.footorder.push({ group: "foot", cls: (f.id || f.className).toString().slice(0, 24),
+      kind: "脚注被别的块隔开", got: (prev && (prev.className || prev.tagName) || "无前项").toString().slice(0, 28),
+      want: "脚注紧跟在它统计的那张列表卡后面" });
+  }
+
+  /* R26 —— M3 桌面档：右下 FAB 不许压住滚到底的最后一行（v3.6.4）。
+     桌面档 M3 的「应用配置」是 fixed 的 56 高 FAB（右 24 / 底 24）。视图不留底部让位时，
+     滚到底的最后一行（更新页的 sha256 输入框、按钮）正好在它下面，点不到也读不全。
+     口径：这档视图的 padding-bottom ≥ FAB 高 + 24 底距 + 16 空隙。窄档没有这颗 FAB，不判。 */
+  if (document.documentElement.dataset.skin === "m3" && innerWidth > 960) {
+    const fab = document.querySelector(".side-apply");
+    const v = document.querySelector(".view.active");
+    if (fab && v && getComputedStyle(fab).position === "fixed") {
+      const need = fab.getBoundingClientRect().height + 24 + 16;
+      const got = parseFloat(getComputedStyle(v).paddingBottom) || 0;
+      if (got + 1 < need) {
+        out.fabpad.push({ group: "fab", cls: ".view.active", kind: "FAB 压最后一行",
+          got: "底部让位 " + Math.round(got) + "px", want: "≥ " + Math.round(need) + "px" });
+      }
+    }
+  }
+
   /* R4 —— 空表不摆表头。判法机械：tbody 只有一行、这一行只有一个 td 且 colspan ≥ 2，
      就说明「没有数据行」。这时 thead 若还可见，它指向的是一片空白——用户读到的
      是「这里本该有东西但坏了」。口径来自 v3.3.8 的出站页活跃连接表，同族必须一致；
@@ -1031,6 +1123,7 @@ function cleanupServer() {
   const b = await launch();
   const report = [];
   let badFit = 0, badPeer = 0, badFocus = 0, badEmpty = 0, badSeg = 0, badToast = 0, badAxis = 0, badFamily = 0, badIconFam = 0, badRhythm = 0, badInd = 0, badPop = 0, badTip = 0, badDot = 0, badSegH = 0, badRad = 0, badSect = 0, badRail = 0, badNarrow = 0, badSub = 0;
+  let badTheadBg = 0, badFootAlign = 0, badFootOrder = 0, badFabPad = 0;
 
   for (const vp of vps) {
     for (const skin of skins) {
@@ -1150,12 +1243,39 @@ function cleanupServer() {
         }
 
         const views = await page.evaluate(() => [...document.querySelectorAll(".side [data-v]")].map(e => e.dataset.v));
-        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], iconFamily = [], rhythm = [], ind = [], pop = [], tip = [], dot = [], segH = [], rad = [], sect = [], rail = [], narrow = [], subaddr = [];
+        let fit = [], peer = [], empty = [], toastHits = [], axis = [], family = [], iconFamily = [], rhythm = [], ind = [], pop = [], tip = [], dot = [], segH = [], rad = [], sect = [], rail = [], narrow = [], subaddr = [], theadbg = [], footalign = [], footorder = [], fabpad = [];
         /* 浮层判据跟页面无关，11 个视图各跑一遍会重复报同一条：按 kind+对象+读数去重。 */
         const popSeen = new Set(), tipSeen = new Set();
         for (const v of views) {
           await page.evaluate(x => { try { goto(x, null, false); } catch (e) {} }, v);
           await page.waitForTimeout(420);
+        /* 第三十二处起：R23–R26 的注入点（v3.6.4）。一条判据一幅破坏态，
+           分别落在不同视图上——同一视图叠四刀会让读数互相污染。
+           R23 / R26 只判桌面档，要跑 `--vp=1440 --skin=m3 --self-test` 才验得到。 */
+        if (SELFTEST) await page.evaluate(vv => {
+          let st = document.getElementById("__st364");
+          if (!st) { st = document.createElement("style"); st.id = "__st364"; document.head.appendChild(st); }
+          st.textContent = "";
+          if (vv === "inbounds") {
+            /* R23：表头首格打回卡底色——正是 v3.6.3 及以前桌面档每张表第一格露白的样子 */
+            st.textContent = ".tbl-wrap table thead th:first-child{background:#fff !important}";
+          } else if (vv === "backups") {
+            /* R24：脚注左内距清零——正是脚注贴卡边、比卡内文字左缩一整格内距的样子 */
+            st.textContent = ".list-foot,.ap-foot,.bk-foot{padding-left:0 !important}";
+          } else if (vv === "traffic") {
+            /* R25：在脚注前面塞一个非卡片块——模拟「脚注被别的块隔开」 */
+            const f = document.getElementById("tr_foot");
+            if (f && f.previousElementSibling && f.previousElementSibling.classList.contains("card")) {
+              const d = document.createElement("div");
+              d.className = "x-st364"; d.textContent = "";
+              f.parentNode.insertBefore(d, f);
+            }
+          } else if (vv === "ops") {
+            /* R26：抹掉视图底部让位——正是滚到底时最后一行压在 FAB 下面的样子 */
+            st.textContent = ".view.active{padding-bottom:0 !important}";
+          }
+        }, v);
+
           /* R22 的注入必须在切视图之后：goto 会重渲染用户表，把提示按真实状态写回去，
              先在循环外注入的话，一 goto 就被冲掉——判据从没吃到过破坏状态（自检全绿）。
              两半分给不同视图各破坏一次：一条判据只被单向验证，等于没验证。 */
@@ -1216,6 +1336,10 @@ function cleanupServer() {
             if (!popSeen.has(k)) { popSeen.add(k); rad.push({ view: v, ...x }); }
           }
           sect.push(...(r.sect || []).map(x => ({ view: v, ...x })));
+          theadbg.push(...(r.theadbg || []).map(x => ({ view: v, ...x })));
+          footalign.push(...(r.footalign || []).map(x => ({ view: v, ...x })));
+          footorder.push(...(r.footorder || []).map(x => ({ view: v, ...x })));
+          fabpad.push(...(r.fabpad || []).map(x => ({ view: v, ...x })));
           rail.push(...(r.rail || []).map(x => ({ view: v, ...x })));
           narrow.push(...(r.narrow || []).map(x => ({ view: v, ...x })));
           subaddr.push(...(r.subaddr || []).map(x => ({ view: v, ...x })));
@@ -1340,8 +1464,9 @@ function cleanupServer() {
 
         badFit += fit.length; badPeer += peer.length; badEmpty += empty.length; badSeg += segStale.length; badToast += toastHits.length; badAxis += axis.length; badFamily += family.length; badIconFam += iconFamily.length; badRhythm += rhythm.length; badInd += ind.length;
         badPop += pop.length; badTip += tip.length; badDot += dot.length; badSegH += segH.length; badRad += rad.length; badSect += sect.length; badRail += rail.length; badNarrow += narrow.length; badSub += subaddr.length;
+        badTheadBg += theadbg.length; badFootAlign += footalign.length; badFootOrder += footorder.length; badFabPad += fabpad.length;
         report.push({ vp: vp.w, skin, mode, fit, peer, empty, focus, segStale, toastHits, axis, family, iconFamily, rhythm, ind, pop, tip, dot, segH, rad, sect });
-        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 图标族 ${iconFamily.length} 节奏 ${rhythm.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 色点 ${dot.length} 段控 ${segH.length} 选中 ${rad.length} 段导航 ${sect.length} 窄屏表 ${narrow.length} 订阅地址 ${subaddr.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
+        console.log(`\n== ${vp.w} ${skin}/${mode}  装不下 ${fit.length} 组不齐 ${peer.length} 空表表头 ${empty.length} 分段残留 ${segStale.length} 压常驻层 ${toastHits.length} 卡头错轴 ${axis.length} 组内形态 ${family.length} 图标族 ${iconFamily.length} 节奏 ${rhythm.length} 指示器 ${ind.length} 浮层 ${pop.length} 原生提示 ${tip.length} 色点 ${dot.length} 段控 ${segH.length} 选中 ${rad.length} 段导航 ${sect.length} 窄屏表 ${narrow.length} 订阅地址 ${subaddr.length} 表头首格 ${theadbg.length} 脚注对齐 ${footalign.length} 脚注位置 ${footorder.length} FAB 让位 ${fabpad.length} 首焦点 ${focus.onQh || focus.popOn ? "红" : "ok"}`);
         for (const f of fit.slice(0, 8)) console.log(`   ✗ R1 ${f.view} ${f.cls}「${f.text}」 box=${f.box} over=${JSON.stringify(f.over)}`);
         for (const p of peer.slice(0, 4)) console.log(`   ✗ R2 ${p.view} ${p.group} row@${p.top} heights=${JSON.stringify(p.heights)}`);
         for (const e of empty.slice(0, 4)) console.log(`   ✗ R4 ${e.view} ${e.table}「${e.text}」还摆着表头`);
@@ -1361,17 +1486,22 @@ function cleanupServer() {
         for (const g of rail.slice(0, 3)) console.log(`   ✗ R20 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of narrow.slice(0, 4)) console.log(`   ✗ R21 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         for (const g of subaddr.slice(0, 4)) console.log(`   ✗ R22 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
+        for (const g of theadbg.slice(0, 4)) console.log(`   ✗ R23 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
+        for (const g of footalign.slice(0, 4)) console.log(`   ✗ R24 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
+        for (const g of footorder.slice(0, 4)) console.log(`   ✗ R25 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
+        for (const g of fabpad.slice(0, 4)) console.log(`   ✗ R26 ${g.view} ${g.cls} ${g.kind}：${g.got}，要求 ${g.want}`);
         if (focus.onQh || focus.popOn) console.log(`   ✗ R3 首焦点 ${focus.ae} pop=${focus.popOn}`);
         await page.close();
       }
     }
   }
 
-  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow} / R22 ${badSub}`);
+  console.log(`\n合计 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow} / R22 ${badSub} / R23 ${badTheadBg} / R24 ${badFootAlign} / R25 ${badFootOrder} / R26 ${badFabPad}`);
   fs.writeFileSync("/tmp/controls-fit.json", JSON.stringify(report, null, 1));
   await b.close();
   cleanupServer();
-  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badIconFam + badRhythm + badInd + badPop + badTip + badDot + badSegH + badRad + badSect + badRail + badNarrow + badSub;
+  const total = badFit + badPeer + badFocus + badEmpty + badSeg + badToast + badAxis + badFamily + badIconFam + badRhythm + badInd + badPop + badTip + badDot + badSegH + badRad + badSect + badRail + badNarrow + badSub
+    + badTheadBg + badFootAlign + badFootOrder + badFabPad;
   if (SELFTEST) {
     /* 每条必须**各自**有命中：只红一条的自证等于另外几条是瞎的（这个坑本项目踩过）。 */
     const miss = [];
@@ -1401,11 +1531,21 @@ function cleanupServer() {
     if (!badNarrow && vps.some(v => v.w <= 880)) miss.push("R21");
     /* R22 与视口无关（桌面也有那一格）：self-test 下必须两条都红过。 */
     if (!badSub) miss.push("R22");
+    /* R23 只判 >=701、R26 只判 M3 桌面档：本次没有桌面视口时不算缺项，但要记下来，
+       否则「这条判据从没红过」会被当成通过。 */
+    /* R23 只判桌面表头、R26 只判 M3 桌面浮钮：单档跑天然空判，进 skip 不进缺项，
+       但要打出来——不打印就等于默认它过了。 */
+    const skip = [];
+    if (!badTheadBg) { if (vps.some(v => v.w > 700)) miss.push("R23"); else skip.push("R23（需桌面视口）"); }
+    if (!badFootAlign) miss.push("R24");
+    if (!badFootOrder) miss.push("R25");
+    if (!badFabPad) { if (skins.includes("m3") && vps.some(v => v.w > 960)) miss.push("R26"); else skip.push("R26（需 M3 桌面视口）"); }
     if (miss.length) {
       console.log(`反证失败：注入后 ${miss.join("/")} 仍然全绿 —— 那几条判据是瞎的`);
       process.exit(2);
     }
-    console.log(`反证通过：注入后判出 R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow} / R22 ${badSub}，缺项已清零`);
+    console.log(`反证通过：注入后判出 R23 ${badTheadBg} / R24 ${badFootAlign} / R25 ${badFootOrder} / R26 ${badFabPad} / R1 ${badFit} / R2 ${badPeer} / R3 ${badFocus} / R4 ${badEmpty} / R5 ${badSeg} / R6 ${badToast} / R7 ${badAxis} / R8 ${badFamily} / R9 ${badInd} / R10 ${badPop} / R11 ${badTip} / R12 ${badDot} / R13 ${badSegH} / R14+R15+R16 ${badRad} / R17 ${badIconFam} / R18 ${badRhythm} / R19 ${badSect} / R20 ${badRail} / R21 ${badNarrow} / R22 ${badSub}，缺项已清零`);
+    if (skip.length) console.log("本次未验：" + skip.join(" / ") + " —— 全矩阵里判，单档不作数");
     process.exit(0);
   }
   /* 绿了也要显式退出：留下的 Playwright / 服务句柄会让 node 一直挂着。 */

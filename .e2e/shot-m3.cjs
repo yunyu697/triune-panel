@@ -1,0 +1,112 @@
+/* M3 三档逐页取证：11 视图 × 1440 / 1024 / 390，机侧（真实后端）与稿侧（design/v2/panel.html）。
+ *
+ * 为什么稿侧也要出：对稿是「稿侧渲染 + 机侧截图两张原图」，只拍机侧等于没有对照物；
+ * 而 panel.html 与 demo.html 的差只允许是登录页注入段（geometry R5 已逐字节校验），
+ * 所以稿侧图只需要同一套视口与皮肤，数据来自 demo 假数据——数据差不算设计差异。
+ *
+ * 用法：
+ *   node .e2e/shot-m3.cjs                 # 66 张，落 .e2e/out/ev364/{mech,draft}/
+ *   node .e2e/shot-m3.cjs --only=390      # 只拍一档
+ *   AUDIT_BASE=http://127.0.0.1:28097/ AUDIT_PASS='...' node .e2e/shot-m3.cjs
+ */
+const { launch } = require("./browser");
+const fs = require("fs");
+const path = require("path");
+
+const arg = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, "").split("=")));
+const BASE = process.env.AUDIT_BASE || "http://127.0.0.1:28097/";
+const PASS = process.env.AUDIT_PASS || "Audit334!x";
+const ROOT = path.resolve(__dirname, "..");
+const DRAFT = "file://" + path.join(ROOT, "design", "v2", "panel.html");
+const OUT = path.join(__dirname, "out", "ev364");
+
+const VPS = [
+  { w: 1440, h: 900 },
+  { w: 1024, h: 768 },
+  { w: 390, h: 844, mobile: true },
+].filter(v => !arg.only || String(v.w) === arg.only);
+
+/* 视图名只作文件名，读的是页面自己的导航键，不在脚本里写死清单：
+   加一个视图不该同时改三处（index / controls-fit / 这里）。 */
+const NAME = {
+  overview: "概览", inbounds: "入站与用户", traffic: "流量与审计",
+  outbounds: "出站与路由", hostopt: "主机状态", gen: "节点与配置",
+  ops: "更新与证书", backups: "备份管理", apply: "修订与运维", settings: "偏好与安全",
+};
+
+(async () => {
+  fs.mkdirSync(path.join(OUT, "mech"), { recursive: true });
+  fs.mkdirSync(path.join(OUT, "draft"), { recursive: true });
+  const b = await launch();
+  const manifest = [];
+
+  for (const vp of VPS) {
+    for (const side of ["mech", "draft"]) {
+      const page = await b.newPage({
+        viewport: { width: vp.w, height: vp.h },
+        isMobile: !!vp.mobile, hasTouch: !!vp.mobile, deviceScaleFactor: 2,
+      });
+      if (side === "mech") {
+        await page.goto(BASE); await page.waitForTimeout(700);
+        if (await page.$("#lu")) {
+          await page.fill("#lu", "admin"); await page.fill("#lp", PASS);
+          await page.click('[data-act="login"]'); await page.waitForTimeout(1200);
+        }
+        await page.evaluate(() => setSkin("m3"));
+        await page.reload(); await page.waitForTimeout(1500);
+      } else {
+        await page.goto(DRAFT + "#demo"); await page.waitForTimeout(900);
+        await page.evaluate(() => { try { setSkin("m3"); } catch (e) {} });
+        await page.waitForTimeout(600);
+      }
+      /* 视图口径取页面容器 id（#v-*），不取侧栏按钮的 data-v：
+         侧栏里同时挂着密度/圆角等按钮，键集不干净，且 gen/ops 与容器 id 不同名。 */
+      const all = await page.evaluate(() =>
+        [...document.querySelectorAll('[id^="v-"]')].map(e => e.id.slice(2)));
+      const views = arg.view ? all.filter(x => x === arg.view) : all;
+      for (const v of views) {
+        await page.evaluate(x => { try { goto(x, null, false); } catch (e) {} }, v);
+        await page.waitForTimeout(520);
+        /* 面板的滚动容器是 .view.active（overflow-y:auto），document 不滚。
+           拉高视口会让长页只画半截（重排没跟上），所以不拉视口：按内容高分段滚着截，
+           每段一张，文件名带 -pN。段数上限 10，超出就在 manifest 里记 truncated。 */
+        const H = await page.evaluate(() => {
+          const v = document.querySelector(".view.active");
+          const top = v ? v.getBoundingClientRect().top : 0;
+          return { h: Math.ceil(top + (v ? v.scrollHeight : 0)), vh: innerHeight };
+        });
+        const step = Math.floor(vp.h * 0.88);
+        const parts = Math.min(10, Math.max(1, Math.ceil(H.h / step)));
+        const base = `m3-${vp.w}-${String(views.indexOf(v) + 1).padStart(2, "0")}-${NAME[v] || v}`;
+        const writable = H.h > vp.h + 2;
+        for (let k = 0; k < parts; k++) {
+          if (k > 0) {
+            await page.evaluate(y => {
+              const v = document.querySelector(".view.active");
+              if (v) v.scrollTop = y;
+              document.scrollingElement.scrollTop = y;
+            }, k * step);
+            await page.waitForTimeout(320);
+          }
+          const file = writable ? `${base}-p${k + 1}.png` : `${base}.png`;
+          const p = path.join(OUT, side, file);
+          await page.screenshot({ path: p });
+          const box = await page.evaluate(() => {
+            const el = document.querySelector(".view.active") || document.body;
+            return { scrollW: document.scrollingElement.scrollWidth, clientW: document.scrollingElement.clientWidth,
+              h: Math.round(el.getBoundingClientRect().height) };
+          });
+          manifest.push({ side, vp: vp.w, view: v, file, part: k + 1, parts,
+            truncated: writable && parts * step < H.h, contentH: H.h, ...box });
+        }
+        continue;
+      }
+      await page.close();
+    }
+  }
+  fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(manifest, null, 1));
+  const over = manifest.filter(m => m.scrollW > m.clientW + 1);
+  console.log(`共 ${manifest.length} 张；横向溢出 ${over.length} 张`);
+  for (const o of over) console.log(`  ! ${o.side} ${o.vp} ${o.view} ${o.scrollW}>${o.clientW}`);
+  await b.close();
+})();

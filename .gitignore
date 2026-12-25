@@ -39,6 +39,7 @@ screenshots/mobile-*.png
 !.e2e/overview-interaction.js
 !.e2e/geometry.js
 !.e2e/controls-fit.js
+!.e2e/shot-m3.cjs
 !.e2e/mutate-no-flicker.py
 !.e2e/package.json
 !.e2e/package-lock.json

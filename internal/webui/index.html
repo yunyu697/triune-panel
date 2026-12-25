@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.6.3 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.6.4 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -5142,15 +5142,38 @@ html body .card table td:first-child{padding-left:0}
    **只在 ≥701 生效**：≤700 三张表都转成了「一条对象一张卡」，不再横滚，
    留着 sticky 等于给一个不会滚动的表格加阴影（v3.6.1 的 390 就是这么错的）。 */
 @media (min-width:701px){
-  .tbl-wrap table thead th:first-child,
   .tbl-wrap table tbody tr > th:first-child,
   .tbl-wrap table tbody tr > td:first-child{
     position:sticky;left:0;z-index:1;background:var(--card);
     box-shadow:1px 0 0 var(--line)}
-  .tbl-wrap table thead th:first-child{z-index:3}
+  /* 表头首列只管钉住，不碰底色。原来这条把首列三组选择器写在一起、底色写死卡底色，
+     M3/Ant 的表头是 tonal 灰，桌面档每张表第一格露出一块白（同一行表头两种底色）。
+     不设底色的做法比「按皮肤给变量」更稳：首格落回表头自己那条规则，
+     卡内的表跟卡面、卡外的表跟页面，都不需要为皮肤另写一份。 */
+  .tbl-wrap table thead th:first-child{position:sticky;left:0;z-index:3;
+    box-shadow:1px 0 0 var(--line)}
   .tbl-wrap table tbody tr:hover > th:first-child,
   .tbl-wrap table tbody tr:hover > td:first-child{background:var(--hover)}
 }
+
+/* —— v3.6.4 对稿归类：M3 三档逐页看出来的三处，按「谁改值」落到变量上 —— */
+/* 1) 卡外脚注与卡内文字同一条左基准线。锚不是一个数字，而是「卡自己的内距」：
+   列表卡的内距在单元格上（14 + 边框 1，卡本身 padding 0），普通卡的内距由皮肤给
+   （base 的 .card padding 是 0，文字内距在子块里 20 —— 所以按皮肤给值，不按卡 padding 算）。
+   实测四皮肤卡内文字左缘：base 20 / hig 19 / m3 17 / ant 29.32。 */
+:root{--foot-pl:20px;--lcard-pl:22px}
+html[data-skin="hig"]{--foot-pl:19px;--lcard-pl:18px}
+html[data-skin="m3"]{--foot-pl:17px;--lcard-pl:16px}
+html[data-skin="ant"]{--foot-pl:29px;--lcard-pl:28px}
+/* 列表卡的内距也收进变量：脚注要跟卡内首列文字同轴，两边必须同一个出处，
+   否则改一处内距就得记得同步另一处（这正是第一次改漏的原因）。 */
+.card.list-card{padding-left:var(--lcard-pl,22px);padding-right:var(--lcard-pl,22px)}
+html body .view .list-foot{padding-left:calc(var(--lcard-pl,22px) + 15px)}
+html body .view .ap-foot,
+html body .view .bk-foot{padding-left:var(--foot-pl,20px)}
+/* 3) M3 的「应用配置」是右下 fixed 的 56 高 FAB（右 24 / 底 24）：
+   滚到底时最后一行会被它压住，给视图底部让出 56 + 24 + 16。窄档没有这颗 FAB，只在桌面档加。 */
+@media (min-width:961px){html[data-skin="m3"] .view.active{padding-bottom:96px}}
 </style>
 </head>
 <body>
@@ -5458,6 +5481,7 @@ html body .card table td:first-child{padding-left:0}
           <tbody id="trtbody"></tbody>
         </table></div>
       </div>
+      <p class="ap-foot muted" id="tr_foot" data-vsect="traffic">—</p>
       <div class="card ap-card" data-vsect="traffic">
         <div class="ap-log-h"><b>每日流量趋势</b><span class="muted" id="tr_range_note">近 30 天</span>
           <span class="muted" id="tr_src" title="官方 sing-box 的 clash API 不输出 user 字段，每用户流量按入站归属统计：仅当入站只关联一个用户时准确，存活不足一个采样周期的极短连接可能漏计。xray 内核使用累计计数，无此问题。">· 按入站归属统计</span><span class="spacer"></span><span class="muted" id="tr_total"></span></div>
@@ -5467,7 +5491,6 @@ html body .card table td:first-child{padding-left:0}
           <span class="muted"><span style="display:inline-block;width:10px;height:10px;background:var(--chart-down);border-radius:3px"></span> 下行</span>
         </div>
       </div>
-      <p class="ap-foot muted" id="tr_foot" data-vsect="traffic">—</p>
 
       <div class="card ap-card" data-vsect="audit">
         <div class="ap-log-h"><b>操作审计</b><span class="muted" id="au_foot">—</span><span class="spacer"></span>
@@ -6212,6 +6235,7 @@ html body .card table td:first-child{padding-left:0}
           <tbody id="bk_body"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
         </table></div>
       </div>
+      <div class="bk-foot muted" id="bk_foot">加载中…</div>
       <div class="card bk-policy">
         <div class="bk-policy-h">
           <b>保留策略</b>
@@ -6234,7 +6258,6 @@ html body .card table td:first-child{padding-left:0}
           <div id="bk_preview"></div>
         </div>
       </div>
-      <div class="bk-foot muted" id="bk_foot">加载中…</div>
     </section>
 
 
