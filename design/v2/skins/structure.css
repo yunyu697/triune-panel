@@ -50,3 +50,19 @@ html[data-skin] .cmdbar{flex:0 0 auto}
   html[data-skin] .side-foot .foot-btn[data-v="settings"],
   html[data-skin] .side-foot [data-act="logout"].theme-btn{display:none}
 }
+
+/* 窄屏「主题外观」= 贴底抽屉（v3.7.1）：形态与「更多」的 .more-panel 一致——贴底、
+   上两角圆、内部整面滚动、底部让出安全区。以前它是一张悬浮在顶栏下方的浮卡，
+   390 上八套配色必然超出，最后一行切在方案卡中间又不露滚动痕迹，读起来像坏了。
+   各皮肤都给 .tpop 写过 border-radius / padding（M3 还是 6px 的卡圆角），
+   共用层的 @media 段特异性更低、又排在皮肤层之前，只能由结构层最后兜（同 subnav）。 */
+@media (max-width:960px){
+  html[data-skin] .tpop{position:fixed;top:auto;bottom:0;left:0;right:0;width:auto;
+    max-height:86vh;border-radius:var(--r-xl) var(--r-xl) 0 0;border-bottom:none;
+    padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  /* 遮罩必须低于侧栏的 z-index:30——浮层是 .side-foot 的后代，跟着 30 那个层走，
+     遮罩一旦高过 30 就会把抽屉自己也压暗（首版用 49，整块浮层被灰掉一层）。
+     29 正好压在正文之上、抽屉之下；点它等于点浮层外面，沿用既有的关闭逻辑。 */
+  html[data-tpop="1"] .tpop-mask{display:block;z-index:29}
+}
+.tpop-mask{position:fixed;top:0;right:0;bottom:0;left:0;display:none;background:var(--mask)}

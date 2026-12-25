@@ -50,6 +50,7 @@ const OVERLAYS = [
   fs.mkdirSync(path.join(OUT, "draft"), { recursive: true });
   const b = await launch();
   const manifest = [];
+  const sheetBad = [];
 
   for (const vp of VPS) {
     for (const side of ["mech", "draft"]) {
@@ -123,6 +124,36 @@ const OVERLAYS = [
           await page.waitForTimeout(520);
           const file = `m3-${vp.w}-00-${ov.name}.png`;
           await page.screenshot({ path: path.join(OUT, side, file) });
+          /* R34：窄屏的「整页抽屉」只有两张——主题浮层与更多抽屉，形态必须是
+             底边贴屏、上两角圆、下两角直、底部留出内距。窄屏上这类内容必然比屏高，
+             做成居中或悬在顶栏下的卡片就一定把内容切在中间；贴底抽屉把「还有内容」
+             表达成「能往下滚的一整面」。命令条不在此列：它是短内容居中卡片。 */
+          if (vp.w <= 960 && (ov.key === "theme" || ov.key === "more")) {
+            const form = await page.evaluate(key => {
+              const map = { theme: ["themePop", "themePop"], more: ["moreSheet", ".more-panel"] };
+              const [hostId, sel] = map[key];
+              const host = document.getElementById(hostId);
+              const el = host && (sel === hostId ? host : host.querySelector(sel));
+              if (!el) return null;
+              const r = el.getBoundingClientRect();
+              const cs = getComputedStyle(el);
+              return {
+                h: Math.round(r.height),
+                bottomGap: Math.round(innerHeight - r.bottom),
+                tl: parseFloat(cs.borderTopLeftRadius) || 0,
+                bl: parseFloat(cs.borderBottomLeftRadius) || 0,
+                pb: Math.round(parseFloat(cs.paddingBottom) || 0),
+              };
+            }, ov.key);
+            if (form) {
+              const bad = [];
+              if (Math.abs(form.bottomGap) > 1) bad.push(`底边离屏 ${form.bottomGap}px`);
+              if (form.tl < 8) bad.push(`上角 ${form.tl}px`);
+              if (form.bl > 1) bad.push(`下角 ${form.bl}px`);
+              if (form.pb < 16) bad.push(`底部内距 ${form.pb}px`);
+              if (bad.length) sheetBad.push(`R34 ${vp.w} ${ov.name}：${bad.join(" / ")}`);
+            }
+          }
           manifest.push({ side, vp: vp.w, view: ov.key, overlay: true, file, scrollW: 0, clientW: 0 });
           /* 关：先按 Esc（浮层族统一支持），没关掉就点遮罩自身。 */
           await page.keyboard.press("Escape");
@@ -147,7 +178,8 @@ const OVERLAYS = [
   }
   fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(manifest, null, 1));
   const over = manifest.filter(m => m.scrollW > m.clientW + 1);
-  console.log(`共 ${manifest.length} 张；横向溢出 ${over.length} 张`);
+  console.log(`共 ${manifest.length} 张；横向溢出 ${over.length} 张；抽屉形态 ${sheetBad.length} 项不符`);
+  for (const b of sheetBad) console.log("  ✗ " + b);
   for (const o of over) console.log(`  ! ${o.side} ${o.vp} ${o.view} ${o.scrollW}>${o.clientW}`);
   await b.close();
 })();

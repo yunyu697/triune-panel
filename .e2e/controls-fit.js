@@ -502,7 +502,12 @@ const measure = async (spec) => {
     /* a) 出视口 */
     const vw = window.innerWidth, vh = window.innerHeight;
     if (r.width && r.height) {
-      if (r.left < 4 - POP_TOL || r.top < 4 - POP_TOL || r.right > vw - 4 + POP_TOL || r.bottom > vh - 4 + POP_TOL) {
+      /* 贴底抽屉（v3.7.1）的形态语言就是「贴边」：底边贴屏、左右铺满。4px 呼吸是给
+         悬空浮层防「贴着边被裁一刀」的，对抽屉不成立——照旧判会把贴底当成越界。
+         抽屉只判「不越界」，其余浮层仍要求整块在视口内留呼吸。 */
+      const sheet = Math.abs(vh - r.bottom) <= POP_TOL && r.left <= 1 && r.right >= vw - 1;
+      const pad = sheet ? 0 : 4;
+      if (r.left < pad - POP_TOL || r.top < pad - POP_TOL || r.right > vw - pad + POP_TOL || r.bottom > vh - pad + POP_TOL) {
         out.pop.push({ ...tag, kind: "出视口", got: "x" + Math.round(r.left) + "–" + Math.round(r.right) + " / y" + Math.round(r.top) + "–" + Math.round(r.bottom) + "（视口 " + vw + "×" + vh + "）", want: "整块在视口内" });
       }
     }
