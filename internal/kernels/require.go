@@ -12,6 +12,7 @@ package kernels
 
 import (
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -39,4 +40,40 @@ func Optional(t *testing.T, env string) string {
 		t.Skipf("未设置 %s，跳过真机校验", env)
 	}
 	return v
+}
+
+// upstreamSignals 是「本机/上游拿不到东西」的明确信号。
+// 为什么要把它们单独认出来：测试里的订阅引用了远程 rule-set，内核启动时会去下载；
+// 上游 503 或超时时内核会以 FATAL 退出，看起来跟「配置写错」一模一样。可这两件事
+// 的处置完全相反——前者是没验到，后者是产品缺陷。混在一起就会出现两个坏结果：
+// 门禁随上游抖动红，或者为了躲抖动把真 FATAL 一起认成环境问题。
+var upstreamSignals = []string{
+	"unexpected status: 5", // 上游 5xx
+	"i/o timeout",
+	"no such host",
+	"connection refused",
+	"TLS handshake timeout",
+}
+
+// UpstreamUnavailable 判断内核启动失败是不是上游资源拉不到。
+func UpstreamUnavailable(out string) bool {
+	for _, sig := range upstreamSignals {
+		if strings.Contains(out, sig) {
+			return true
+		}
+	}
+	return false
+}
+
+// SkipIfUpstream 在上游拉不到时跳过本用例，并在跳过原因里写清是哪一句。
+func SkipIfUpstream(t *testing.T, out string) {
+	t.Helper()
+	if !UpstreamUnavailable(out) {
+		return
+	}
+	for _, sig := range upstreamSignals {
+		if strings.Contains(out, sig) {
+			t.Skipf("上游资源拉不到（%s），这一条本次没验到；配置对错另说", sig)
+		}
+	}
 }

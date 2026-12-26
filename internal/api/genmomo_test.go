@@ -299,6 +299,7 @@ func TestMomoConfigPassesRealSingboxCheck(t *testing.T) {
 	}
 	out, err := exec.Command(bin, "check", "-c", file).CombinedOutput()
 	if err != nil {
+		kernels.SkipIfUpstream(t, string(out))
 		t.Fatalf("sing-box check 不通过: %v\n%s", err, out)
 	}
 }

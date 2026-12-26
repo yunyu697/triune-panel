@@ -140,6 +140,7 @@ func runMatrixAlive(t *testing.T, bin string, port int, udp bool, args ...string
 	for time.Now().Before(deadline) {
 		select {
 		case err := <-done:
+			kernels.SkipIfUpstream(t, buf.String())
 			t.Fatalf("启动即退出（%v）：\n%s", err, buf.String())
 		default:
 		}

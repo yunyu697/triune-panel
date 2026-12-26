@@ -411,6 +411,7 @@ func TestMihomoUsesLANResolverPolicy(t *testing.T) {
 	for time.Now().Before(deadline) {
 		select {
 		case err := <-done:
+			kernels.SkipIfUpstream(t, buf.String())
 			t.Fatalf("mihomo 启动即退出（%v）：\n%s", err, buf.String())
 		default:
 		}

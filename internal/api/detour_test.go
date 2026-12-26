@@ -175,6 +175,7 @@ func TestSingboxClientConfigStarts(t *testing.T) {
 
 	select {
 	case err := <-done:
+		kernels.SkipIfUpstream(t, buf.String())
 		t.Fatalf("sing-box 启动即退出（%v）：\n%s", err, buf.String())
 	case <-time.After(3 * time.Second):
 		// 还活着：远程规则集可能仍在下载，不作为失败判据。
@@ -259,6 +260,7 @@ func TestSingboxClientStartsWithBlockExemptRules(t *testing.T) {
 	go func() { done <- cmd.Wait() }()
 	select {
 	case err := <-done:
+		kernels.SkipIfUpstream(t, buf.String())
 		t.Fatalf("sing-box 启动即退出（%v）：\n%s", err, buf.String())
 	case <-time.After(3 * time.Second):
 		_ = cmd.Process.Kill()

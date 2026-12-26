@@ -349,6 +349,7 @@ func runExpectAlive(t *testing.T, bin string, args ...string) {
 	go func() { done <- cmd.Wait() }()
 	select {
 	case err := <-done:
+		kernels.SkipIfUpstream(t, buf.String())
 		t.Fatalf("启动即退出（%v）：\n%s", err, buf.String())
 	case <-time.After(3 * time.Second):
 		_ = cmd.Process.Kill()
