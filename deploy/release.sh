@@ -230,8 +230,14 @@ if [[ -x "$HOST_BIN" ]]; then
 fi
 
 step "生成校验和"
-( cd dist && shasum -a 256 triune-panel-* > sha256sums.txt && shasum -a 256 -c sha256sums.txt )
-ASSETS+=("dist/sha256sums.txt")
+# 安装脚本也随 Release 发。README 里那条 curl 指向 main 分支的 raw 脚本，恒取最新；
+# 代价是「装历史版本」的人手上没有与那个版本配套的脚本——脚本一改（新增资产名、
+# 新增参数），旧 tag 就装不上。把这一版的 install.sh / uninstall.sh 一起发出去，
+# 装哪个版本就用哪个版本的脚本，离线安装也只需下载同一批资产。
+cp deploy/install.sh deploy/uninstall.sh dist/
+( cd dist && shasum -a 256 triune-panel-* install.sh uninstall.sh > sha256sums.txt &&
+    shasum -a 256 -c sha256sums.txt )
+ASSETS+=("dist/sha256sums.txt" "dist/install.sh" "dist/uninstall.sh")
 
 # 离线安装要用：install.sh 在同目录找到二进制就不联网
 cp dist/triune-panel-* dist/sha256sums.txt deploy/

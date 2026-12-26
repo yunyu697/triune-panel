@@ -94,7 +94,7 @@ func TestSingboxProtocolMatrixStarts(t *testing.T) {
 }
 
 func TestXrayProtocolMatrixStarts(t *testing.T) {
-	bin := kernels.Optional(t, "TRINE_XRAY_BIN")
+	bin := kernels.Bin(t, "TRINE_XRAY_BIN")
 	runMatrix(t, bin, &xray.Xray{}, xrayMatrix(t))
 }
 

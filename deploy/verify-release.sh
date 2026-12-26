@@ -101,7 +101,9 @@ say "  仓库 ${REPO}"
 
 TARGETS="$(sed -n 's/^TARGETS="\(.*\)"/\1/p' "$SELF_DIR/release.sh" | head -1)"
 [[ -n "$TARGETS" ]] || die "从 deploy/release.sh 里解析不出 TARGETS"
-EXPECT=(sha256sums.txt)
+# 两个安装脚本也是资产：只发二进制的话，「装 vX」的人得去 main 分支取脚本，
+# 而脚本可能已经按新版资产名/参数改过。校验它们存在且与仓库这份逐字节一致。
+EXPECT=(sha256sums.txt install.sh uninstall.sh)
 # shellcheck disable=SC2086
 for t in $TARGETS; do
   os="${t%/*}"; arch="${t#*/}"

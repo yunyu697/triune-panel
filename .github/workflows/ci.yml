@@ -54,6 +54,7 @@ jobs:
         env:
           TRINE_SINGBOX_BIN: ${{ github.workspace }}/.e2e/bin/sing-box
           TRINE_MIHOMO_BIN: ${{ github.workspace }}/.e2e/bin/mihomo
+          TRINE_XRAY_BIN: ${{ github.workspace }}/.e2e/bin/xray
           TRINE_REQUIRE_KERNEL: "1"
         run: go test ./... -count=1
 

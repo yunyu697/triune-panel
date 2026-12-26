@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 取两份测试用内核（mihomo / sing-box），供订阅链路的配置校验真跑。
+# 取三份测试用内核（mihomo / sing-box / xray），供订阅链路的配置校验真跑。
 #
 # 为什么要有这一步：`.e2e/sub-link.js` 的 S4a/S4b 是「面板给出的订阅地址，产物真能被
 # 客户端吃下」的唯一出口；CI 上没有内核时它只能记 SKIP，而一份长期 SKIP 的判据等于没有。
@@ -18,6 +18,7 @@ set -euo pipefail
 
 MIHOMO_TAG="v1.19.33"
 SINGBOX_TAG="v1.14.11"
+XRAY_TAG="v26.12.22"
 
 DEST="${1:-.e2e/bin}"
 CHECK_ONLY=0
@@ -51,6 +52,18 @@ else
 fi
 SINGBOX_VER="${SINGBOX_TAG#v}"
 SINGBOX_ASSET="sing-box-${SINGBOX_VER}-${os}-${arch}.tar.gz"
+
+# xray 的资产名不跟 uname 走：上游把平台名写死在文件名里，amd64 叫 `64`、arm64 叫 `arm64-v8a`，
+# macOS 只发 arm64。名字对不上就是 404，所以这里显式列一遍，不做拼接猜。
+case "${os}-${arch}" in
+linux-amd64) XRAY_ASSET="Xray-linux-64.zip" ;;
+linux-arm64) XRAY_ASSET="Xray-linux-arm64-v8a.zip" ;;
+darwin-arm64) XRAY_ASSET="Xray-macos-arm64-v8a.zip" ;;
+*)
+	echo "✘ xray 没有 ${os}-${arch} 的官方资产（CI 与本机只覆盖这三组）" >&2
+	exit 1
+	;;
+esac
 
 sha_of() { # sha_of <文件> → 小写 sha256
 	if command -v sha256sum >/dev/null 2>&1; then
@@ -112,6 +125,11 @@ fetch() { # fetch <repo> <tag> <资产名> <落地名> <gz|tar>
 		# 单文件在 tar 里是包名目录+symlink，按真实文件取
 		cp "$tmp"/*/"${name}" "$tmp/bin"
 		;;
+	zip)
+		# xray 发的是平铺 zip，里面就一个可执行文件，没有目录层
+		unzip -q -o "$tmp/pkg" -d "$tmp/z"
+		cp "$tmp/z/${name}" "$tmp/bin"
+		;;
 	esac
 	install -m 0755 "$tmp/bin" "${DEST}/${name}"
 	echo "  ✓ ${name} 已就位（sha256 ${want:0:16}…）"
@@ -134,6 +152,7 @@ verify() { # verify <落地名> <版本参数> <期望版本串>
 if [[ "$CHECK_ONLY" == "1" ]]; then
 	verify mihomo -v "${MIHOMO_TAG#v}"
 	verify sing-box version "${SINGBOX_VER}"
+	verify xray version "${XRAY_TAG#v}"
 	exit 0
 fi
 
@@ -142,4 +161,8 @@ fetch MetaCubeX/mihomo "$MIHOMO_TAG" "$MIHOMO_ASSET" mihomo gz
 fetch SagerNet/sing-box "$SINGBOX_TAG" "$SINGBOX_ASSET" sing-box tar
 verify mihomo -v "${MIHOMO_TAG#v}"
 verify sing-box version "${SINGBOX_VER}"
-echo "✓ 测试内核就位：${DEST}/mihomo、${DEST}/sing-box"
+# xray 放在最后：它体积最小、也最不容易成为整步的瓶颈；但必须取——
+# 订阅链路里有三处用例只在 xray 在位时才真跑，长期缺它就是长期没人验那三种协议。
+fetch XTLS/Xray-core "$XRAY_TAG" "$XRAY_ASSET" xray zip
+verify xray version "${XRAY_TAG#v}"
+echo "✓ 测试内核就位：${DEST}/mihomo、${DEST}/sing-box、${DEST}/xray"

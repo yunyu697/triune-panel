@@ -54,7 +54,7 @@ func client(name, cred string) *model.Client {
 }
 
 func TestXrayRendersValidConfig(t *testing.T) {
-	bin := kernels.Optional(t, "TRINE_XRAY_BIN")
+	bin := kernels.Bin(t, "TRINE_XRAY_BIN")
 	ensureTLSCert(t)
 	wgKey, wgPub := wgKeypair(t)
 	tls := `{"server_name":"example.com","certificate_path":"` + testCert + `","key_path":"` + testKey + `","alpn":"h2,http/1.1"}`
@@ -413,7 +413,7 @@ func convertedGlobal(t *testing.T) core.RenderOpts {
 // 设 TRINE_XRAY_BIN 才跑；用例选能独立启动的两种：无证书的 socks、
 // 带 TLS 的 reality（证书由 testCert/testKey 提供）。
 func TestXrayConfigStarts(t *testing.T) {
-	bin := kernels.Optional(t, "TRINE_XRAY_BIN")
+	bin := kernels.Bin(t, "TRINE_XRAY_BIN")
 	ensureTLSCert(t)
 	tls := `{"server_name":"example.com","certificate_path":"` + testCert + `","key_path":"` + testKey + `","alpn":"h2,http/1.1"}`
 
