@@ -30,6 +30,11 @@ func (f *fakeCore) ValidateCmd(_, _ string) *exec.Cmd {
 	return exec.Command(f.badCmd)
 }
 
+// StartCmd 起一个立刻退出的进程：DryRun 现在会试跑，假内核不许真占端口。
+func (f *fakeCore) StartCmd(_, _, _ string) *exec.Cmd {
+	return exec.Command("true")
+}
+
 // mapSettings 测试用设置源。
 type mapSettings map[string]string
 

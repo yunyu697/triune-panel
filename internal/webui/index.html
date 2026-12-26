@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.7.6 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.8.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -6950,12 +6950,12 @@ html body .view .bk-foot{padding-left:var(--foot-pl,20px)}
     <div class="mbody">
     <div class="frm" style="margin-bottom:12px">
       <div class="ap-core"><label>内核</label>
-        <select id="ap_core" class="input"><option>singbox</option><option>xray</option><option>mihomo</option></select>
+        <select id="ap_core" class="input" data-act="pickApplyCore"><option>singbox</option><option>xray</option><option>mihomo</option></select>
         <span class="hint hide" id="ap_core_hint" style="color:var(--warn,#c05621)"></span>
       </div>
     </div>
     <div class="ap-bar">
-      <button class="btn" data-act="dryRun">预检（不生效）</button>
+      <button class="btn" id="ap_btn_dry" data-act="dryRun">预检（不生效）</button>
       <button class="btn" data-act="showDiff">对比变更</button>
       <button class="btn ghost ap-hist" data-act="openRevisions">修订历史 →</button>
     </div>

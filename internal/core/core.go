@@ -40,6 +40,13 @@ type RenderOpts struct {
 	// sniffing 是入站顶层字段、面板自建入站不写它。所以这个开关按内核分叉：
 	// 别的内核渲染时**忽略**它，前端也照实写明「只对 sing-box 生效」。
 	BlockBitTorrent bool
+	// PortRemap 只在预检的「真起一下」里给：渲染时把入站端口换成它给的端口。
+	//
+	// 为什么必须有这一层：预检要在面板自己身上起一次内核，而正在运行的内核
+	// 正占着同一批端口，照原样起必定 `address already in use`——那是假崩溃，
+	// 会把一份好配置判成「未通过」。渲染时换端口比事后改配置文件可靠：
+	// YAML / JSON 两种语法各写一套端口改写器，迟早漏掉某个字段。
+	PortRemap func(port int) int
 }
 
 // NormalizeLogLevel 把设置里的原始值收敛到四档，认不出来的按 warn。
@@ -80,6 +87,9 @@ type Core interface {
 	Render(ins []InboundWithClients, opts RenderOpts) ([]byte, error)
 	// ValidateCmd 构造内核自带的配置校验命令。
 	ValidateCmd(binPath, cfgPath string) *exec.Cmd
+	// StartCmd 构造内核的启动命令（与运行时同一组参数，见 proc.RunArgs）。
+	// 预检的「真起一下」用它：静态校验通过不等于起得来（KL-08）。
+	StartCmd(binPath, cfgPath, workDir string) *exec.Cmd
 }
 
 var registry = map[string]Core{}

@@ -34,6 +34,9 @@ type PipelineManager struct {
 	Settings SettingProvider
 	// Version 是面板版本，写进渲染戳（见 RenderStamp）。
 	Version string
+	// ProbeWindow 是预检「真起一下」的判活窗口，0 用默认值（3 秒）。
+	// 与 StartGrace 分开：那个是应用配置后的观察，这个是试跑的窗口。
+	ProbeWindow time.Duration
 	// StartGrace 是「启动后观察多久」的窗口，0 用默认值。
 	// 内核启动即退出时靠它把「配置已替换但服务没起来」暴露出来，
 	// 从而有机会回滚；测试里调小以缩短耗时。
@@ -128,6 +131,9 @@ type ApplyResult struct {
 	Skip      string `json:"skip,omitempty"`
 	Restarted bool   `json:"restarted"`
 	Hash      string `json:"hash"`
+	// Start 是预检里「真起一下」的结果（只有 DryRun 会填）。
+	// 静态校验通过不等于起得来，这一段就是那个差额。
+	Start *StartProbe `json:"start,omitempty"`
 }
 
 func (m *PipelineManager) coreDir(name string) string { return filepath.Join(m.DataDir, "cores", name) }
@@ -200,6 +206,9 @@ func (m *PipelineManager) renderOpts() RenderOpts {
 }
 
 // DryRun 渲染并校验，但不落盘、不重启 —— 用于导入草稿预检。
+//
+// 校验通过后还要真起一下（见 probe.go）：`check` 类命令不 bind 端口、
+// 不读证书，只靠它，「校验通过、应用之后内核直接停」在生成页永远是静默的。
 func (m *PipelineManager) DryRun(name string, ins []InboundWithClients) (*ApplyResult, string, error) {
 	c, err := Get(name)
 	if err != nil {
@@ -210,7 +219,15 @@ func (m *PipelineManager) DryRun(name string, ins []InboundWithClients) (*ApplyR
 		return nil, "", fmt.Errorf("render: %w", err)
 	}
 	res := m.validate(name, c, content)
-	return &ApplyResult{Core: name, Validated: res.validated, Skip: res.skip, Hash: res.hash}, string(content), res.err
+	out := &ApplyResult{Core: name, Validated: res.validated, Skip: res.skip, Hash: res.hash}
+	// 只有真验过（配了可用的二进制、静态校验也过了）才试跑：
+	// 没二进制就没有能起的东西，配置本身还被内核拒了的话，起也不会更好。
+	if res.err == nil && res.skip == "" {
+		if bin, _ := m.Settings.Get("bin_" + name); bin != "" {
+			out.Start = m.probeStart(name, c, bin, ins)
+		}
+	}
+	return out, string(content), res.err
 }
 
 type validateResult struct {

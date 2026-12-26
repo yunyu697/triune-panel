@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.7.6 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.8.0 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -7128,12 +7128,12 @@ html body .view .bk-foot{padding-left:var(--foot-pl,20px)}
     <div class="mbody">
     <div class="frm" style="margin-bottom:12px">
       <div class="ap-core"><label>内核</label>
-        <select id="ap_core" class="input"><option>singbox</option><option>xray</option><option>mihomo</option></select>
+        <select id="ap_core" class="input" data-act="pickApplyCore"><option>singbox</option><option>xray</option><option>mihomo</option></select>
         <span class="hint hide" id="ap_core_hint" style="color:var(--warn,#c05621)"></span>
       </div>
     </div>
     <div class="ap-bar">
-      <button class="btn" data-act="dryRun">预检（不生效）</button>
+      <button class="btn" id="ap_btn_dry" data-act="dryRun">预检（不生效）</button>
       <button class="btn" data-act="showDiff">对比变更</button>
       <button class="btn ghost ap-hist" data-act="openRevisions">修订历史 →</button>
     </div>
@@ -20164,27 +20164,36 @@ async function syncApplyCores() {
   const sel = $("ap_core"), tip = $("ap_core_hint");
   const cs = (OV.cores || []).filter(c => c && c.core);
   if (!cs.length) return;                       // 拿不到状态就不动，保留默认三项
+  const cur = sel ? sel.value : "";
+  // 没装的内核**也留着可选**：预检对「没装」有独立出口（橙色未验），
+  // 把选项置灰等于把这个状态藏起来——「装了 xray、没装 sing-box」的机器上
+  // 就永远点不到 sing-box 的未验态（T44）。能不能「应用」由下面单独判，
+  // 这里只管「能不能选」。
+  if (sel) sel.innerHTML = cs.map(c => `<option value="${c.core}">${c.core}${c.bin_found ? "" : "（未安装）"}</option>`).join("");
   const usable = cs.filter(c => c.bin_found).map(c => c.core);
-  if (!usable.length) {
-    // 一个都没装时不能全禁用：弹窗会变成死列表，用户连「预检」都点不了。
-    // 保留可选，但把「未安装」标在选项上，别让人以为选了就能应用。
-    if (sel) sel.innerHTML = cs.map(c => `<option value="${c.core}">${c.core}（未安装）</option>`).join("");
-    if (tip) { tip.textContent = `还没有安装内核：现在应用会失败，先到「${navPath("ops")} → 组件更新」装一个。`; tip.classList.remove("hide"); }
-    const btn = $("ap_btn_apply");
-    if (btn) { btn.disabled = true; btn.title = "先安装内核"; }
-    return;
-  }
-  const cur = sel.value;
-  sel.innerHTML = cs.map(c => `<option value="${c.core}" ${c.bin_found ? "" : "disabled"}>${c.core}${c.bin_found ? "" : "（未安装）"}</option>`).join("");
-  sel.value = usable.includes(cur) ? cur : usable[0];
+  if (sel) sel.value = cs.some(c => c.core === cur) ? cur : (usable[0] || cs[0].core);
   const miss = cs.filter(c => !c.bin_found).map(c => c.core);
   if (tip) {
-    tip.textContent = miss.length ? `未安装：${miss.join(" / ")} —— 装了之后才会在这里变成可选。` : "";
+    tip.textContent = miss.length
+      ? `未安装：${miss.join(" / ")} —— 选中它照样能预检（只会是「未验」），装上之后才能应用。`
+      : "";
     tip.classList.toggle("hide", !miss.length);
   }
-  const btn = $("ap_btn_apply");
-  if (btn) { btn.disabled = false; btn.title = ""; }
+  syncApplyTarget();
 }
+/* 「应用」按当前选中的内核单独判：没装的内核不许应用（配置换上去内核一定
+   起不来，那时该内核下的节点已经全断），但预检与对比不受影响。 */
+function syncApplyTarget() {
+  const sel = $("ap_core"), btn = $("ap_btn_apply");
+  if (!sel || !btn) return;
+  const cs = (OV.cores || []).filter(c => c && c.core);
+  if (!cs.length) return;                       // 状态拿不到：不自作主张改按钮
+  const c = cs.find(x => x.core === sel.value);
+  const ok = !!(c && c.bin_found);
+  btn.disabled = !ok;
+  btn.title = ok ? "" : "这个内核还没安装：先到「组件更新」装一个，或换一个已装的内核";
+}
+function pickApplyCore() { syncApplyTarget(); }
 function openApply() {
   if (isViewer()) { toast("当前账号为只读角色，无权应用配置", "err"); return; }
   $("ap_res").classList.add("hide");
@@ -20230,28 +20239,68 @@ function kernelHints(msg) {
 }
 async function dryRun() {
   const core = $("ap_core").value;
-  const pre = apResult("预检 · " + core, "渲染 + 校验，不生效");
-  pre.textContent = "渲染中…";
+  const pre = apResult("预检 · " + core, "渲染 → 静态校验 → 起内核跑 3 秒，不写磁盘");
+  pre.textContent = "渲染并起内核试跑…（约 3 秒）";
   const sum = $("ap_sum");
+  const btn = $("ap_btn_dry");
+  if (btn) btn.disabled = true;
   try {
     const j = await req("/api/apply/dry-run", { method:"POST", body:{ core } });
     const txt = j.content || "";
     const r = j.result || {};
+    const st = r.start || null;             // 试跑结果：state = alive / crash / timeout / off
     pre.textContent = txt || "（内核没有渲染出内容）";
     const bytes = new Blob([txt]).size;
     const lines = txt ? txt.replace(/\n$/, "").split("\n").length : 0;
-    // 三态互不同形：已校验（绿）／未验（橙，且说清为什么没验）／未通过（红，见 catch）。
-    // 没验过就是没验过，措辞上不跟「通过」共用，也不给绿色。
-    // 「可用」两字是必要的：路径填了但指到不存在的文件，同样是没验过——
-    // 后端把它和「没填」都归在未验（skip=missing / unset），这里一句说清。
-    sum.innerHTML = [
-      r.validated
-        ? `<span class="ok">✓ 已校验 · 内核接受这份配置</span>`
-        : `<span class="warn">! 未验 · 没配置可用的内核二进制，这份配置没有被校验过</span>`,
+    const meta = [
       `<span><b>${lines}</b> 行 · <b>${fmtBytes(bytes)}</b></span>`,
       r.hash ? `<span class="mono">sha256 ${escHtml(String(r.hash).slice(0, 12))}</span>` : "",
-      `<span>${r.validated ? "内核接受只是说这份配置能加载，还没写到磁盘" : "配好内核二进制路径后重跑预检，才是真校验"}</span>`,
-    ].filter(Boolean).join("");
+      st && st.ms ? `<span>试跑 <b>${(st.ms / 1000).toFixed(1)}</b> 秒</span>` : "",
+    ].filter(Boolean);
+    // 四态互不同形：判活（绿）／未验（橙，没二进制）／未判活（橙，到点没起来）／
+    // 未通过（红，内核拒收或起来就退）。
+    // 关键的一条：**超时绝不算通过**。进程到点还活着只说明它没退出，端口没起来
+    // 就还没法证明这份配置能服务，所以它落在橙档并写明「这次不算通过」。
+    if (!r.validated) {
+      sum.innerHTML = [
+        `<span class="warn">! 未验 · 没配置可用的内核二进制，这份配置没有被校验过</span>`,
+        ...meta,
+        `<span>配好内核二进制路径后重跑预检，才是真校验</span>`,
+      ].join("");
+    } else if (!st) {
+      // 校验过了却没有试跑结果（后端没做这一步）：如实说没判活，不冒充。
+      sum.innerHTML = [
+        `<span class="warn">! 未判活 · 内核接受了配置，但这一轮没有试跑结果</span>`,
+        ...meta,
+        `<span>静态校验只说明这份配置能加载，能不能起来没验到</span>`,
+      ].join("");
+    } else if (st.state === "alive") {
+      sum.innerHTML = [
+        `<span class="ok">✓ 已校验 · 内核接受这份配置，起起来后一直活到窗口结束</span>`,
+        ...meta,
+        `<span>试跑用的是临时端口，正在运行的内核没被碰过；配置还没写到磁盘</span>`,
+      ].join("");
+    } else if (st.state === "timeout") {
+      sum.innerHTML = [
+        `<span class="warn">! 未判活 · ${escHtml(st.detail || "3 秒内端口没起来")}，这次不算通过</span>`,
+        ...meta,
+        `<span>到点还活着只说明进程没退出；重跑预检再判一次，连着两次都这样再看内核日志</span>`,
+      ].join("");
+    } else if (st.state === "crash") {
+      const why = String(st.detail || "").split("\n").filter(Boolean).slice(0, 4);
+      sum.innerHTML = [
+        `<span class="err">✗ 未通过 · 内核起来后立刻退出</span>`,
+        ...why.map(h => `<div class="err" style="width:100%;font-family:var(--mono,monospace);font-size:12px">${escHtml(h)}</div>`),
+        ...meta,
+        `<span>静态校验只看语法，起不来的原因在这里；展开下面是它退出前说的话</span>`,
+      ].join("");
+    } else {
+      sum.innerHTML = [
+        `<span class="warn">! 未判活 · 试跑没跑成</span>`,
+        `<span>${escHtml(st.detail || "没有更细的原因")}</span>`,
+        ...meta,
+      ].join("");
+    }
     $("ap_detail_sum").textContent = `查看渲染出的配置（${fmtBytes(bytes)}）`;
   } catch (e) {
     const msg = String(e.message || "");
@@ -20264,6 +20313,8 @@ async function dryRun() {
     ].filter(Boolean).join("");
     $("ap_detail_sum").textContent = "查看内核原文";
     toast("预检未通过", "err");
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 async function applyCfg() {

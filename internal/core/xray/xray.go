@@ -9,6 +9,7 @@ import (
 
 	"triune/internal/core"
 	"triune/internal/model"
+	"triune/internal/proc"
 )
 
 type Xray struct{}
@@ -21,6 +22,10 @@ func (x *Xray) FileName() string { return "config.json" }
 
 func (x *Xray) ValidateCmd(bin, cfg string) *exec.Cmd {
 	return exec.Command(bin, "run", "-test", "-config", cfg)
+}
+
+func (x *Xray) StartCmd(bin, cfg, workDir string) *exec.Cmd {
+	return exec.Command(bin, proc.RunArgs(x.Name(), cfg, workDir)...)
 }
 
 func (x *Xray) Render(ins []core.InboundWithClients, opts core.RenderOpts) ([]byte, error) {
@@ -48,7 +53,7 @@ func (x *Xray) Render(ins []core.InboundWithClients, opts core.RenderOpts) ([]by
 	}
 	var inbounds []any
 	for _, iw := range ins {
-		ib, err := x.renderInbound(iw)
+		ib, err := x.renderInboundOpts(iw, opts)
 		if err != nil {
 			return nil, fmt.Errorf("inbound %q: %w", iw.Inbound.Name, err)
 		}
@@ -136,12 +141,20 @@ func (x *Xray) applyGlobal(doc map[string]any, opts core.RenderOpts) {
 	}
 }
 
+// renderInbound 渲染单个入站（不带预检的端口替换）。
 func (x *Xray) renderInbound(iw core.InboundWithClients) (map[string]any, error) {
+	return x.renderInboundOpts(iw, core.RenderOpts{})
+}
+
+func (x *Xray) renderInboundOpts(iw core.InboundWithClients, opts core.RenderOpts) (map[string]any, error) {
 	in := iw.Inbound
 	obj := map[string]any{
 		"tag":    core.TagOf(in),
 		"listen": core.ListenOrAll(in.Listen),
 		"port":   in.Port,
+	}
+	if opts.PortRemap != nil {
+		obj["port"] = opts.PortRemap(in.Port) // 预检真起时换到临时端口
 	}
 	if in.Settings != "" && in.Settings != "{}" {
 		var extra map[string]any

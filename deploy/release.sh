@@ -325,34 +325,60 @@ fi
 step "等 tag 上的 CI（只报结论，不撤回发布）"
 # 「发了」不等于「tag 上的检查是绿的」：push main 的 run 与 tag 的 run 是两笔。
 # v3.7.5 就是打完 tag、建完 Release 之后才发现 tag run 红在缺 geodata。
-TAG_SHA="$(git rev-list -n1 "$VER" 2>/dev/null || true)"
-CI_SUMMARY="tag CI 未确认（没取到 tag 提交或没看到 run）"
-if [[ -n "$TAG_SHA" ]]; then
-	for _ in $(seq 1 80); do
-		CI_LINE="$(gh run list --commit "$TAG_SHA" --limit 1 \
-			--json status,conclusion,databaseId \
-			--jq '.[0] | [.status, (.conclusion // "-"), (.databaseId|tostring)] | @tsv' 2>/dev/null || true)"
-		if [[ -z "$CI_LINE" ]]; then
-			say "  · 还没看到 ${TAG_SHA:0:7} 的 run，等 30s"
+#
+# 这一段抽成函数是为了能离线验（deploy/tests/release-ci-ref.sh）：循环里只有
+# gh / say / sleep 三个外部调用，桩掉就能跑。
+wait_tag_ci() {
+	local sha="$1" tries="${2:-80}" line status concl id url ref summary
+	summary="tag CI 未确认（没看到这笔提交的 run）"
+	for _ in $(seq 1 "$tries"); do
+		line="$(gh run list --commit "$sha" --limit 1 \
+			--json status,conclusion,databaseId,url \
+			--jq '.[0] | [.status, (.conclusion // "-"), (.databaseId|tostring), (.url // "-")] | join("|")' 2>/dev/null || true)"
+		if [[ -z "$line" ]]; then
+			say "  · 还没看到 ${sha:0:7} 的 run，等 30s"
 		else
-			IFS=$'\t' read -r CI_STATUS CI_CONCL CI_ID <<<"$CI_LINE"
-			if [[ "$CI_STATUS" == "completed" ]]; then
-				if [[ "$CI_CONCL" == "success" ]]; then
-					CI_SUMMARY="tag CI 绿（run ${CI_ID}）"
-					say "  ✓ ${CI_SUMMARY}"
+			# 分隔符不能用 tab：`read` 把 tab 当 IFS 空白，连续两个 tab 会被折叠，
+			# 空的 databaseId 就把 url 顶到 id 位上（这正是 T43 的原地）。
+			IFS='|' read -r status concl id url <<<"$line"
+			# databaseId 在本机 gh 上会给出空串（T43），只有结论行才碰巧带得到 id；
+			# 于是「进行中」那行打成 `run ；`——一半的用处没了。空就退 url，
+			# 两个都没有时把「取不到」本身打出来：空着不说，等于让人干等。
+			if [[ -n "$id" ]]; then
+				ref="run ${id}"
+			elif [[ -n "$url" && "$url" != "-" ]]; then
+				ref="链接 ${url}"
+			else
+				ref="取不到 run id（gh run list 既没给 databaseId，也没给 url）"
+			fi
+			if [[ "$status" == "completed" ]]; then
+				if [[ "$concl" == "success" ]]; then
+					summary="tag CI 绿（${ref}）"
+					say "  ✓ ${summary}"
 				else
-					CI_SUMMARY="tag CI ${CI_CONCL}（run ${CI_ID}）"
-					say "  ✘ ${CI_SUMMARY}"
-					say "    看失败在哪：gh run view ${CI_ID} --log-failed"
+					summary="tag CI ${concl}（${ref}）"
+					say "  ✘ ${summary}"
+					if [[ -n "$id" ]]; then
+						say "    看失败在哪：gh run view ${id} --log-failed"
+					else
+						say "    看失败在哪：gh run list --commit ${sha} --limit 1（本机 gh 没给出 run id）"
+					fi
 					say "    资产已逐字节核对、产物与 tag 提交一致，发布不撤回；"
 					say "    修法是在 main 上修完再验，不要删 tag 或重发同一个版本号。"
 				fi
 				break
 			fi
-			say "  · CI 进行中（${CI_STATUS}，run ${CI_ID}；首屏回归约 25 分钟）"
+			say "  · CI 进行中（${status}，${ref}；首屏回归约 25 分钟）"
 		fi
 		sleep 30
 	done
+	CI_SUMMARY="$summary"
+}
+
+TAG_SHA="$(git rev-list -n1 "$VER" 2>/dev/null || true)"
+CI_SUMMARY="tag CI 未确认（没取到 tag 提交或没看到 run）"
+if [[ -n "$TAG_SHA" ]]; then
+	wait_tag_ci "$TAG_SHA"
 fi
 
 step "完成"

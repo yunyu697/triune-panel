@@ -9,6 +9,7 @@ import (
 
 	"triune/internal/core"
 	"triune/internal/model"
+	"triune/internal/proc"
 )
 
 type SingBox struct{}
@@ -21,6 +22,10 @@ func (s *SingBox) FileName() string { return "config.json" }
 
 func (s *SingBox) ValidateCmd(bin, cfg string) *exec.Cmd {
 	return exec.Command(bin, "check", "-c", cfg)
+}
+
+func (s *SingBox) StartCmd(bin, cfg, workDir string) *exec.Cmd {
+	return exec.Command(bin, proc.RunArgs(s.Name(), cfg, workDir)...)
 }
 
 func (s *SingBox) Render(ins []core.InboundWithClients, opts core.RenderOpts) ([]byte, error) {
@@ -44,7 +49,7 @@ func (s *SingBox) Render(ins []core.InboundWithClients, opts core.RenderOpts) ([
 	}
 	var inbounds []any
 	for _, iw := range ins {
-		ib, err := s.renderInbound(iw)
+		ib, err := s.renderInboundOpts(iw, opts)
 		if err != nil {
 			return nil, fmt.Errorf("inbound %q: %w", iw.Inbound.Name, err)
 		}
@@ -144,13 +149,21 @@ func prependBTBlock(route map[string]any) {
 
 // renderInbound 渲染单个入站；inbound.Settings 中的键原样并入，
 // 面板计算的字段最后覆盖，保证透传字段不会破坏基础结构。
+// renderInbound 渲染单个入站（不带预检的端口替换）。
 func (s *SingBox) renderInbound(iw core.InboundWithClients) (map[string]any, error) {
+	return s.renderInboundOpts(iw, core.RenderOpts{})
+}
+
+func (s *SingBox) renderInboundOpts(iw core.InboundWithClients, opts core.RenderOpts) (map[string]any, error) {
 	in := iw.Inbound
 	obj := map[string]any{
 		"type":        in.Protocol,
 		"tag":         core.TagOf(in),
 		"listen":      core.ListenOrAll(in.Listen),
 		"listen_port": in.Port,
+	}
+	if opts.PortRemap != nil {
+		obj["listen_port"] = opts.PortRemap(in.Port) // 预检真起时换到临时端口
 	}
 	// 透传用户自带的协议级配置
 	if in.Settings != "" && in.Settings != "{}" {
