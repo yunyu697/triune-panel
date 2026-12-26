@@ -46,7 +46,7 @@ fi
 echo "=== Triune Panel 卸载 ==="
 
 # ---- 1. 停止并禁用服务（面板退出时会一并停止其托管的内核进程）----
-if systemctl list-unit-files 2>/dev/null | grep -q "^$SERVICE"; then
+if grep -q "^$SERVICE" < <(systemctl list-unit-files 2>/dev/null); then
   echo "→ 停止服务 ${SERVICE}（含其托管的 sing-box / xray / mihomo 内核进程）"
   $SUDO systemctl disable --now "$SERVICE" 2>/dev/null || $SUDO systemctl stop "$SERVICE" 2>/dev/null || true
   sleep 1

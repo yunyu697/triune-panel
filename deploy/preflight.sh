@@ -94,7 +94,7 @@ fi
 # 报 `bind: address already in use` 直接退出，用例被判红——同一提交两次结论不同。
 # 串行跑包只多花一分钟，换来门禁结论可复现；CI 那边保持默认并行。
 TEST_OUT="$(go test ./... -count=1 -p 1 2>&1 || true)"
-if printf '%s\n' "$TEST_OUT" | grep -qE '^(FAIL|--- FAIL)'; then
+if grep -qE '^(FAIL|--- FAIL)' <<<"$TEST_OUT"; then
 	# 只报 FAIL 行等于把原因丢掉：失败时最需要的恰是那句 t.Fatalf 的正文，
 	# 而它藏在几百行输出中间。整份落到文件里，再把每条失败的上下文打出来。
 	UNIT_LOG=/tmp/preflight-unit.log

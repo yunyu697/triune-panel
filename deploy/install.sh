@@ -195,11 +195,13 @@ fi
 # ============================================================
 resolve_latest_tag() {
   # 1) GitHub API（最权威，带 tag_name）
-  local tag
-  tag=$(curl -fsSL --connect-timeout 8 --max-time 20 \
+  local tag json
+  # `curl | grep -m1` 在 pipefail 下是竞态：grep 取到第一处就关管道，curl 吃 SIGPIPE
+  # 退出非零，整条命令替换跟着失败。先把响应落到变量，再对变量做 grep。
+  json=$(curl -fsSL --connect-timeout 8 --max-time 20 \
         -H "Accept: application/vnd.github+json" \
-        "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null \
-        | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/') || true
+        "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null) || true
+  tag=$(grep -m1 '"tag_name"' <<<"$json" | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/') || true
   if [[ -n "$tag" ]]; then printf '%s' "$tag"; return 0; fi
 
   # 2) releases/latest 的 302 Location（API 不可用时的退路）
@@ -226,8 +228,9 @@ resolve_sha256() { # resolve_sha256 <tag> <bin_name> [release_json]
           "https://api.github.com/repos/$REPO/releases/tags/$tag" 2>/dev/null) || true
   fi
   if [[ -n "$meta" ]]; then
-    sha=$(printf '%s' "$meta" | tr '{' '\n' | grep -F "\"name\": \"$bin\"" \
-          | grep -m1 '"digest"' | sed -E 's/.*"sha256:([0-9a-f]{64})".*/\1/') || true
+    local rows
+    rows=$(printf '%s' "$meta" | tr '{' '\n' | grep -E "\"name\": ?\"$bin\"") || true
+    sha=$(grep -m1 '"digest"' <<<"$rows" | sed -E 's/.*"sha256:([0-9a-f]{64}).*/\1/') || true
   fi
   if [[ -n "$sha" ]]; then printf '%s' "$sha"; return 0; fi
 
@@ -247,8 +250,9 @@ resolve_sha256() { # resolve_sha256 <tag> <bin_name> [release_json]
 resolve_asset_id() { # resolve_asset_id <bin_name> <release_json>
   local bin="$1" json="${2:-}" id=""
   [[ -n "$json" ]] || return 1
-  id=$(printf '%s' "$json" | tr '{' '\n' | grep -F "\"name\": \"$bin\"" \
-      | grep -m1 '"id"' | sed -E 's/.*"id": *([0-9]+).*/\1/') || true
+  local rows
+  rows=$(printf '%s' "$json" | tr '{' '\n' | grep -E "\"name\": ?\"$bin\"") || true
+  id=$(grep -m1 '"id"' <<<"$rows" | sed -E 's/.*"id": *([0-9]+).*/\1/') || true
   [[ "$id" =~ ^[0-9]+$ ]] || return 1
   printf '%s' "$id"
 }
@@ -515,7 +519,7 @@ if command -v systemctl >/dev/null 2>&1 && [[ -d /run/systemd/system ]]; then
 fi
 
 UNIT_EXISTS=0
-if [[ "$HAVE_SYSTEMD" -eq 1 ]] && systemctl list-unit-files 2>/dev/null | grep -q "^$SERVICE"; then
+if [[ "$HAVE_SYSTEMD" -eq 1 ]] && grep -q "^$SERVICE" < <(systemctl list-unit-files 2>/dev/null); then
   UNIT_EXISTS=1
 fi
 
@@ -1387,8 +1391,8 @@ ensure_port_open() {
   echo "→ 检查防火墙对端口 $port/tcp 的放行状态"
   # 1) ufw
   if command -v ufw >/dev/null 2>&1; then
-    if $SUDO ufw status 2>/dev/null | grep -qi "status: active"; then
-      if $SUDO ufw status 2>/dev/null | grep -q "$port/tcp"; then
+    if grep -qi "status: active" < <($SUDO ufw status 2>/dev/null); then
+      if grep -q "$port/tcp" < <($SUDO ufw status 2>/dev/null); then
         echo "  ✔ ufw 已放行 $port/tcp"
       else
         if $SUDO ufw allow "$port/tcp" >/dev/null 2>&1; then
@@ -1404,7 +1408,7 @@ ensure_port_open() {
   fi
   # 2) firewalld
   if command -v firewall-cmd >/dev/null 2>&1 && $SUDO firewall-cmd --state >/dev/null 2>&1; then
-    if $SUDO firewall-cmd --query-port="$port/tcp" 2>/dev/null | grep -q yes; then
+    if grep -q yes < <($SUDO firewall-cmd --query-port="$port/tcp" 2>/dev/null); then
       echo "  ✔ firewalld 已放行 $port/tcp"
     else
       if $SUDO firewall-cmd --permanent --add-port="$port/tcp" >/dev/null 2>&1 \
@@ -1419,7 +1423,7 @@ ensure_port_open() {
   fi
   # 3) iptables（仅默认策略为 DROP/REJECT 时才需要放行）
   if command -v iptables >/dev/null 2>&1; then
-    if $SUDO iptables -S INPUT 2>/dev/null | grep -Eq -- "-P INPUT (DROP|REJECT)"; then
+    if grep -Eq -- "-P INPUT (DROP|REJECT)" < <($SUDO iptables -S INPUT 2>/dev/null); then
       if $SUDO iptables -C INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null; then
         echo "  ✔ iptables 已放行 $port/tcp"
       elif $SUDO iptables -I INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null; then

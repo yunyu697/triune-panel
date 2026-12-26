@@ -91,11 +91,11 @@ jobs:
       - name: shellcheck
         run: |
           # SC2206：ver_lt 里故意用 IFS=. 做数组拆分，属预期用法
-          # SC2337：pipefail 下 grep -q/-m 的竞态提示，install.sh 等历史脚本里 15 处，
-          #         属既有写法，单开批次收（计划页 T30 挂着），不在这一批里扩散改动
           # 用 glob 而不是逐条点名：新增脚本时逐条点名的那份清单一定会漏，
           # 漏掉的脚本照样绿，只是从来没被检查过。
-          shellcheck -S warning -e SC2206 -e SC2337 \
+          # 不排除任何规则：SC2337（pipefail 下 grep -q/-m 的竞态）已在 T30 收干净，
+          # 新写法一律用 herestring 或 < <(cmd)，别再长回来。
+          shellcheck -S warning -e SC2206 \
             deploy/*.sh deploy/tests/*.sh
 
       - name: 中文标点紧跟变量（$VAR，）

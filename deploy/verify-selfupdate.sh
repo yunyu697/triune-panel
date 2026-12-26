@@ -82,7 +82,7 @@ VER=""
 for _ in $(seq 1 80); do
   sleep 0.5
   V="$(curl -s --noproxy '*' --max-time 2 "$BASE/api/public/info" 2>/dev/null)"
-  if printf '%s' "$V" | grep -q 'v9\.9\.9-fake'; then VER="$V"; break; fi
+  if grep -q 'v9\.9\.9-fake' <<<"$V"; then VER="$V"; break; fi
 done
 ck "重启后跑的是新版本" '{"version":"v9.9.9-fake"}' "$VER"
 ck "旧 token 已失效（重启确实清了会话表）" 401 "$(code -H "Authorization: Bearer $TOK" "$BASE/api/me")"
@@ -116,7 +116,7 @@ VER2=""
 for _ in $(seq 1 80); do
   sleep 0.5
   V="$(curl -s --noproxy '*' --max-time 2 "$BASE/api/public/info" 2>/dev/null)"
-  if printf '%s' "$V" | grep -q 'v0\.0\.1-under-test'; then VER2="$V"; break; fi
+  if grep -q 'v0\.0\.1-under-test' <<<"$V"; then VER2="$V"; break; fi
 done
 ck "回滚后跑的是备份版本" '{"version":"v0.0.1-under-test"}' "$VER2"
 ck "回滚同样清了会话表" 401 "$(code -H "Authorization: Bearer $NEWTOK" "$BASE/api/me")"

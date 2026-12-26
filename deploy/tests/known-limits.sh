@@ -24,8 +24,8 @@ cat >"$TMP/a.md" <<'EOF'
 | KL-01 | 条目一 | 影响一 | 未验证 | 方式一 | v1 |
 | KL-02 | 条目二 | 影响二 | 已验证 | 方式二 | v1 |
 EOF
-if out="$(run "$TMP/a.md")" && printf '%s\n' "$out" | grep -q '^ROWS	2$'; then
-	if printf '%s\n' "$out" | grep -q '^UNVERIFIED	KL-01'; then
+if out="$(run "$TMP/a.md")" && grep -q '^ROWS	2$' <<<"$out"; then
+	if grep -q '^UNVERIFIED	KL-01' <<<"$out"; then
 		ok "A 全合法：退出 0、解析到 2 条、列出未验证项"
 	else
 		ng "A 未验证项没被列出"
@@ -43,7 +43,7 @@ EOF
 if out="$(run "$TMP/b.md")"; then
 	ng "B 未决条目没有阻断"
 else
-	if printf '%s\n' "$out" | grep -q '^UNRESOLVED	KL-01'; then
+	if grep -q '^UNRESOLVED	KL-01' <<<"$out"; then
 		ok "B 未决条目阻断且指出是哪一条"
 	else
 		ng "B 阻断了但没说清是哪一条"

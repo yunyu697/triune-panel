@@ -44,7 +44,11 @@ TAG_CALLS=0
 printf 'REAL-BINARY-BYTES' > "$TMP/good.bin"
 printf 'BROKEN-BYTES' > "$TMP/bad.bin"
 SHA="$(file_sha256 "$TMP/good.bin")"
-JSON="$(printf '{"assets": [{"url": "x", "id": 123456, "name": "%s", "digest": "sha256:%s"}]}' "$BIN" "$SHA")"
+# 桩 JSON 的字段间距跟 GitHub API 一致（`"name": "..."`，带一个空格）。
+# 已知局限：真实 asset 对象里还有 uploader 嵌套对象，脚本按 `{` 切行会把
+# name 与 digest 切到两段，真机上取不到 digest、只能落到 sha256sums.txt 退路
+# （退路本身可用）。这一点没修，见计划页 T33；桩保持平铺结构，是为不假装它已覆盖。
+JSON="$(printf '{"assets":[{"url":"x","id":123456,"name":"%s","digest":"sha256:%s"}]}' "$BIN" "$SHA")"
 PUBLIC_URL="https://github.com/${REPO}/releases/download/v1.0.0/${BIN}"
 API_URL="https://api.github.com/repos/${REPO}/releases/assets/123456"
 
@@ -106,6 +110,9 @@ run_dl() { if dl "$@" >/dev/null 2>&1; then RC=0; else RC=1; fi; }
 # 1) 一次 JSON 同时解析出 digest 与 asset id；缺 id 时不能瞎兜底。
 ck "从 Release JSON 取 sha256" "$SHA" "$(resolve_sha256 v1.0.0 "$BIN" "$JSON")"
 ck "从同一份 JSON 取 asset id" "123456" "$(resolve_asset_id "$BIN" "$JSON")"
+JSON_SPACED="$(printf '{"assets": [{"url": "x", "id": 654321, "name": "%s", "digest": "sha256:%s"}]}' "$BIN" "$SHA")"
+ck "带空格的 JSON 也认（历史写法不回归）" "654321" "$(resolve_asset_id "$BIN" "$JSON_SPACED")"
+ck "带空格的 JSON 也能取 sha256" "$SHA" "$(resolve_sha256 v1.0.0 "$BIN" "$JSON_SPACED")"
 ck "无 id 时 resolve_asset_id 失败" "1" "$(run resolve_asset_id "$BIN" '{"assets": []}')"
 # 2) 调用方传了第三参数（哪怕是空串）就不该再打一次 tags API。
 ck "空元数据走 sha256sums 退路" "$SHA" "$(resolve_sha256 v1.0.0 "$BIN" "")"
