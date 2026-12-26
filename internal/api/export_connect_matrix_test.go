@@ -14,6 +14,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"triune/internal/kernels"
 
 	"triune/internal/certmgr"
 	"triune/internal/core"
@@ -129,6 +130,12 @@ func TestExportConnectMatrix(t *testing.T) {
 			skips = append(skips, name+"  ← 本机无公网直连")
 			continue
 		}
+		if errors.Is(err, errKernelMissing) {
+			// 缺内核是「没测到」，不是「测了不通」：前者进未覆盖，后者才是失败。
+			skip++
+			skips = append(skips, name+"  ← "+err.Error())
+			continue
+		}
 		if err != nil {
 			fail++
 			fails = append(fails, name+"  ← "+err.Error())
@@ -173,7 +180,7 @@ func runConnCell(t *testing.T, bin string, c connCell, certPath, keyPath string)
 	if c.clientCore == "xray" {
 		cliBin = os.Getenv("TRINE_XRAY_BIN")
 		if cliBin == "" {
-			return fmt.Errorf("未设置 TRINE_XRAY_BIN，无法起 xray 客户端")
+			return fmt.Errorf("%w：缺 TRINE_XRAY_BIN，无法起 xray 客户端", errKernelMissing)
 		}
 		raw, err = json.Marshal(xrayClientConfig(n, socksPort))
 		if err != nil {
@@ -197,7 +204,7 @@ func runConnCell(t *testing.T, bin string, c connCell, certPath, keyPath string)
 	if c.core == "mihomo" {
 		srvBin = os.Getenv("TRINE_MIHOMO_BIN")
 		if srvBin == "" {
-			return fmt.Errorf("未设置 TRINE_MIHOMO_BIN，无法起 mihomo 服务端")
+			return fmt.Errorf("%w：缺 TRINE_MIHOMO_BIN，无法起 mihomo 服务端", errKernelMissing)
 		}
 	}
 	if c.tls == "reality" && !realityEgressReady() {
@@ -206,7 +213,7 @@ func runConnCell(t *testing.T, bin string, c connCell, certPath, keyPath string)
 	if c.core == "xray" {
 		srvBin = os.Getenv("TRINE_XRAY_BIN")
 		if srvBin == "" {
-			return fmt.Errorf("未设置 TRINE_XRAY_BIN，无法起 xray 服务端")
+			return fmt.Errorf("%w：缺 TRINE_XRAY_BIN，无法起 xray 服务端", errKernelMissing)
 		}
 	}
 	want := dialExpect{}
@@ -294,11 +301,7 @@ func realityPrivateKeyFor(t *testing.T) string {
 
 func singboxBin(t *testing.T) string {
 	t.Helper()
-	bin := envBin("TRINE_SINGBOX_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_SINGBOX_BIN，跳过真连接校验")
-	}
-	return bin
+	return kernels.Bin(t, "TRINE_SINGBOX_BIN")
 }
 
 func ensureSelfSigned(t *testing.T) (certPath, keyPath string) {
@@ -321,6 +324,10 @@ func dialThroughJSON(t *testing.T, bin string, srvCfg []byte, cliCfg map[string]
 
 // xrayTargetAddr 是 xray 族用的公网目标字面 IP（freedom 不允许私网/回环）。
 const xrayTargetAddr = "1.1.1.1"
+
+// errKernelMissing 表示这一格缺内核、根本没跑起来。它与「跑起来但连不通」必须分开：
+// 前者算未覆盖，后者才算失败，否则缺一个 xray 会把整张矩阵判红、把真缺陷一起淹掉。
+var errKernelMissing = errors.New("缺内核，未覆盖")
 
 var errNoEgress = errors.New("本机没有公网直连，这一格测不了（不是产品缺陷）")
 

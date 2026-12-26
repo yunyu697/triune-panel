@@ -21,6 +21,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"triune/internal/kernels"
 
 	"triune/internal/certmgr"
 	"triune/internal/core"
@@ -41,10 +42,7 @@ import (
 // 同一个导出函数、同一条凭据装配路径，任何一个分支漏字段都长成同一个样子——
 // 配置看着齐全，客户端连不上，日志里没有一句人话。
 func TestExportedNodesConnect(t *testing.T) {
-	bin := os.Getenv("TRINE_SINGBOX_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_SINGBOX_BIN，跳过真连接校验")
-	}
+	bin := kernels.Bin(t, "TRINE_SINGBOX_BIN")
 	certDir := filepath.Join(t.TempDir(), "certs")
 	if _, err := certmgr.GenerateSelfSigned(certDir, []string{"hy2.local"}, 3650, false); err != nil {
 		t.Fatalf("生成自签证书失败: %v", err)

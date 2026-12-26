@@ -19,7 +19,7 @@ trap 'rm -rf "$TMP"' EXIT
 python3 - "$INSTALL" "$TMP/funcs.sh" <<'PY'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read().splitlines(keepends=True)
-names = ["resolve_sha256", "resolve_asset_id", "file_sha256", "dl_verify_sha", "dl"]
+names = ["asset_field", "resolve_sha256", "resolve_asset_id", "file_sha256", "dl_verify_sha", "dl"]
 out = []
 for name in names:
     start = next(i for i, l in enumerate(src) if l.startswith(name + "()"))
@@ -44,11 +44,34 @@ TAG_CALLS=0
 printf 'REAL-BINARY-BYTES' > "$TMP/good.bin"
 printf 'BROKEN-BYTES' > "$TMP/bad.bin"
 SHA="$(file_sha256 "$TMP/good.bin")"
-# 桩 JSON 的字段间距跟 GitHub API 一致（`"name": "..."`，带一个空格）。
-# 已知局限：真实 asset 对象里还有 uploader 嵌套对象，脚本按 `{` 切行会把
-# name 与 digest 切到两段，真机上取不到 digest、只能落到 sha256sums.txt 退路
-# （退路本身可用）。这一点没修，见计划页 T33；桩保持平铺结构，是为不假装它已覆盖。
-JSON="$(printf '{"assets":[{"url":"x","id":123456,"name":"%s","digest":"sha256:%s"}]}' "$BIN" "$SHA")"
+# 桩 JSON 照抄 GitHub API 的真实形状：多行 pretty、字段带空格，而且每个 asset 里
+# 还嵌着 uploader 对象。这三件事缺一不可——旧桩是「单行、无空格、平铺」，正好把
+# 「按 `{` 切段会把 name 与 digest 切开」这个真缺陷盖住，于是测试绿、真机永远取不到
+# digest（见台账 DT-2416）。桩下方有条断言专门钉它，防止哪天又被简化回去。
+JSON="$(cat <<EOF
+{
+  "tag_name": "v1.0.0",
+  "assets": [
+    {
+      "url": "https://api.github.com/repos/${REPO}/releases/assets/123456",
+      "id": 123456,
+      "node_id": "RA_kwDOtest",
+      "name": "${BIN}",
+      "label": "",
+      "uploader": {
+        "login": "github-actions[bot]",
+        "id": 41898282,
+        "type": "Bot"
+      },
+      "content_type": "application/octet-stream",
+      "state": "uploaded",
+      "size": 20,
+      "digest": "sha256:${SHA}"
+    }
+  ]
+}
+EOF
+)"
 PUBLIC_URL="https://github.com/${REPO}/releases/download/v1.0.0/${BIN}"
 API_URL="https://api.github.com/repos/${REPO}/releases/assets/123456"
 
@@ -110,9 +133,13 @@ run_dl() { if dl "$@" >/dev/null 2>&1; then RC=0; else RC=1; fi; }
 # 1) 一次 JSON 同时解析出 digest 与 asset id；缺 id 时不能瞎兜底。
 ck "从 Release JSON 取 sha256" "$SHA" "$(resolve_sha256 v1.0.0 "$BIN" "$JSON")"
 ck "从同一份 JSON 取 asset id" "123456" "$(resolve_asset_id "$BIN" "$JSON")"
-JSON_SPACED="$(printf '{"assets": [{"url": "x", "id": 654321, "name": "%s", "digest": "sha256:%s"}]}' "$BIN" "$SHA")"
-ck "带空格的 JSON 也认（历史写法不回归）" "654321" "$(resolve_asset_id "$BIN" "$JSON_SPACED")"
-ck "带空格的 JSON 也能取 sha256" "$SHA" "$(resolve_sha256 v1.0.0 "$BIN" "$JSON_SPACED")"
+# 桩自身也要立判据：一旦有人把它简化成平铺单行，这条先红。
+ck "桩保持真实嵌套（asset 里有 uploader）" "yes" "$([[ "$JSON" == *'"uploader"'* ]] && printf yes || printf no)"
+ck "桩是多行 pretty（不是压成一行）" "yes" "$([[ $(printf '%s' "$JSON" | wc -l) -gt 5 ]] && printf yes || printf no)"
+# 紧凑单行同样要能解析：真实环境里 curl 出来的形态取决于 API 版本，不该挑格式。
+JSON_COMPACT="$(printf '{"assets":[{"id":654321,"name":"%s","uploader":{"login":"x"},"digest":"sha256:%s"}]}' "$BIN" "$SHA")"
+ck "紧凑单行也取得 id" "654321" "$(resolve_asset_id "$BIN" "$JSON_COMPACT")"
+ck "紧凑单行也取得 sha256" "$SHA" "$(resolve_sha256 v1.0.0 "$BIN" "$JSON_COMPACT")"
 ck "无 id 时 resolve_asset_id 失败" "1" "$(run resolve_asset_id "$BIN" '{"assets": []}')"
 # 2) 调用方传了第三参数（哪怕是空串）就不该再打一次 tags API。
 ck "空元数据走 sha256sums 退路" "$SHA" "$(resolve_sha256 v1.0.0 "$BIN" "")"

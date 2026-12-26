@@ -15,6 +15,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"triune/internal/kernels"
 
 	"gopkg.in/yaml.v3"
 )
@@ -24,10 +25,7 @@ import (
 // v2.1.0 的 sing-box detour 事故就是这个盲区的另一面，所以 mihomo 也补一条
 // 真正启动的用例。设 TRINE_MIHOMO_BIN 才跑。
 func TestMihomoClientConfigStarts(t *testing.T) {
-	bin := os.Getenv("TRINE_MIHOMO_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_MIHOMO_BIN，跳过真机启动校验")
-	}
+	bin := kernels.Bin(t, "TRINE_MIHOMO_BIN")
 	warns := []string{}
 	g := genMihomo("client", testNodes(), nil, nil, &warns, genOpts{})
 
@@ -73,10 +71,7 @@ func TestMihomoClientConfigStarts(t *testing.T) {
 // 是静默忽略的。键名本身的正确性只能靠生成器断言
 // （genconfig_hardening_test.go 的 TestMihomoSnifferCoversQUIC）。
 func TestMihomoRouterConfigPassesCheck(t *testing.T) {
-	bin := os.Getenv("TRINE_MIHOMO_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_MIHOMO_BIN，跳过真机校验")
-	}
+	bin := kernels.Bin(t, "TRINE_MIHOMO_BIN")
 	warns := []string{}
 	g := genMihomo("main-router", testNodes(), nil, nil, &warns, genOpts{})
 	// 端口换掉：本机 7890 / 9090 很可能被用户自己的实例占着。
@@ -109,10 +104,7 @@ func TestMihomoRouterConfigPassesCheck(t *testing.T) {
 // 这里走自定义规则通道传同一份清单，不带远程规则集：要证的是「类型合法」，
 // 不是「镜像拉得下来」（后者归 livecheck 与门禁管，别让本用例依赖网络）。
 func TestMihomoRouterAcceptsBlockExemptRules(t *testing.T) {
-	bin := os.Getenv("TRINE_MIHOMO_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_MIHOMO_BIN，跳过真机校验")
-	}
+	bin := kernels.Bin(t, "TRINE_MIHOMO_BIN")
 	warns := []string{}
 	g := genMihomo("main-router", testNodes(), nil, blockExemptRules, &warns, genOpts{})
 	g.doc["mixed-port"] = freeTCPPort(t)
@@ -229,10 +221,7 @@ func socks5Dial(t *testing.T, proxyAddr, target string, kernLog *bytes.Buffer) n
 // 不能从 ClientHello 里读出域名。只断言配置里写了 "1-65535" 是不够的——
 // 那是「我写了」，不是「它认了」。
 func TestMihomoSniffsDomainOnNonStandardPort(t *testing.T) {
-	bin := os.Getenv("TRINE_MIHOMO_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_MIHOMO_BIN，跳过真机嗅探校验")
-	}
+	bin := kernels.Bin(t, "TRINE_MIHOMO_BIN")
 
 	// 真 TLS 服务，端口由系统随机分配——必然不在 443/8443/5223 之列。
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))

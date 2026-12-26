@@ -12,6 +12,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"triune/internal/kernels"
 )
 
 // 「detour 指向一个空 direct 出站」是 sing-box 1.12 起会直接拒绝启动的配置，
@@ -133,10 +134,7 @@ func TestNoDetourToPlainDirect(t *testing.T) {
 // 上一条用例发现的缺陷，`sing-box check` 是绿的，只有 run 才会 FATAL。
 // 设 TRINE_SINGBOX_BIN 就跑，与 TestMomoConfigPassesRealSingboxCheck 同约定。
 func TestSingboxClientConfigStarts(t *testing.T) {
-	bin := os.Getenv("TRINE_SINGBOX_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_SINGBOX_BIN，跳过真机启动校验")
-	}
+	bin := kernels.Bin(t, "TRINE_SINGBOX_BIN")
 	// 生成版本可覆盖：1.11 与 1.12+ 的 DNS 段格式不同，同一份 JSON 不能跨版本
 	// 跑。设 TRINE_SINGBOX_VER=1.11 就能用同一套「真启动」用例验旧版，
 	// 否则「1.11 也支持」永远只是推断（route action 的字段增删只有内核说了算）。
@@ -226,10 +224,7 @@ func freeTCPPort(t *testing.T) int {
 // 但「字段存在」不等于「这个位置接受它」——route rule 拒收未知键时是
 // FATAL start service，而 check 是绿的。所以真启动一次。
 func TestSingboxClientStartsWithBlockExemptRules(t *testing.T) {
-	bin := os.Getenv("TRINE_SINGBOX_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_SINGBOX_BIN，跳过真机启动校验")
-	}
+	bin := kernels.Bin(t, "TRINE_SINGBOX_BIN")
 	v, err := parseSBVersion(os.Getenv("TRINE_SINGBOX_VER"))
 	if err != nil {
 		t.Fatal(err)

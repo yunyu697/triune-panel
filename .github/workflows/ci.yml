@@ -40,7 +40,21 @@ jobs:
       - name: go vet
         run: go vet ./...
 
+      # 单测里有相当一部分是「把配置喂给真内核跑一次」：面板导出的东西能不能被吃下，
+      # 只有真二进制说了算。以前这一步不设 TRINE_*_BIN，那些校验全部静默 SKIP——
+      # 看着 19 个包全绿，其实一条真内核校验都没跑（台账 DT-2385 同族）。
+      # 现在先把内核取下来，再用 TRINE_REQUIRE_KERNEL=1 声明「有内核就不许跳过」。
+      - name: 测试用内核（真机启动校验要用）
+        run: |
+          set -euo pipefail
+          deploy/fetch-test-kernels.sh .e2e/bin
+          deploy/fetch-test-kernels.sh --check .e2e/bin
+
       - name: go test
+        env:
+          TRINE_SINGBOX_BIN: ${{ github.workspace }}/.e2e/bin/sing-box
+          TRINE_MIHOMO_BIN: ${{ github.workspace }}/.e2e/bin/mihomo
+          TRINE_REQUIRE_KERNEL: "1"
         run: go test ./... -count=1
 
       - name: 四平台交叉编译（发布用的就是这四份）

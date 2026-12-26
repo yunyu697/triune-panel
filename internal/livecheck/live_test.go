@@ -28,6 +28,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"triune/internal/kernels"
 
 	"triune/internal/core"
 	"triune/internal/core/singbox"
@@ -53,10 +54,7 @@ func client(name, cred string) *model.Client {
 }
 
 func TestXrayRendersValidConfig(t *testing.T) {
-	bin := os.Getenv("TRINE_XRAY_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_XRAY_BIN，跳过真机校验")
-	}
+	bin := kernels.Optional(t, "TRINE_XRAY_BIN")
 	ensureTLSCert(t)
 	wgKey, wgPub := wgKeypair(t)
 	tls := `{"server_name":"example.com","certificate_path":"` + testCert + `","key_path":"` + testKey + `","alpn":"h2,http/1.1"}`
@@ -162,10 +160,7 @@ func TestXrayRendersValidConfig(t *testing.T) {
 }
 
 func TestSingboxRendersValidConfig(t *testing.T) {
-	bin := os.Getenv("TRINE_SINGBOX_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_SINGBOX_BIN，跳过真机校验")
-	}
+	bin := kernels.Bin(t, "TRINE_SINGBOX_BIN")
 	ensureTLSCert(t)
 	tlsSettings := `{"server_name":"example.com","certificate_path":"` + testCert + `","key_path":"` + testKey + `"`
 
@@ -242,10 +237,7 @@ func TestSingboxRendersValidConfig(t *testing.T) {
 // 完全不在门禁视野里——v2.1.0 的 DNS detour 事故就是这个形状。
 // 这里用真内核 run + 判活补上，覆盖四类最容易在启动阶段炸的配置。
 func TestSingboxServerConfigStarts(t *testing.T) {
-	bin := os.Getenv("TRINE_SINGBOX_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_SINGBOX_BIN，跳过真机启动校验")
-	}
+	bin := kernels.Bin(t, "TRINE_SINGBOX_BIN")
 	ensureTLSCert(t)
 	tlsOpt := `{"server_name":"example.com","certificate_path":"` + testCert + `","key_path":"` + testKey + `"`
 
@@ -420,10 +412,7 @@ func convertedGlobal(t *testing.T) core.RenderOpts {
 // 设 TRINE_XRAY_BIN 才跑；用例选能独立启动的两种：无证书的 socks、
 // 带 TLS 的 reality（证书由 testCert/testKey 提供）。
 func TestXrayConfigStarts(t *testing.T) {
-	bin := os.Getenv("TRINE_XRAY_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_XRAY_BIN，跳过真机启动校验")
-	}
+	bin := kernels.Optional(t, "TRINE_XRAY_BIN")
 	ensureTLSCert(t)
 	tls := `{"server_name":"example.com","certificate_path":"` + testCert + `","key_path":"` + testKey + `","alpn":"h2,http/1.1"}`
 

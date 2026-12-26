@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"triune/internal/kernels"
 )
 
 // momoDoc 把生成的 JSON 结构拿出来，供下面的用例按字段断言。
@@ -287,10 +288,7 @@ func TestExportConfigMomoGuards(t *testing.T) {
 // 单测只能证明字段放对了位置。这一条用真内核 `sing-box check` 收口：
 // 设 TRINE_SINGBOX_BIN 就跑，CI 没有内核时跳过（与 internal/livecheck 同约定）。
 func TestMomoConfigPassesRealSingboxCheck(t *testing.T) {
-	bin := os.Getenv("TRINE_SINGBOX_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_SINGBOX_BIN，跳过真机校验")
-	}
+	bin := kernels.Bin(t, "TRINE_SINGBOX_BIN")
 	warns := []string{}
 	v, _ := parseSBVersion("1.14")
 	g := genMomo(v, testNodes(), nil, nil, &warns, genOpts{})

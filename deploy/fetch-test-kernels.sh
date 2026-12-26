@@ -17,7 +17,7 @@
 set -euo pipefail
 
 MIHOMO_TAG="v1.19.33"
-SINGBOX_TAG="v1.12.9"
+SINGBOX_TAG="v1.14.11"
 
 DEST="${1:-.e2e/bin}"
 CHECK_ONLY=0

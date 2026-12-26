@@ -214,6 +214,36 @@ resolve_latest_tag() {
 }
 
 # 读取目标版本对应资产的 sha256（优先 API，其次 sha256sums.txt 资产）
+# 从 /releases/tags/<tag> 的 JSON 里取某个资产的字段。
+# 为什么不再用 grep/sed 切段：真实响应是多行 pretty JSON，而且每个 asset 里还嵌着
+# uploader 对象——按 `{` 切段会把 name 与 digest 切进两段，按行 grep 只能看到半截。
+# 旧写法在真机上永远取不到 digest：每次安装都静默改走 sha256sums.txt，API 侧的
+# 校验与 asset id 兜底形同虚设（离线测试的桩是平铺结构，替生产把这个缺陷盖住了）。
+# 没有 python3 时不猜：返回空，让调用方走 sums 退路——那条路本来就在，且可靠。
+asset_field() { # asset_field <release_json> <bin_name> <sha|id>
+  local json="$1" bin="$2" field="$3"
+  command -v python3 >/dev/null 2>&1 || return 0
+  printf '%s' "$json" | BIN="$bin" FIELD="$field" python3 -c '
+import json, os, sys
+try:
+    rel = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+want = os.environ["BIN"]
+field = os.environ["FIELD"]
+for a in rel.get("assets", []):
+    if a.get("name") != want:
+        continue
+    if field == "sha":
+        d = (a.get("digest") or "").strip()
+        if d.startswith("sha256:"):
+            print(d.split(":", 1)[1])
+    else:
+        print(a.get("id") or "")
+    break
+' 2>/dev/null || true
+}
+
 resolve_sha256() { # resolve_sha256 <tag> <bin_name> [release_json]
   # 第三参数是调用方已经取到的 /releases/tags/<tag> JSON：一次请求同时拿
   # 校验和与 asset id，别为了兜底地址再打一次匿名 API（限额只有 60/h）。
@@ -228,9 +258,7 @@ resolve_sha256() { # resolve_sha256 <tag> <bin_name> [release_json]
           "https://api.github.com/repos/$REPO/releases/tags/$tag" 2>/dev/null) || true
   fi
   if [[ -n "$meta" ]]; then
-    local rows
-    rows=$(printf '%s' "$meta" | tr '{' '\n' | grep -E "\"name\": ?\"$bin\"") || true
-    sha=$(grep -m1 '"digest"' <<<"$rows" | sed -E 's/.*"sha256:([0-9a-f]{64}).*/\1/') || true
+    sha=$(asset_field "$meta" "$bin" sha)
   fi
   if [[ -n "$sha" ]]; then printf '%s' "$sha"; return 0; fi
 
@@ -250,9 +278,7 @@ resolve_sha256() { # resolve_sha256 <tag> <bin_name> [release_json]
 resolve_asset_id() { # resolve_asset_id <bin_name> <release_json>
   local bin="$1" json="${2:-}" id=""
   [[ -n "$json" ]] || return 1
-  local rows
-  rows=$(printf '%s' "$json" | tr '{' '\n' | grep -E "\"name\": ?\"$bin\"") || true
-  id=$(grep -m1 '"id"' <<<"$rows" | sed -E 's/.*"id": *([0-9]+).*/\1/') || true
+  id=$(asset_field "$json" "$bin" id)
   [[ "$id" =~ ^[0-9]+$ ]] || return 1
   printf '%s' "$id"
 }

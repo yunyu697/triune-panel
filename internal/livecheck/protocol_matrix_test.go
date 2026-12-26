@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"fmt"
 	"net"
-	"os"
 	"os/exec"
 	"testing"
 	"time"
+	"triune/internal/kernels"
 
 	"triune/internal/core"
 	"triune/internal/core/singbox"
@@ -89,18 +89,12 @@ func xrayMatrix(t *testing.T) []matrixCase {
 }
 
 func TestSingboxProtocolMatrixStarts(t *testing.T) {
-	bin := os.Getenv("TRINE_SINGBOX_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_SINGBOX_BIN，跳过真机启动校验")
-	}
+	bin := kernels.Bin(t, "TRINE_SINGBOX_BIN")
 	runMatrix(t, bin, &singbox.SingBox{}, singboxMatrix(t))
 }
 
 func TestXrayProtocolMatrixStarts(t *testing.T) {
-	bin := os.Getenv("TRINE_XRAY_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_XRAY_BIN，跳过真机启动校验")
-	}
+	bin := kernels.Optional(t, "TRINE_XRAY_BIN")
 	runMatrix(t, bin, &xray.Xray{}, xrayMatrix(t))
 }
 

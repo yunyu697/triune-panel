@@ -15,6 +15,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"triune/internal/kernels"
 
 	"triune/internal/store"
 
@@ -370,10 +371,7 @@ func TestLANResolverSystemShape(t *testing.T) {
 // 只看文件的话，nameserver-policy 拼错一个键名也照样是绿的——mihomo 对未知键
 // 静默忽略，产物每一行都合法。
 func TestMihomoUsesLANResolverPolicy(t *testing.T) {
-	bin := os.Getenv("TRINE_MIHOMO_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_MIHOMO_BIN，跳过真机 DNS 校验")
-	}
+	bin := kernels.Bin(t, "TRINE_MIHOMO_BIN")
 	dnsAddr, stopDNS := startTestDNS(t, "10.9.9.9")
 	defer stopDNS()
 
@@ -526,10 +524,7 @@ func dnsAAnswer(q []byte, ip net.IP) []byte {
 // detour 事故就是 check 通过、start service 才报 FATAL。用 TRINE_SINGBOX_VER
 // 指定生成版本，就能拿同一套用例验旧版。
 func TestSingboxClientConfigStartsWithLANResolver(t *testing.T) {
-	bin := os.Getenv("TRINE_SINGBOX_BIN")
-	if bin == "" {
-		t.Skip("未设置 TRINE_SINGBOX_BIN，跳过真机启动校验")
-	}
+	bin := kernels.Bin(t, "TRINE_SINGBOX_BIN")
 	v, err := parseSBVersion(os.Getenv("TRINE_SINGBOX_VER"))
 	if err != nil {
 		t.Fatal(err)
