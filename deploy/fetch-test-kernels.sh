@@ -126,9 +126,17 @@ fetch() { # fetch <repo> <tag> <资产名> <落地名> <gz|tar>
 		cp "$tmp"/*/"${name}" "$tmp/bin"
 		;;
 	zip)
-		# xray 发的是平铺 zip，里面就一个可执行文件，没有目录层
+		# xray 发的是平铺 zip：可执行文件 + 两份 geodata，没有目录层。
+		# geodata 不能漏：用例里有 geoip:private / geosite:cn 两类规则，
+		# 少了它们 xray 报「failed to open geoip.dat」直接起不来——只取二进制的话，
+		# 本地因为目录里早有旧 dat 而全绿，CI 上必红。
 		unzip -q -o "$tmp/pkg" -d "$tmp/z"
 		cp "$tmp/z/${name}" "$tmp/bin"
+		for g in geoip.dat geosite.dat; do
+			if [[ -f "$tmp/z/$g" ]]; then
+				install -m 0644 "$tmp/z/$g" "${DEST}/${g}"
+			fi
+		done
 		;;
 	esac
 	install -m 0755 "$tmp/bin" "${DEST}/${name}"
@@ -149,10 +157,23 @@ verify() { # verify <落地名> <版本参数> <期望版本串>
 	echo "  ✓ ${name}：${out}"
 }
 
+need_geodata() { # xray 用例里的 geoip:private / geosite:cn 要靠这两份文件
+	local g miss=()
+	for g in geoip.dat geosite.dat; do
+		[[ -f "${DEST}/${g}" ]] || miss+=("$g")
+	done
+	if [[ ${#miss[@]} -gt 0 ]]; then
+		echo "✘ 缺 ${DEST}/${miss[*]}：xray 起来会报 failed to open，重跑一次本脚本即可取到" >&2
+		return 1
+	fi
+	echo "  ✓ geodata：geoip.dat、geosite.dat 在位"
+}
+
 if [[ "$CHECK_ONLY" == "1" ]]; then
 	verify mihomo -v "${MIHOMO_TAG#v}"
 	verify sing-box version "${SINGBOX_VER}"
 	verify xray version "${XRAY_TAG#v}"
+	need_geodata
 	exit 0
 fi
 
@@ -165,4 +186,5 @@ verify sing-box version "${SINGBOX_VER}"
 # 订阅链路里有三处用例只在 xray 在位时才真跑，长期缺它就是长期没人验那三种协议。
 fetch XTLS/Xray-core "$XRAY_TAG" "$XRAY_ASSET" xray zip
 verify xray version "${XRAY_TAG#v}"
+need_geodata
 echo "✓ 测试内核就位：${DEST}/mihomo、${DEST}/sing-box、${DEST}/xray"
