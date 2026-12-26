@@ -10,7 +10,8 @@
  *   S1 订阅列写的是 `host/sub/<令牌前 8 位>…`，href 与 title 同源且不带查询参数
  *   S2 「复制」拿到的剪贴板是 clash 格式地址：同主机 + `?target=clash`
  *   S3 三种格式真拉：通用=base64 链接列表、clash=YAML、singbox=JSON，节点名都在
- *   S4 产物喂真内核：mihomo -t 通过、sing-box check 通过（内核缺失记 SKIP，不算绿）
+ *   S4 产物喂真内核：mihomo -t 通过、sing-box check 通过。内核缺失默认记 SKIP；
+ *      设 TRINE_REQUIRE_KERNEL=1 时改记 FAIL —— 流水线里声明「有内核」就不能再退成跳过。
  *   S5 二维码内容等于订阅地址，画布 264×264，暗点占比落在 0.20–0.75 且弹层已打开
  *   S6 公开地址为空/回环时表上方出现整表提示与出口；填对外地址后提示消失、前缀换掉
  *   S7 390 档同口径：链接文本一致、可点、宽高非 0、不越出视口右边界
@@ -34,8 +35,11 @@ const IN_NAME = "sub-link-01";
 const IN_PORT = 24561;
 const USER = "sublink-u";
 const PUB_HOST = "sub-link.example.com";
-const MIHOMO = process.env.TRINE_MIHOMO_BIN || "/tmp/tsb/mihomo";
-const SINGBOX = process.env.TRINE_SINGBOX_BIN || "/tmp/tsb/sing-box";
+const MIHOMO = process.env.TRINE_MIHOMO_BIN || path.join(__dirname, "bin", "mihomo");
+const SINGBOX = process.env.TRINE_SINGBOX_BIN || path.join(__dirname, "bin", "sing-box");
+/* 本机没放内核时这两项只能是 SKIP；但流水线既然专门去取了内核，就不许再默默跳过——
+   一份长期 SKIP 的判据等于没有（上一版就是这么放过一整环的）。 */
+const REQUIRE_KERNEL = process.env.TRINE_REQUIRE_KERNEL === "1";
 
 const rows = [];
 const add = (id, ok, detail, skipped = false) => rows.push({ id, ok, detail, skipped });
@@ -216,14 +220,16 @@ const pickInRow = (arg) => {
   // S4 喂真内核
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sub-link-"));
   const tryCore = (bin, args) => {
-    if (!fs.existsSync(bin)) return { skipped: true, detail: `缺内核 ${bin}` };
+    if (!fs.existsSync(bin)) {
+      return { skipped: !REQUIRE_KERNEL, detail: `缺内核 ${bin}` + (REQUIRE_KERNEL ? "（声明要求内核，不许跳过）" : "") };
+    }
     try { execFileSync(bin, args, { stdio: "pipe", timeout: 60000 }); return { ok: true, detail: "通过" }; }
     catch (e) { return { ok: false, detail: String(e.stderr || e.message).slice(0, 300) }; }
   };
   fs.writeFileSync(path.join(tmp, "clash.yaml"), gC.body);
   const mh = tryCore(MIHOMO, ["-t", "-d", tmp, "-f", path.join(tmp, "clash.yaml")]);
   if (mh.ok) add("S4a", true, "mihomo -t 通过");
-  else if (mh.skipped) add("S4a", false, mh.detail, true);
+  else if (mh.skipped) add("S4a", false, mh.detail, !REQUIRE_KERNEL);
   else add("S4a", false, "mihomo -t 失败：" + mh.detail);
   try {
     const o = JSON.parse(gS.body);
@@ -231,7 +237,7 @@ const pickInRow = (arg) => {
     fs.writeFileSync(path.join(tmp, "sb.json"), JSON.stringify(full, null, 2));
     const sb = tryCore(SINGBOX, ["check", "-c", path.join(tmp, "sb.json")]);
     if (sb.ok) add("S4b", true, "sing-box check 通过");
-    else if (sb.skipped) add("S4b", false, sb.detail, true);
+    else if (sb.skipped) add("S4b", false, sb.detail, !REQUIRE_KERNEL);
     else add("S4b", false, "sing-box check 失败：" + sb.detail);
   } catch (e) { add("S4b", false, "sing-box 产物不是合法 JSON"); }
 

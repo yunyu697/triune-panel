@@ -34,12 +34,25 @@ func TestE2ECIWhitelist(t *testing.T) {
 		// 断言完整的 run 行：只搜测试名的话，注释里提一嘴也能蒙混过关。
 		"run: go test ./internal/webui/ -run TestDemoHTMLMatchesIndex -count=1",
 		"node .e2e/first-paint-server.js",
-		"deploy/verify-release.sh",
 	} {
 		if !strings.Contains(ci, s) {
 			t.Errorf("ci.yml 缺少 %q：首屏回归不会按预期在 CI 里执行", s)
 		}
 	}
+	// 发布核验的真实覆盖方式不是「ci.yml 里出现这个文件名」——发版要线上 Release，
+	// CI 里跑不了；原先这条只是 shellcheck 的输入列表里提了它一次，靠字符串凑命中。
+	// 真正的保证是：脚本在仓库里可执行，且离线回归 deploy/tests 有一条专门覆盖它。
+	for _, rel := range []string{"deploy/verify-release.sh", "deploy/tests/verify-release-offline.sh"} {
+		st, err := os.Stat(filepath.Join(root, rel))
+		if err != nil {
+			t.Errorf("%s 不存在：发布核验没有覆盖", rel)
+			continue
+		}
+		if rel == "deploy/verify-release.sh" && st.Mode()&0111 == 0 {
+			t.Errorf("%s 不可执行", rel)
+		}
+	}
+
 	// 离线循环与真后端回归是两个独立 step，各自都要设 bundled；只留一个时
 	// 另一个会去 launch 本机 Chrome，CI 上没有，报错还容易被误读成脚本问题。
 	if n := strings.Count(ci, "E2E_CHANNEL: bundled"); n < 2 {
@@ -62,6 +75,21 @@ func TestE2ECIWhitelist(t *testing.T) {
 		if name != "browser" && !strings.Contains(ci, name) {
 			t.Errorf("%s 在白名单里但 ci.yml 没点名：这份回归永远不会跑", rel)
 		}
+	}
+
+	// 2.5) 订阅链路的配置校验必须真跑内核：既要去取内核，也要在取到之后声明
+	//      「不许跳过」。只取不声明 = 取了也可能被静默 SKIP；只声明不取 = 必红。
+	kernelFetch := strings.Index(ci, "deploy/fetch-test-kernels.sh .e2e/bin")
+	if kernelFetch < 0 {
+		t.Error("ci.yml 没有取测试内核（deploy/fetch-test-kernels.sh）：订阅链的配置校验只剩 SKIP")
+	}
+	requireLine := "TRINE_REQUIRE_KERNEL=1 E2E_TP_BIN=\"$PWD/.e2e/tp-first-paint\" node .e2e/sub-link.js"
+	subLink := strings.Index(ci, requireLine)
+	if subLink < 0 {
+		t.Error("ci.yml 的 sub-link 一行没带 TRINE_REQUIRE_KERNEL=1：缺内核会退成 SKIP 而不报错")
+	}
+	if kernelFetch >= 0 && subLink >= 0 && kernelFetch > subLink {
+		t.Error("取内核排在 sub-link 之后：取证那一步看到的还是空目录")
 	}
 
 	// 3) CI 里有两类离线循环：.e2e 的首屏脚本（逐项点名）与 deploy/tests 的

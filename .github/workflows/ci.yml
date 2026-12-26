@@ -91,10 +91,12 @@ jobs:
       - name: shellcheck
         run: |
           # SC2206：ver_lt 里故意用 IFS=. 做数组拆分，属预期用法
-          shellcheck -S warning -e SC2206 \
-            deploy/install.sh deploy/uninstall.sh deploy/check-version.sh \
-            deploy/release.sh deploy/verify-release.sh deploy/preflight.sh \
-            deploy/tests/*.sh
+          # SC2337：pipefail 下 grep -q/-m 的竞态提示，install.sh 等历史脚本里 15 处，
+          #         属既有写法，单开批次收（计划页 T30 挂着），不在这一批里扩散改动
+          # 用 glob 而不是逐条点名：新增脚本时逐条点名的那份清单一定会漏，
+          # 漏掉的脚本照样绿，只是从来没被检查过。
+          shellcheck -S warning -e SC2206 -e SC2337 \
+            deploy/*.sh deploy/tests/*.sh
 
       - name: 中文标点紧跟变量（$VAR，）
         run: |
@@ -193,6 +195,14 @@ jobs:
           # 任何一条注入后仍然全绿，脚本以失败退出（假绿直接拦在门禁上）。
           node .e2e/geometry.js --mutate=all
 
+      - name: 测试用内核（mihomo / sing-box）
+        run: |
+          set -euo pipefail
+          # 订阅链路要把产物喂给真内核做配置校验；没有内核时那两项只能跳过，
+          # 而跳过的判据不算判据。版本与 sha256 校验都在脚本里。
+          deploy/fetch-test-kernels.sh .e2e/bin
+          deploy/fetch-test-kernels.sh --check .e2e/bin
+
       - name: 真后端首屏回归（/api/status 延迟 / 401 / 网络错误）
         env:
           E2E_CHANNEL: bundled
@@ -207,7 +217,8 @@ jobs:
           E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/block-bt.js
           # 订阅链路：面板上点出来的地址拿去真拉三种格式，产物喂内核做配置检查
           # （CI 没有内核二进制，那两项会明写 SKIP，其余结构断言照跑）
-          E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/sub-link.js --gate
+          # TRINE_REQUIRE_KERNEL=1：上一步取了内核，这里就不许再退成 SKIP
+          TRINE_REQUIRE_KERNEL=1 E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/sub-link.js --gate
           # kit 值门禁：机侧 computed 值 vs design/spec/<skin>.json 登记的官方 kit 值
           E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/kit-values.mjs
           # 控件族：控件装得下内容 / 同行兄弟等高 / 浮层首焦点 / 空表不摆表头 / 分段切换真的换内容（四皮肤 × 亮暗 × 两档）
