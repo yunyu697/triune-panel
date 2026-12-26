@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.7.1 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.7.2 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -1644,16 +1644,13 @@ html[data-skin="ant"] .upd-acts .btn.rb{min-width:57px}
    填上去是一块灰底，跟「我选了这套配色」不是一件事。 */
 html[data-skin="m3"] .scheme:not(.on):hover{transform:none;box-shadow:none;background:var(--m3-surf-2)}
 html[data-skin="m3"] .scheme.on{background:color-mix(in srgb,var(--acc) 12%,var(--card));box-shadow:none}
-/* 缩略图是卡里的一个窗，圆角按卡的 0.7 倍走同一根轴；里面那些假界面色块
-   （p-card / p-btn / p-ln）是示意图形，保持小圆角，不跟轴。 */
-.scheme .prev{display:block;height:40px;border-radius:calc(var(--r-lg) * .7);position:relative;overflow:hidden;border:1px solid rgba(128,128,128,.18)}
-.scheme .prev i{position:absolute;display:block}
-/* 迷你界面：左侧栏 + 卡片 + 强调色按钮，用真实变量画，配色一眼能认出来 */
-.scheme .prev .p-side{left:0;top:0;bottom:0;width:15px;border-right-width:1px;border-right-style:solid}
-.scheme .prev .p-card{left:21px;top:7px;right:7px;height:11px;border-radius:3px;border-width:1px;border-style:solid}
-.scheme .prev .p-ln{left:23px;top:22px;width:22px;height:3px;border-radius:2px}
-.scheme .prev .p-ln2{left:23px;top:28px;width:14px;height:3px;border-radius:2px;opacity:.5}
-.scheme .prev .p-btn{right:7px;bottom:6px;width:13px;height:13px;border-radius:4px}
+/* 方案的色样条（v3.7.2）：一条 6px 的窄条，从左到右是底色 / 卡片色 / 主色 / 辅色。
+   以前这里是 40–64px 的缩略页面，11 个节点画侧栏、顶栏、正文卡、按钮、状态点、图表条
+   ——八套方案的骨架完全相同、只有颜色不同，等于用一张图把五枚色点已经说过的事再说一遍；
+   手机档它把每张卡拉到 120px 高，八套必须滚两屏才看完。色样条只保留并排才读得出的
+   那部分（哪套更暗、主色压在哪），高度从 64 降到 6。 */
+.scheme .bar{display:block;height:6px;border-radius:3px;overflow:hidden;
+  border:1px solid rgba(128,128,128,.18)}
 .scheme .nm{display:flex;align-items:center;justify-content:space-between;margin-top:6px;padding:0 1px}
 .scheme .nm b{font-size:12px;font-weight:600}
 .scheme .nm .chk{font-size:10px;color:var(--acc-text);opacity:0;font-weight:700}
@@ -2374,18 +2371,9 @@ canvas{display:block;width:100%}
 .todo-tx span{display:none}
 .todo-go{display:none}
 
-/* ---- 主题弹窗：大预览卡 + 密度圆角两轴 ---- */
-.scheme .prev{height:64px}
-.scheme .prev .p-side{width:18px}
-.scheme .prev .p-top{left:18px;top:0;right:0;height:9px;border-bottom-width:1px;border-bottom-style:solid}
-.scheme .prev .p-nav1,.scheme .prev .p-nav2,.scheme .prev .p-nav3{left:4px;width:10px;height:3px;border-radius:2px}
-.scheme .prev .p-nav1{top:16px}.scheme .prev .p-nav2{top:23px}.scheme .prev .p-nav3{top:30px}
-.scheme .prev .p-card{left:23px;top:14px;right:6px;height:28px;border-radius:4px}
-.scheme .prev .p-ln{left:26px;top:20px;width:36px;height:3px}
-.scheme .prev .p-ln2{left:26px;top:27px;width:24px;height:3px}
-.scheme .prev .p-btn{right:7px;bottom:9px;width:17px;height:10px;border-radius:3px}
-.scheme .prev .p-ok{left:26px;bottom:9px;width:9px;height:9px;border-radius:50%}
-.scheme .prev .p-chart{left:40px;bottom:10px;width:34px;height:7px;border-radius:3px}
+/* ---- 主题弹窗：方案色样条 + 密度圆角两轴 ----
+   v3.7.2 把原来 64px 的「缩略页面」整块删掉：八套骨架同形，只有颜色不同，
+   它占的是手机档每张卡一半以上的高度。观感改由 6px 色样条承担。 */
 .dots{gap:3px;flex-wrap:wrap}
 .dots i{width:9px;height:9px}
 .axis-seg{grid-template-columns:repeat(3,1fr)}
@@ -4808,8 +4796,10 @@ html[data-skin] .cmdbar{flex:0 0 auto}
    各皮肤都给 .tpop 写过 border-radius / padding（M3 还是 6px 的卡圆角），
    共用层的 @media 段特异性更低、又排在皮肤层之前，只能由结构层最后兜（同 subnav）。 */
 @media (max-width:960px){
+  /* 90vh 而不是 86：方案卡去掉缩略页面后（v3.7.2）整张抽屉在 844 高的屏上正好装完，
+     再收就是「差 30px 必须滚一下」——那 30px 还不如图层多让 4%，别去压卡片的呼吸。 */
   html[data-skin] .tpop{position:fixed;top:auto;bottom:0;left:0;right:0;width:auto;
-    max-height:86vh;border-radius:var(--r-xl) var(--r-xl) 0 0;border-bottom:none;
+    max-height:90vh;border-radius:var(--r-xl) var(--r-xl) 0 0;border-bottom:none;
     padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
   /* 遮罩必须低于侧栏的 z-index:30——浮层是 .side-foot 的后代，跟着 30 那个层走，
      遮罩一旦高过 30 就会把抽屉自己也压暗（首版用 49，整块浮层被灰掉一层）。

@@ -1266,15 +1266,12 @@ function schemeVars(mode, scheme) {
 const SCHEME_DOTS = [
   ["acc", "主色"], ["acc2", "辅色"], ["ok", "成功"], ["chart", "图表"], ["text", "正文"]
 ];
-/* 大预览卡是一张缩略页面：侧栏、顶栏、正文卡片、按钮、状态点、图表条。
-   节点只在这里创建一次，paintScheme() 之后只改 style，不重建 DOM。 */
+/* 方案卡顶部只有一条色样条（v3.7.2）：底色 / 卡片色 / 主色 / 辅色四段。
+   以前这里是一张 11 个节点的缩略页面，八套骨架同形、只有颜色不同——手机档
+   每张卡一半以上高度花在重复同一张图上，八套要滚两屏。 */
 function schemeMarkup([id, name]) {
   return `<button class="scheme" data-s="${id}">
-      <span class="prev">
-        <i class="p-side"></i><i class="p-nav1"></i><i class="p-nav2"></i><i class="p-nav3"></i>
-        <i class="p-top"></i><i class="p-card"></i><i class="p-ln"></i><i class="p-ln2"></i>
-        <i class="p-btn"></i><i class="p-ok"></i><i class="p-chart"></i>
-      </span>
+      <span class="bar"></span>
       <span class="nm"><b>${name}</b><span class="chk">✓</span></span>
       <span class="dots">${SCHEME_DOTS.map(() => "<i></i>").join("")}</span>
       <span class="hex">—</span>
@@ -1288,26 +1285,12 @@ function paintScheme(btn, id, name) {
   const c = schemeVars(themeMode, id);
   btn.classList.toggle("on", id === themeScheme);
   btn.title = MODE_NAME[themeMode] + " · " + name;
-  btn.querySelector(".prev").style.background = c.bg;
-  const side = btn.querySelector(".p-side");
-  side.style.background = c.side;
-  side.style.borderRightColor = c.line;
-  const card = btn.querySelector(".p-card");
-  card.style.background = c.card;
-  card.style.borderColor = c.line;
-  btn.querySelector(".p-ln").style.background = c.text;
-  btn.querySelector(".p-ln2").style.background = c.muted;
-  [".p-nav1", ".p-nav2", ".p-nav3"].forEach((sel, i) => {
-    const n = btn.querySelector(sel);
-    n.style.background = i === 0 ? c.acc : c.muted;
-    n.style.opacity = i === 0 ? "1" : ".42";
-  });
-  btn.querySelector(".p-top").style.background = c.card;
-  btn.querySelector(".p-top").style.borderBottomColor = c.line;
-  btn.querySelector(".p-btn").style.background = `linear-gradient(135deg,${c.acc},${c.acc2})`;
-  btn.querySelector(".p-ok").style.background = c.ok;
-  btn.querySelector(".p-chart").style.background =
-    `linear-gradient(90deg,${c.acc} 45%,${c.chart} 45%)`;
+  const bar = btn.querySelector(".bar");
+  /* 五段：底色 / 卡片色 / 正文墨色 / 主色 / 辅色。中间那段墨色是必要的——亮色方案下
+     底色与卡片色都近白，只有两段的条看起来像没画完；墨色一进来，明暗两套都能读。 */
+  bar.style.background =
+    `linear-gradient(90deg,${c.bg} 0 22%,${c.card} 22% 42%,${c.text} 42% 56%,${c.acc} 56% 80%,${c.acc2} 80% 100%)`;
+  bar.style.borderColor = c.line;
   const dots = btn.querySelectorAll(".dots i");
   SCHEME_DOTS.forEach(([k, label], i) => {
     dots[i].style.background = c[k];

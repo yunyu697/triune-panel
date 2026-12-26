@@ -154,6 +154,27 @@ const OVERLAYS = [
               if (form.pb < 16) bad.push(`底部内距 ${form.pb}px`);
               if (bad.length) sheetBad.push(`R34 ${vp.w} ${ov.name}：${bad.join(" / ")}`);
             }
+            /* R35：窄屏的方案卡不许再挂缩略页面——八套骨架同形，它把每张卡拉到 120px，
+               八套要滚两屏。现在每张卡 ≤ 96px、顶部只有一条 ≤ 8px 的色样条。 */
+            if (ov.key === "theme") {
+              const cards = await page.evaluate(() => {
+                const el = document.getElementById("themePop");
+                const cs = [...el.querySelectorAll(".scheme")];
+                return {
+                  n: cs.length,
+                  tallest: Math.max(0, ...cs.map(c => Math.round(c.getBoundingClientRect().height))),
+                  bars: cs.map(c => { const b = c.querySelector(".bar"); return b ? Math.round(b.getBoundingClientRect().height) : -1; }),
+                  prev: !!el.querySelector(".prev"),
+                };
+              });
+              const bad = [];
+              if (cards.n < 8) bad.push(`方案卡只有 ${cards.n} 张`);
+              if (cards.tallest > 96) bad.push(`最高一张 ${cards.tallest}px（要求 ≤ 96）`);
+              if (cards.bars.some(h => h < 0)) bad.push("有卡片没有色样条");
+              else if (Math.max(...cards.bars) > 8) bad.push(`色样条 ${Math.max(...cards.bars)}px（要求 ≤ 8）`);
+              if (cards.prev) bad.push("还挂着缩略页面 .prev");
+              if (bad.length) sheetBad.push(`R35 ${vp.w} 主题浮层：${bad.join(" / ")}`);
+            }
           }
           manifest.push({ side, vp: vp.w, view: ov.key, overlay: true, file, scrollW: 0, clientW: 0 });
           /* 关：先按 Esc（浮层族统一支持），没关掉就点遮罩自身。 */
