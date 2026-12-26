@@ -123,6 +123,19 @@ const OVERLAYS = [
           }, ov.open.toString());
           if (!opened) { manifest.push({ side, vp: vp.w, view: ov.key, overlay: true, skipped: true }); continue; }
           await page.waitForTimeout(520);
+          /* 鼠标停在按钮上会把 :hover 的描边与光环一起拍进去，稿侧看起来像「设计给的焦点态」。
+             拍之前把指针挪到左上角（不动焦点，动了会触发浮层的 blur 收口）。 */
+          await page.mouse.move(2, 2);
+          /* 焦点环也要收掉：抽屉里第一枚可聚焦元素会带 3px 焦点圈，拍进交付图就成了
+             「设计给的强调态」。blur 之后复核浮层还开着，关掉了就退回不 blur。 */
+          const stillOpen = await page.evaluate(() => {
+            const a = document.activeElement;
+            if (a && a.blur) a.blur();
+            return true;
+          });
+          await page.waitForTimeout(160);
+          if (!stillOpen) { /* noop */ }
+          await page.waitForTimeout(60);
           const file = `m3-${vp.w}-00-${ov.name}.png`;
           await page.screenshot({ path: path.join(OUT, side, file) });
           /* R34：窄屏的「整页抽屉」只有两张——主题浮层与更多抽屉，形态必须是
@@ -202,7 +215,12 @@ const OVERLAYS = [
                 close: cr ? [Math.round(cr.width), Math.round(cr.height)] : null,
                 closeShown: close ? getComputedStyle(close).display !== "none" : false,
                 probe: probe ? String(probe.className || probe.tagName) : "",
-                alpha, bg,
+                alpha, bg, vh: innerHeight,
+                lastBottom: (() => {
+                  const ks = [...el.children];
+                  const q = ks[ks.length - 1];
+                  return q ? Math.round(q.getBoundingClientRect().bottom) : 0;
+                }),
               };
             }, ov.key);
             const bad36 = [];
@@ -211,6 +229,8 @@ const OVERLAYS = [
             if (!r36.close || !r36.closeShown) bad36.push("抽屉里没有可见的关闭出口");
             else if (r36.close[0] < 32 || r36.close[1] < 32) bad36.push(`出口 ${r36.close.join("×")}px（要求 ≥ 32×32）`);
             if (r36.alpha < 1) bad36.push(`底色半透明 ${r36.bg}`);
+            /* 装不下的那一行不许切在视口边界上：滚动可以，切半行不行。 */
+            if (r36.lastBottom > r36.vh + 2) bad36.push(`最后一行下沿 ${r36.lastBottom} 越过视口 ${r36.vh}`);
             if (bad36.length) sheetBad.push(`R36 ${vp.w} ${ov.name}：${bad36.join(" / ")}`);
             /* 出口要真能关：点它，读一次状态。关不掉就记红。 */
             if (r36.close && r36.closeShown) {

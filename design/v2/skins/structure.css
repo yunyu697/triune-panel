@@ -64,7 +64,12 @@ html[data-skin] .cmdbar{flex:0 0 auto}
   html[data-skin] .tpop{position:fixed;top:auto;bottom:0;left:0;right:0;width:auto;
     max-height:calc(100vh - 72px);max-height:calc(100dvh - 72px);
     border-radius:var(--r-xl) var(--r-xl) 0 0;border-bottom:none;
-    padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+    padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+  /* 390 上八套配色 + 三组选项正好卡在「一屏装完」的边界：内容 772、抽屉 772，
+     抖动几个像素就把最后一行「圆角风格」切掉半截（切在按钮中间，正是被否过的那种）。
+     这里给小节标题收 3px 上距、抽屉内距收 2px，腾出约 16px 余量，不压方案卡本身。 */
+  html[data-skin] .tpop .tpop-sub{margin:9px 0 6px}
+  html[data-skin] .tpop .tpop-sub:first-of-type{margin-top:9px}
   /* 抽屉是侧栏的后代，跟着 .side 那层走；遮罩要压在正文与顶栏之上、抽屉之下，
      只能连侧栏一起抬：窄屏 .side 是 z-index:40 的底栏，遮罩 29 会被它和顶栏盖住，
      顶部那条「可点区」其实点不到（v3.7.3 复现就是这个）。抬到 70 / 65 之后点哪儿都通。 */
