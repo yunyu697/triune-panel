@@ -175,6 +175,53 @@ const OVERLAYS = [
               if (cards.prev) bad.push("还挂着缩略页面 .prev");
               if (bad.length) sheetBad.push(`R35 ${vp.w} 主题浮层：${bad.join(" / ")}`);
             }
+            /* R36：整页化抽屉不许只靠「点外面的遮罩」这一条退路。手机上 100vh 是含地址栏的
+               大视口，抽屉一铺满，露出的那条遮罩就落在浏览器工具栏下面点不到，用户只剩刷新。
+               所以四件事一起判：顶部留出可点的遮罩、遮罩真的在最上层、抽屉自带可见出口、
+               底色不半透明（铺满时正文会透上来）。 */
+            const r36 = await page.evaluate(key => {
+              const host = document.getElementById(key === "theme" ? "themePop" : "moreSheet");
+              const el = key === "theme" ? host : host.querySelector(".more-panel");
+              const r = el.getBoundingClientRect();
+              const close = el.querySelector('[data-act="closeThemePop"],[data-act="closeMoreSheet"]');
+              const cr = close ? close.getBoundingClientRect() : null;
+              const probe = document.elementFromPoint(Math.round(innerWidth / 2), Math.max(1, Math.round(r.top) - 8));
+              const bg = getComputedStyle(el).backgroundColor;
+              /* 浏览器现在可能把 color-mix 的结果报成 color(srgb 1 1 1 / 0.94)，
+                 只认 rgba() 会把它当成不透明，判据就永远绿（v3.7.3 第一次跑正是这样）。 */
+              const alphaOf = t => {
+                let m = t.match(/rgba?\(([^)]+)\)/);
+                if (m) { const q = m[1].split(/[,\s\/]+/).filter(Boolean); return q.length === 4 ? parseFloat(q[3]) : 1; }
+                m = t.match(/\/\s*([0-9.]+)\s*\)/);
+                if (m) return parseFloat(m[1]);
+                return t === "transparent" ? 0 : 1;
+              };
+              const alpha = alphaOf(bg);
+              return {
+                top: Math.round(r.top),
+                close: cr ? [Math.round(cr.width), Math.round(cr.height)] : null,
+                closeShown: close ? getComputedStyle(close).display !== "none" : false,
+                probe: probe ? String(probe.className || probe.tagName) : "",
+                alpha, bg,
+              };
+            }, ov.key);
+            const bad36 = [];
+            if (r36.top < 56) bad36.push(`顶边只留 ${r36.top}px（要求 ≥ 56）`);
+            if (!/tpop-mask|more-sheet/.test(r36.probe)) bad36.push(`顶边上方点到的是「${r36.probe}」而不是遮罩`);
+            if (!r36.close || !r36.closeShown) bad36.push("抽屉里没有可见的关闭出口");
+            else if (r36.close[0] < 32 || r36.close[1] < 32) bad36.push(`出口 ${r36.close.join("×")}px（要求 ≥ 32×32）`);
+            if (r36.alpha < 1) bad36.push(`底色半透明 ${r36.bg}`);
+            if (bad36.length) sheetBad.push(`R36 ${vp.w} ${ov.name}：${bad36.join(" / ")}`);
+            /* 出口要真能关：点它，读一次状态。关不掉就记红。 */
+            if (r36.close && r36.closeShown) {
+              await page.click(`#${ov.key === "theme" ? "themePop" : "moreSheet"} [data-act="close${ov.key === "theme" ? "ThemePop" : "MoreSheet"}"]`);
+              await page.waitForTimeout(260);
+              const shut = await page.evaluate(k => {
+                const el = document.getElementById(k === "theme" ? "themePop" : "moreSheet");
+                return k === "theme" ? !el.classList.contains("show") : !el.classList.contains("show");
+              }, ov.key);
+              if (!shut) sheetBad.push(`R36 ${vp.w} ${ov.name}：点关闭出口没关掉`);
+            }
           }
           manifest.push({ side, vp: vp.w, view: ov.key, overlay: true, file, scrollW: 0, clientW: 0 });
           /* 关：先按 Esc（浮层族统一支持），没关掉就点遮罩自身。 */
