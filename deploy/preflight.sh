@@ -89,7 +89,11 @@ if go vet ./... >/dev/null 2>&1; then
 else
 	fail "go vet 有告警"
 fi
-TEST_OUT="$(go test ./... -count=1 2>&1 || true)"
+# -p 1：包级默认并行数 = CPU 数，而 internal/api 里有一批「起真内核」的用例，
+# 它们用探测到的端口让内核去 bind。跨包并行时探到的端口会被别的包抢走，内核
+# 报 `bind: address already in use` 直接退出，用例被判红——同一提交两次结论不同。
+# 串行跑包只多花一分钟，换来门禁结论可复现；CI 那边保持默认并行。
+TEST_OUT="$(go test ./... -count=1 -p 1 2>&1 || true)"
 if printf '%s\n' "$TEST_OUT" | grep -qE '^(FAIL|--- FAIL)'; then
 	# 只报 FAIL 行等于把原因丢掉：失败时最需要的恰是那句 t.Fatalf 的正文，
 	# 而它藏在几百行输出中间。整份落到文件里，再把每条失败的上下文打出来。
