@@ -545,6 +545,13 @@ const scroller = () => {
         /* 稿新鲜度判据的反证：当前稿必须判新鲜；把它改一个字符后必须报差异。
            它抓的是「稿陈旧」，不是数值——数值比对已按上面理由撤掉。 */
         const demoText = fs.readFileSync(DEMO_PATH, "utf8");
+        if (!fs.existsSync(DRAFT_PATH)) {
+          // 稿侧预览不入库（.gitignore），新克隆的机器与 CI 上本来就没有。
+          // 缺文件时判「红」而不是抛栈：栈看起来像脚本坏了，问题其实是没构建稿。
+          console.log("GREEN 反证 R5（当前稿应新鲜 / 改一个字符必须报差异）→ 稿不在盘上，R5 抓不住任何东西  ⚠ 属假绿：先跑 node design/v2/scripts/build-preview.mjs");
+          bad++;
+          continue;
+        }
         const draftText = fs.readFileSync(DRAFT_PATH, "utf8");
         const now = draftFreshness(demoText, draftText);
         const tampered = draftFreshness(demoText, draftText.replace("</body>", "<i></i></body>"));

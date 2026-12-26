@@ -186,6 +186,14 @@ jobs:
           # 未归属 = 有东西没人判；违规 = 写了规则名但 where 指不到实现。两者都不许过。
           node .e2e/coverage.js --gate
 
+      - name: 稿侧预览（设计稿快照，不入库）
+        run: |
+          set -euo pipefail
+          # design/v2/panel.html 是生成物、被 .gitignore 挡住，新克隆与 CI 上本来没有。
+          # R5（稿新鲜度反证）要读它，缺了就只剩 ENOENT——看起来像脚本坏了，
+          # 实际是没构建稿。生成是确定性的：同一份 demo.html 得到同一份 panel.html。
+          node design/v2/scripts/build-preview.mjs
+
       - name: 几何判据反证（五条规则必须都能红）
         env:
           E2E_CHANNEL: bundled

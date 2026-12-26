@@ -92,6 +92,21 @@ func TestE2ECIWhitelist(t *testing.T) {
 		t.Error("取内核排在 sub-link 之后：取证那一步看到的还是空目录")
 	}
 
+	// 2.6) 稿侧预览是不入库的生成物（.gitignore 挡着 design/v2/panel.html），
+	//      几何反证的 R5 要读它。CI 不先构建，那一步只会 ENOENT 崩，
+	//      看起来像脚本坏了，实际是稿不在盘上——而 R5 从此永远抓不住东西。
+	draftBuild := strings.Index(ci, "node design/v2/scripts/build-preview.mjs")
+	mutate := strings.Index(ci, "node .e2e/geometry.js --mutate=all")
+	if draftBuild < 0 {
+		t.Error("ci.yml 没有构建稿侧预览（build-preview.mjs）：几何反证的 R5 会读不到稿")
+	}
+	if mutate < 0 {
+		t.Error("ci.yml 没有几何反证这一步，五条规则没人证")
+	}
+	if draftBuild >= 0 && mutate >= 0 && draftBuild > mutate {
+		t.Error("构建稿侧预览排在几何反证之后：反证那一步看到的还是没有稿")
+	}
+
 	// 3) CI 里有两类离线循环：.e2e 的首屏脚本（逐项点名）与 deploy/tests 的
 	//    发布链回归（glob 自动覆盖新增脚本）。分别校验，别让正则抓错对象。
 	loops := regexp.MustCompile(`(?s)for s in ([^;]+); do`).FindAllStringSubmatch(ci, -1)
