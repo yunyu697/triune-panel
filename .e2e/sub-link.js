@@ -18,12 +18,16 @@
  * 用法：AUDIT_BASE=http://127.0.0.1:28097/ AUDIT_PASS='…' node .e2e/sub-link.js [--gate]
  */
 const fs = require("fs");
+const net = require("net");
 const path = require("path");
 const os = require("os");
-const { execFileSync } = require("child_process");
+const { spawn, execFileSync } = require("child_process");
 const { launch } = require("./browser");
 
-const BASE = process.env.AUDIT_BASE || "http://127.0.0.1:28097/";
+const ROOT = path.resolve(__dirname, "..");
+/* BASE 留空 = 自起一个临时后端（CI 就是这么跑的：给它 E2E_TP_BIN，省一次 go build）。
+   本地已有服务在跑时传 AUDIT_BASE，脚本不动它。 */
+let BASE = process.env.AUDIT_BASE || "";
 const PASS = process.env.AUDIT_PASS || "Audit334!x";
 const GATE = process.argv.includes("--gate");
 const IN_NAME = "sub-link-01";
@@ -35,6 +39,70 @@ const SINGBOX = process.env.TRINE_SINGBOX_BIN || "/tmp/tsb/sing-box";
 
 const rows = [];
 const add = (id, ok, detail, skipped = false) => rows.push({ id, ok, detail, skipped });
+
+/* ---- 临时后端（只在没给 AUDIT_BASE 时起来） -------------------------------
+   为什么要能自起：这份判据要进 CI，而 CI 上没人预先开着面板。写在脚本里、
+   自己起自己关，和 first-paint-server.js 同一套做法，CI 只要一行 node。
+   首次启动的 data 目录是空的，admin/admin 会带 must_change，先改密再登录。 */
+let srv = null, dataDir = "", builtBin = "";
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.on("error", reject);
+    s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => resolve(p)); });
+  });
+}
+
+async function waitReady(url, ms = 25000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    try { const r = await fetch(url); if (r.ok) return; } catch (_) {}
+    await new Promise(r => setTimeout(r, 120));
+  }
+  throw new Error("后端 " + ms + "ms 内没起来");
+}
+
+async function ensureServer() {
+  if (BASE) return;
+  let bin = process.env.E2E_TP_BIN || "";
+  if (!bin) {
+    const localGo = path.join(os.homedir(), "sdk", "go", "bin", "go");
+    const go = process.env.E2E_GO || (fs.existsSync(localGo) ? localGo : "go");
+    builtBin = path.join(__dirname, "tp-sub-link");
+    execFileSync(go, ["build", "-o", builtBin, "./cmd/server"], { cwd: ROOT, stdio: "inherit" });
+    bin = builtBin;
+  }
+  const port = await freePort();
+  BASE = "http://127.0.0.1:" + port + "/";
+  dataDir = fs.mkdtempSync(path.join(__dirname, "sub-link-data-"));
+  srv = spawn(bin, ["serve", "-addr", "127.0.0.1:" + port, "-data", dataDir],
+    { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] });
+  let log = "";
+  srv.stdout.on("data", d => { log += d.toString(); });
+  srv.stderr.on("data", d => { log += d.toString(); });
+  try { await waitReady(BASE); } catch (e) { throw new Error(String(e) + "\n--- 后端日志 ---\n" + log.slice(-2000)); }
+  // 空 data 目录首次登录：admin/admin → 强制改密到 PASS
+  const post = (p, body, tok) => fetch(BASE + p.slice(1), {
+    method: "POST",
+    headers: Object.assign({ "Content-Type": "application/json" }, tok ? { Authorization: "Bearer " + tok } : {}),
+    body: JSON.stringify(body),
+  }).then(async r => ({ status: r.status, json: await r.json().catch(() => ({})) }));
+  const first = await post("/api/login", { user: "admin", pass: "admin" });
+  if (first.status === 200 && first.json.must_change) {
+    await fetch(BASE + "api/me/password", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + first.json.token },
+      body: JSON.stringify({ old: "admin", new: PASS }),
+    });
+  }
+}
+
+function cleanup() {
+  if (srv) { try { srv.kill("SIGTERM"); } catch (_) {} }
+  if (dataDir) { try { fs.rmSync(dataDir, { recursive: true, force: true }); } catch (_) {} }
+  if (builtBin) { try { fs.rmSync(builtBin, { force: true }); } catch (_) {} }
+}
 
 /* 用户表里第一行不是我们要看的那个用户（库里本来就有别的用户），
    所以每次取订阅列都先按名字定位到它那一行，再在行内取。
@@ -60,6 +128,7 @@ const pickInRow = (arg) => {
 };
 
 (async () => {
+  await ensureServer();
   const b = await launch();
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
   const page = await ctx.newPage();
@@ -96,7 +165,7 @@ const pickInRow = (arg) => {
   const allUsers = (Array.isArray(cls.j) ? cls.j : []).map(x => x.client || x);
   const c = allUsers.find(x => x.name === USER);
   if (!c) add("S0", false, `没找到用户 ${USER}`);
-  if (!c) { console.log(JSON.stringify({ rows }, null, 1)); await b.close(); process.exit(1); }
+  if (!c) { console.log(JSON.stringify({ rows }, null, 1)); await b.close(); cleanup(); process.exit(1); }
   const tokenShort = c.sub_token.slice(0, 8);
 
   await page.reload(); await page.waitForTimeout(1900);
@@ -226,6 +295,7 @@ const pickInRow = (arg) => {
 
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
   await b.close();
+  cleanup();
 
   const hard = rows.filter(r => !r.ok && !r.skipped);
   console.log("\n订阅链路端到端：");

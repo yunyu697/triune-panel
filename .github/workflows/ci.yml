@@ -205,6 +205,9 @@ jobs:
           E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/ui-shape.js
           # CI 没有内核二进制：脚本会跳过 check 并明写 SKIP，结构断言照跑
           E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/block-bt.js
+          # 订阅链路：面板上点出来的地址拿去真拉三种格式，产物喂内核做配置检查
+          # （CI 没有内核二进制，那两项会明写 SKIP，其余结构断言照跑）
+          E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/sub-link.js --gate
           # kit 值门禁：机侧 computed 值 vs design/spec/<skin>.json 登记的官方 kit 值
           E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/kit-values.mjs
           # 控件族：控件装得下内容 / 同行兄弟等高 / 浮层首焦点 / 空表不摆表头 / 分段切换真的换内容（四皮肤 × 亮暗 × 两档）
