@@ -86,3 +86,20 @@ html[data-skin] .cmdbar{flex:0 0 auto}
 .tpop-h-r{display:flex;align-items:center;gap:8px}
 .tpop-x{display:none}
 .tpop-mask{position:fixed;top:0;right:0;bottom:0;left:0;display:none;background:var(--mask)}
+
+/* 窄屏「命令条」也要有自己那条退路（v3.7.4）：它是全屏遮罩 + 居中面板，
+   390 上面板就是整宽，能关的只有「点面板外面」——顶上是 9vh 的遮罩带、底下 16px。
+   手机里一唤出输入法，可视高度被键盘切走一大块，顶级那条带子落到键盘后面，
+   于是又回到「只能刷新」的老路（和主题抽屉 v3.7.3 是同一个坑）。
+   处置与另两张浮层同形：面板右上给一枚可见出口，键盘开着也能按到。
+   桌面不给：那里有 Esc、有页脚写着 Esc 关闭、遮罩面积也够点，多一枚按钮只是多一处噪音。 */
+.cmd-x{display:none;align-items:center;justify-content:center;flex:none;
+  width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:var(--r-sm);
+  background:var(--card);color:var(--muted);cursor:pointer}
+.cmd-x:hover{color:var(--text);border-color:var(--line-2)}
+@media (max-width:960px){
+  html[data-skin] .cmd-panel{position:relative}
+  html[data-skin] .cmd-x{display:inline-flex;position:absolute;top:8px;right:8px;z-index:1}
+  /* 出口压在输入框右侧，内距要让出来：不然长占位文字会从按钮下面穿过去 */
+  html[data-skin] .cmd-input{padding-right:56px}
+}

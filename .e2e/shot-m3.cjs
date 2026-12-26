@@ -142,10 +142,12 @@ const OVERLAYS = [
              底边贴屏、上两角圆、下两角直、底部留出内距。窄屏上这类内容必然比屏高，
              做成居中或悬在顶栏下的卡片就一定把内容切在中间；贴底抽屉把「还有内容」
              表达成「能往下滚的一整面」。命令条不在此列：它是短内容居中卡片。 */
-          if (vp.w <= 960 && (ov.key === "theme" || ov.key === "more")) {
+          if (vp.w <= 960 && (ov.key === "theme" || ov.key === "more" || ov.key === "cmd")) {
             const form = await page.evaluate(key => {
               const map = { theme: ["themePop", "themePop"], more: ["moreSheet", ".more-panel"] };
-              const [hostId, sel] = map[key];
+              const pair = map[key];
+              if (!pair) return null;
+              const [hostId, sel] = pair;
               const host = document.getElementById(hostId);
               const el = host && (sel === hostId ? host : host.querySelector(sel));
               if (!el) return null;
@@ -188,15 +190,25 @@ const OVERLAYS = [
               if (cards.prev) bad.push("还挂着缩略页面 .prev");
               if (bad.length) sheetBad.push(`R35 ${vp.w} 主题浮层：${bad.join(" / ")}`);
             }
-            /* R36：整页化抽屉不许只靠「点外面的遮罩」这一条退路。手机上 100vh 是含地址栏的
-               大视口，抽屉一铺满，露出的那条遮罩就落在浏览器工具栏下面点不到，用户只剩刷新。
-               所以四件事一起判：顶部留出可点的遮罩、遮罩真的在最上层、抽屉自带可见出口、
-               底色不半透明（铺满时正文会透上来）。 */
-            const r36 = await page.evaluate(key => {
-              const host = document.getElementById(key === "theme" ? "themePop" : "moreSheet");
-              const el = key === "theme" ? host : host.querySelector(".more-panel");
+            /* R36：窄屏整页浮层不许只靠「点外面的遮罩」这一条退路。手机上 100vh 是含地址栏的
+               大视口，浮层一铺满，露出的那条遮罩就落在浏览器工具栏、键盘后面点不到，用户只剩刷新。
+               对象是窄屏上所有整页浮层：主题抽屉、更多抽屉、命令条——同一族三张，一张都不能少
+               （v3.7.3 只判了前两张，命令条那条正是这次补上的）。五件事一起判：
+               顶部留出可点的遮罩、遮罩真在最上层、自带可见出口且点了能关、底色不半透明、
+               最后一行不切在视口边界上。 */
+            const r36cfg = {
+              theme: { host: "themePop", panel: "", close: "closeThemePop", mask: "tpop-mask" },
+              more: { host: "moreSheet", panel: ".more-panel", close: "closeMoreSheet", mask: "more-sheet" },
+              cmd: { host: "cmdOverlay", panel: ".cmd-panel", close: "closeCommand", mask: "cmd-overlay" },
+            }[ov.key];
+            if (r36cfg) {
+            const r36 = await page.evaluate(cfg => {
+              const host = document.getElementById(cfg.host);
+              if (!host) return { err: "找不到 " + cfg.host };
+              const el = cfg.panel ? host.querySelector(cfg.panel) : host;
+              if (!el) return { err: "找不到 " + cfg.panel };
               const r = el.getBoundingClientRect();
-              const close = el.querySelector('[data-act="closeThemePop"],[data-act="closeMoreSheet"]');
+              const close = el.querySelector('[data-act="' + cfg.close + '"]');
               const cr = close ? close.getBoundingClientRect() : null;
               const probe = document.elementFromPoint(Math.round(innerWidth / 2), Math.max(1, Math.round(r.top) - 8));
               const bg = getComputedStyle(el).backgroundColor;
@@ -210,37 +222,39 @@ const OVERLAYS = [
                 return t === "transparent" ? 0 : 1;
               };
               const alpha = alphaOf(bg);
+              const clsOf = n => n ? String(n.className || "") + " " + String((n.closest && n.closest(".cmd-overlay,.more-sheet,.tpop-mask") || {}).className || "") : "";
               return {
                 top: Math.round(r.top),
                 close: cr ? [Math.round(cr.width), Math.round(cr.height)] : null,
-                closeShown: close ? getComputedStyle(close).display !== "none" : false,
-                probe: probe ? String(probe.className || probe.tagName) : "",
+                closeShown: close ? getComputedStyle(close).display !== "none" && cr.width > 0 : false,
+                probe: clsOf(probe),
                 alpha, bg, vh: innerHeight,
                 lastBottom: (() => {
                   const ks = [...el.children];
                   const q = ks[ks.length - 1];
                   return q ? Math.round(q.getBoundingClientRect().bottom) : 0;
-                }),
+                })(),
               };
-            }, ov.key);
+            }, r36cfg);
             const bad36 = [];
-            if (r36.top < 56) bad36.push(`顶边只留 ${r36.top}px（要求 ≥ 56）`);
-            if (!/tpop-mask|more-sheet/.test(r36.probe)) bad36.push(`顶边上方点到的是「${r36.probe}」而不是遮罩`);
-            if (!r36.close || !r36.closeShown) bad36.push("抽屉里没有可见的关闭出口");
-            else if (r36.close[0] < 32 || r36.close[1] < 32) bad36.push(`出口 ${r36.close.join("×")}px（要求 ≥ 32×32）`);
-            if (r36.alpha < 1) bad36.push(`底色半透明 ${r36.bg}`);
-            /* 装不下的那一行不许切在视口边界上：滚动可以，切半行不行。 */
-            if (r36.lastBottom > r36.vh + 2) bad36.push(`最后一行下沿 ${r36.lastBottom} 越过视口 ${r36.vh}`);
+            if (r36.err) bad36.push(r36.err);
+            else {
+              if (r36.top < 56) bad36.push(`顶边只留 ${r36.top}px（要求 ≥ 56）`);
+              if (!r36.probe.includes(r36cfg.mask)) bad36.push(`顶边上方点到的是「${r36.probe.trim()}」而不是遮罩`);
+              if (!r36.close || !r36.closeShown) bad36.push("浮层里没有可见的关闭出口");
+              else if (r36.close[0] < 32 || r36.close[1] < 32) bad36.push(`出口 ${r36.close.join("×")}px（要求 ≥ 32×32）`);
+              if (r36.alpha < 1) bad36.push(`底色半透明 ${r36.bg}`);
+              /* 装不下的那一行不许切在视口边界上：滚动可以，切半行不行。 */
+              if (r36.lastBottom > r36.vh + 2) bad36.push(`最后一行下沿 ${r36.lastBottom} 越过视口 ${r36.vh}`);
+            }
             if (bad36.length) sheetBad.push(`R36 ${vp.w} ${ov.name}：${bad36.join(" / ")}`);
             /* 出口要真能关：点它，读一次状态。关不掉就记红。 */
-            if (r36.close && r36.closeShown) {
-              await page.click(`#${ov.key === "theme" ? "themePop" : "moreSheet"} [data-act="close${ov.key === "theme" ? "ThemePop" : "MoreSheet"}"]`);
+            if (!r36.err && r36.close && r36.closeShown) {
+              await page.click(`#${r36cfg.host} [data-act="${r36cfg.close}"]`);
               await page.waitForTimeout(260);
-              const shut = await page.evaluate(k => {
-                const el = document.getElementById(k === "theme" ? "themePop" : "moreSheet");
-                return k === "theme" ? !el.classList.contains("show") : !el.classList.contains("show");
-              }, ov.key);
+              const shut = await page.evaluate(h => !document.getElementById(h).classList.contains("show"), r36cfg.host);
               if (!shut) sheetBad.push(`R36 ${vp.w} ${ov.name}：点关闭出口没关掉`);
+            }
             }
           }
           manifest.push({ side, vp: vp.w, view: ov.key, overlay: true, file, scrollW: 0, clientW: 0 });

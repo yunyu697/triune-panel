@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.7.3 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.7.4 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -2433,7 +2433,10 @@ canvas{display:block;width:100%}
   /* 390px 上顶栏只留放大镜图标，文字让位给页面标题（aria-label 仍在）。 */
   .cmd-trigger>span:not(.ci){display:none}
   .cmd-trigger{flex:0 1 auto;min-width:34px;padding:0 8px}
-  .cmd-overlay{padding:calc(12px + env(safe-area-inset-top)) 10px 10px}
+  /* 顶上那条遮罩是浮层的第二条退路：原先只留 12px，面板等于贴死屏顶，
+     手机键盘一弹连这 12px 也落到键盘后面。与主题抽屉、更多抽屉统一按 56 起算
+     （v3.7.4：R36 把命令条一起纳入判据后才量出来的，v3.7.3 只判了另两张）。 */
+  .cmd-overlay{padding:calc(56px + env(safe-area-inset-top)) 10px 10px}
   .cmd-panel{border-radius:var(--r-xl)}
   #workbench{display:block}
   #workbench>.wb-card{margin-bottom:var(--dens-gap)}
@@ -4826,6 +4829,23 @@ html[data-skin] .cmdbar{flex:0 0 auto}
 .tpop-x{display:none}
 .tpop-mask{position:fixed;top:0;right:0;bottom:0;left:0;display:none;background:var(--mask)}
 
+/* 窄屏「命令条」也要有自己那条退路（v3.7.4）：它是全屏遮罩 + 居中面板，
+   390 上面板就是整宽，能关的只有「点面板外面」——顶上是 9vh 的遮罩带、底下 16px。
+   手机里一唤出输入法，可视高度被键盘切走一大块，顶级那条带子落到键盘后面，
+   于是又回到「只能刷新」的老路（和主题抽屉 v3.7.3 是同一个坑）。
+   处置与另两张浮层同形：面板右上给一枚可见出口，键盘开着也能按到。
+   桌面不给：那里有 Esc、有页脚写着 Esc 关闭、遮罩面积也够点，多一枚按钮只是多一处噪音。 */
+.cmd-x{display:none;align-items:center;justify-content:center;flex:none;
+  width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:var(--r-sm);
+  background:var(--card);color:var(--muted);cursor:pointer}
+.cmd-x:hover{color:var(--text);border-color:var(--line-2)}
+@media (max-width:960px){
+  html[data-skin] .cmd-panel{position:relative}
+  html[data-skin] .cmd-x{display:inline-flex;position:absolute;top:8px;right:8px;z-index:1}
+  /* 出口压在输入框右侧，内距要让出来：不然长占位文字会从按钮下面穿过去 */
+  html[data-skin] .cmd-input{padding-right:56px}
+}
+
 /* SKINS:END */
 /* ---- 块间距的唯一出处 ----
    皮肤层给 .card 也塞了一份 margin-bottom:var(--sh-gap-card)，而页面列又给了 gap，
@@ -7105,6 +7125,9 @@ html body .view .bk-foot{padding-left:var(--foot-pl,20px)}
 <!-- 命令中枢：Ctrl K 打开，索引全部视图与高频动作；上下键选择、回车执行、Esc 关闭。 -->
 <div class="cmd-overlay" id="cmdOverlay" data-act="closeCommand" data-self="1">
   <div class="cmd-panel">
+    <button class="cmd-x" data-act="closeCommand" aria-label="关闭命令条" title="关闭">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
     <input id="cmdInput" class="cmd-input" data-act="cmdQuery" data-el="value"
            placeholder="输入页面名或操作名…" autocomplete="off" aria-label="搜索页面与操作">
     <div class="cmd-list" id="cmdList"></div>
