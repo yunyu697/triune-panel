@@ -1720,7 +1720,6 @@ function cleanupServer() {
     if (!badToast) miss.push("R6");
     if (!badAxis) miss.push("R7");
     if (!badFamily && desk) miss.push("R8");
-    if (!badInd) miss.push("R9");
     if (!badPop) miss.push("R10");
     if (!badTip) miss.push("R11");
     if (!badDot) miss.push("R12");
@@ -1746,6 +1745,10 @@ function cleanupServer() {
     if (!badSymPad) { if (vps.some(v => v.w > 700)) miss.push("R32"); else skip.push("R32（需桌面视口）"); }
     /* R33 的注入写在 M3 皮肤上：只有跑 m3 的档才要求它红。 */
     if (!badShellBg) { if (skins.includes("m3") && vps.some(v => v.w > 700)) miss.push("R33"); else skip.push("R33（需 M3 桌面视口）"); }
+    /* R9 的注入（第十处，把导航药丸往下推 8px）只写在 m3 上：药丸是 m3 的
+       导航指示器，base/hig/ant 的当前项不走那块假元素。别的皮肤下没有载体，
+       注入落不到东西上——与 R26/R33 同一套口径，别当「判据是瞎的」。 */
+    if (!badInd) { if (skins.includes("m3")) miss.push("R9"); else skip.push("R9（需 M3 皮肤）"); }
     if (!badCardAxis) miss.push("R28");
     /* R29 的对象是「卡头紧贴其下的表」：窄屏把表换成卡片视图，没有表就没有对象，
        注入也落不到东西上——单跑 390 时进 skip，不当作「判据是瞎的」。 */

@@ -65,6 +65,7 @@
 | T29 | CI 里没有内核二进制，订阅链的 S4a/S4b（产物喂 `mihomo -t`、`sing-box check`）一直是 SKIP；SKIP 一次两次无妨，久了等于这一环没人验，而它正是「面板点出来的地址客户端真能吃下」的唯一出口 | 判据 + 流水线 | 新增 `deploy/fetch-test-kernels.sh`：按 `uname` 选 mihomo v1.19.33（linux 取 `-compatible` 变体）与 sing-box v1.12.9 的资产，用 GitHub API 的 `digest` 校 sha256，解包后校验能执行；CI 先取内核再跑 `sub-link.js --gate`，并设 `TRINE_REQUIRE_KERNEL=1`——缺内核记 FAIL，不再静默 SKIP；`e2e_wiring_test.go` 钉住「ci.yml 必须取内核、必须带 REQUIRE、且取证步骤排在取内核之后」；注入（空目录 + REQUIRE）必须红 | P | 已完成（本机 8/8 真跑、SKIP 0；注入空内核 + REQUIRE → FAIL 2、退出码 1；去掉 REQUIRE 或缺取内核步骤门禁各自报红） |
 | T30 | shellcheck 从逐条点名改成全量 glob 后，暴露出 15 处历史 SC2337（`pipefail` 下 `grep -q` / `grep -m` 的竞态提示）：install.sh 8、uninstall.sh 1、preflight.sh 1、verify-selfupdate.sh 2、tests/known-limits.sh 3 | 判据 + 流水线 | 本轮以 `-e SC2337` 排除并在 ci.yml 写明理由与挂账号，不在这批里扩散改动；单开一批把这些 `grep -q` 收敛成读全量再判（或 `grep ... > /dev/null`），改完把排除项删掉 | P | 挂账 |
 | T31 | 几何反证这一步在 CI 上一直是崩的：R5（稿新鲜度）要读 `design/v2/panel.html`，而它是被 `.gitignore` 挡住的生成物，CI 与新克隆都没有 → `ENOENT` 抛栈，看起来像脚本坏了。也就是说 R5 这条反证从进 CI 起就没跑成过，字面「五条规则必须都能红」只有四条在证 | 判据 + 流水线 | CI 在几何反证之前先构建稿侧预览（`build-preview.mjs`，确定性：同一份 demo.html 得到同一份 panel.html）；`geometry.js` 在稿缺失时判红并给一句可执行的提示，不再抛栈；白名单测试钉「必须构建稿 + 构建必须排在反证之前」 | P | 已完成（有稿六条全 RED、exit 0；缺稿 exit 1 且写明属假绿；删构建步门禁报红） |
+| T32 | 控件族反证在 CI 上只跑 `--skin=hig` 一档，而 R9（导航药丸错位）、R26（浮钮）、R33（壳底色）的注入只写在 m3 上 → 三条在汇总里长期显示「本次未验」，等于从没被证过；且 R9 在缺项口径里没有皮肤条件，hig 档跑起来就报「判据是瞎的」 | 判据 + 流水线 | R9 的缺项口径与 R26/R33 统一（非 m3 皮肤进 skip 并打印「需 M3 皮肤」）；CI 该步补一条 `--self-test --vp=1440 --skin=m3`；白名单测试钉住 m3 这一档 | P | 已完成（hig 档「缺项已清零」并显式列出未验三项；m3 档 R9 22 条 / R26 2 / R33 2 命中、全项清零；删 m3 行门禁报红） |
 
 ## 四、批次与发版
 
@@ -87,7 +88,7 @@
 | M | T25（发版门禁单测可复现：串行跑包 + 端口竞争重试 + 失败上下文落盘） | v3.7.2 | 1 |
 | N | T26（手机档主题抽屉不再铺满、自带出口、实底）+ R36 | v3.7.3 | 1（已出） |
 | O | T27（订阅链路界面级端到端判据）、T28（命令条窄屏出口 + R36 扩到三张浮层） | v3.7.4 | 1（已发版） |
-| P | T29（测试内核进 CI，订阅链的配置校验从 SKIP 变真跑）、T31（CI 补构建稿侧预览，几何反证 R5 不再 ENOENT）+ T30 挂账 | 无（判据与流水线，不改产品） | 0 |
+| P | T29（测试内核进 CI，订阅链的配置校验从 SKIP 变真跑）、T31（CI 补构建稿侧预览，几何反证 R5 不再 ENOENT）、T32（控件族自检补 m3 档，R9/R26/R33 不再「未验」）+ T30 挂账 | 无（判据与流水线，不改产品） | 0 |
 
 批内固定流水（每条都要，但一批只跑一次）：
 

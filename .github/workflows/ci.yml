@@ -232,11 +232,13 @@ jobs:
           # 控件族：控件装得下内容 / 同行兄弟等高 / 浮层首焦点 / 空表不摆表头 / 分段切换真的换内容（四皮肤 × 亮暗 × 两档）
           E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/controls-fit.js --gate
 
-      - name: 控件族反证（R1–R5 五条必须各自能红）
+      - name: 控件族反证（每条判据都要能红：hig + m3）
         env:
           E2E_CHANNEL: bundled
         run: |
           set -euo pipefail
-          # 1440/hig 是五条同时可命中的组合：脚本要求 R1–R5 **各自**有命中才退出 0，
-          # 只红一条等于其余几条是瞎的。
+          # 脚本要求参与本次的判据**各自**有命中才退出 0，只红一条等于其余几条是瞎的。
+          # 两档都要：通用注入在 hig 上落，只写在 m3 上的那几条（R9 药丸 / R26 浮钮 /
+          # R33 壳底色）在 hig 档里只会进「本次未验」——单跑 hig，那三条永远没人证。
           E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/controls-fit.js --self-test --vp=1440 --skin=hig
+          E2E_TP_BIN="$PWD/.e2e/tp-first-paint" node .e2e/controls-fit.js --self-test --vp=1440 --skin=m3

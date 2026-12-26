@@ -107,6 +107,12 @@ func TestE2ECIWhitelist(t *testing.T) {
 		t.Error("构建稿侧预览排在几何反证之后：反证那一步看到的还是没有稿")
 	}
 
+	// 2.7) 控件族反证要覆盖只写在 m3 上的注入（R9/R26/R33）：单跑 hig 那一档，
+	//      这三条在汇总里只会显示「本次未验」，等于从没被证过。
+	if !strings.Contains(ci, "node .e2e/controls-fit.js --self-test --vp=1440 --skin=m3") {
+		t.Error("ci.yml 缺 m3 档的控件族自检：R9/R26/R33 的注入只写在 m3 上")
+	}
+
 	// 3) CI 里有两类离线循环：.e2e 的首屏脚本（逐项点名）与 deploy/tests 的
 	//    发布链回归（glob 自动覆盖新增脚本）。分别校验，别让正则抓错对象。
 	loops := regexp.MustCompile(`(?s)for s in ([^;]+); do`).FindAllStringSubmatch(ci, -1)
