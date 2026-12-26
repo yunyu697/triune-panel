@@ -33,12 +33,18 @@ repo = sys.argv[1]
 rel = open(os.path.join(repo, "deploy", "release.sh"), encoding="utf-8").read()
 targets = re.search(r'^TARGETS="(.*)"', rel, re.M).group(1).split()
 bins = ["triune-panel-%s-%s" % tuple(t.split("/")) for t in targets]
-names = ["sha256sums.txt"] + bins
+# 两个安装脚本也是资产：v3.7.5 起随 Release 一起发，校验器按 EXPECT 逐个比对，
+# 桩里少造一个就会让每条用例都多出两个「缺资产」的失败，期望值全部失效。
+scripts = ["install.sh", "uninstall.sh"]
+names = ["sha256sums.txt"] + bins + scripts
 for n in bins:
     with open(os.path.join(repo, "dist", n), "w", encoding="utf-8") as f:
         f.write("FAKE-BINARY-" + n)
+for n in scripts:
+    with open(os.path.join(repo, "dist", n), "w", encoding="utf-8") as f:
+        f.write("FAKE-SCRIPT-" + n + "\n")
 lines = []
-for n in bins:
+for n in bins + scripts:
     p = os.path.join(repo, "dist", n)
     lines.append("%s  %s" % (hashlib.sha256(open(p, "rb").read()).hexdigest(), n))
 open(os.path.join(repo, "dist", "sha256sums.txt"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
@@ -181,6 +187,9 @@ run_case() { # <标签> <脚本> <期望失败数> <期望回退次数> [额外�
   fi
 }
 
+# 期望值按资产数走：4 份二进制 + sha256sums.txt + install.sh + uninstall.sh = 7。
+# 加资产时这张表要一起改，但别只改数字——先确认多出来的那条失败/回退是真的多一个请求，
+# 而不是判定逻辑走偏（D 的失败数就仍是 3：它数的是「匿名索引带 token」这一处）。
 # 两个变异版：禁用回退 / 让匿名索引带 token
 python3 - "$REPO/deploy/verify-release.sh" "$REPO/deploy/mutant-no-fallback.sh" <<'PY'
 import sys
@@ -205,16 +214,16 @@ PY
 
 ORIG="$REPO/deploy/verify-release.sh"
 STUB_PUBLIC_OK=0 STUB_BAD=0
-run_case "A 504 回退全绿" "$ORIG" 0 5
+run_case "A 504 回退全绿" "$ORIG" 0 7
 STUB_PUBLIC_OK=1
 run_case "E 主地址正常不回退" "$ORIG" 0 0
 STUB_PUBLIC_OK=0 STUB_BAD=1
-run_case "B 坏字节被拒" "$ORIG" 5 5 "字节不一致" 5
+run_case "B 坏字节被拒" "$ORIG" 7 7 "字节不一致" 7
 STUB_BAD=0
 # FAIL 行带 ANSI 颜色码，别用 "FAIL .*" 去匹配；中文冒号只出现在那 5 行里
-run_case "C 变异：禁用回退" "$REPO/deploy/mutant-no-fallback.sh" 5 0 "：下载失败" 5
+run_case "C 变异：禁用回退" "$REPO/deploy/mutant-no-fallback.sh" 7 0 "：下载失败" 7
 rm -f "$TMP/auth_leak"
-run_case "D 变异：索引带 token" "$REPO/deploy/mutant-idx-token.sh" 3 5 "" 
+run_case "D 变异：索引带 token" "$REPO/deploy/mutant-idx-token.sh" 3 7 "" 
 ck "D：匿名索引守卫确实拦截" "1" "$(if [[ -f "$TMP/auth_leak" ]]; then printf '1'; else printf '0'; fi)"
 
 # F/G 是同一现象（索引读不到）的两种成因，结论相反。只做 F 不做 G，
@@ -222,6 +231,8 @@ ck "D：匿名索引守卫确实拦截" "1" "$(if [[ -f "$TMP/auth_leak" ]]; the
 STUB_PUBLIC_OK=1 STUB_RATE_LIMIT=1
 run_case "F 限流降级不报失败" "$ORIG" 0 0 "SKIP" 3 2
 STUB_RATE_LIMIT=2
+# G 的 5 条全是索引侧派生（列表不可读 + 第一条 + 不为空 + latest 不可读 + latest 指向），
+# 与资产数无关：它根本走不到逐字节比对那一步。别把这里的 5 跟着资产数一起改。
 run_case "G 非限流故障仍报失败" "$ORIG" 5 0 "" 0 1
 STUB_RATE_LIMIT=0
 
