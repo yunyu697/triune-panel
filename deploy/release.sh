@@ -322,6 +322,40 @@ else
   fi
 fi
 
+step "等 tag 上的 CI（只报结论，不撤回发布）"
+# 「发了」不等于「tag 上的检查是绿的」：push main 的 run 与 tag 的 run 是两笔。
+# v3.7.5 就是打完 tag、建完 Release 之后才发现 tag run 红在缺 geodata。
+TAG_SHA="$(git rev-list -n1 "$VER" 2>/dev/null || true)"
+CI_SUMMARY="tag CI 未确认（没取到 tag 提交或没看到 run）"
+if [[ -n "$TAG_SHA" ]]; then
+	for _ in $(seq 1 80); do
+		CI_LINE="$(gh run list --commit "$TAG_SHA" --limit 1 \
+			--json status,conclusion,databaseId \
+			--jq '.[0] | [.status, (.conclusion // "-"), (.databaseId|tostring)] | @tsv' 2>/dev/null || true)"
+		if [[ -z "$CI_LINE" ]]; then
+			say "  · 还没看到 ${TAG_SHA:0:7} 的 run，等 30s"
+		else
+			IFS=$'\t' read -r CI_STATUS CI_CONCL CI_ID <<<"$CI_LINE"
+			if [[ "$CI_STATUS" == "completed" ]]; then
+				if [[ "$CI_CONCL" == "success" ]]; then
+					CI_SUMMARY="tag CI 绿（run ${CI_ID}）"
+					say "  ✓ ${CI_SUMMARY}"
+				else
+					CI_SUMMARY="tag CI ${CI_CONCL}（run ${CI_ID}）"
+					say "  ✘ ${CI_SUMMARY}"
+					say "    看失败在哪：gh run view ${CI_ID} --log-failed"
+					say "    资产已逐字节核对、产物与 tag 提交一致，发布不撤回；"
+					say "    修法是在 main 上修完再验，不要删 tag 或重发同一个版本号。"
+				fi
+				break
+			fi
+			say "  · CI 进行中（${CI_STATUS}，run ${CI_ID}；首屏回归约 25 分钟）"
+		fi
+		sleep 30
+	done
+fi
+
 step "完成"
 gh release view "$VER" --json url -q .url
+say "  ${CI_SUMMARY}"
 say "  发完建议跑一次 ./deploy/verify-release.sh $VER"
