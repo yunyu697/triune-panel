@@ -575,14 +575,20 @@ const scroller = () => {
           await page.waitForTimeout(400);
           if (c.css) await page.addStyleTag({ content: c.css });
           if (c.reparent) {
+            // 用常驻轮询而不是 MutationObserver：观察回调是异步的，CI 机器慢时
+            // 审计先跑、回调还没执行，重挂根本没发生 → 反证读出 0 条（本机却 1 条）。
             await page.evaluate(() => {
-              const mo = new MutationObserver(() => {
+              const fix = () => {
                 const l = document.querySelector("#pop-menu");
                 const td = document.querySelector("#ibtbody td.ib-acts");
+                // 只在「已打开」时搬：无条件下手会把关闭态的空层搬进去，
+                // 之后打开时那条菜单不再走原来的定位路径，反证反而抓不到裁切。
                 if (l && td && l.classList.contains("on") && l.parentElement !== td) td.appendChild(l);
-              });
-              mo.observe(document.body, { subtree: true, attributes: true, childList: true });
+              };
+              fix();
+              setInterval(fix, 30);
             });
+            await page.waitForTimeout(500);
           }
           const hits = (await page.evaluate(menuAudit)).filter(v => v.why === c.want);
           const ok = hits.length > 0;

@@ -38,7 +38,7 @@ esac
 case "$os" in
 linux | darwin) ;;
 *)
-	echo "✘ 不支持的系统：$os（只做 linux / darwin）" >&2
+	echo "✘ 不支持的系统：${os}（只做 linux / darwin）" >&2
 	exit 1
 	;;
 esac
