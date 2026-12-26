@@ -10555,10 +10555,24 @@ function apResult(title, sub) {
   $("ap_detail_sum").textContent = "查看渲染出的配置";
   return $("ap_pre");
 }
+// 内核报错是整段日志。把判定性的那几行挑出来，原文仍留在下面：
+// 用户先看「哪条不对」，需要时再展开看全量，不用在 4KB 里自己找。
+function kernelHints(msg) {
+  const keys = /unknown field|invalid field|illegal ip rule|failed to open|failed to load|detour to an empty|address already in use|no such file|unsupported|conflict/i;
+  const out = [];
+  for (const raw of String(msg || "").split("\n")) {
+    const line = raw.replace(/^\s*\d{4}\/\d{2}\/\d{2}\s+\d{2}:\d{2}:\d{2}(\.\d+)?\s*/, "").trim();
+    if (!line || !keys.test(line) || out.includes(line)) continue;
+    out.push(line);
+    if (out.length >= 4) break;
+  }
+  return out;
+}
 async function dryRun() {
   const core = $("ap_core").value;
   const pre = apResult("预检 · " + core, "渲染 + 校验，不生效");
   pre.textContent = "渲染中…";
+  const sum = $("ap_sum");
   try {
     const j = await req("/api/apply/dry-run", { method:"POST", body:{ core } });
     const txt = j.content || "";
@@ -10566,16 +10580,29 @@ async function dryRun() {
     pre.textContent = txt || "（内核没有渲染出内容）";
     const bytes = new Blob([txt]).size;
     const lines = txt ? txt.replace(/\n$/, "").split("\n").length : 0;
-    $("ap_sum").innerHTML = [
+    // 三态互不同形：已校验（绿）／未验（橙，且说清为什么没验）／未通过（红，见 catch）。
+    // 没验过就是没验过，措辞上不跟「通过」共用，也不给绿色。
+    sum.innerHTML = [
       r.validated
-        ? `<span class="ok">✓ 内核校验通过</span>`
-        : `<span class="warn">! 找不到内核二进制，跳过校验</span>`,
+        ? `<span class="ok">✓ 已校验 · 内核接受这份配置</span>`
+        : `<span class="warn">! 未验 · 没配置内核二进制，这份配置没有被校验过</span>`,
       `<span><b>${lines}</b> 行 · <b>${fmtBytes(bytes)}</b></span>`,
       r.hash ? `<span class="mono">sha256 ${escHtml(String(r.hash).slice(0, 12))}</span>` : "",
-      `<span>校验通过只是「内核说这份配置能加载」，还没写到磁盘</span>`,
+      `<span>${r.validated ? "内核接受只是说这份配置能加载，还没写到磁盘" : "配好内核二进制路径后重跑预检，才是真校验"}</span>`,
     ].filter(Boolean).join("");
     $("ap_detail_sum").textContent = `查看渲染出的配置（${fmtBytes(bytes)}）`;
-  } catch (e) { pre.textContent = "预检失败：" + e.message; toast(e.message, "err"); }
+  } catch (e) {
+    const msg = String(e.message || "");
+    pre.textContent = msg;
+    const hits = kernelHints(msg);
+    sum.innerHTML = [
+      `<span class="err">✗ 未通过 · 内核拒绝这份配置</span>`,
+      ...hits.map(h => `<div class="err" style="width:100%;font-family:var(--mono,monospace);font-size:12px">${escHtml(h)}</div>`),
+      hits.length ? "" : `<span>没认出具体字段，展开下面的内核原文自己找</span>`,
+    ].filter(Boolean).join("");
+    $("ap_detail_sum").textContent = "查看内核原文";
+    toast("预检未通过", "err");
+  }
 }
 async function applyCfg() {
   const core = $("ap_core").value;
