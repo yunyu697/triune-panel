@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"encoding/json"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -538,41 +539,59 @@ func TestSingboxClientConfigStartsWithLANResolver(t *testing.T) {
 		{"system", "system"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			warns := []string{}
-			g := genSingbox("client", v, testNodes(), nil, nil, &warns,
-				genOpts{LAN: lanResolver{raw: c.raw}})
-			port := freeTCPPort(t)
-			if inbounds, ok := g.doc["inbounds"].([]any); ok {
-				for _, it := range inbounds {
-					if m, ok := it.(map[string]any); ok {
-						m["listen_port"] = port
-					}
+			// 端口是 freeTCPPort 先监听再放开拿到的，拿到与内核绑定之间有窗口，
+			// 并行跑的其它包可能刚好抢走，内核就「启动即退出」。那不是被测行为，
+			// 换一个端口再来一次；两次都退出才判红（真起不来依旧会红）。
+			var last string
+			for attempt := 0; attempt < 2; attempt++ {
+				ok, out := singboxStaysUp(t, bin, v, c.raw)
+				if ok {
+					return
 				}
+				last = out
 			}
-			raw, err := json.MarshalIndent(g.doc, "", "  ")
-			if err != nil {
-				t.Fatal(err)
-			}
-			file := filepath.Join(t.TempDir(), "client.json")
-			if err := os.WriteFile(file, raw, 0o644); err != nil {
-				t.Fatal(err)
-			}
-			var buf bytes.Buffer
-			cmd := exec.Command(bin, "run", "-c", file)
-			cmd.Stdout, cmd.Stderr = &buf, &buf
-			if err := cmd.Start(); err != nil {
-				t.Fatalf("启动 sing-box 失败: %v", err)
-			}
-			done := make(chan error, 1)
-			go func() { done <- cmd.Wait() }()
-			select {
-			case err := <-done:
-				t.Fatalf("sing-box 启动即退出（%v）：\n%s", err, buf.String())
-			case <-time.After(2 * time.Second):
-				_ = cmd.Process.Kill()
-				<-done
-			}
+			t.Fatalf("sing-box 两次都是启动即退出：\n%s", last)
 		})
+	}
+}
+
+// singboxStaysUp 起一次内核，判它 2 秒内没有退出；ok=false 时把它的输出带回去。
+func singboxStaysUp(t *testing.T, bin string, v sbVersion, lanRaw string) (bool, string) {
+	t.Helper()
+	warns := []string{}
+	g := genSingbox("client", v, testNodes(), nil, nil, &warns,
+		genOpts{LAN: lanResolver{raw: lanRaw}})
+	port := freeTCPPort(t)
+	if inbounds, ok := g.doc["inbounds"].([]any); ok {
+		for _, it := range inbounds {
+			if m, ok := it.(map[string]any); ok {
+				m["listen_port"] = port
+			}
+		}
+	}
+	raw, err := json.MarshalIndent(g.doc, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(t.TempDir(), "client.json")
+	if err := os.WriteFile(file, raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	cmd := exec.Command(bin, "run", "-c", file)
+	cmd.Stdout, cmd.Stderr = &buf, &buf
+	if err := cmd.Start(); err != nil {
+		t.Fatalf("启动 sing-box 失败: %v（端口 %d）", err, port)
+	}
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	select {
+	case err := <-done:
+		return false, fmt.Sprintf("端口 %d：%v\n%s", port, err, buf.String())
+	case <-time.After(2 * time.Second):
+		_ = cmd.Process.Kill()
+		<-done
+		return true, ""
 	}
 }
 

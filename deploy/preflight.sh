@@ -91,7 +91,13 @@ else
 fi
 TEST_OUT="$(go test ./... -count=1 2>&1 || true)"
 if printf '%s\n' "$TEST_OUT" | grep -qE '^(FAIL|--- FAIL)'; then
+	# 只报 FAIL 行等于把原因丢掉：失败时最需要的恰是那句 t.Fatalf 的正文，
+	# 而它藏在几百行输出中间。整份落到文件里，再把每条失败的上下文打出来。
+	UNIT_LOG=/tmp/preflight-unit.log
+	printf '%s\n' "$TEST_OUT" >"$UNIT_LOG"
 	printf '%s\n' "$TEST_OUT" | grep -E '^(FAIL|--- FAIL)' | head -10 >&2
+	printf '%s\n' "$TEST_OUT" | awk '/--- FAIL/{c=18} c>0{print; c--}' | head -80 >&2
+	printf '  完整输出：%s\n' "$UNIT_LOG" >&2
 	fail "单测有失败"
 else
 	PKGS="$(printf '%s\n' "$TEST_OUT" | grep -cE 'ok[[:space:]]+triune' || true)"
