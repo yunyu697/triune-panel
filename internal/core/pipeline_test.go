@@ -501,3 +501,68 @@ func TestRenderOptsCarriesBlockBitTorrent(t *testing.T) {
 		t.Error("未设置时应为关闭（默认什么都不做）")
 	}
 }
+
+// 「未验」有两种原因，界面要能分开说：没配路径（unset）与配了但文件不在（missing）。
+// 后者原来落在红线「内核拒绝这份配置」上——内核根本没跑起来，那句话是假话，
+// 用户会去改配置，而该改的是路径。
+func TestDryRunUnverifiedReasons(t *testing.T) {
+	m1, _ := newPipeline(t, "fake-unset", `{"a":1}`, "", true)
+	res1, _, err := m1.DryRun("fake-unset", nil)
+	if err != nil {
+		t.Fatalf("DryRun（没配二进制）: %v", err)
+	}
+	if res1.Validated || res1.Skip != "unset" {
+		t.Fatalf("没配二进制应是 unset 未验，got validated=%v skip=%q", res1.Validated, res1.Skip)
+	}
+
+	m2, _ := newPipeline(t, "fake-missing", `{"a":1}`, "/nonexistent/tp-bin", true)
+	res2, _, err := m2.DryRun("fake-missing", nil)
+	if err != nil {
+		t.Fatalf("路径写错不该算「校验失败」（那是未验）: %v", err)
+	}
+	if res2.Validated || res2.Skip != "missing" {
+		t.Fatalf("路径写错应是 missing 未验，got validated=%v skip=%q", res2.Validated, res2.Skip)
+	}
+
+	// 存在但不可执行同样是「跑不起来」，不是「配置被拒绝」。
+	plain := filepath.Join(t.TempDir(), "not-exec")
+	if err := os.WriteFile(plain, []byte("#!/bin/sh\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m3, _ := newPipeline(t, "fake-noexec", `{"a":1}`, plain, true)
+	res3, _, err := m3.DryRun("fake-noexec", nil)
+	if err != nil {
+		t.Fatalf("不可执行的二进制不该算校验失败: %v", err)
+	}
+	if res3.Validated || res3.Skip != "missing" {
+		t.Fatalf("不可执行应是 missing 未验，got validated=%v skip=%q", res3.Validated, res3.Skip)
+	}
+}
+
+// 预检可以只说「未验」，应用不行：配置换上去内核一定起不来，那时节点已经全断。
+// 所以二进制不在时必须停在替换之前，并把要修的路径写进错误。
+func TestApplyMissingBinaryStopsBeforeReplace(t *testing.T) {
+	const oldCfg = `{"old":true}`
+	m, _ := newPipeline(t, "fake-apply-missing", `{"new":true}`, "/nonexistent/tp-bin", true)
+	cfg := cfgPathOf(t, m, "fake-apply-missing")
+	if err := os.MkdirAll(filepath.Dir(cfg), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cfg, []byte(oldCfg), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := m.Apply("fake-apply-missing", nil, "test")
+	if err == nil {
+		t.Fatal("二进制不在时应用必须失败，不能当「没配」静默放行")
+	}
+	if !strings.Contains(err.Error(), "/nonexistent/tp-bin") {
+		t.Fatalf("错误里要给要修的那个路径: %v", err)
+	}
+	if data, _ := os.ReadFile(cfg); string(data) != oldCfg {
+		t.Fatalf("运行中配置被改动了！want %q, got %q", oldCfg, data)
+	}
+	if _, err := os.Stat(cfg + ".tmp"); !os.IsNotExist(err) {
+		t.Fatal("失败后不应残留 .tmp 文件")
+	}
+}

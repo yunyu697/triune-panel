@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.7.5 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.7.6 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -20242,10 +20242,12 @@ async function dryRun() {
     const lines = txt ? txt.replace(/\n$/, "").split("\n").length : 0;
     // 三态互不同形：已校验（绿）／未验（橙，且说清为什么没验）／未通过（红，见 catch）。
     // 没验过就是没验过，措辞上不跟「通过」共用，也不给绿色。
+    // 「可用」两字是必要的：路径填了但指到不存在的文件，同样是没验过——
+    // 后端把它和「没填」都归在未验（skip=missing / unset），这里一句说清。
     sum.innerHTML = [
       r.validated
         ? `<span class="ok">✓ 已校验 · 内核接受这份配置</span>`
-        : `<span class="warn">! 未验 · 没配置内核二进制，这份配置没有被校验过</span>`,
+        : `<span class="warn">! 未验 · 没配置可用的内核二进制，这份配置没有被校验过</span>`,
       `<span><b>${lines}</b> 行 · <b>${fmtBytes(bytes)}</b></span>`,
       r.hash ? `<span class="mono">sha256 ${escHtml(String(r.hash).slice(0, 12))}</span>` : "",
       `<span>${r.validated ? "内核接受只是说这份配置能加载，还没写到磁盘" : "配好内核二进制路径后重跑预检，才是真校验"}</span>`,

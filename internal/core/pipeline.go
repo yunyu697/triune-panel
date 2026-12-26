@@ -122,9 +122,12 @@ type SettingProvider interface {
 type ApplyResult struct {
 	RevisionID int64  `json:"revision_id"`
 	Core       string `json:"core"`
-	Validated  bool   `json:"validated"` // false = 未找到内核二进制，跳过校验
-	Restarted  bool   `json:"restarted"`
-	Hash       string `json:"hash"`
+	Validated  bool   `json:"validated"` // false = 未校验，Skip 说明为什么
+	// Skip 是「未校验」的原因：unset = 没配内核二进制；missing = 配了但文件不在。
+	// 两者都是「未验」，但下一步不一样——前者要填路径，后者要修路径。
+	Skip      string `json:"skip,omitempty"`
+	Restarted bool   `json:"restarted"`
+	Hash      string `json:"hash"`
 }
 
 func (m *PipelineManager) coreDir(name string) string { return filepath.Join(m.DataDir, "cores", name) }
@@ -207,13 +210,28 @@ func (m *PipelineManager) DryRun(name string, ins []InboundWithClients) (*ApplyR
 		return nil, "", fmt.Errorf("render: %w", err)
 	}
 	res := m.validate(name, c, content)
-	return &ApplyResult{Core: name, Validated: res.validated, Hash: res.hash}, string(content), res.err
+	return &ApplyResult{Core: name, Validated: res.validated, Skip: res.skip, Hash: res.hash}, string(content), res.err
 }
 
 type validateResult struct {
 	validated bool
 	hash      string
+	skip      string // "" 表示真的验过；unset / missing 表示没验成，原因见下
+	bin       string // 配置里的内核二进制路径（报错与界面措辞用）
 	err       error
+}
+
+// runnableBin 判断「配了路径，内核就真的跑得起来吗」。
+//
+// 只看文件在不在、是不是可执行文件：真正的校验由内核自己做。
+// 这一步是为了把「路径写错」和「配置写错」分开——前者内核根本没跑起来，
+// 说「内核拒绝这份配置」是假话，用户会去改配置，而该改的是路径。
+func runnableBin(bin string) bool {
+	fi, err := os.Stat(bin)
+	if err != nil {
+		return false
+	}
+	return fi.Mode().IsRegular() && fi.Mode().Perm()&0o111 != 0
 }
 
 func (m *PipelineManager) validate(name string, c Core, content []byte) validateResult {
@@ -221,7 +239,10 @@ func (m *PipelineManager) validate(name string, c Core, content []byte) validate
 
 	bin, _ := m.Settings.Get("bin_" + name)
 	if bin == "" {
-		return validateResult{validated: false, hash: hash} // 未配置二进制：跳过校验
+		return validateResult{validated: false, hash: hash, skip: "unset"} // 未配置二进制：未验
+	}
+	if !runnableBin(bin) {
+		return validateResult{validated: false, hash: hash, skip: "missing", bin: bin} // 配了但跑不起来：也是未验
 	}
 	_ = os.MkdirAll(m.coreDir(name), 0o755)
 	tmp := filepath.Join(m.coreDir(name), ".validate."+c.Ext())
@@ -280,6 +301,13 @@ func (m *PipelineManager) Apply(name string, ins []InboundWithClients, note stri
 	if res.err != nil {
 		os.Remove(tmp)
 		return &ApplyResult{Core: name, Validated: true, Hash: hash}, res.err
+	}
+	if res.skip == "missing" {
+		// 预检里「路径配错」算未验（让用户先看清状态），但应用不能这样放行：
+		// 配置换上去、内核一定起不来，那时节点已经全断了。这里停住，原配置不动，
+		// 错误里直接给要修的那个路径。
+		os.Remove(tmp)
+		return nil, fmt.Errorf("内核二进制不可用：%s（这份配置没有被校验，运行中的配置未改动）", res.bin)
 	}
 
 	bin, _ := m.Settings.Get("bin_" + name)
