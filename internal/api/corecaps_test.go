@@ -84,7 +84,7 @@ func TestExportMihomoOldTargetRejected(t *testing.T) {
 
 	w := apiReq(t, a.Handler(), tok, "POST", "/api/export/config",
 		`{"core":"mihomo","target":"client","inbound_ids":[1],"scenario":"balanced","core_version":"1.17",`+
-		`"sets":[{"id":"geosite-cn","policy":"DIRECT"}]}`)
+			`"sets":[{"id":"geosite-cn","policy":"DIRECT"}]}`)
 	if w.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("mihomo 1.17 目标应 422，实际 %d: %s", w.Code, w.Body.String())
 	}
@@ -101,7 +101,7 @@ func TestExportMihomoOldTargetRejected(t *testing.T) {
 	// 1.18 目标必须照常生成，且产物里确实是 mrs
 	w = apiReq(t, a.Handler(), tok, "POST", "/api/export/config",
 		`{"core":"mihomo","target":"client","inbound_ids":[1],"scenario":"balanced","core_version":"1.18",`+
-		`"sets":[{"id":"geosite-cn","policy":"DIRECT"}]}`)
+			`"sets":[{"id":"geosite-cn","policy":"DIRECT"}]}`)
 	if w.Code != http.StatusOK {
 		t.Fatalf("mihomo 1.18 目标应 200，实际 %d: %s", w.Code, w.Body.String())
 	}
