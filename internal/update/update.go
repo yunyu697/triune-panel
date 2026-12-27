@@ -27,6 +27,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"triune/internal/extprobe"
 )
 
 func execCmd(bin string, args ...string) *exec.Cmd { return exec.Command(bin, args...) }
@@ -781,36 +783,36 @@ var BinaryNames = map[string]string{
 	"mihomo":  "mihomo",
 }
 
-// BinaryVersion 运行二进制的版本命令，返回首行输出（5 秒超时）。
+// verNumRe 是「这行像版本」的最小形态：至少出现 数字.数字。
+// 没有它，启动日志、报错原文、横幅里的第一行都会被当成版本收下。
+var verNumRe = regexp.MustCompile(`\d+\.\d+`)
+
+// acceptVersionText 判一行是否像版本；像就返回该行（≤200 字）。
+func acceptVersionText(line string) (string, bool) {
+	line = strings.TrimSpace(strings.ReplaceAll(line, "\r", ""))
+	if line == "" || !verNumRe.MatchString(line) {
+		return "", false
+	}
+	if len(line) > 200 {
+		line = line[:200]
+	}
+	return line, true
+}
+
+// BinaryVersion 运行二进制的版本命令，返回形如版本的那一行（每个候选 5 秒预算）。
+//
 // 这是更新前的可执行性验证：连 version 都跑不起来的二进制一律拒收。
+// 口径走 extprobe（独立预算 + 形态校验 + 取不到就明说），错误里带上
+// 「试过什么、每个候选怎么失败的」，不再是「无任何输出」一句结论。
 func BinaryVersion(bin string, args []string) (string, error) {
 	if len(args) == 0 {
 		args = []string{"version"}
 	}
-	cmd := execCmd(bin, args...)
-	var buf strings.Builder
-	cmd.Stdout = &buf
-	cmd.Stderr = &buf
-	if err := cmd.Start(); err != nil {
-		return "", fmt.Errorf("无法执行 %s: %w", bin, err)
+	res := extprobe.Ask(bin, [][]string{args}, 5*time.Second, acceptVersionText)
+	if !res.Got() {
+		return "", fmt.Errorf("取不到 %s 的版本：%s", filepath.Base(bin), res.Why())
 	}
-	timer := time.AfterFunc(5*time.Second, func() { _ = cmd.Process.Kill() })
-	defer timer.Stop()
-	err := cmd.Wait()
-	line := strings.TrimSpace(buf.String())
-	if i := strings.IndexAny(line, "\r\n"); i >= 0 {
-		line = strings.TrimSpace(line[:i])
-	}
-	if err != nil {
-		if line == "" {
-			return "", fmt.Errorf("版本查询失败: %v", err)
-		}
-		// 某些内核 version 时输出到 stderr 且退出码非 0 —— 只要输出了版本行即认为可执行
-	}
-	if line == "" {
-		return "", fmt.Errorf("%s 无任何输出", bin)
-	}
-	return line, nil
+	return res.Value, nil
 }
 
 // Replace 原子替换目标二进制：旧文件先备份到 backupDir，再同目录 rename。

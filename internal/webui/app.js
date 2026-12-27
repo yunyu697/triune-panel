@@ -4418,7 +4418,7 @@ let genSBVer = "1.14";
 const MH_VERS = [
   { v: "1.17", note: "不支持 mrs 规则集（实测 unsupported format type: mrs）：勾了规则集就生成不出来，要么升到 1.18+，要么把 format 换 yaml" },
   { v: "1.18", note: "mrs 规则集从这一版开始支持（实测 1.18.10 接受）" },
-  { v: "1.19", note: "当前测试内核所在版本，与 1.18 同语法" }
+  { v: "1.19", note: "mrs 规则集照旧支持，字段写法与 1.18 相同；实测 1.19.33 校验 0.03s 通过，也能真起内核（3.01s 内进入运行）" }
 ];
 let genMHVer = "1.18";
 const GEN_TARGET_NOTES = {

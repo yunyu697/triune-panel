@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"os"
 	"os/exec"
@@ -11,6 +10,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"triune/internal/extprobe"
 )
 
 // ==================== 生成配置的内核自检 ====================
@@ -86,23 +87,19 @@ func verifyExt(core string) string {
 // 就一直在跑，3 秒超时被 kill，于是版本行取不到（返回空串），后面的版本诊断整段
 // 被跳过：预检红是红了，却说不出「该改哪个字段」。所以按内核挑顺序，每个候选都
 // 用**独立的** 3 秒预算，并且要求这一行真的像版本（含 数字.数字），否则换下一个。
-func binVersion(core, bin string) string {
-	cands := []string{"version", "-v"}
+// binVersion 取内核自报版本；取不到返回空串。要「为什么取不到」用 binVersionResult。
+func binVersion(core, bin string) string { return binVersionResult(core, bin).Value }
+
+// binVersionResult 取内核自报版本的完整结论（值 + 逐个候选的成败）。
+//
+// 口径统一走 extprobe：每个候选一份独立的 3 秒预算，只认「像版本」的行，
+// 取不到时把试过什么、每个候选怎么失败的带出来——预检红了才有得说。
+func binVersionResult(core, bin string) extprobe.Result {
+	cands := [][]string{{"version"}, {"-v"}}
 	if core == "mihomo" {
-		cands = []string{"-v", "version"}
+		cands = [][]string{{"-v"}, {"version"}}
 	}
-	for _, arg := range cands {
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		out, err := exec.CommandContext(ctx, bin, arg).Output()
-		cancel() // 立刻释放：上一个候选吃满超时后，公共预算会让下一个必然失败
-		if err != nil {
-			continue
-		}
-		if line := firstVersionLine(string(out)); line != "" {
-			return line
-		}
-	}
-	return ""
+	return extprobe.Ask(bin, cands, 3*time.Second, acceptVersionLine)
 }
 
 // versionishRe 一行的「像版本」判据：至少 数字.数字。
@@ -111,25 +108,33 @@ func binVersion(core, bin string) string {
 // 再交给 kernelVersion 解析，解析不出来就当没拿到）。
 var versionishRe = regexp.MustCompile(`(?i)(v|version\s+)?\d+\.\d+(?:\.\d+)?`)
 
-// firstVersionLine 从输出里挑第一行像版本的，去掉前缀噪音后返回（≤120 字）。
+// acceptVersionLine 是「这一行像不像版本」的判据：先挡掉启动日志形态，
+// 再要求出现 数字.数字（时间戳也含点，但形态不对的行已经被上面挡掉了）。
+func acceptVersionLine(ln string) (string, bool) {
+	ln = strings.TrimSpace(strings.ReplaceAll(ln, "\r", ""))
+	if ln == "" {
+		return "", false
+	}
+	// 启动日志的形态是 `INFO[...] something`：这些行不认，免得把时间戳当版本。
+	if strings.HasPrefix(ln, "INFO") || strings.HasPrefix(ln, "WARN") || strings.HasPrefix(ln, "ERRO") ||
+		strings.Contains(ln, "level=info") || strings.Contains(ln, "level=error") {
+		return "", false
+	}
+	if !versionishRe.MatchString(ln) {
+		return "", false
+	}
+	if len(ln) > 120 {
+		ln = ln[:120]
+	}
+	return ln, true
+}
+
+// firstVersionLine 从一段已有输出里挑第一行像版本的（≤120 字）。
 func firstVersionLine(out string) string {
 	for _, ln := range strings.Split(out, "\n") {
-		ln = strings.TrimSpace(strings.ReplaceAll(ln, "\r", ""))
-		if ln == "" {
-			continue
+		if v, ok := acceptVersionLine(ln); ok {
+			return v
 		}
-		// 启动日志的形态是 `INFO[...] something`：这些行不认，免得把时间戳当版本。
-		if strings.HasPrefix(ln, "INFO") || strings.HasPrefix(ln, "WARN") || strings.HasPrefix(ln, "ERRO") ||
-			strings.Contains(ln, "level=info") || strings.Contains(ln, "level=error") {
-			continue
-		}
-		if !versionishRe.MatchString(ln) {
-			continue
-		}
-		if len(ln) > 120 {
-			ln = ln[:120]
-		}
-		return ln
 	}
 	return ""
 }
@@ -197,12 +202,18 @@ func (a *Server) handleExportVerify(w http.ResponseWriter, r *http.Request) {
 		text = text[:4000] + "\n...(truncated)"
 	}
 
+	probe := binVersionResult(q.Core, bin)
 	resp := map[string]any{
 		"core":    q.Core,
 		"bin":     bin,
-		"version": binVersion(q.Core, bin),
+		"version": probe.Value,
 		"output":  text,
 		"ok":      err == nil,
+	}
+	if !probe.Got() {
+		// 取不到版本不能只留个空串：版本行没了，字段级诊断整段就没法做，
+		// 得把「试过什么、每个候选怎么失败的」一并带出去。
+		resp["version_note"] = "取不到 " + q.Core + " 的版本行（" + probe.Why() + "）"
 	}
 	if ctx.Err() == context.DeadlineExceeded {
 		resp["ok"] = false
@@ -213,14 +224,21 @@ func (a *Server) handleExportVerify(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		// 先分辨「环境问题」与「配置问题」，再在配置问题上给字段级诊断：
 		// 内核原话（unknown field / legacy ...）只说明它不接受，不说明该改哪里。
-		if h := envHint(text); h != "" {
-			resp["hint"] = h
-		} else if kv, ok := kernelVersion(fmt.Sprint(resp["version"])); ok {
+		kv, kvOK := kernelVersion(probe.Value)
+		switch {
+		case envHint(text) != "":
+			resp["hint"] = envHint(text)
+		case kvOK:
 			if probs := checkProductVersion(q.Core, kv, q.Content); len(probs) > 0 {
 				resp["problems"] = probs
 				resp["version_conflict"] = true
 				resp["hint"] = versionConflictError(q.Core, probs)
 			}
+		default:
+			// 版本行取不到 =「该改哪个字段」说不出来。别把这句咽下去：
+			// 明说是取不到版本，并给一个能自己动手的出口。
+			resp["hint"] = "内核拒绝了这份配置，但取不到 " + q.Core + " 的版本（" + probe.Why() +
+				"），所以没法判断该改哪个字段。先在设置 → 内核确认路径指向能执行的 " + q.Core + " 二进制。"
 		}
 	}
 	writeJSON(w, 200, resp)
