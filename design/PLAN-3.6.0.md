@@ -104,7 +104,7 @@
 | Q | T34（测试内核升到 sing-box v1.14.11；单测里所有「未设内核就 Skip」的点加 `TRINE_REQUIRE_KERNEL` 声明；CI 的 `go test` 真正带上内核跑）、T33（install.sh 的 digest/id 解析改按资产名切段，桩换成真实嵌套结构 + 注入见红）；Q 批只动 deploy 脚本、测试与 CI，不改产品二进制；本批中途新增 T35（上游 503 不得判成产品缺陷） | 无（判据与流水线，不改产品） | 0；读数：`55ddde2`（T34+T33）、`9d51546`（T35）、`5dca9a7`（KL-06 口径同步）；本机 preflight 带内核 26 项 0 失败（26 通过 / 0 失败 / 13 条已登记限制）；CI `51943332934` 与 `51946737139` 两笔绿（各 24m57s / 24m47s，内核 step 真取到 mihomo v1.19.33 + sing-box 1.14.11，go test 段 `--- SKIP` 为 0）；台账 `DT-2427` |
 | R | T36（xray 进 CI：取三份内核、三处 Optional 改 Bin、CI 带 `TRINE_XRAY_BIN`）、T37（发 v3.7.5，把修好的 install.sh 随 Release 发出去，并在 `release.sh` 加「Release 内 install.sh 与仓库同 sha」校验） | v3.7.5 | 1 | 1（已发版；preflight 27/0、verify-release 21/0、离线回归 20/0；CI 51964606796 绿 24m6s、51966044535 绿；**tag run 51963808387 红（首跑抓 geodata）**，见 T38 
 | S | T39（预检三态命名 + 失败判定行置顶）、T38（release 末尾等 tag 上的 CI，红就报失败 job 与修复路径）、T42（取证时新增：路径配错归未验） | v3.7.6 | 1（已发版 2026-12-27；preflight 27/0（11 条已登记限制）、e2e 29/29、verify-release 21/0（四平台二进制 + install/uninstall 逐字节，/releases/latest 指向 v3.7.6）；tag run `51990455754` 绿、main run `51984105652` 绿 24m59s；Release https://github.com/yunyu697/triune-panel/releases/tag/v3.7.6 ） |
-| T | T40（预检真起 3 秒判活，判活/超时/崩溃三出口，超时不算通过）、T43（等 CI 的进行中行带上 run id，取不到要看得见）、T44（没装内核也可发起预检，只出未验，「应用」仍禁用） | v3.8.0 | 1（已发版 2026-12-27；读数见下方 T 批完成段） |
+| T | T40（预检真起 3 秒判活，判活/超时/崩溃三出口，超时不算通过）、T43（等 CI 的进行中行带上 run id，取不到要看得见）、T44（没装内核也可发起预检，只出未验，「应用」仍禁用） | v3.8.0 | 1（已发版 2026-12-27；preflight 27/0、e2e 29/29、verify-release 21/0、tag run `52027508976` 绿、main run `52027504567` 绿；读数见下方 T 批完成段） |
 | U | T41（产物目标版本决定字段分支，不兼容组合预检即拦） | v3.8.1 | 1 |
 
 批内固定流水（每条都要，但一批只跑一次）：
@@ -119,6 +119,16 @@
   → release.sh <ver> --yes → verify-release.sh <ver>
   → 台账 add ×N → verify → save
 ```
+
+### T 批完成读数（v3.8.0，2026-12-27）
+
+- 本机门禁：preflight **27 项通过 / 0 失败**（带 11 条已登记限制）、e2e **29/29**、`go test ./...` **20 包绿**（带三内核，`-p 1` 串行）、离线回归 **8/8**（新增 `release-ci-ref.sh` 13 项）、`verify-release.sh v3.8.0` **21/0**（四平台二进制 + install/uninstall 逐字节、`/releases/latest` 指向 v3.8.0、工作区干净）。
+- 远端：tag run `52027508976` 绿、main run `52027504567` 绿（同一提交 `b6edfbe`）；Release https://github.com/yunyu697/triune-panel/releases/tag/v3.8.0 七资产非草稿。
+- T40 真内核：`TestDryRunProbeRealKernels` sing-box 3.05s / xray 3.04s / mihomo 3.14s 全部 `alive`；机侧取证 mihomo 试跑 3.0 秒、6 行 · 106 B、绿 `rgb(15,115,84)`。超时与崩溃两面由 `TestProbeTimeout`（断言「不是 alive」且 Detail 说清缺哪个口）与 `TestProbeCrash`（断言 Detail 含 FATAL）钉住，机侧不造假态。
+- T44 机侧：清空 `bin_xray` 后 xray 选项 `disabled=false` 且标「（未安装）」、预检橙色「未验」`rgb(146,86,3)`、应用 `disabled=true` 且 title 写明下一步；切回 mihomo 应用立刻可用。
+- T43 真实日志：`· CI 进行中（in_progress，run 52027508976；首屏回归约 25 分钟）` —— 进行中行已带真 run id；离线回归四组 13 项全绿（id 空 url 在 / 两者都空 / id 正常 / 一次都没看到 run）。
+- 台账：`DT-2509`（IFS=tab 吞空字段）、`DT-2510`（判活先 kill 再查端口），`save.ps1` 后未推送提交数 0。
+- T41 按计划留 v3.8.1，未动。
 
 ## 五、效率规则（写死，不再问）
 
