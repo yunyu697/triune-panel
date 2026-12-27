@@ -110,7 +110,7 @@
 | V | T46（`wait_tag_ci` 红之后的口径落成代码：固定前缀 + run id + 失败 job + 「本次发布未通过」段 + 专用退出码 3）、T47（1.19 档读数：mihomo 1.19.33 的 `-t` 与真起、sing-box 1.16 无正式版写「未测得 + 出正式版后补」）、T48（握手负例：路由把回环送去非 direct 出口时如实报「没走通 / 走到哪个出口」，KL-07 边界变判据）、T49（外部取值统一门禁：独立预算 + 形态校验 + 取不到即明说，本批只登记编号） | v3.8.2 | 1 |
 | W | T50（外部取值统一门禁：`internal/extprobe` 每次独立预算 + 形态校验 + 取不到即明说，`binVersion` / `binVersion` 的调用点与 `update.BinaryVersion` 收进来）、T51（`MH_VERS` 的 mihomo 1.19 说明换成 1.19.33 实测口径，不再留推断式文案）、T52（计划页「停止条件」进度对照表按 v3.8.3 现状重算） | v3.8.3 | 1（已发版 2026-12-27；preflight 27/0、e2e 29/29、verify-release 21/0、tag run `52062155378` 绿；读数见下方 W 批完成段） |
 | X | T53（`internal/firewall` 四处外部探测收进 `extprobe`，按「没装 / 没权限 / 命令挂了」分开给结论）、T54（`diskBinaryVersion()` 去掉静默降级：读不到带原因、缓存命中与未命中分得清，先查清空串的全部调用点再改语义）、T55（known-limits 的上游策略类条目各补一条离线判据，把现状钉住，不再靠 WARN 放行；停止条件表读数同步） | v3.8.4 | 1（已发版 2026-12-27；preflight 27/0、e2e 29/29、verify-release 21/0/0；tag CI run `52069078234` 首跑红在「测试用内核」step（上游 mihomo Release 取不到），`gh run rerun --failed` 后四 job 全绿；读数见下方 X 批完成段） |
-| Y | T56（KL-07 特权入站离线验一半：TUN / redirect / tproxy / 绑 443 各自需要哪条 capability 逐条判，缺了直说「缺 CAP_XXX，这个入站起不来」，让现在的 WARN 有实际含义）、T57（`doctor` 的防火墙项收进 `status` 同一份 `Why()` 六档口径，再补一条「两处结论不许互相矛盾」的判据）、T58（KL-02/03：签发失败时界面必须给哪一句写死成判据——域名解析失败 / 80 端口被占 / 签发超时三种各给一句明确下一步）、T59（KL-05 systemd 加固 `systemd-analyze security` 期望值断言，本批只登记编号不动代码） | v3.8.5 | 1 |
+| Y | T56（KL-07 特权入站离线验一半：TUN / redirect / tproxy / 绑 443 各自需要哪条 capability 逐条判，缺了直说「缺 CAP_XXX，这个入站起不来」，让现在的 WARN 有实际含义）、T57（`doctor` 的防火墙项收进 `status` 同一份 `Why()` 六档口径，再补一条「两处结论不许互相矛盾」的判据）、T58（KL-02/03：签发失败时界面必须给哪一句写死成判据——域名解析失败 / 80 端口被占 / 签发超时三种各给一句明确下一步）、T59（KL-05 systemd 加固 `systemd-analyze security` 期望值断言，本批只登记编号不动代码） | v3.8.5 | 1（已发版 2026-12-28；preflight 27/0、e2e 29/29、verify-release 21/0/0、tag CI run `52146425469` 一次绿；读数见下方 Y 批完成段） |
 
 Y 批登记（2026-12-28）：T59 只登记编号，代码不动——Mac 上没法真验 `systemd-analyze security`，等定清是走 CI Linux 还是另有机器。T56 / T57 / T58 三条同批落地，只出一次包。
 
@@ -118,6 +118,14 @@ Y 批进行中新登记（2026-12-28 真机取证时发现，本批只登记编�
 
 - T60 — 改 `acme_email` 保存后，面板进程内 `m.account` 仍持有旧邮箱，`accountFor` 复用缓存继续拿 `admin@example.com` 去注册（CA 回 `invalidContact`）；重启面板即恢复。出口判据：换邮箱后下一次签发必须用新邮箱注册（日志里能看到新邮箱），且不重启也不许沿用旧账号。
 - T61 — 失败态的两处读数与排版：①概览「证书」那格在只有失败行、没有 `not_after` 时按零值算出「已过期 739977 天」，应显示「未签发 / 签发失败」这类实话；②390 档证书表头首列 sticky 与第二列文字叠在一起（「签发」压「域名」）。出口判据：失败态概览不出现天数，390 表头不叠字。
+
+Y 批回填（v3.8.5，2026-12-28）：T56 新增 `internal/privcap` —— 特权入站不在面板自己的入站里，而在**生成产物**里（`genconfig` 主路由的 `tun-in`、`genmomo` 的四个 `dns-in/redirect-in/tproxy-in/tun-in`、mihomo 的 `tun:` 段），所以体检按「产物形态 → 需要哪条 capability」推：JSON 认 `inbounds[].type∈{tun,redirect,tproxy}` → `CAP_NET_ADMIN`、`listen_port∈[1,1024)` → `CAP_NET_BIND_SERVICE`，YAML 认 `tun.enable` 与 `mixed-port/port/socks-port/redir-port/tproxy-port`；`Check` 读 `/proc/self/status` 的 `CapEff` 比对（`ReadCapEff` 可替换以便测），缺能力直接说「缺 CAP_NET_ADMIN：tun-in（tun）要自己建虚拟网卡、按 auto_route 改路由表，这个入站起不来。改法：用 root 跑面板，或给服务加 AmbientCapabilities=CAP_NET_ADMIN」。**「判不了」与「真缺」分开**：非 Linux（`capeff_other.go`）返「判不了这台机器能不能起这些入站（<原因>）；要起它们需要 <caps>，等能在目标机上跑一次再定」且 `Judged=false`、`Missing` 空，刻意不返回 0 或全 1。接线三处：保存前端口 EACCES 分支改说 `rep.Why + "（内核原话：<permErr>）"`（旧句保留在后）、`status` 增「特权」行、`doctor` 新增第 7b 项。T57 把防火墙那句收成 `Probe.Line()` 一处出处（有后端 `X 生效`、无 `无（<Why()>）`），`status` 与 `doctor` 都只调它；判据有一条读 `cli.go` 源码：`firewallLine(fw)` 必须 ≥2 处，且摘掉 `BackendNone` 分支后不许再有 `fw.Why()` / `fw.Backend` 残留——防「两处各拼一遍」在未来复发。T58 `certmgr.IssueAdvice` 按四类给下一步（域名 / 80-443 端口 / **账户** / 与 CA 通信），`Error` 写成「原文。下一步：…」，原文一字不改；第四类之外的「账户」类是真机第一把签发撞出来的（`example.com` 被 CA 判 `invalidContact`），不是坐在 Mac 上想出来的。
+
+Y 批判据与见红（2026-12-28）：`privcap` 9 条（`TestTunDocWantsNetAdmin` / `TestEachPrivilegedInboundNamed` / `TestMissingCapSaysInboundCannotStart` / `TestAllCapsPresentSilent` / `TestUnreadableCapsCannotJudge` / `TestPrivilegedPortWantsBindService` / `TestMihomoTunSectionWantsNetAdmin` / `TestUserlandDocNeedsNothing` …）先写朴素桩跑红 6 条；`TestPrivilegedProductsDeclareNeededCaps` 用**真实产物**逐 tag 点名（momo 三条 `NET_ADMIN`、`main-router` 有 TUN、`client` 不许要）；`cmd/server/cli_consistency_test.go` 四条（同一出处 / 六档两处同真同假 / 源码护栏 / 特权行四态含「判不了」）；`internal/certmgr/advice_test.go` 四条（六类失败各一句、同类不许重复、兜底给 `journalctl`、`check()` 必须写 `issueErrorMessage`）。三处都做过变异见红并复原：`doctor` 改回 `"后端 "+fw.Backend` → 源码护栏红；`NeedsForDoc` 前加 `if true { return nil, nil }` → 产物判据红（「点到 0 条」）；`check()` 改回 `Error: err.Error()` → 写入判据红。
+
+Y 批真实读数（2026-12-28）：本机 preflight **27/0**（带 5 条已登记限制 WARN：KL-03/05/16/17/18）、e2e **29/29**、`go test -p 1 ./...` **22 包绿**（api 97.6s、core 7.1s、privcap 与 certmgr 各自毫秒级）、离线回归全组（`known-limits.sh` **16/0**，H 组从 4 条扩到 6 条并把判据函数查找改成递归 `grep -rq "func <名>(" internal`）、`shellcheck -S warning` 0 报、`check-docs-voice` OK；`verify-release.sh v3.8.5` **21/0/0**，Release 七资产非草稿，tag `v3.8.5` → `29e5b21`，tag CI run `52146425469` **一次绿**（本次没撞上游抖动）。本批**有可见文案变化**（`status` 的「特权」行、`doctor` 的防火墙句与新增第 7b 项、证书失败条带多出一句「下一步」）：真起面板走 `panel.invalid` 的真实签发失败，拍 1440×900 dpr2 原图（769,863 B）与 390×844 dpr2 旁证（195,201 B），两张已上传并 GET 核验 200 + 字节 + sha256 一致；图落 `/tmp/tp-y/shots/` 不进仓库。
+
+Y 批现场发现（本批只登记、不动代码）：**T60** 改 `acme_email` 保存成功但签发仍用旧邮箱（进程内 `m.account` 缓存不复位，重启即好）；**T61** 失败态两处读数与排版（概览「证书」在无 `not_after` 时算出「已过期 739977 天」；390 证书表头首列 sticky 叠字）。另有一条取证方法坑：`page.goto('/#settings')` 不切视图，必须点左侧导航「更新与证书」再点 `#v-ops [data-vsec-go="cert"]` 页签，否则截图停在概览页（本批第一版两张图就是因为这个不合格，已重拍）。
 
 X 批回填（v3.8.4，2026-12-27）：T53 把 `internal/firewall` 的四处外部探测收进 `internal/extprobe`——先给 `Attempt` 加 `Out`（每次尝试的输出尾部）与 `Result.LastOut()`：同是退出码非 0，「没权限」和「不认识这个参数」是两种处置，调用方必须能读原文。`Detect()` 返回 `Probe{Backend, Steps}`，逐命令一条结论，六档词表：生效 / 已安装未启用 / 未安装 / 没权限 / 跑不起来 / 命令异常。分类顺序写死并各自踩过坑：①`无法执行`→跑不起来；②权限词命中→没权限（必须排在「命令异常」之前，工具自己说没权限时退出码也非 0）；③daemon 自报 `not running`→已安装未启用（firewalld 未启动打这句且退出 252）；④非 0 或超时→命令异常；⑤其余→已安装未启用。`activeFirewalld` 必须先排 `not running`，否则 `Contains("running")` 把「没启用」认成「生效」；`LookPath` 失败时用自写的 `fileFoundOnPath`（不看执行位）区分「没装」与「装了但不可执行」。消费方两处接线：`status` 报告写 `无（<Why()>）`，自检第 7 项从无条件 `ok` 改 `warn` + 原因。
 
@@ -226,17 +234,17 @@ CI 红与全绿对调用方是同一个退出码，红只出现在日志末尾�
 
 满足以上七条即认定界面收口，本页转为「只记你指出的缺陷」，不再自选轮次。
 
-### 当前进度对照（v3.8.3 出包前实测）
+### 当前进度对照（v3.8.5 出包后复核）
 
 | 条件 | 状态 | 依据 |
 | --- | --- | --- |
 | 1 覆盖未归属 0 | 达成 | `node .e2e/coverage.js --gate`：未归属 0、判据违规 0（概览 10/10、设置 43/43 已归属） |
 | 2 判据全部有效 | 达成 | `node .e2e/controls-fit.js --self-test`：16 组（四皮肤 × 明暗 × 1440/390）注入后逐条判出（R1 432 / R8 804 / R17 716 / R24 74 / R26 2 …），末行「缺项已清零」 |
 | 3 结构检查 ≥140 全过 | 达成 | `node .e2e/layout-check.js`：152 通过 0 失败 |
-| 4 全矩阵 0 红 | 达成 | `node .e2e/controls-fit.js --gate`：16 组 R1–R33 全 0（v3.8.4 复跑同样全 0）；三档整屏（1440/1024/390）沿用 v3.8.2 `shot-m3` 全绿存档，本批无界面结构改动未重拍 |
-| 5 视图 + 浮层取证 | 达成 | 10 视图 × 3 档 + 浮层 5 张存档在 v3.7.4 那一版；v3.8.4 有可见文案变化，另出 3 张机侧原图（1440 读不到态 / 390 同态旁证 / 1440 缓存态），图落 `/tmp/tp-x/shots/` 不进仓库 |
-| 6 DEVIATIONS 未决 0 | 达成 | `design/DEVIATIONS.md` 无未结条目（末段为 v3.6.4 的四条「不判」，均属既定口径）；`docs/known-limits.md` 20 条全带状态与出口：**未验证 7 / 已缓解 10 / 已验证 3**（v3.8.4 起 KL-01 / KL-13 / KL-19 / KL-20 各带一条离线判据，preflight 的 WARN 从 10 条降到 7 条） |
-| 7 台账已入库 | 达成 | V 批 DT-2526、W 批 DT-2537 已入库；X 批 **DT-2547**「只判最粗那一层：防火墙不可用 / 版本读不到，三种故障被压成一句话」已入库（写入时报 2538，`save.ps1` 撞号顺延后为 2547），`未推送提交数：0` |
+| 4 全矩阵 0 红 | 达成 | `node .e2e/controls-fit.js --gate`：16 组 R1–R33 全 0（v3.8.5 复跑同样全 0）；三档整屏（1440/1024/390）沿用 v3.8.2 `shot-m3` 全绿存档，本批只有文案变化未重拍整屏 |
+| 5 视图 + 浮层取证 | 达成 | 10 视图 × 3 档 + 浮层 5 张存档在 v3.7.4 那一版；v3.8.5 有可见文案变化，另出 2 张机侧原图（1440 签发失败态 769,863 B / 390 同态旁证 195,201 B，均为「原文 + 下一步：」条带），图落 `/tmp/tp-y/shots/` 不进仓库 |
+| 6 DEVIATIONS 未决 0 | 达成 | `design/DEVIATIONS.md` 无未结条目（末段为 v3.6.4 的四条「不判」，均属既定口径）；`docs/known-limits.md` 20 条全带状态与出口：**未验证 5 / 已缓解 12 / 已验证 3**（v3.8.5 起 KL-02 与 KL-07 转「已缓解」并各点名判据，preflight 的 WARN 从 7 条降到 5 条：KL-03/05/16/17/18） |
+| 7 台账已入库 | 达成 | X 批 DT-2547 已入库；Y 批 **DT-2600**「只判最粗那一层：权限、防火墙、签发失败三处都只给结论不给下一步，同一结论还在两个调用点各拼一遍」与 **DT-2601**「改 ACME 邮箱保存成功但签发仍用旧邮箱（账户缓存不复位）」已入库（写入时报 2548/2549，`save.ps1` 遇远端领先 31 笔撞号顺延后为 2600/2601），`未推送提交数：0` |
 
 结论：**七条全部达成，v3.7.1 即收口**；v3.8.3 出包前按上表复核，仍七条达成（本页此后只记你指出的缺陷，不再自选轮次）。
 下面是各版实测读数的流水，最新的在最后。
