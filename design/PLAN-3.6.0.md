@@ -109,6 +109,10 @@
 | U | T41（产物目标版本决定字段分支，不兼容组合预检即拦，门限带真内核实测读数）、T45（试跑回环握手，端口在但转发不通归第四态红档；KL-07 边界前提一档） | v3.8.1 | 1 |
 | V | T46（`wait_tag_ci` 红之后的口径落成代码：固定前缀 + run id + 失败 job + 「本次发布未通过」段 + 专用退出码 3）、T47（1.19 档读数：mihomo 1.19.33 的 `-t` 与真起、sing-box 1.16 无正式版写「未测得 + 出正式版后补」）、T48（握手负例：路由把回环送去非 direct 出口时如实报「没走通 / 走到哪个出口」，KL-07 边界变判据）、T49（外部取值统一门禁：独立预算 + 形态校验 + 取不到即明说，本批只登记编号） | v3.8.2 | 1 |
 
+V 批回填（v3.8.2，2026-12-27）：T46 红出口落码——`report_ci_outcome` 打固定前缀 `发布未通过`、run id 与链接、失败 job 名（取不到明说）、「本次发布未通过」一段（谁受影响 / 下一步怎么修），退出码用**专用 3** 与「没发出去」的 1 分开；四条「不能做」各有一条会红用例（`deploy/tests/release-ci-ref.sh` 第 9、10 组，fixture 取真实红样本 run `52038267655` 的结构，不重跑那一笔）。T47 读数：mihomo 1.19.33 `-t` 两条用例 0.03s / 0.02s 通过、真起 3.01s 存活无 `level=fatal`（KL-11 已记）；sing-box 1.16 无正式版（最新稳定 1.14.11、预览 1.15.0-beta.6）写「未测得，出正式版后补」；`known-limits` 离线用例新增 G1–G3（读数不在 / 拿 beta 冒充都会红）。T48 负例：`TestProbeHandshakeRouteNotDirect` 把 `127.0.0.1/32` 送 `block`，断言 `handshake` 且 Detail 点名出口（真起原话 `outbound/block[block]: blocked connection to 127.0.0.1:<port>`）；**先见红**：日志停在 warn 级别时该用例报「Detail 里没有出口名」，把试跑日志抬到 info 后转绿。T49 只登记，未动代码。
+
+V 批真实读数（2026-12-27）：本机 preflight **27/0**（带 10 条已登记限制）、e2e **29/29**、`go test -p 1 ./...` **20 包绿**（api 95.9s、livecheck 36.1s）、离线回归 **8 组全过**（release-ci-ref 33/0、known-limits 9/0、check-version 23/0、install-download-fallback 19/0、resume-assets 7/0、static-checkers 16/0、theme-generator 16 组合、verify-release-offline 20/0）、`shellcheck -S warning` 0 报。`verify-release.sh v3.8.2` **21/0/0**。tag CI run `52048221891` 首跑红在「测试用内核」step（`✘ 取不到 MetaCubeX/mihomo v1.19.33 的 Release 信息`，外部接口瞬时失败）——**这正是 T46 的现场**：收尾打出 `发布未通过：v3.8.2 已经发出…`、run id、`失败 job：vet + test + 交叉编译` 与下一步，脚本以 3 退出；按口径 `gh run rerun 52048221891 --failed`，重跑到 `completed success`（失败原因是上游 Release 取不到，不是这份代码；重跑只对这一类，结论照实记）。
+
 U 批回填（v3.8.1）：T41 三条门限全部带真起读数（sing-box 1.13/1.14/1.15 与 mihomo 1.17/1.18，1.16 无正式版），导出命中 422 `version_conflict`、校验回 `problems` 逐字段给「改哪里」；T45 握手在 mixed/http/socks 上真发 CONNECT/SOCKS5，第四态 `handshake` 与判活 / 超时 / 崩溃并列；`wait_tag_ci` 退出语义只落口径（见下节），代码未动。
 
 批内固定流水（每条都要，但一批只跑一次）：
