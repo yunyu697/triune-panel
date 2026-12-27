@@ -120,7 +120,7 @@ func handshakeIns(proto string, port int, creds ...string) []InboundWithClients 
 // 真能转发 → 绿。
 func TestProbeHandshakeOK(t *testing.T) {
 	p := startHTTPProxy(t, "ok", "", "")
-	detail, ok := probeHandshake(handshakeIns("mixed", 1080), map[int]int{1080: p.port})
+	detail, _, ok := probeHandshake(handshakeIns("mixed", 1080), map[int]int{1080: p.port})
 	if !ok {
 		t.Fatalf("能转发的代理被判红: %s", detail)
 	}
@@ -129,7 +129,7 @@ func TestProbeHandshakeOK(t *testing.T) {
 // 建了隧道但不转发 → 红，且 Detail 要把「隧道建起来了但远端没回话」说出来。
 func TestProbeHandshakeBlackhole(t *testing.T) {
 	p := startHTTPProxy(t, "blackhole", "", "")
-	detail, ok := probeHandshake(handshakeIns("http", 1080), map[int]int{1080: p.port})
+	detail, _, ok := probeHandshake(handshakeIns("http", 1080), map[int]int{1080: p.port})
 	if ok {
 		t.Fatal("隧道不通却判成了绿——这正是 T45 要堵的那一档")
 	}
@@ -141,7 +141,7 @@ func TestProbeHandshakeBlackhole(t *testing.T) {
 // 要求凭据、面板里没有凭据 → 红，并指出是凭据的问题。
 func TestProbeHandshakeNeedsCredButNone(t *testing.T) {
 	p := startHTTPProxy(t, "auth", "alice", "s3cret")
-	detail, ok := probeHandshake(handshakeIns("mixed", 1080), map[int]int{1080: p.port})
+	detail, _, ok := probeHandshake(handshakeIns("mixed", 1080), map[int]int{1080: p.port})
 	if ok {
 		t.Fatal("要凭据的入站、没有凭据，却判成了绿")
 	}
@@ -153,7 +153,7 @@ func TestProbeHandshakeNeedsCredButNone(t *testing.T) {
 // 有凭据且对得上 → 绿（凭据要真的被带上）。
 func TestProbeHandshakeWithCred(t *testing.T) {
 	p := startHTTPProxy(t, "auth", "alice", "s3cret")
-	detail, ok := probeHandshake(handshakeIns("mixed", 1080, "alice:s3cret"), map[int]int{1080: p.port})
+	detail, _, ok := probeHandshake(handshakeIns("mixed", 1080, "alice:s3cret"), map[int]int{1080: p.port})
 	if !ok {
 		t.Fatalf("正确的凭据被判红: %s", detail)
 	}
@@ -162,7 +162,7 @@ func TestProbeHandshakeWithCred(t *testing.T) {
 // 凭据不对 → 红，且指出是凭据被拒（不是网络问题）。
 func TestProbeHandshakeWrongCred(t *testing.T) {
 	p := startHTTPProxy(t, "auth", "alice", "s3cret")
-	detail, ok := probeHandshake(handshakeIns("mixed", 1080, "alice:wrong"), map[int]int{1080: p.port})
+	detail, _, ok := probeHandshake(handshakeIns("mixed", 1080, "alice:wrong"), map[int]int{1080: p.port})
 	if ok {
 		t.Fatal("错误凭据被判成了绿")
 	}
@@ -174,7 +174,7 @@ func TestProbeHandshakeWrongCred(t *testing.T) {
 // 回的不是 HTTP → 红且把那句话带出来（不许把垃圾音当成通过）。
 func TestProbeHandshakeGarbage(t *testing.T) {
 	p := startHTTPProxy(t, "garbage", "", "")
-	detail, ok := probeHandshake(handshakeIns("http", 1080), map[int]int{1080: p.port})
+	detail, _, ok := probeHandshake(handshakeIns("http", 1080), map[int]int{1080: p.port})
 	if ok {
 		t.Fatal("非 HTTP 应答被判成了绿")
 	}
@@ -200,7 +200,7 @@ func TestProbeHandshakeConnClosed(t *testing.T) {
 		}
 	}()
 	port := ln.Addr().(*net.TCPAddr).Port
-	detail, ok := probeHandshake(handshakeIns("mixed", 1080), map[int]int{1080: port})
+	detail, _, ok := probeHandshake(handshakeIns("mixed", 1080), map[int]int{1080: port})
 	if ok {
 		t.Fatal("连上就断的端口被判成了绿")
 	}
@@ -211,7 +211,7 @@ func TestProbeHandshakeConnClosed(t *testing.T) {
 
 // 没有可握手的入站（都是真实节点协议）→ 不做判定，按判活算，不许误红。
 func TestProbeHandshakeNotEligible(t *testing.T) {
-	detail, ok := probeHandshake(handshakeIns("vless", 8443), map[int]int{8443: 65534})
+	detail, _, ok := probeHandshake(handshakeIns("vless", 8443), map[int]int{8443: 65534})
 	if !ok || detail != "" {
 		t.Fatalf("vless 入站不该被握手判定: ok=%v detail=%s", ok, detail)
 	}
@@ -220,7 +220,7 @@ func TestProbeHandshakeNotEligible(t *testing.T) {
 // 握手失败绝不能只有「红」而没有去处：Detail 必须带出是哪个入站。
 func TestProbeHandshakeDetailNamesInbound(t *testing.T) {
 	p := startHTTPProxy(t, "noauth", "", "")
-	detail, ok := probeHandshake(handshakeIns("mixed", 1080), map[int]int{1080: p.port})
+	detail, _, ok := probeHandshake(handshakeIns("mixed", 1080), map[int]int{1080: p.port})
 	if ok {
 		t.Fatal("407 却判成绿")
 	}

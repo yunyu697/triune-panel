@@ -331,6 +331,12 @@ step "等 tag 上的 CI（只报结论，不撤回发布）"
 wait_tag_ci() {
 	local sha="$1" tries="${2:-80}" line status concl id url ref summary
 	summary="tag CI 未确认（没看到这笔提交的 run）"
+	# 结论状态给 report_ci_outcome 用：green / red / unknown。
+	# 单独记，是因为 CI_SUMMARY 是给人看的一句话，不该被程序反解。
+	CI_STATE="unknown"
+	CI_REF=""
+	CI_ID=""
+	CI_CONCL=""
 	for _ in $(seq 1 "$tries"); do
 		line="$(gh run list --commit "$sha" --limit 1 \
 			--json status,conclusion,databaseId,url \
@@ -352,10 +358,15 @@ wait_tag_ci() {
 				ref="取不到 run id（gh run list 既没给 databaseId，也没给 url）"
 			fi
 			if [[ "$status" == "completed" ]]; then
+				CI_REF="$ref"
+				CI_ID="$id"
+				CI_CONCL="$concl"
 				if [[ "$concl" == "success" ]]; then
+					CI_STATE="green"
 					summary="tag CI 绿（${ref}）"
 					say "  ✓ ${summary}"
 				else
+					CI_STATE="red"
 					summary="tag CI ${concl}（${ref}）"
 					say "  ✘ ${summary}"
 					if [[ -n "$id" ]]; then
@@ -375,6 +386,46 @@ wait_tag_ci() {
 	CI_SUMMARY="$summary"
 }
 
+# 发布已经发出去了，这里只处理「tag CI 红」这一种收尾。
+#
+# 能做的三件事：如实报（结论 + run id/链接 + 失败 job）、给下一步（rerun --failed
+# 或 main 上修完发下一版）、留一个可检索的固定前缀「发布未通过」。
+# 不能做的四件事：删 tag / 删 Release / 重写已发布资产；把红说成绿；把红吞掉；
+# 在 main 没有修复的情况下重打同一个 tag。口径见 design/PLAN-3.6.0.md 的
+# 「U 批口径」一节。
+#
+# 退出码：绿 0、红 3。**红不用 1**：1 在本脚本里是「没发出去」（die 的出口），
+# 包装脚本与 CI 看到 1 会以为 Release 没建成、进而再发一次；3 只表示「发出去了、
+# 但这一版的 tag 检查没过」。
+report_ci_outcome() {
+	local sha="$1" ver="${VER:-<version>}" jobs
+	[[ "${CI_STATE:-unknown}" == "red" ]] || return 0
+	say ""
+	say "发布未通过：${ver} 已经发出，但 tag 上的 CI 红了（本次发布未通过）"
+	say "  tag CI 结论：${CI_CONCL:-failure}（${CI_REF:-取不到 run}）"
+	if [[ -n "${CI_ID:-}" ]]; then
+		# 失败 job 名是「该去看哪一段」的唯一线索：内核取不到、首屏回归、
+		# 静态检查三种红的修法完全不同，不给名字等于让人翻整份日志。
+		jobs="$(gh run view "$CI_ID" --json jobs \
+			--jq '[.jobs[] | select(.conclusion=="failure") | .name] | join("、")' 2>/dev/null || true)"
+		if [[ -n "$jobs" ]]; then
+			say "  失败 job：${jobs}"
+		else
+			say "  失败 job：取不到（gh run view ${CI_ID} --json jobs 没给出失败 job 名）"
+		fi
+		say "  看细节：gh run view ${CI_ID} --log-failed"
+		say "  下一步：外部原因（比如上游 Release 取不到）就 gh run rerun ${CI_ID} --failed；"
+		say "          代码问题在 main 上修完发下一版，不许删 tag、不许重打 ${ver}"
+	else
+		say "  失败 job：取不到（gh run list 既没给 databaseId，也没给 url）"
+		say "  看细节：gh run list --commit ${sha} --limit 1"
+		say "  下一步：先在 main 上修完，再发下一版；不许删 tag、不许重打 ${ver}"
+	fi
+	say "  已经确定的事：四份产物与 install/uninstall 已随 Release 发出、与 tag 提交一致；"
+	say "          受影响的是升级到 ${ver} 的人；./deploy/verify-release.sh ${ver} 仍可单独跑"
+	return 3
+}
+
 TAG_SHA="$(git rev-list -n1 "$VER" 2>/dev/null || true)"
 CI_SUMMARY="tag CI 未确认（没取到 tag 提交或没看到 run）"
 if [[ -n "$TAG_SHA" ]]; then
@@ -385,3 +436,5 @@ step "完成"
 gh release view "$VER" --json url -q .url
 say "  ${CI_SUMMARY}"
 say "  发完建议跑一次 ./deploy/verify-release.sh $VER"
+# 红在这里变成退出码 3：发布不撤回，但调用方不能当它绿。
+report_ci_outcome "$TAG_SHA" || exit $?

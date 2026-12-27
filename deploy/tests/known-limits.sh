@@ -87,5 +87,25 @@ else
 	ng "F 仓库内的登记册格式不合法"
 fi
 
+# G 读数必须落在册上：门限表里写的「测到哪一档」是给用户判断能不能升的依据，
+# 只写在提交说明或回复里等于没有。这两条钉住「读数在、且没拿 beta 冒充正式版」。
+KL_ROWS="$(grep -E '^\| KL-(10|11) \|' "$ROOT/docs/known-limits.md")"
+# 只认「1.19 档 + 具体尾号 + 真起结论」三样都在：光提一句版本号不算读数。
+if grep -Eq '1\.19\.33[^|]{0,240}存活' <<<"$KL_ROWS"; then
+	ok "G1 KL-11 记了 mihomo 1.19.33 的真起读数（尾号后面紧跟存活结论）"
+else
+	ng "G1 门限表里没有 1.19.33 的真起读数（只测到 1.18.10 就等于没测过 CI 拉的那一版）"
+fi
+if grep -q '未测得，出正式版后补' <<<"$KL_ROWS"; then
+	ok "G2 sing-box 1.16 明写「未测得，出正式版后补」"
+else
+	ng "G2 sing-box 1.16 没写清「未测得 + 出正式版后补」"
+fi
+if grep -Eq '1\.16[^|]{0,12}(接受|拒绝|通过)' <<<"$KL_ROWS"; then
+	ng "G3 拿 1.15 的 beta 或别的东西冒充了 1.16 的读数"
+else
+	ok "G3 没有把 beta 的读数记成 1.16"
+fi
+
 printf '\n%d PASS / %d FAIL\n' "$PASS" "$FAIL"
 [[ $FAIL -eq 0 ]]

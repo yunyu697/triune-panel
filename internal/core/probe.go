@@ -78,6 +78,10 @@ func (m *PipelineManager) probeOnce(name string, c Core, bin string, ins []Inbou
 	// 统计入站也是固定端口（xray 的 api :10085、mihomo 的 external-controller
 	// :9091），运行中的内核正占着，而且它不是这次要判的对象。
 	opts.StatsEnabled = false
+	// 日志抬到 info：这份日志只活在试跑临时目录里、用完就删（不进运行配置，
+	// 也不改用户设的级别）。抬它的唯一理由是失败时得说得出「这次连接走了哪个
+	// 出口」——warn 级别下内核压根不打路由命中，那就只剩一句「没通」。
+	opts.LogLevel = "info"
 	var ports []int
 	picked := map[int]int{}
 	opts.PortRemap = func(p int) int {
@@ -153,10 +157,10 @@ func (m *PipelineManager) probeOnce(name string, c Core, bin string, ins []Inbou
 		}
 	}
 	// 端口全在，再往前一步：真连一次。这一步必须在收尸之前跑——尸体不会握手。
-	var hsDetail string
+	var hsDetail, hsEcho string
 	hsOK := true
 	if !exited && len(missing) == 0 {
-		hsDetail, hsOK = probeHandshake(ins, picked)
+		hsDetail, hsEcho, hsOK = probeHandshake(ins, picked)
 	}
 	// 不论是活是死，探针都要收掉：判活的进程留着会占端口，
 	// 下一轮预检、甚至一次真的「应用」都会被它绊住。
@@ -172,7 +176,9 @@ func (m *PipelineManager) probeOnce(name string, c Core, bin string, ins []Inbou
 	}
 	if len(missing) == 0 {
 		if !hsOK {
-			return &StartProbe{State: ProbeHandshake, Detail: hsDetail, Ports: ports}, false
+			// 「走到哪个出口」只能从内核日志取：失败本身只说得清没通。
+			return &StartProbe{State: ProbeHandshake,
+				Detail: hsDetail + handshakeRouteEvidence(out, hsEcho), Ports: ports}, false
 		}
 		return &StartProbe{State: ProbeAlive, Ports: ports}, false
 	}

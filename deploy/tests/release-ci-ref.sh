@@ -12,12 +12,25 @@ ROOT="$(cd -P "$SELF_DIR/../.." && pwd -P)"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/triune-ci-ref.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
-python3 - "$ROOT/deploy/release.sh" "$TMP/func.sh" <<'PY'
+python3 - "$ROOT/deploy/release.sh" "$TMP/func.sh" "$TMP/outcome.sh" <<'PY'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read().splitlines(keepends=True)
-start = next(i for i, l in enumerate(src) if l.startswith("wait_tag_ci()"))
-end = next(i for i in range(start, len(src)) if src[i].rstrip("\n") == "}")
-open(sys.argv[2], "w", encoding="utf-8").write("".join(src[start:end + 1]))
+
+
+def grab(name):
+    """取一个顶层函数的源码；不存在就给空串（让用例自己判红，不要抛栈）。"""
+    head = name + "()"
+    for i, l in enumerate(src):
+        if l.startswith(head):
+            end = next((j for j in range(i, len(src)) if src[j].rstrip("\n") == "}"), None)
+            if end is None:
+                return ""
+            return "".join(src[i:end + 1])
+    return ""
+
+
+open(sys.argv[2], "w", encoding="utf-8").write(grab("wait_tag_ci"))
+open(sys.argv[3], "w", encoding="utf-8").write(grab("report_ci_outcome"))
 PY
 # shellcheck disable=SC1090
 source "$TMP/func.sh"
@@ -95,6 +108,90 @@ STUB_TSV=""
 run 2
 ck "没 run 也要说一句" "2" "$(grep -c '还没看到 0123456 的 run' "$OUT" || true)"
 ck "CI_SUMMARY 不为空" "1" "$([[ -n "$CI_SUMMARY" ]] && echo 1 || echo 0)"
+
+
+# ===================== V 批：红之后能做什么 / 不能做什么 =====================
+# 口径写在 design/PLAN-3.6.0.md 的「U 批口径」一节，v3.8.2 起变成代码。
+# 真样本：run 52038267655（v3.8.1 的 tag CI 红在「测试用内核」step，
+# 上游取不到 MetaCubeX/mihomo v1.19.33 的 Release 信息）。本用例只按那一笔的
+# **结构**造桩，不去重跑那一笔。
+source "$TMP/outcome.sh"
+
+REF_RED="run 52038267655"
+JOBS_RED="$(printf 'vet + test + 交叉编译')"
+OUT2="$TMP/out2"
+
+# report_ci_outcome 用到的外部调用：gh（取失败 job）、say。sleep 不用。
+STUB_JOBS=""
+STUB_FAIL=""
+gh() {
+  if [[ "$1" == "run" && "$2" == "view" && "$4" == "--json" ]]; then
+    if [[ -n "$STUB_FAIL" ]]; then
+      printf '%s\n' "$STUB_FAIL" >&2
+      return 1
+    fi
+    printf '%s\n' "$STUB_JOBS"
+    return 0
+  fi
+  return 1
+}
+say() { printf '%s\n' "$*" >> "$OUT2"; }
+
+# report <结论> <run 引用> <run id>
+report() {
+  : > "$OUT2"
+  CI_STATE="$1"; CI_REF="$2"; CI_ID="$3"; CI_SUMMARY="tag CI failure（${2}）"
+  # 置成全局（脚本里的 report_ci_outcome 读的就是这三个），顺带让「赋值未使用」这条检查不误报。
+  export CI_STATE CI_REF CI_ID
+  set +e
+  report_ci_outcome "$SHA" >/dev/null 2>&1
+  RC=$?
+  set -e
+}
+
+# ---- 5) 红出口：固定前缀 + run id + 「本次发布未通过」+ 给下一步 ----
+STUB_JOBS="$JOBS_RED"
+report red "$REF_RED" 52038267655
+ck "红出口打固定前缀" "1" "$(grep -c '^发布未通过' "$OUT2" || true)"
+ck "红出口写明本次发布未通过" "1" "$(grep -c '本次发布未通过' "$OUT2" || true)"
+ck "红出口带 run id" "1" "$(grep -q '52038267655' "$OUT2" && echo 1 || echo 0)"
+ck "红出口给 rerun 下一步" "1" "$(grep -c 'gh run rerun 52038267655 --failed' "$OUT2" || true)"
+ck "红出口说明发布已发出" "1" "$(grep -c '已经发出' "$OUT2" || true)"
+ck "红出口带上失败 job" "1" "$(grep -c '失败 job：vet + test + 交叉编译' "$OUT2" || true)"
+
+# ---- 6) 不许把红改写成绿 ----
+ck "红出口没有 ✓" "0" "$(grep -c '✓' "$OUT2" || true)"
+ck "红出口不写 tag CI 绿" "0" "$(grep -c 'tag CI 绿' "$OUT2" || true)"
+
+# ---- 7) 取不到失败 job：明说取不到，不许留空 ----
+STUB_JOBS=""; STUB_FAIL="HTTP 502"
+report red "$REF_RED" 52038267655
+ck "取不到失败 job 时明说" "1" "$(grep -c '失败 job：取不到' "$OUT2" || true)"
+STUB_FAIL=""
+
+# 取不到 run id 又红了：不许拼出空参数的 gh run rerun
+report red "取不到 run id（gh run list 既没给 databaseId，也没给 url）" ""
+ck "没 id 时不拼空参数 rerun" "0" "$(grep -c 'gh run rerun  --failed' "$OUT2" || true)"
+ck "没 id 时给的是 gh run list" "1" "$(grep -c 'gh run list --commit' "$OUT2" || true)"
+
+# ---- 8) 退出码：绿 0、红 3，且红≠「没发出去」的 1 ----
+report green "run 52027508976" 52027508976
+ck "绿出口退出码 0" "0" "$RC"
+STUB_JOBS="$JOBS_RED"
+report red "$REF_RED" 52038267655
+ck "红出口退出码 3" "3" "$RC"
+report unknown "取不到 run id（gh run list 既没给 databaseId，也没给 url）" ""
+ck "没结论时退出码 0（还没红，不许冒充红）" "0" "$RC"
+
+# ---- 9) 红出口段里不许出现删 tag / 删 Release / 重写已发布资产 ----
+ck "红出口没有 gh release delete" "0" "$(grep -c 'gh release delete' "$TMP/outcome.sh" || true)"
+ck "红出口没有 git push --delete" "0" "$(grep -c 'push .*--delete' "$TMP/outcome.sh" || true)"
+ck "红出口没有 git tag -d" "0" "$(grep -c 'git tag -d' "$TMP/outcome.sh" || true)"
+ck "红出口没有 --clobber 重传" "0" "$(grep -c 'clobber' "$TMP/outcome.sh" || true)"
+
+# ---- 10) 不许「main 没修就重打同一个 tag」：push 之前必须挡同名 tag ----
+ck "本地同名 tag 在 push 前就被挡" "1" "$(grep -q 'die "本地已有 tag' "$ROOT/deploy/release.sh" && echo 1 || echo 0)"
+ck "远端同名 tag 在 push 前就被挡" "1" "$(grep -q 'die "远端已有 tag' "$ROOT/deploy/release.sh" && echo 1 || echo 0)"
 
 printf 'release-ci-ref: %d 通过，%d 失败\n' "$PASS" "$FAIL"
 [[ "$FAIL" -eq 0 ]]

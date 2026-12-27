@@ -152,7 +152,7 @@ var coreFieldRules = []fieldRule{
 			"②留在 1.17 及以前的话，把 rule-providers.<name>.format 改成 yaml，并把 url 换成同一规则集的 yaml 源" +
 			"（MetaCubeX/meta-rules-dat 的 geo/<dir>/<name>.yaml）。面板不做②的自动降级：那要换掉整批 url，悄悄换源比报错更难查。",
 		Reading: "真起内核实测：mihomo 1.17.0 拒绝——ERRO unsupported format type: mrs（-t 配置测试与真起进程两条判据同时红）；" +
-			"1.18.10 接受（配置通过 -t，进程活着；只有假源下载报 magic number 错，那是源的问题不是格式）。",
+			"1.18.10 接受（配置通过 -t，进程活着；只有假源下载报 magic number 错，那是源的问题不是格式）。 1.19.33 同样接受：-t 拒绝为 0、真起 3 秒存活且日志无 level=fatal（T47，v3.8.2）。",
 	},
 }
 

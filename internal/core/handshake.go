@@ -48,14 +48,17 @@ func handshakeEligible(p string) bool {
 }
 
 // probeHandshake 对至多两个可握手的入站各走一次真实连接。
-// 返回 (Detail, ok)：ok=false 时 Detail 就是给用户看的那句话。
-func probeHandshake(ins []InboundWithClients, picked map[int]int) (string, bool) {
+// 返回 (Detail, echo 地址, ok)：ok=false 时 Detail 就是给用户看的那句话；
+// echo 地址是这次的目标（`127.0.0.1:端口`），probe 拿它去内核日志里找
+// 「这条连接到底走了哪个出口」——见 handshakeRouteEvidence。
+func probeHandshake(ins []InboundWithClients, picked map[int]int) (string, string, bool) {
 	ln, echoPort, stop := startEcho()
 	if ln == nil {
 		// echo 起不来是预检自己的问题，不该判成配置错：跳过握手，按判活算。
-		return "", true
+		return "", "", true
 	}
 	defer stop()
+	echoAddr := net.JoinHostPort("127.0.0.1", strconv.Itoa(echoPort))
 
 	tried := 0
 	for _, iw := range ins {
@@ -70,14 +73,53 @@ func probeHandshake(ins []InboundWithClients, picked map[int]int) (string, bool)
 		user, pass := firstCred(iw.Clients)
 		if step, err := handshakeOnce(in.Protocol, port, echoPort, user, pass); err != nil {
 			return fmt.Sprintf("入站「%s」（%s，临时口 %d）握手不通：卡在「%s」 —— %v",
-				in.Name, in.Protocol, port, step, err), false
+				in.Name, in.Protocol, port, step, err), echoAddr, false
 		}
 		tried++
 		if tried >= 2 {
 			break
 		}
 	}
-	return "", true
+	return "", echoAddr, true
+}
+
+// handshakeRouteEvidence 从内核日志里捞出「这次握手连接被路由送到哪儿」。
+//
+// 为什么非要日志：握手失败本身只说得出「没通」，说不出「为什么没通」。而最常见的
+// 两种原因是完全不同的修法——路由把 127.0.0.1 送去了节点出口（该改规则），
+// 或者凭据被拒（该改用户）。前者只有内核日志里有证据，所以照抄那几行给用户看，
+// 不做二次判断；捞不到就明说捞不到，不许猜。
+func handshakeRouteEvidence(logText, echoAddr string) string {
+	if echoAddr == "" {
+		return ""
+	}
+	host, port, ok := strings.Cut(echoAddr, ":")
+	if !ok {
+		return ""
+	}
+	// 三个内核的日志形态不同，只认「这一行同时出现本机地址与这个端口」：
+	//   sing-box  `outbound connection to 127.0.0.1:53421`
+	//   mihomo    `[TCP] 127.0.0.1:53421 --> ... match ... using Proxy[...]`
+	//   xray      `accepted/tcp: ... -> 127.0.0.1:53421`
+	needle := host + ":" + port
+	var hits []string
+	for _, raw := range strings.Split(logText, "\n") {
+		l := strings.TrimSpace(raw)
+		if l == "" || !strings.Contains(l, needle) {
+			continue
+		}
+		if len(hits) > 0 && hits[len(hits)-1] == l {
+			continue
+		}
+		hits = append(hits, l)
+		if len(hits) >= 2 {
+			break
+		}
+	}
+	if len(hits) == 0 {
+		return "\n内核日志里没有这次连接的去向（多半是规则直接吞了它，或者 DNS 没把它解析成本机地址）"
+	}
+	return "\n内核日志里这次连接的去向：\n  " + strings.Join(hits, "\n  ")
 }
 
 // firstCred 取第一条用户凭据拆成 user / pass。没有用户就返回空串对（此时
