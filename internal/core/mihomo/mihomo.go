@@ -133,17 +133,17 @@ func (m *Mihomo) renderListenerOpts(iw core.InboundWithClients, opts core.Render
 		l["type"] = "mixed"
 		// mihomo 的 mixed/socks/http listener 用户是对象数组，
 		// 写成 "user:pass" 字符串会被拒收（'users[0]' expected a map）
-		if u := mihomoUsers(iw.Clients); len(u) > 0 {
+		if u := mihomoAuthUsers(iw.Clients); len(u) > 0 {
 			l["users"] = u
 		}
 	case "socks":
 		l["type"] = "socks"
-		if u := mihomoUsers(iw.Clients); len(u) > 0 {
+		if u := mihomoAuthUsers(iw.Clients); len(u) > 0 {
 			l["users"] = u
 		}
 	case "http":
 		l["type"] = "http"
-		if u := mihomoUsers(iw.Clients); len(u) > 0 {
+		if u := mihomoAuthUsers(iw.Clients); len(u) > 0 {
 			l["users"] = u
 		}
 	case "shadowsocks":
@@ -216,6 +216,26 @@ func (m *Mihomo) renderListenerOpts(iw core.InboundWithClients, opts core.Render
 }
 
 // mihomoUsers 构造 listener 的用户对象数组（username/password）。
+// mihomoAuthUsers 给 mixed / socks / http 用：面板把这对凭据存成 "user:pass"
+// （导入 x-ui 的账号、自动生成的账号都是这个形态，sing-box 与 xray 的渲染器
+// 也都按 SplitUserPass 拆开），所以这里必须拆。
+//
+// 以前这里跟 mihomoUsers 共用一份实现，写成 username = 用户名、password = 整条
+// 凭据——用户按界面提示填「用户名:密码」去连，mihomo 一律判凭据错。这个缺陷在
+// 端口层面完全看不出来（listener 照样绑住、判活是绿的），是 T45 的首个回环握手
+// 在真内核上撞出来的：sing-box / xray 都过，只有 mihomo 卡在 SOCKS5 认证。
+func mihomoAuthUsers(cs []*model.Client) []any {
+	var out []any
+	for _, c := range cs {
+		if !c.Enabled {
+			continue
+		}
+		u, p := core.SplitUserPass(c.Credential, c.Name)
+		out = append(out, map[string]any{"username": u, "password": p})
+	}
+	return out
+}
+
 func mihomoUsers(cs []*model.Client) []any {
 	var out []any
 	for _, c := range cs {

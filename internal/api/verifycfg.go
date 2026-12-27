@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"os/exec"
@@ -173,8 +174,16 @@ func (a *Server) handleExportVerify(w http.ResponseWriter, r *http.Request) {
 	// 失败时区分「环境问题」与「配置问题」：把只读文件系统/权限报成
 	// 「内核拒绝这份配置」，会让人去改一份本来没问题的配置。
 	if err != nil {
+		// 先分辨「环境问题」与「配置问题」，再在配置问题上给字段级诊断：
+		// 内核原话（unknown field / legacy ...）只说明它不接受，不说明该改哪里。
 		if h := envHint(text); h != "" {
 			resp["hint"] = h
+		} else if kv, ok := kernelVersion(fmt.Sprint(resp["version"])); ok {
+			if probs := checkProductVersion(q.Core, kv, q.Content); len(probs) > 0 {
+				resp["problems"] = probs
+				resp["version_conflict"] = true
+				resp["hint"] = versionConflictError(q.Core, probs)
+			}
 		}
 	}
 	writeJSON(w, 200, resp)

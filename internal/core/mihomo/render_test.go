@@ -10,6 +10,42 @@ import (
 	"triune/internal/model"
 )
 
+// mixed / socks / http 的凭据在面板里存成 "user:pass"（导入 x-ui 的账号、自动
+// 生成的账号都是这个形态），渲染时必须拆开。整条塞进 password 的写法端口照样绑
+// 得住、判活照样绿，只有真连一次才会暴露——T45 的回环握手在 mihomo 上就是这么
+// 撞出来的（sing-box / xray 一直是拆的，只有这里没拆）。
+func TestRenderAuthUsersSplitCredential(t *testing.T) {
+	m := &Mihomo{}
+	for _, proto := range []string{"mixed", "socks", "http"} {
+		in := &model.Inbound{Name: "auth-" + proto, Core: "mihomo", Protocol: proto, Port: 7891, Transport: "tcp"}
+		l, err := m.renderListener(core.InboundWithClients{Inbound: in,
+			Clients: []*model.Client{{Name: "u1", Credential: "alice:s3cret", Enabled: true}}})
+		if err != nil {
+			t.Fatalf("%s render: %v", proto, err)
+		}
+		users, ok := l["users"].([]any)
+		if !ok || len(users) != 1 {
+			t.Fatalf("%s users 应为对象数组: %#v", proto, l["users"])
+		}
+		u := users[0].(map[string]any)
+		if u["username"] != "alice" || u["password"] != "s3cret" {
+			t.Errorf("%s users[0] = %v，期望 username=alice password=s3cret（整条凭据不许塞进 password）", proto, u)
+		}
+	}
+	// trojan 的密码就是整条凭据，不能被拆——拆了客户端连不上
+	in := &model.Inbound{Name: "tj", Core: "mihomo", Protocol: "trojan", Port: 8443, Transport: "tcp", TLS: "tls"}
+	l, err := m.renderListener(core.InboundWithClients{Inbound: in,
+		Clients: []*model.Client{{Name: "u1", Credential: "pass:with:colon", Enabled: true}}})
+	if err != nil {
+		t.Fatalf("trojan render: %v", err)
+	}
+	users := l["users"].([]any)
+	u := users[0].(map[string]any)
+	if u["password"] != "pass:with:colon" {
+		t.Errorf("trojan password = %v，应保留整条凭据", u["password"])
+	}
+}
+
 // mihomo 的混合 listener 用户必须是对象数组（'users[0]' expected a map），
 // 不能是 "user:pass" 字符串。
 func TestRenderMixedUsersAreObjects(t *testing.T) {

@@ -4406,12 +4406,21 @@ let EDIT_CFG = null;
 const SB_VERS = [
   { v: "1.11", note: "已停止维护（1.11.15 为最后一版），旧 DNS address 格式" },
   { v: "1.12", note: "稳定版，配置与 1.13 / 1.14 完全一致" },
-  { v: "1.13", note: "稳定版，配置与 1.12 / 1.14 完全一致" },
-  { v: "1.14", note: "当前最新稳定版" },
-  { v: "1.15", note: "预览版（alpha），不写 tun.stack" },
-  { v: "1.16", note: "尚未发布，按 1.15 的规则生成" }
+  { v: "1.13", note: "写 download_detour；实测 1.13.9 接受（1.15 起不再接受该字段）" },
+  { v: "1.14", note: "当前最新稳定版；写 http_client，实测 1.14.4 接受" },
+  { v: "1.15", note: "预览版（alpha）；实测 1.15.0-beta.6 接受这份写法，download_detour 在那里已被拦成 FATAL" },
+  { v: "1.16", note: "尚无正式版，按 1.15 的规则生成（「1.16 移除 download_detour」未实测）" }
 ];
 let genSBVer = "1.14";
+/* mihomo 的规则集格式随版本变：1.18 起才认 mrs（实测 1.17.0 报
+   unsupported format type: mrs）。所以它有版本必须问，不能像以前那样
+   当成「各版本语法稳定」直接写死。 */
+const MH_VERS = [
+  { v: "1.17", note: "不支持 mrs 规则集（实测 unsupported format type: mrs）：勾了规则集就生成不出来，要么升到 1.18+，要么把 format 换 yaml" },
+  { v: "1.18", note: "mrs 规则集从这一版开始支持（实测 1.18.10 接受）" },
+  { v: "1.19", note: "当前测试内核所在版本，与 1.18 同语法" }
+];
+let genMHVer = "1.18";
 const GEN_TARGET_NOTES = {
   /* 7890 只是导出文件里的默认值。Clash Verge 默认 7897、FlClash 也有自己的设置，
      它们会覆盖 mixed-port；照着 7890 去配浏览器代理会连到没人监听的端口，
@@ -6528,18 +6537,26 @@ function genTargetNote() {
   $("gen_target_note").textContent = GEN_TARGET_NOTES[genTarget] || "";
 }
 
-/* 版本选择只在 sing-box 下出现：mihomo 的 url-test / rule-providers 语法
-   各版本稳定，不需要让用户在无关的选项上做决定。 */
+/* 版本选择两个内核都要出：sing-box 的 DNS / rule_set 字段随版本变，mihomo 的
+   rule-providers 格式也要 1.18+ 才认 mrs。以前这里只在 sing-box 下出现，
+   理由是「mihomo 语法各版本稳定」——那句话在 mrs 上不成立。 */
 function renderSBVerSelect() {
   const sel = $("g_sbver");
-  sel.innerHTML = SB_VERS.map(o =>
-    `<option value="${o.v}"${o.v === genSBVer ? " selected" : ""}>sing-box ${o.v}</option>`).join("");
+  const list = genCore === "mihomo" ? MH_VERS : SB_VERS;
+  const curVal = genCore === "mihomo" ? genMHVer : genSBVer;
+  const label = genCore === "mihomo" ? "mihomo" : "sing-box";
+  sel.innerHTML = list.map(o =>
+    `<option value="${o.v}"${o.v === curVal ? " selected" : ""}>${label} ${o.v}</option>`).join("");
   onSBVerChange();
 }
 function onSBVerChange() {
   const sel = $("g_sbver");
-  if (sel) genSBVer = sel.value;
-  const cur = SB_VERS.find(o => o.v === genSBVer);
+  if (sel) {
+    if (genCore === "mihomo") genMHVer = sel.value;
+    else genSBVer = sel.value;
+  }
+  const list = genCore === "mihomo" ? MH_VERS : SB_VERS;
+  const cur = list.find(o => o.v === (genCore === "mihomo" ? genMHVer : genSBVer));
   $("g_sbver_note").textContent = cur ? cur.note : "";
   // 换版本后旧结果已失效，避免用户把 1.11 的 JSON 当成 1.14 的下走
   genResult = null;
@@ -6551,7 +6568,9 @@ function onSBVerChange() {
   $("gen_check").classList.add("hide");
 }
 function syncSBVerVisibility() {
-  $("g_sbver_wrap").style.display = genCore === "singbox" ? "" : "none";
+  // 两个内核都有版本问题，控件常显；切内核时重画选项（选项集合不一样）
+  $("g_sbver_wrap").style.display = "";
+  renderSBVerSelect();
 }
 
 /* OpenWrt-momo 只认 sing-box 的 config.json，且依赖 >= 1.12。
@@ -6646,7 +6665,7 @@ function buildGenParams() {
   // 局域网 DNS 每次都带上：服务端不读库、只认请求（与下载源同一套约定），
   // 这样「界面上看到的值」与「产物里的值」不可能对不上。
   body.lan_dns = lanDNSValue();
-  if (genCore === "singbox") body.core_version = genSBVer;
+  body.core_version = genCore === "mihomo" ? genMHVer : genSBVer;
   return body;
 }
 
@@ -6699,7 +6718,7 @@ async function genGenerate() {
     // 那时候得还能看出这份 JSON 是给哪个版本写的。
     const vparts = [];
     if (j.core_version) {
-      vparts.push(`按 <b>sing-box ${escHtml(j.core_version)}</b> 生成` +
+      vparts.push(`按 <b>${genCore === "mihomo" ? "mihomo" : "sing-box"} ${escHtml(j.core_version)}</b> 生成` +
         (j.version_note ? ` · <span style="color:var(--warn)">${escHtml(j.version_note)}</span>` : ""));
     }
     // 规则集走镜像时也留一行：这份配置拿到别的网络里能不能拉到规则集，
@@ -6779,6 +6798,15 @@ async function genVerify() {
         ` <span class="muted">· 只验证能否加载，不联网、不校验节点凭据是否有效</span>`;
     } else {
       box.innerHTML = `<span style="color:var(--err)">✗ 内核拒绝这份配置</span>${who}`;
+      // 版本冲突要逐字段列出来：内核原话只说「不认识这个字段」，
+      // 用户需要知道的是「该把哪个字段换成什么」。
+      if (j.problems && j.problems.length) {
+        box.innerHTML += j.problems.map(pb =>
+          `<div style="margin-top:6px;color:var(--err)">` +
+          `<b>${escHtml(pb.field)}</b> 需要 ${escHtml(pb.need)}，这份产物是给 ${escHtml(pb.target)} 写的` +
+          `<div class="muted" style="margin-top:2px">改哪里：${escHtml(pb.fix)}</div>` +
+          `<div class="muted" style="margin-top:2px">实测读数：${escHtml(pb.reading)}</div></div>`).join("");
+      }
       if (j.hint) {
         box.innerHTML += `<div class="muted" style="margin-top:4px">${escHtml(j.hint)}</div>`;
       }
@@ -10579,8 +10607,8 @@ function kernelHints(msg) {
 }
 async function dryRun() {
   const core = $("ap_core").value;
-  const pre = apResult("预检 · " + core, "渲染 → 静态校验 → 起内核跑 3 秒，不写磁盘");
-  pre.textContent = "渲染并起内核试跑…（约 3 秒）";
+  const pre = apResult("预检 · " + core, "渲染 → 静态校验 → 起内核跑 3 秒 → 回环握手，不写磁盘");
+  pre.textContent = "渲染并起内核试跑、再握一次手…（约 3 秒）";
   const sum = $("ap_sum");
   const btn = $("ap_btn_dry");
   if (btn) btn.disabled = true;
@@ -10597,8 +10625,8 @@ async function dryRun() {
       r.hash ? `<span class="mono">sha256 ${escHtml(String(r.hash).slice(0, 12))}</span>` : "",
       st && st.ms ? `<span>试跑 <b>${(st.ms / 1000).toFixed(1)}</b> 秒</span>` : "",
     ].filter(Boolean);
-    // 四态互不同形：判活（绿）／未验（橙，没二进制）／未判活（橙，到点没起来）／
-    // 未通过（红，内核拒收或起来就退）。
+    // 五档互不同形：判活（绿）／未验（橙，没二进制）／未判活（橙，到点没起来）／
+    // 未通过（红，内核拒收或起来就退）／未通过（红，端口在但握手不通）。
     // 关键的一条：**超时绝不算通过**。进程到点还活着只说明它没退出，端口没起来
     // 就还没法证明这份配置能服务，所以它落在橙档并写明「这次不算通过」。
     if (!r.validated) {
@@ -10619,6 +10647,15 @@ async function dryRun() {
         `<span class="ok">✓ 已校验 · 内核接受这份配置，起起来后一直活到窗口结束</span>`,
         ...meta,
         `<span>试跑用的是临时端口，正在运行的内核没被碰过；配置还没写到磁盘</span>`,
+      ].join("");
+    } else if (st.state === "handshake") {
+      // 端口起来了、但没有一次真实的连接能走通：端口在听不是「能服务」的证据。
+      const why = String(st.detail || "").split("\n").filter(Boolean).slice(0, 3);
+      sum.innerHTML = [
+        `<span class="err">✗ 未通过 · 端口起来了，但一次真实连接都走不通</span>`,
+        ...why.map(h => `<div class="err" style="width:100%;font-family:var(--mono,monospace);font-size:12px">${escHtml(h)}</div>`),
+        ...meta,
+        `<span>这一段是预检自己发的一次 CONNECT：经内核入站 → 直连 → 本机 echo 再原路回来，断在哪一步上面已经写明</span>`,
       ].join("");
     } else if (st.state === "timeout") {
       sum.innerHTML = [

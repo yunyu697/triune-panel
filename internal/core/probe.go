@@ -14,6 +14,8 @@ package core
 //	crash   进程在窗口内自己退出（Detail 给 FATAL 那一行 + 处置建议）；
 //	timeout 到点仍活着、但端口没占住（或者还在拉上游 rule-set）——
 //	        没判出来就是没判出来：不算通过，也不写成「未通过」。
+//	handshake 端口占住了，但对 mixed / http / socks 入站发一次真实 CONNECT
+//	        走不到本机 echo——端口在、链路不通，这也不是通过（见 handshake.go）。
 //
 // 试跑必须和运行中的内核错开端口：面板自己身上就有一个内核正占着 8990/8443
 // 这些口，照原样起必定 `address already in use`，那是假崩溃。所以渲染一份
@@ -33,10 +35,11 @@ import (
 
 // 判活状态。四个值都是终态，互不兜底。
 const (
-	ProbeAlive   = "alive"
-	ProbeCrash   = "crash"
-	ProbeTimeout = "timeout"
-	ProbeOff     = "off" // 压根没试起来（试跑目录/副本写不出来），Detail 说明原因
+	ProbeAlive     = "alive"
+	ProbeCrash     = "crash"
+	ProbeTimeout   = "timeout"
+	ProbeHandshake = "handshake" // 端口起来了，但真实连接走不通（见 handshake.go）
+	ProbeOff       = "off"       // 压根没试起来（试跑目录/副本写不出来），Detail 说明原因
 )
 
 // DefaultProbeWindow 是判活窗口。3 秒足够三个内核把入站绑上，又不至于让
@@ -149,6 +152,12 @@ func (m *PipelineManager) probeOnce(name string, c Core, bin string, ins []Inbou
 			}
 		}
 	}
+	// 端口全在，再往前一步：真连一次。这一步必须在收尸之前跑——尸体不会握手。
+	var hsDetail string
+	hsOK := true
+	if !exited && len(missing) == 0 {
+		hsDetail, hsOK = probeHandshake(ins, picked)
+	}
 	// 不论是活是死，探针都要收掉：判活的进程留着会占端口，
 	// 下一轮预检、甚至一次真的「应用」都会被它绊住。
 	killProbe(cmd, done)
@@ -162,6 +171,9 @@ func (m *PipelineManager) probeOnce(name string, c Core, bin string, ins []Inbou
 		return &StartProbe{State: ProbeCrash, Detail: crashProbeDetail(name, out), Ports: ports}, retry
 	}
 	if len(missing) == 0 {
+		if !hsOK {
+			return &StartProbe{State: ProbeHandshake, Detail: hsDetail, Ports: ports}, false
+		}
 		return &StartProbe{State: ProbeAlive, Ports: ports}, false
 	}
 	return &StartProbe{

@@ -577,9 +577,10 @@ type customSetReq struct {
 
 type genReq struct {
 	Core string `json:"core"` // mihomo | singbox
-	// CoreVersion 仅 sing-box 有意义：1.11 与 1.12+ 的配置结构不兼容，
-	// 必须知道目标版本才能生成正确的 JSON（见 sbversion.go 的实测表）。
-	// mihomo 忽略此字段——它的 url-test / rule-providers 语法各版本稳定。
+	// CoreVersion 目标内核版本，两个内核都要：sing-box 1.11 与 1.12+ 的配置
+	// 结构不兼容（见 sbversion.go 的实测表）；mihomo 的 rule-providers 格式
+	// 自 1.18 起才支持 mrs（见 corecaps.go 的字段门限与实测读数）。
+	// 留空走各自默认（sing-box 1.14 / mihomo 1.18）。
 	CoreVersion string         `json:"core_version"`
 	Target      string         `json:"target"`
 	InboundIDs  []int64        `json:"inbound_ids"`
@@ -700,6 +701,19 @@ func (a *Server) handleExportConfig(w http.ResponseWriter, r *http.Request) {
 		// 与 fakeip type 都对不上，生成的配置「能存进去、起不来」。
 		if q.Target == genTargetMomo && !ver.atLeast(1, 12) {
 			fail(w, 400, "OpenWrt-momo 需要 sing-box 1.12 或更高（1.11 的 DNS 格式与 momo 的 mixin 不兼容），请重新选择版本")
+			return
+		}
+	} else {
+		// mihomo 以前完全不认版本，产物写死 mrs → 1.17 及以前导出的配置
+		// 规则集全部加载失败（实测 unsupported format type: mrs）。
+		var err error
+		ver, err = parseMihomoVersion(q.CoreVersion)
+		if err != nil {
+			fail(w, 400, err.Error())
+			return
+		}
+		if !ver.atLeast(minMihomoVersion.Major, minMihomoVersion.Minor) {
+			fail(w, 400, fmt.Sprintf("mihomo %s 不支持：1.16 及更早连 rule-providers 的 format 字段都没有，产物无从生成。请选 1.17 或更高。", ver))
 			return
 		}
 	}
@@ -848,6 +862,19 @@ func (a *Server) handleExportConfig(w http.ResponseWriter, r *http.Request) {
 		out, _ := json.MarshalIndent(g.doc, "", "  ")
 		content = string(out)
 	}
+	// 字段与目标版本的兼容性在这里判：产物已经成形，能逐字段核对，
+	// 又还没交给用户。命中就 422 并点名该改哪个字段——不能只留在文档里。
+	if probs := checkProductVersion(q.Core, ver, content); len(probs) > 0 {
+		writeJSON(w, 422, map[string]any{
+			"error":    versionConflictError(q.Core, probs),
+			"code":     "version_conflict",
+			"core":     q.Core,
+			"target":   ver.String(),
+			"problems": probs,
+		})
+		return
+	}
+
 	safeName := "config-" + q.Target + "-" + q.Scenario
 	if safeName == "config--" {
 		safeName = "config"
@@ -869,9 +896,11 @@ func (a *Server) handleExportConfig(w http.ResponseWriter, r *http.Request) {
 	}
 	// 版本信息回传给前端显示：用户得知道这份配置是给哪个版本写的，
 	// 否则拿 1.14 的 JSON 去喂 1.11 只会得到一句看不懂的 FATAL。
+	resp["core_version"] = ver.String()
 	if q.Core == "singbox" {
-		resp["core_version"] = ver.String()
 		resp["version_note"] = versionNote(ver)
+	} else {
+		resp["version_note"] = mihomoVersionNote(ver)
 	}
 	writeJSON(w, 200, resp)
 }

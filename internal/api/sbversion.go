@@ -36,9 +36,11 @@ type sbCaps struct {
 	// TunStack 1.10–1.14 写 tun.stack；1.15 起废弃、1.17 移除。
 	TunStack bool
 	// HTTPClient 1.14+：规则集下载用 http_client（引顶层 http_clients 的
-	// tag）。1.14 起 download_detour 废弃、1.16 移除，移除后写了是
-	// unknown field → FATAL；而 1.13 及以前不认识 http_clients。所以这里
-	// 是按版本二选一，不是「新字段可加可不加」。
+	// tag）。1.14 起 download_detour 废弃；1.15 起被 legacy 门禁拦成 FATAL
+	// （要它继续跑必须设 ENABLE_DEPRECATED_LEGACY_RULE_SET_DOWNLOAD_DETOUR）；
+	// 而 1.13 及以前不认识 http_clients。所以这里是按版本二选一，不是
+	// 「新字段可加可不加」。门限表与实测读数见 corecaps.go。
+	// 1.16 至今没有正式版，官方口径是「1.16 移除」，本轮只测到 1.15.0-beta.6。
 	HTTPClient bool
 }
 
@@ -60,6 +62,17 @@ func (v sbVersion) atLeast(major, minor int) bool {
 	}
 	return v.Minor >= minor
 }
+
+// before v < o（只看主次版本；补丁版从不改变配置 schema）。
+func (v sbVersion) before(o sbVersion) bool {
+	if v.Major != o.Major {
+		return v.Major < o.Major
+	}
+	return v.Minor < o.Minor
+}
+
+// isZero 零值表示「没有这条门限」。
+func (v sbVersion) isZero() bool { return v.Major == 0 && v.Minor == 0 && v.Patch == 0 }
 
 // minSBVersion 低于这个版本不再生成：1.10 及以前没有路由 action，
 // 要退回 block / dns 出站加 inet4_address，那是另一套模板，收益不足。

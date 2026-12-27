@@ -326,8 +326,10 @@ func TestExportConfigRejectsOldSingbox(t *testing.T) {
 	}
 }
 
-// TestExportConfigMihomoIgnoresVersion mihomo 不区分版本，传了也不该报错。
-func TestExportConfigMihomoIgnoresVersion(t *testing.T) {
+// TestExportConfigMihomoVersionMatters mihomo 以前不分版本（旧断言是「传了就忽略」），
+// 但 mrs 规则集要 1.18+：忽略版本的结果是给 1.17 用户生成一份规则集全加载不了的
+// 配置，而面板什么都不说。现在的契约是——低于下限 400 并说清下限，正常版本照常生成。
+func TestExportConfigMihomoVersionMatters(t *testing.T) {
 	a := newRoleTestServer(t)
 	owner := loginAs(t, a, "admin", "admin")
 	do(a, owner, "POST", "/api/inbounds", map[string]any{
@@ -338,12 +340,28 @@ func TestExportConfigMihomoIgnoresVersion(t *testing.T) {
 	do(a, owner, "POST", "/api/clients", map[string]any{"name": "alice"})
 	do(a, owner, "PUT", "/api/clients/1/inbounds", map[string]any{"inbound_ids": []int64{1}})
 
+	// 低于下限：400，且文案要给出版本下限
 	w := do(a, owner, "POST", "/api/export/config", map[string]any{
 		"core": "mihomo", "core_version": "1.11", "target": "client",
 		"inbound_ids": []int64{1}, "scenario": "balanced",
 	})
+	if w.Code != 400 {
+		t.Fatalf("mihomo 1.11 应 400，实际 %d: %s", w.Code, w.Body.String())
+	}
+	if !strings.Contains(w.Body.String(), "1.17") {
+		t.Errorf("下限文案要给出版本，实际: %s", w.Body.String())
+	}
+
+	// 正常版本：200，且回显 core_version
+	w = do(a, owner, "POST", "/api/export/config", map[string]any{
+		"core": "mihomo", "core_version": "1.18", "target": "client",
+		"inbound_ids": []int64{1}, "scenario": "balanced",
+	})
 	if w.Code != 200 {
-		t.Fatalf("mihomo 传版本号应被忽略而非报错，实际 %d: %s", w.Code, w.Body.String())
+		t.Fatalf("mihomo 1.18 应 200，实际 %d: %s", w.Code, w.Body.String())
+	}
+	if !strings.Contains(w.Body.String(), `"core_version":"1.18"`) {
+		t.Errorf("mihomo 产物也要回显 core_version，实际: %s", w.Body.String())
 	}
 }
 
