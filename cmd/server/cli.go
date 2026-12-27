@@ -28,6 +28,7 @@ import (
 	"triune/internal/backup"
 	"triune/internal/core"
 	"triune/internal/firewall"
+	"triune/internal/privcap"
 	"triune/internal/store"
 )
 
@@ -252,12 +253,58 @@ type statusReport struct {
 	LastLoginIP     string     `json:"last_login_ip"`
 	LastLoginTime   string     `json:"last_login_time"`
 	Firewall        string     `json:"firewall"`
+	Privilege       string     `json:"privilege"`
 	PublicHost      string     `json:"public_host"`
 	StatsEnabled    bool       `json:"stats_enabled"`
 	FwAuto          bool       `json:"fw_auto"`
 	TwoFAMode       string     `json:"auth_2fa_mode"`
 	FactoryDefault  bool       `json:"factory_default"`
 	LegacyPlaintext bool       `json:"legacy_plaintext_password"`
+}
+
+// firewallLine 是「防火墙」结论的唯一出处。status 与 doctor 都调它，
+// 不在各自的位置拼句子——同一次探测两处给出不同结论（一处读 Backend、
+// 一处读 Why()）是最难查的一类错：用户会以为其中一处坏了。
+func firewallLine(p firewall.Probe) string { return p.Line() }
+
+// privilegeNeeds 读磁盘上已应用的产物，算出「起它们要哪些 capability」。
+// 读不懂的产物不在这一行报：那种情况内核同样起不来，由别的体检项说。
+func privilegeNeeds(dir string) []privcap.Need {
+	var needs []privcap.Need
+	for _, c := range core.All() {
+		raw, err := os.ReadFile(filepath.Join(dir, "cores", c.Name(), c.FileName()))
+		if err != nil {
+			continue
+		}
+		n, err := privcap.NeedsForDoc(c.Ext(), raw)
+		if err != nil {
+			continue
+		}
+		needs = append(needs, n...)
+	}
+	return needs
+}
+
+// privilegeLine 一句话说清特权入站能不能起；全是用户态入站时也明说一句，
+// 不能留空——空行会被读成「这项没做」。
+func privilegeLine(dir string) string {
+	rep := privcap.Check(privilegeNeeds(dir))
+	switch {
+	case len(rep.Needs) == 0:
+		return "全是用户态入站，不需要额外能力"
+	case !rep.Judged, len(rep.Missing) > 0:
+		return rep.Why
+	}
+	return "具备（" + privcap.CapList(rep.Needs) + "）"
+}
+
+// privilegeLevel 与 privilegeLine 用同一份结论定档，不重新算一次。
+func privilegeLevel(dir string) string {
+	line := privilegeLine(dir)
+	if strings.HasPrefix(line, "具备") || strings.HasPrefix(line, "全是用户态入站") {
+		return "ok"
+	}
+	return "warn"
 }
 
 // cmdStatus 只读汇总面板状态（不执行内核命令，秒回）。
@@ -272,13 +319,8 @@ func cmdStatus(args []string) {
 	defer st.Close()
 
 	fw := firewall.Detect()
-	fwLine := fw.Backend
-	if fw.Backend == firewall.BackendNone {
-		// 「没有可用后端」不是一种处境，是四种：没装 / 没权限 / 装了没启用 / 命令坏了。
-		// status 是给人第一眼看的东西，得把是哪一种写出来。
-		fwLine = "无（" + fw.Why() + "）"
-	}
-	rep := statusReport{Version: Version, DataDir: dir, Firewall: fwLine}
+	rep := statusReport{Version: Version, DataDir: dir, Firewall: firewallLine(fw)}
+	rep.Privilege = privilegeLine(dir)
 
 	// 「服务在不在跑」是第一眼要看的东西，但这里只查 systemd 的账本，
 	// 不探 /healthz——status 号称秒回，不能因为面板半死就卡住。
@@ -397,6 +439,7 @@ func cmdStatus(args []string) {
 		fmt.Printf("  %s%s · %s\n", padLabel("最近登录", 10), rep.LastLoginIP, rep.LastLoginTime)
 	}
 	fmt.Printf("  %s%s\n", padLabel("防火墙", 10), rep.Firewall)
+	fmt.Printf("  %s%s\n", padLabel("特权", 10), rep.Privilege)
 	fmt.Printf("  %s%s\n", padLabel("公开地址", 10), orDash(rep.PublicHost))
 	fmt.Printf("  %s%s\n", padLabel("二次验证", 10), orDash(rep.TwoFAMode))
 
@@ -549,12 +592,21 @@ func cmdDoctor(args []string) {
 	}
 
 	// 7. 防火墙
+	//
+	// 这里的句子与 status 是同一句（firewallLine 只此一份）：三条命令各自的结论
+	// 都要带出来——它决定人是去装、去提权、去启用服务，还是去修这台机器。
+	// 笼统一句「未检测到」会让人以为「不用管」，两处各写各的会让人以为其中一处坏了。
 	if fw := firewall.Detect(); fw.Backend == firewall.BackendNone {
-		// 三条命令各自的结论都要带出来：这个结论决定人是去装、去提权、去启用服务，
-		// 还是去修这台机器。笼统一句「未检测到」会让人以为「不用管」。
-		add("warn", "防火墙", fw.Why()+"；云安全组仍需在控制台放行")
+		add("warn", "防火墙", firewallLine(fw)+"；云安全组仍需在控制台放行")
 	} else {
-		add("ok", "防火墙", "后端 "+fw.Backend)
+		add("ok", "防火墙", firewallLine(fw))
+	}
+
+	// 7b. 特权入站：TUN / redirect / tproxy / 绑 1024 以下端口要 capability。
+	// 以前这条只是一个「未验证」的登记项，等于没有结论；现在按磁盘上已应用的
+	// 产物逐条算，缺哪条就点名哪条、哪个入站起不来。
+	if line := privilegeLine(dir); line != "" {
+		add(privilegeLevel(dir), "特权入站", line)
 	}
 
 	// 8. 入站端口监听情况

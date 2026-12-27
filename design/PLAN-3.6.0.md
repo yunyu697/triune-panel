@@ -114,6 +114,11 @@
 
 Y 批登记（2026-12-28）：T59 只登记编号，代码不动——Mac 上没法真验 `systemd-analyze security`，等定清是走 CI Linux 还是另有机器。T56 / T57 / T58 三条同批落地，只出一次包。
 
+Y 批进行中新登记（2026-12-28 真机取证时发现，本批只登记编号、不动代码，避免撑破一次出包）：
+
+- T60 — 改 `acme_email` 保存后，面板进程内 `m.account` 仍持有旧邮箱，`accountFor` 复用缓存继续拿 `admin@example.com` 去注册（CA 回 `invalidContact`）；重启面板即恢复。出口判据：换邮箱后下一次签发必须用新邮箱注册（日志里能看到新邮箱），且不重启也不许沿用旧账号。
+- T61 — 失败态的两处读数与排版：①概览「证书」那格在只有失败行、没有 `not_after` 时按零值算出「已过期 739977 天」，应显示「未签发 / 签发失败」这类实话；②390 档证书表头首列 sticky 与第二列文字叠在一起（「签发」压「域名」）。出口判据：失败态概览不出现天数，390 表头不叠字。
+
 X 批回填（v3.8.4，2026-12-27）：T53 把 `internal/firewall` 的四处外部探测收进 `internal/extprobe`——先给 `Attempt` 加 `Out`（每次尝试的输出尾部）与 `Result.LastOut()`：同是退出码非 0，「没权限」和「不认识这个参数」是两种处置，调用方必须能读原文。`Detect()` 返回 `Probe{Backend, Steps}`，逐命令一条结论，六档词表：生效 / 已安装未启用 / 未安装 / 没权限 / 跑不起来 / 命令异常。分类顺序写死并各自踩过坑：①`无法执行`→跑不起来；②权限词命中→没权限（必须排在「命令异常」之前，工具自己说没权限时退出码也非 0）；③daemon 自报 `not running`→已安装未启用（firewalld 未启动打这句且退出 252）；④非 0 或超时→命令异常；⑤其余→已安装未启用。`activeFirewalld` 必须先排 `not running`，否则 `Contains("running")` 把「没启用」认成「生效」；`LookPath` 失败时用自写的 `fileFoundOnPath`（不看执行位）区分「没装」与「装了但不可执行」。消费方两处接线：`status` 报告写 `无（<Why()>）`，自检第 7 项从无条件 `ok` 改 `warn` + 原因。
 
 T54 `diskBinaryVersion()` 换成 `diskBinaryStatus()`：缓存存**结论**（`Version` / `Why` / `Cached`），`/api/version` 增 `binary_version_note` 与 `binary_version_from`；原因按段给（拿不到自身路径 / 探测过程原话 / 回了空行）。改语义前把空串调用点查了一遍：全仓库只有界面 `renderVerMismatch` 一处把空串当「读不到」，没有当「未配置」用的地方。界面把那句原因接进正文，并写明「面板本身在跑，是读这个文件的版本这一步没成——不是没配置」；读数是 10 秒缓存里的也单独标出来。

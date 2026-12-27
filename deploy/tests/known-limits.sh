@@ -111,6 +111,8 @@ fi
 # 这四条以前每次发版只打一行 WARN——放行次数多了就没人再读。现在每一行都指向一条
 # 会跑的离线判据；判据被删而状态还留着「已缓解」，等于把没验证的东西说成验证过。
 KL_UPSTREAM="KL-01:TestMomoProfileCheckContractHolds
+KL-02:TestACMEIssueFailuresCarryNextStep
+KL-07:TestPrivilegedProductsDeclareNeededCaps
 KL-13:TestBlockExemptIsCatalogOnlyAndExactlyTwo
 KL-19:TestRealityNoticePinsXrayOnly
 KL-20:TestConnectMatrixUncoveredCellsCarryReason"
@@ -130,17 +132,21 @@ while IFS=: read -r rid tc; do
 		ng "H ${rid} 的验证方式没写判据名 ${tc}"
 		continue
 	fi
-	if ! grep -q "func ${tc}(" "$ROOT/internal/api/known_limits_offline_test.go" 2>/dev/null; then
+	# 判据函数按名在 internal/ 下递归找：不同条目的判据落在各自的包里
+	# （certmgr 的签发文案、privcap 的能力体检、api 的产物形态），
+	# 只认一个文件会把「判据真的存在」误判成「判据没了」。
+	if ! grep -rq "func ${tc}(" "$ROOT/internal" 2>/dev/null; then
 		ng "H ${rid} 点名的 ${tc} 在仓库里不存在（状态说已缓解，判据却没了）"
 		continue
 	fi
 	UPSTREAM_OK=$((UPSTREAM_OK + 1))
 	ok "H ${rid} 有离线判据 ${tc}，状态不再靠 WARN 放行"
 done <<<"$KL_UPSTREAM"
-if [[ $UPSTREAM_OK -eq 4 ]]; then
-	ok "H 四条上游策略类条目全部带离线判据"
+KL_TOTAL="$(grep -c . <<<"$KL_UPSTREAM")"
+if [[ $UPSTREAM_OK -eq $KL_TOTAL ]]; then
+	ok "H ${KL_TOTAL} 条「能离线验一半」的条目全部带离线判据"
 else
-	ng "H 只有 ${UPSTREAM_OK}/4 条上游策略类条目带离线判据"
+	ng "H 只有 ${UPSTREAM_OK}/${KL_TOTAL} 条带离线判据"
 fi
 
 printf '\n%d PASS / %d FAIL\n' "$PASS" "$FAIL"

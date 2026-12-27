@@ -335,3 +335,15 @@ const (
 	OutcomeNotRunnable   = "跑不起来"
 	OutcomeCommandBroken = "命令异常"
 )
+
+// Line 是「防火墙」那一行的唯一出处：status 与 doctor 都从这里取。
+//
+// 两处各写各的就会出现自相矛盾——status 说「没权限」，doctor 说「后端 firewalld」，
+// 因为一处读 Backend 一处读 Why()。六档词表只在这里拼一次，
+// 谁要显示防火墙结论就调这里，不再各自拼句子。
+func (p Probe) Line() string {
+	if p.Backend != BackendNone {
+		return p.Backend + " " + OutcomeActive
+	}
+	return "无（" + p.Why() + "）"
+}

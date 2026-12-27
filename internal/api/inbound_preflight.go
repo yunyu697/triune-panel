@@ -13,6 +13,7 @@ import (
 	"triune/internal/core"
 	"triune/internal/firewall"
 	"triune/internal/model"
+	"triune/internal/privcap"
 )
 
 // 入站「能不能真的启用」的体检。
@@ -209,7 +210,14 @@ func (a *Server) preflightInbound(in *model.Inbound, clients *[]inboundClientSpe
 			}
 			switch {
 			case permErr != "":
-				errf("端口", "当前进程无权绑定端口 %d（%s）：1024 以下需要 root 或 CAP_NET_BIND_SERVICE；不想提权就换 1024 以上", in.Port, permErr)
+				// 说「无权绑定」还不够：同一句 EACCES 背后是「缺哪条能力」这件事，
+				// 而缺的那条在 Linux 上是可查的。查得到就点名（并给出 AmbientCapabilities
+				// 这条改法）；查不到（非 Linux / 读不到位图）保留原来的通用说法，不编结论。
+				msg := fmt.Sprintf("当前进程无权绑定端口 %d（%s）：1024 以下需要 root 或 CAP_NET_BIND_SERVICE；不想提权就换 1024 以上", in.Port, permErr)
+				if rep := privcap.Check(privcap.NeedsForPort(in.Name+"（"+in.Protocol+"）", in.Port)); rep.Judged && len(rep.Missing) > 0 {
+					msg = rep.Why + "（内核原话：" + permErr + "）"
+				}
+				errf("端口", "%s", msg)
 			case a.selfHoldsPort(in, busy):
 				// 自己这条入站已经应用过：端口被自己的内核占着是正常状态，
 				// 编辑保存后会重启并重新绑定，不能报成「别人的程序占了」。

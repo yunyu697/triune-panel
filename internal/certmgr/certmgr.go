@@ -184,9 +184,11 @@ func (m *Manager) check() {
 
 	if err := m.obtain(domains, email, providerID, env); err != nil {
 		log.Printf("[certmgr] %s 签发失败（%s）: %v%s", strings.Join(domains, ","), challenge, err, failHint(challenge))
+		// 状态里放「原文 + 下一步」：原文是能拿去搜索的证据，下一步是我们唯一能替他
+		// 判断的那一半（域名没通 / 80 端口没通 / 与 CA 没通）。只贴原文等于把归因留给用户。
 		m.setStatus(domainState{
 			Domain: domains[0], Domains: domains, Challenge: challenge, Provider: providerID,
-			Error: err.Error(), File: dir,
+			Error: issueErrorMessage(err, challenge), File: dir,
 		})
 		return
 	}

@@ -13,10 +13,12 @@ package api
 // 变了而我们的话还停在旧的——两种都该回去改文案，而不是再发一次 WARN。
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
 	"triune/internal/model"
+	"triune/internal/privcap"
 )
 
 // TestMomoProfileCheckContractHolds 钉住 momo.init 启动时会核对的那几项（KL-01）。
@@ -195,5 +197,78 @@ func TestConnectMatrixUncoveredCellsCarryReason(t *testing.T) {
 	}
 	if len(cells) < 20 {
 		t.Errorf("矩阵只剩 %d 格，登记册写的是「可数、逐格跑」——格子少了要说明", len(cells))
+	}
+}
+
+// TestPrivilegedProductsDeclareNeededCaps 把 KL-07 的「需要哪些特权」钉在真实产物上。
+//
+// KL-07 原来的形状是一条 WARN：特权入站不纳入自动启动验证。WARN 本身没错，
+// 但它不是结论——用户看完不知道该做什么。现在产物要先算得清「起我要哪条能力」：
+// momo 的三个特权入站（tun / redirect / tproxy）与主路由的 TUN 入站，
+// 一旦有人在生成器里改掉这几个形态，privcap 就会算出「不需要能力」，
+// 那条 WARN 也就又变回一句没有实际含义的话。
+func TestPrivilegedProductsDeclareNeededCaps(t *testing.T) {
+	toJSON := func(doc map[string]any) []byte {
+		raw, err := json.Marshal(doc)
+		if err != nil {
+			t.Fatalf("产物不是能序列化的 JSON：%v", err)
+		}
+		return raw
+	}
+
+	// momo：tun-in / redirect-in / tproxy-in 三条各要一条 CAP_NET_ADMIN。
+	mv, _ := parseSBVersion("1.14")
+	mwarns := []string{}
+	momo := toJSON(genMomo(mv, testNodes(), nil, nil, &mwarns, genOpts{}).doc)
+	mneeds, err := privcap.NeedsForDoc("json", momo)
+	if err != nil {
+		t.Fatalf("momo 产物读不出能力需求：%v", err)
+	}
+	named := map[string]bool{}
+	for _, n := range mneeds {
+		if n.Cap == privcap.CapNetAdmin {
+			for _, tag := range []string{"tun-in", "redirect-in", "tproxy-in"} {
+				if strings.Contains(n.For, tag) {
+					named[tag] = true
+				}
+			}
+		}
+		if n.What == "" {
+			t.Fatalf("需求没写为什么要它：%+v", n)
+		}
+	}
+	if len(named) != 3 {
+		t.Fatalf("momo 的三个特权入站没被逐条点名（点到 %d 条：%v）：产物形态变了，KL-07 的体检会算成「不需要能力」", len(named), named)
+	}
+
+	// 主路由：TUN 入站要 CAP_NET_ADMIN，且必须点名 tun-in。
+	sv, _ := parseSBVersion("1.14")
+	swarns := []string{}
+	main := toJSON(genSingbox("main-router", sv, testNodes(), nil, nil, &swarns, genOpts{}).doc)
+	sneeds, err := privcap.NeedsForDoc("json", main)
+	if err != nil {
+		t.Fatalf("主路由产物读不出能力需求：%v", err)
+	}
+	found := false
+	for _, n := range sneeds {
+		if n.Cap == privcap.CapNetAdmin && strings.Contains(n.For, "tun") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("主路由产物的 TUN 入站没算出 CAP_NET_ADMIN：%+v", sneeds)
+	}
+
+	// 客户端产物是用户态入站，不该凭空要能力（否则每个面板都挂一条假警告）。
+	cwarns := []string{}
+	client := toJSON(genSingbox("client", sv, testNodes(), nil, nil, &cwarns, genOpts{}).doc)
+	cneeds, err := privcap.NeedsForDoc("json", client)
+	if err != nil {
+		t.Fatalf("客户端产物读不出能力需求：%v", err)
+	}
+	for _, n := range cneeds {
+		if n.Cap == privcap.CapNetAdmin {
+			t.Fatalf("客户端产物要了 CAP_NET_ADMIN：%+v", cneeds)
+		}
 	}
 }
