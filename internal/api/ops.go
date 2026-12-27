@@ -234,10 +234,31 @@ func (a *Server) handleTrafficLive(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, a.Coll.Live())
 }
 
+// diskVerInfo 磁盘二进制自报版本的结论。
+//
+// 空串只能表示「读不到」，所以「为什么读不到」必须另外带一句：
+// 界面上「（读不到）」这三个字指不出是哪一步断的（拿不到自身路径 / 跑不起来 /
+// 命令回了空行），而这三种的处置完全不同。
+type diskVerInfo struct {
+	Version string // 读到时是整行（"triune-panel v1.0.8 (linux/amd64)"）
+	Why     string // 读不到时的原因（带探测过程原话）
+	Cached  bool   // 本次是缓存命中还是现场读的
+}
+
+// From 给界面看的一句话：这次读数是新探的，还是 10 秒缓存里的。
+func (d diskVerInfo) From() string {
+	if d.Cached {
+		return "缓存"
+	}
+	return "现场读取"
+}
+
 // GET /api/version
 //
-// 除运行中版本外，还回三样用于排障的东西：
-//   - binary_version：磁盘上那个二进制自报的版本
+// 除运行中版本外，还回四样用于排障的东西：
+//   - binary_version：磁盘上那个二进制自报的版本（读不到就是空串）
+//   - binary_version_note：读不到时的原因；读到了是空串
+//   - binary_version_from：这次读数是「现场读取」还是「缓存」（10 秒内命中）
 //   - restart_failed：上一次自更新「换了文件却没重启成功」的说明
 //   - auto_switch：磁盘上的二进制变了会不会自动切过去（见 watch.go）
 //
@@ -250,37 +271,55 @@ func (a *Server) handleVersion(w http.ResponseWriter, r *http.Request) {
 	if a.autoSwitchOn() {
 		autoSwitch = "1"
 	}
+	disk := a.diskBinaryStatus()
 	writeJSON(w, 200, map[string]string{
-		"version":        Version,
-		"binary_version": a.diskBinaryVersion(),
-		"restart_failed": restartFailed,
+		"version":             Version,
+		"binary_version":      disk.Version,
+		"binary_version_note": disk.Why,
+		"binary_version_from": disk.From(),
+		"restart_failed":      restartFailed,
 		// 界面据此决定「磁盘版本 ≠ 运行版本」时该说什么：
 		// 开着就说「几秒内自动切换」，关着才让用户自己重启。
 		"auto_switch": autoSwitch,
 	})
 }
 
-// diskBinaryVersion 读磁盘上那个二进制自报的版本。
+// diskBinaryStatus 读磁盘上那个二进制自报的版本，带上「读不到」的原因。
 //
 // 要 fork 一个进程去跑 `-version`，所以缓存 10 秒：页面每次加载都会问一次，
-// 而磁盘上的文件不会一秒一变。读不到就返回空串——这只是个诊断字段，
-// 不能因为它让整个版本接口失败。
-func (a *Server) diskBinaryVersion() string {
+// 而磁盘上的文件不会一秒一变。缓存的是整个结论（版本 + 原因），命中时标 From=缓存：
+// 界面据此知道「这个数是 10 秒内的旧读数」，排障时不会被一句过期的空值带偏。
+//
+// 这只是个诊断字段，读不到不能让整个版本接口失败——但也不能安静地给个空串：
+// 空串在这里的语义是「读不到」，不是「未配置」，所以必须配一句为什么。
+func (a *Server) diskBinaryStatus() diskVerInfo {
 	a.diskVerMu.Lock()
 	defer a.diskVerMu.Unlock()
-	if time.Since(a.diskVerAt) < 10*time.Second {
-		return a.diskVer
+	if !a.diskVerAt.IsZero() && time.Since(a.diskVerAt) < 10*time.Second {
+		info := a.diskVer
+		info.Cached = true
+		return info
 	}
 	a.diskVerAt = time.Now()
-	a.diskVer = ""
+	a.diskVer = probeDiskVersion()
+	return a.diskVer
+}
+
+// probeDiskVersion 现场读一次：路径 → 自报 → 空行，三段各自留一句原因。
+func probeDiskVersion() diskVerInfo {
 	exe, err := selfExe()
 	if err != nil {
-		return ""
+		return diskVerInfo{Why: "拿不到自身二进制路径：" + err.Error()}
 	}
-	if v, err := probeVer(exe); err == nil {
-		a.diskVer = v
+	v, err := probeVer(exe)
+	if err != nil {
+		// probeVer 走的是统一取值口径，错误里已经带「试过哪些参数、各自怎么失败」。
+		return diskVerInfo{Why: err.Error()}
 	}
-	return a.diskVer
+	if strings.TrimSpace(v) == "" {
+		return diskVerInfo{Why: "二进制的 -version 回了空行（" + exe + "）"}
+	}
+	return diskVerInfo{Version: v}
 }
 
 // GET /api/public/info：免认证，仅暴露面板版本号（登录页展示用）。

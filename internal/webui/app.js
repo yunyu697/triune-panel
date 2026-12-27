@@ -1974,7 +1974,8 @@ async function mockRoute(path, opts) {
       return { ok: 1, revoked: before - MDB.sessions.length };
     }
   }
-  if (api === "version") return { version: MDB.version, binary_version: MDB.version, restart_failed: "" };
+  if (api === "version") return { version: MDB.version, binary_version: MDB.version,
+    binary_version_note: "", binary_version_from: "现场读取", restart_failed: "" };
   if (api === "status") return { cores: ["singbox","xray","mihomo"].map(c => ({
     core:c, running:c!=="mihomo", config_exists:c!=="mihomo", bin_set:!!MDB.settings["bin_"+c], bin_found:!!MDB.settings["bin_"+c] })) };
   if (api === "inbounds" && rest.includes("/check")) {
@@ -3704,9 +3705,24 @@ function renderVerMismatch(j) {
   const same = disk && normVer(disk) === normVer(j.version);
   const failed = (j.restart_failed || "").trim();
   if (same && !failed) { box.classList.add("hide"); stopVerPoll(); return; }
-  $("vm_disk").textContent = disk ? shortVer(disk) : "（读不到）";
+  // 空串只表示「这一步没读到」，不是「没配置」：所以不写「（读不到）」三个字，
+  // 而是把后端给的原因接进句子里——路径没拿到、跑不起来、回了空行，三种处置完全不同。
+  const note = (j.binary_version_note || "").trim();
+  const from = (j.binary_version_from || "").trim();
+  const lead = $("vm_lead"), mid = $("vm_mid");
+  if (disk) {
+    if (lead) lead.textContent = "磁盘上的二进制已经是";
+    if (mid) mid.textContent = "，但进程仍在运行";
+    $("vm_disk").textContent = shortVer(disk);
+  } else {
+    if (lead) lead.textContent = "读不到磁盘上那个二进制的版本（" + (note || "接口没给出原因") + "），进程仍在运行";
+    if (mid) mid.textContent = "";
+    $("vm_disk").textContent = "";
+  }
   $("vm_run").textContent = j.version;
-  $("vm_msg").textContent = failed || "";
+  $("vm_msg").textContent = failed
+    || (disk ? (from === "缓存" ? "本次读数是 10 秒缓存里的；刚换过文件就再等几秒刷新。" : "")
+             : "面板本身在跑，是读这个文件的版本这一步没成——不是没配置。");
   const au = $("vm_auto"), mn = $("vm_manual");
   // 版本已经对上了、只是留着一条旧的失败记录：不用做任何事
   if (same) {

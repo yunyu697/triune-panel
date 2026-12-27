@@ -25,7 +25,11 @@ import (
 // Attempt 是一次候选试探的结论，供 Why() 拼「为什么没取到」。
 type Attempt struct {
 	Args    string // 参数形态，例如 "-v"；无参数时是 "(无参数)"
-	Outcome string // 通过 / 超时 / 退出码非 0 / 没有输出 / 输出里没有像值的行
+	Outcome string // 通过 / 超时 / 退出码非 0 / 无法执行 / 没有输出 / 输出里没有像值的行
+	// Out 是这个候选**实际打出来的字**（尾部，≤200 字）。
+	// 只记结论不够：同是「退出码非 0」，「permission denied」与「不支持这个参数」
+	// 是两种处置，调用方要能读到原文自己分辨（防火墙探测就靠这个）。
+	Out string
 }
 
 // Result 是一次「要一个值」的完整结论。
@@ -54,6 +58,14 @@ func (r Result) Why() string {
 		parts = append(parts, a.Args+"（"+a.Outcome+"）")
 	}
 	return "试过 " + strings.Join(parts, " / ")
+}
+
+// LastOut 返回最后一个候选打出来的字（没有就说空串），给需要引用原文的调用方。
+func (r Result) LastOut() string {
+	if len(r.Attempts) == 0 {
+		return ""
+	}
+	return r.Attempts[len(r.Attempts)-1].Out
 }
 
 // BudgetLabel 把预算写成「3s」这样的人话，调用方拼文案时用。
@@ -100,23 +112,32 @@ func Ask(bin string, cands [][]string, budget time.Duration, accept func(line st
 		}
 		switch {
 		case timedOut:
-			res.Attempts = append(res.Attempts, Attempt{Args: label, Outcome: BudgetLabel(budget) + " 超时"})
+			res.Attempts = append(res.Attempts, Attempt{Args: label, Outcome: BudgetLabel(budget) + " 超时", Out: tail(out)})
 		case runErr != nil:
 			// 分清「跑起来了但以非 0 退出」与「根本跑不起来」：前者是内核自己拒绝，
 			// 后者是路径/权限/架构不对，人要看的是两种不同的处置。
 			var exitErr *exec.ExitError
 			if errors.As(runErr, &exitErr) {
-				res.Attempts = append(res.Attempts, Attempt{Args: label, Outcome: "退出码非 0（" + runErr.Error() + "）"})
+				res.Attempts = append(res.Attempts, Attempt{Args: label, Outcome: "退出码非 0（" + runErr.Error() + "）", Out: tail(out)})
 			} else {
-				res.Attempts = append(res.Attempts, Attempt{Args: label, Outcome: "无法执行（" + runErr.Error() + "）"})
+				res.Attempts = append(res.Attempts, Attempt{Args: label, Outcome: "无法执行（" + runErr.Error() + "）", Out: tail(out)})
 			}
 		case strings.TrimSpace(out) == "":
 			res.Attempts = append(res.Attempts, Attempt{Args: label, Outcome: "没有输出"})
 		default:
-			res.Attempts = append(res.Attempts, Attempt{Args: label, Outcome: "输出里没有像值的行"})
+			res.Attempts = append(res.Attempts, Attempt{Args: label, Outcome: "输出里没有像值的行", Out: tail(out)})
 		}
 	}
 	return res
+}
+
+// tail 截一段输出原文（尾部，≤200 字）：报错的因由通常在最后一行。
+func tail(out string) string {
+	out = strings.TrimSpace(strings.ReplaceAll(out, "\r", ""))
+	if len(out) <= 200 {
+		return out
+	}
+	return "…" + out[len(out)-200:]
 }
 
 // waitDelay 等待管道收尾的上限：给预算的一半，至少 100ms。

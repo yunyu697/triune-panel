@@ -271,7 +271,14 @@ func cmdStatus(args []string) {
 	st := openExistingStore(dir)
 	defer st.Close()
 
-	rep := statusReport{Version: Version, DataDir: dir, Firewall: firewall.DetectBackend()}
+	fw := firewall.Detect()
+	fwLine := fw.Backend
+	if fw.Backend == firewall.BackendNone {
+		// 「没有可用后端」不是一种处境，是四种：没装 / 没权限 / 装了没启用 / 命令坏了。
+		// status 是给人第一眼看的东西，得把是哪一种写出来。
+		fwLine = "无（" + fw.Why() + "）"
+	}
+	rep := statusReport{Version: Version, DataDir: dir, Firewall: fwLine}
 
 	// 「服务在不在跑」是第一眼要看的东西，但这里只查 systemd 的账本，
 	// 不探 /healthz——status 号称秒回，不能因为面板半死就卡住。
@@ -542,10 +549,12 @@ func cmdDoctor(args []string) {
 	}
 
 	// 7. 防火墙
-	if b := firewall.DetectBackend(); b == firewall.BackendNone {
-		add("ok", "防火墙", "未检测到生效的本机防火墙（云安全组仍需在控制台放行）")
+	if fw := firewall.Detect(); fw.Backend == firewall.BackendNone {
+		// 三条命令各自的结论都要带出来：这个结论决定人是去装、去提权、去启用服务，
+		// 还是去修这台机器。笼统一句「未检测到」会让人以为「不用管」。
+		add("warn", "防火墙", fw.Why()+"；云安全组仍需在控制台放行")
 	} else {
-		add("ok", "防火墙", "后端 "+b)
+		add("ok", "防火墙", "后端 "+fw.Backend)
 	}
 
 	// 8. 入站端口监听情况

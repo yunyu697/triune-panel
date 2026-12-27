@@ -49,9 +49,11 @@ type Server struct {
 	totpStaged sync.Map       // uid -> 待绑定的 TOTP 密钥（每账号一份，重启即丢）
 	emailCode  emailCodeState // 登录邮箱验证码（2FA）
 
-	// 磁盘上那个二进制自报的版本，10 秒缓存（见 diskBinaryVersion）
+	// 磁盘上那个二进制自报的版本，10 秒缓存（见 diskBinaryStatus）。
+	// 存的是**结论**而不只是版本串：读不到时的那句话也要一起缓存，
+	// 否则页面第二次刷新就退回「（读不到）」三个字。
 	diskVerMu sync.Mutex
-	diskVer   string
+	diskVer   diskVerInfo
 	diskVerAt time.Time
 
 	// 自更新接力凭证的读-校验-删要串行，否则并发请求能换出两张会话（见 panelresume.go）

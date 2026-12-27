@@ -35,6 +35,23 @@ func exportNotice(in *model.Inbound) string {
 	return ""
 }
 
+// realityClientNotice 说清「这个入站用 xray 内核的 REALITY 时，客户端只能是 xray 内核」。
+//
+// xray ≥26.9.9 的服务端要求 ClientHello 带 X25519MLKEM768，sing-box 会把这个 key share
+// 剥掉、mihomo 加 support-x25519mlkem768 也被拒（1.19.34 实测），服务端无开关可关。
+// 导出的链接本身没有任何参数能救：不说这一句，用户拿着完全正确的链接在 sing-box 客户端上
+// 永远连不上，两边日志都不指向版本。
+//
+// 抽成函数是为了让离线判据能直接钉这句话——它属于「上游策略」，不能靠每次发版手测。
+func realityClientNotice(in *model.Inbound) string {
+	if in.TLS != "reality" || in.Core != model.CoreXray {
+		return ""
+	}
+	return "REALITY 走 xray 内核时只接受 xray 内核客户端（Xray ≥26.9.9 强制要求 ClientHello 带 X25519MLKEM768）：" +
+		"v2rayN / v2rayNG / Shadowrocket（Xray 内核）可以连；sing-box、mihomo / Clash 会报 reality verification failed。" +
+		"如果客户端必须是 sing-box，把这个入站的内核改成 sing-box 再导出。"
+}
+
 // exportSkip 一个没能导出的节点及原因。
 //
 // 以前转换失败是 `if err == nil` 直接跳过的，什么痕迹都不留。这造成过一个
@@ -140,6 +157,14 @@ func (a *Server) handleInboundExport(w http.ResponseWriter, r *http.Request) {
 
 	host := a.publicHost(r)
 	notice := exportNotice(in)
+	// REALITY 与内核强相关的那句用户改不了任何参数也照样会撞上，所以不问 nodes 有没有，
+	// 只要这个入站是 xray 承载的 REALITY 就必须说。
+	if s := realityClientNotice(in); s != "" {
+		if notice != "" {
+			notice += " "
+		}
+		notice += s
+	}
 	var nodes []*link.Node
 	clients, _ := a.Store.ListClients()
 	for _, c := range clients {
@@ -172,19 +197,6 @@ func (a *Server) handleInboundExport(w http.ResponseWriter, r *http.Request) {
 		}
 		notice += "证书是自签的：客户端必须允许不安全证书（链接里已带 insecure / allowInsecure，" +
 			"Clash 里是 skip-cert-verify）。要让客户端正常校验证书，请换一张受信任的证书（ACME 或你自己的 CA）。"
-	}
-
-	// REALITY 在 xray 内核上有一条客户端侧的硬限制，导出的链接自己解决不了：
-	// xray ≥26.9.9 的服务端要求 ClientHello 带 X25519MLKEM768，sing-box 会把它剥掉、
-	// mihomo 加开关也被拒（实测），只有 xray 内核客户端能连。
-	// 不说这一句，用户拿着完全正确的链接在 sing-box 客户端上永远连不上。
-	if in.TLS == "reality" && in.Core == model.CoreXray && len(nodes) > 0 {
-		if notice != "" {
-			notice += " "
-		}
-		notice += "REALITY 走 xray 内核时只接受 xray 内核客户端（Xray ≥26.9.9 强制要求 ClientHello 带 X25519MLKEM768）：" +
-			"v2rayN / v2rayNG / Shadowrocket（Xray 内核）可以连；sing-box、mihomo / Clash 会报 reality verification failed。" +
-			"如果客户端必须是 sing-box，把这个入站的内核改成 sing-box 再导出。"
 	}
 
 	name := in.Name

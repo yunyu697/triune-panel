@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- triune-panel-web/v3.8.3 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
+<!-- triune-panel-web/v3.8.4 内置界面，随二进制发布；要长期自定义请见 README 的「自定义界面」一节 -->
 <html lang="zh-CN" data-mode="light" data-scheme="azure">
 <head>
 <meta charset="utf-8">
@@ -6227,7 +6227,7 @@ html body .view .bk-foot{padding-left:var(--foot-pl,20px)}
              style="margin-bottom:12px;padding:10px 12px;border-radius:9px;font-size:13px;line-height:1.7;
                     background:color-mix(in srgb,var(--warn) 12%,transparent);
                     border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)">
-          <b style="color:var(--warn)">磁盘上的二进制已经是 <span id="vm_disk"></span>，但进程仍在运行 <span id="vm_run"></span></b>
+          <b style="color:var(--warn)"><span id="vm_lead">磁盘上的二进制已经是</span> <span id="vm_disk"></span><span id="vm_mid">，但进程仍在运行</span> <span id="vm_run"></span></b>
           <div id="vm_msg" class="muted" style="margin-top:4px"></div>
           <div id="vm_auto" class="muted" style="margin-top:6px"></div>
           <div id="vm_manual" class="hide" style="margin-top:6px">

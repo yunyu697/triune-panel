@@ -301,6 +301,47 @@ const waitTitle = (page, text, timeout = 6000) =>
     await page.close();
   }
 
+  /* ---- 11. 磁盘版本读不到时，界面要把「哪一步没拿到」说出来 ----
+     空串在这条链路上只表示「这一步没读到」，不是「没配置」。
+     以前只有一个「（读不到）」，用户看不出是路径、权限还是二进制坏了。 */
+  {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(URL);
+    await page.waitForTimeout(300);
+    await evalStable(page, () => renderVerMismatch({
+      version: "v3.8.4-demo",
+      binary_version: "",
+      binary_version_note: "取不到 triune-panel 的版本：试过 -version（退出码非 0（exit status 3））",
+      binary_version_from: "现场读取",
+      restart_failed: "",
+      auto_switch: "0"   // 关掉自动切换，免得它起轮询把盒子收走
+    }));
+    await page.waitForTimeout(100);
+    const box = await evalStable(page, () => document.getElementById("ver_mismatch").textContent.replace(/\s+/g, " ").trim());
+    ck("读不到时提示要出现", false,
+      await evalStable(page, () => document.getElementById("ver_mismatch").classList.contains("hide")));
+    ck("提示里带上后端给的原因", true, box.includes("退出码非 0"));
+    ck("提示里直说这不是没配置", true, box.includes("不是没配置"));
+    ck("不再只给「（读不到）」", false, box.includes("（读不到）"));
+    ck("运行中的版本照样写出来", "v3.8.4-demo",
+      await evalStable(page, () => document.getElementById("vm_run").textContent));
+
+    // 读到了、但这句是 10 秒缓存里的：得说清是旧读数，否则刚换完文件的人以为没生效
+    await evalStable(page, () => renderVerMismatch({
+      version: "v3.8.4-demo",
+      binary_version: "triune-panel v1.0.8 (linux/amd64)",
+      binary_version_note: "",
+      binary_version_from: "缓存",
+      restart_failed: "",
+      auto_switch: "0"
+    }));
+    await page.waitForTimeout(100);
+    const box2 = await evalStable(page, () => document.getElementById("ver_mismatch").textContent.replace(/\s+/g, " ").trim());
+    ck("缓存读数要标出来", true, box2.includes("10 秒缓存"));
+    ck("磁盘版本照常显示成短版本", true, box2.includes("v1.0.8"));
+    await page.close();
+  }
+
   await browser.close();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
