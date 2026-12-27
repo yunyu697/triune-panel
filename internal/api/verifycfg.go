@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -78,23 +79,59 @@ func verifyExt(core string) string {
 	return ".json"
 }
 
-// binVersion 取二进制的版本行（第一行即可，各内核格式都够用）。
-func binVersion(bin string) string {
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, bin, "version").Output()
-	if err != nil {
-		// mihomo 的 version 子命令叫 -v
-		out, err = exec.CommandContext(ctx, bin, "-v").Output()
+// binVersion 取二进制的版本行。
+//
+// 不能一律先试 `version`：mihomo 的 `version` 子命令**不是**打印版本，而是照常
+// 起一个实例——实测 1.17.0 打出 "Start initial configuration in progress" 之后
+// 就一直在跑，3 秒超时被 kill，于是版本行取不到（返回空串），后面的版本诊断整段
+// 被跳过：预检红是红了，却说不出「该改哪个字段」。所以按内核挑顺序，每个候选都
+// 用**独立的** 3 秒预算，并且要求这一行真的像版本（含 数字.数字），否则换下一个。
+func binVersion(core, bin string) string {
+	cands := []string{"version", "-v"}
+	if core == "mihomo" {
+		cands = []string{"-v", "version"}
+	}
+	for _, arg := range cands {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		out, err := exec.CommandContext(ctx, bin, arg).Output()
+		cancel() // 立刻释放：上一个候选吃满超时后，公共预算会让下一个必然失败
 		if err != nil {
-			return ""
+			continue
+		}
+		if line := firstVersionLine(string(out)); line != "" {
+			return line
 		}
 	}
-	line := strings.TrimSpace(strings.SplitN(string(out), "\n", 2)[0])
-	if len(line) > 120 {
-		line = line[:120]
+	return ""
+}
+
+// versionishRe 一行的「像版本」判据：至少 数字.数字。
+// 用它筛掉启动日志（日志里也有时间戳，所以只认「带 v 前缀或 version 字样」的形态
+// 会漏掉 mihomo 的 `Mihomo Meta v1.18.10`；这里反过来先取第一个像版本的片段，
+// 再交给 kernelVersion 解析，解析不出来就当没拿到）。
+var versionishRe = regexp.MustCompile(`(?i)(v|version\s+)?\d+\.\d+(?:\.\d+)?`)
+
+// firstVersionLine 从输出里挑第一行像版本的，去掉前缀噪音后返回（≤120 字）。
+func firstVersionLine(out string) string {
+	for _, ln := range strings.Split(out, "\n") {
+		ln = strings.TrimSpace(strings.ReplaceAll(ln, "\r", ""))
+		if ln == "" {
+			continue
+		}
+		// 启动日志的形态是 `INFO[...] something`：这些行不认，免得把时间戳当版本。
+		if strings.HasPrefix(ln, "INFO") || strings.HasPrefix(ln, "WARN") || strings.HasPrefix(ln, "ERRO") ||
+			strings.Contains(ln, "level=info") || strings.Contains(ln, "level=error") {
+			continue
+		}
+		if !versionishRe.MatchString(ln) {
+			continue
+		}
+		if len(ln) > 120 {
+			ln = ln[:120]
+		}
+		return ln
 	}
-	return line
+	return ""
 }
 
 // handleExportVerify POST /api/export/verify
@@ -163,7 +200,7 @@ func (a *Server) handleExportVerify(w http.ResponseWriter, r *http.Request) {
 	resp := map[string]any{
 		"core":    q.Core,
 		"bin":     bin,
-		"version": binVersion(bin),
+		"version": binVersion(q.Core, bin),
 		"output":  text,
 		"ok":      err == nil,
 	}

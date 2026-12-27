@@ -16467,7 +16467,8 @@ async function genVerify() {
           `<div class="muted" style="margin-top:2px">改哪里：${escHtml(pb.fix)}</div>` +
           `<div class="muted" style="margin-top:2px">实测读数：${escHtml(pb.reading)}</div></div>`).join("");
       }
-      if (j.hint) {
+      // 有逐字段诊断时不再追加汇总 hint：它是同一批冲突的浓缩版，重复一遍反而糊。
+      if (j.hint && !(j.problems && j.problems.length)) {
         box.innerHTML += `<div class="muted" style="margin-top:4px">${escHtml(j.hint)}</div>`;
       }
       $("gen_out").classList.remove("hide");

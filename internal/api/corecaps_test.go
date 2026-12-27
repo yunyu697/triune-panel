@@ -2,8 +2,11 @@ package api
 
 import (
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // ==================== 产物目标版本的判据（T41） ====================
@@ -149,4 +152,45 @@ func mustVer(t *testing.T, s string) sbVersion {
 		t.Fatalf("parse %q: %v", s, err)
 	}
 	return v
+}
+
+// TestBinVersionMihomoDoesNotHang 复现「mihomo version 子命令其实在起实例」：
+// 老实现先试 `version`，3 秒超时被 kill，接着同一个已超时的 ctx 让 `-v` 必然失败，
+// 于是版本行是空串——预检红了却说不出该改哪个字段（T41 取证时撞到）。
+func TestBinVersionMihomoDoesNotHang(t *testing.T) {
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "fake-mihomo")
+	// version：睡 10 秒（模拟真 mihomo 起实例不退出）；-v：正常打印版本
+	script := "#!/bin/sh\nif [ \"$1\" = \"version\" ]; then sleep 10; fi\necho 'Mihomo Meta v1.17.0 darwin arm64'\n"
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t0 := time.Now()
+	got := binVersion("mihomo", bin)
+	if !strings.Contains(got, "1.17.0") {
+		t.Fatalf("应拿到 -v 的版本行，实际 %q", got)
+	}
+	if v, ok := kernelVersion(got); !ok || v.String() != "1.17" {
+		t.Fatalf("版本行应能解析成 1.17，实际 %q → %v", got, v)
+	}
+	if d := time.Since(t0); d > 6*time.Second {
+		t.Fatalf("不该等满 version 的超时（耗时 %v）", d)
+	}
+	// sing-box 的 version 子命令是真的打印版本，别为了 mihomo 把它绕开
+	bin2 := filepath.Join(dir, "fake-sing")
+	if err := os.WriteFile(bin2, []byte("#!/bin/sh\necho 'sing-box version 1.15.0-beta.6'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got := binVersion("singbox", bin2); !strings.Contains(got, "1.15.0-beta.6") {
+		t.Fatalf("sing-box 应从 version 子命令取到版本，实际 %q", got)
+	}
+}
+
+// TestFirstVersionLineSkipsStartupLogs 启动日志里也有时间戳，不能被当成版本行。
+func TestFirstVersionLineSkipsStartupLogs(t *testing.T) {
+	logs := "INFO[2026-12-27T08:57:01.200632+08:00] Start initial configuration in progress\n" +
+		"time=\"2026-12-27T08:57:01+08:00\" level=info msg=\"Geodata Loader mode: memconservative\"\n"
+	if got := firstVersionLine(logs); got != "" {
+		t.Errorf("纯启动日志不该给出「版本行」，实际 %q", got)
+	}
 }
