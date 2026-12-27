@@ -109,7 +109,15 @@
 | U | T41（产物目标版本决定字段分支，不兼容组合预检即拦，门限带真内核实测读数）、T45（试跑回环握手，端口在但转发不通归第四态红档；KL-07 边界前提一档） | v3.8.1 | 1 |
 | V | T46（`wait_tag_ci` 红之后的口径落成代码：固定前缀 + run id + 失败 job + 「本次发布未通过」段 + 专用退出码 3）、T47（1.19 档读数：mihomo 1.19.33 的 `-t` 与真起、sing-box 1.16 无正式版写「未测得 + 出正式版后补」）、T48（握手负例：路由把回环送去非 direct 出口时如实报「没走通 / 走到哪个出口」，KL-07 边界变判据）、T49（外部取值统一门禁：独立预算 + 形态校验 + 取不到即明说，本批只登记编号） | v3.8.2 | 1 |
 | W | T50（外部取值统一门禁：`internal/extprobe` 每次独立预算 + 形态校验 + 取不到即明说，`binVersion` / `binVersion` 的调用点与 `update.BinaryVersion` 收进来）、T51（`MH_VERS` 的 mihomo 1.19 说明换成 1.19.33 实测口径，不再留推断式文案）、T52（计划页「停止条件」进度对照表按 v3.8.3 现状重算） | v3.8.3 | 1（已发版 2026-12-27；preflight 27/0、e2e 29/29、verify-release 21/0、tag run `52062155378` 绿；读数见下方 W 批完成段） |
-| X | T53（`internal/firewall` 四处外部探测收进 `extprobe`，按「没装 / 没权限 / 命令挂了」分开给结论）、T54（`diskBinaryVersion()` 去掉静默降级：读不到带原因、缓存命中与未命中分得清，先查清空串的全部调用点再改语义）、T55（known-limits 的上游策略类条目各补一条离线判据，把现状钉住，不再靠 WARN 放行；停止条件表读数同步） | v3.8.4 | 1 |
+| X | T53（`internal/firewall` 四处外部探测收进 `extprobe`，按「没装 / 没权限 / 命令挂了」分开给结论）、T54（`diskBinaryVersion()` 去掉静默降级：读不到带原因、缓存命中与未命中分得清，先查清空串的全部调用点再改语义）、T55（known-limits 的上游策略类条目各补一条离线判据，把现状钉住，不再靠 WARN 放行；停止条件表读数同步） | v3.8.4 | 1（已发版 2026-12-27；preflight 27/0、e2e 29/29、verify-release 21/0/0；tag CI run `52069078234` 首跑红在「测试用内核」step（上游 mihomo Release 取不到），`gh run rerun --failed` 后四 job 全绿；读数见下方 X 批完成段） |
+
+X 批回填（v3.8.4，2026-12-27）：T53 把 `internal/firewall` 的四处外部探测收进 `internal/extprobe`——先给 `Attempt` 加 `Out`（每次尝试的输出尾部）与 `Result.LastOut()`：同是退出码非 0，「没权限」和「不认识这个参数」是两种处置，调用方必须能读原文。`Detect()` 返回 `Probe{Backend, Steps}`，逐命令一条结论，六档词表：生效 / 已安装未启用 / 未安装 / 没权限 / 跑不起来 / 命令异常。分类顺序写死并各自踩过坑：①`无法执行`→跑不起来；②权限词命中→没权限（必须排在「命令异常」之前，工具自己说没权限时退出码也非 0）；③daemon 自报 `not running`→已安装未启用（firewalld 未启动打这句且退出 252）；④非 0 或超时→命令异常；⑤其余→已安装未启用。`activeFirewalld` 必须先排 `not running`，否则 `Contains("running")` 把「没启用」认成「生效」；`LookPath` 失败时用自写的 `fileFoundOnPath`（不看执行位）区分「没装」与「装了但不可执行」。消费方两处接线：`status` 报告写 `无（<Why()>）`，自检第 7 项从无条件 `ok` 改 `warn` + 原因。
+
+T54 `diskBinaryVersion()` 换成 `diskBinaryStatus()`：缓存存**结论**（`Version` / `Why` / `Cached`），`/api/version` 增 `binary_version_note` 与 `binary_version_from`；原因按段给（拿不到自身路径 / 探测过程原话 / 回了空行）。改语义前把空串调用点查了一遍：全仓库只有界面 `renderVerMismatch` 一处把空串当「读不到」，没有当「未配置」用的地方。界面把那句原因接进正文，并写明「面板本身在跑，是读这个文件的版本这一步没成——不是没配置」；读数是 10 秒缓存里的也单独标出来。
+
+T55 给四条上游策略条目各补一条离线判据：`TestMomoProfileCheckContractHolds`（momo.init 会核对的四个入站 tag/类型/listen_port/tun 的 interface_name 与 `auto_route:false` + fakeip server）、`TestBlockExemptIsCatalogOnlyAndExactlyTwo`（豁免恰好两条、自定义规则集一条不插）、`TestRealityNoticePinsXrayOnly`（提示必须点出 ≥26.9.9 与 X25519MLKEM768 并给三条出路，sing-box 承载的 REALITY 不得误挂）、`TestConnectMatrixUncoveredCellsCarryReason`（四个未覆盖格逐格点名 + 理由要写清限制来自哪里）。为让提示可测，把那段文案抽成 `realityClientNotice(in)`。四条各自做过变异见红（去掉 tproxy-in / 多一条豁免 / 删掉门限版本 / 清掉一个 skip 理由，都能红）。`docs/known-limits.md` 四条状态改「已缓解」并点名判据；`deploy/tests/known-limits.sh` 新增 H 组：状态 / 判据名 / 判据函数三者对不上就红。
+
+X 批真实读数（2026-12-27）：本机 preflight **27/0**（带 7 条已登记限制 WARN，KL-01/13/19/20 已不在其中）、e2e **29/29**（含元素—判据归属未归属 0 / 违规 0、控件族 R1–R33 全 0、真后端首屏回归）、`go test -p 1 ./...` **21 包绿**（api 96.2s、extprobe 2.7s、firewall 2.9s）、离线回归 **8 组全过**（known-limits **14/0**）、`shellcheck -S warning` 0 报、`check-docs-voice` OK；`verify-release.sh v3.8.4` **21/0/0**，Release 七资产非草稿。tag `v3.8.4` → `1485a88`，tag CI run `52069078234` 首跑红在「测试用内核（真机启动校验要用）」step（`✘ 取不到 MetaCubeX/mihomo v1.19.33 的 Release 信息`，上游接口瞬时失败），按口径 `gh run rerun 52069078234 --failed` 后四个 job 全 success。本批**有可见界面文案变化**（版本不一致提示里那句原因与「10 秒缓存」标注）：出机侧图 3 张（1440×900 dpr2 读不到态原图、390×844 dpr2 同态旁证、1440 缓存态），真起面板把运行中的二进制副本换成 `exit 3` / 回显旧版本的脚本拍下，图落 `/tmp/tp-x/shots/` 不进仓库。
 
 W 批回填（v3.8.3，2026-12-27）：T50 把「跑外部命令取一个值」收成 `internal/extprobe` 一处——`Ask(bin, cands, budget, accept)` 给每个候选**各自**一份预算（并设 `cmd.WaitDelay = budget/2`；只加 ctx 不够：`sh -c 'sleep 10'` 被 kill 后孙进程握着管道，`Run()` 仍会等满 10 秒），只认 `accept` 认下的**那一行**，取不到时 `Why()` 逐个候选写结论（超时 / 退出码非 0 / 无法执行 / 没有输出 / 输出里没有像值的行）；`binVersion`、`update.BinaryVersion` 与 `/api/export/verify` 三处收进同一口径，取不到版本时响应带 `version_note`，内核拒绝配置又无版本时明说「判断不了该改哪个字段」并给确认内核路径的出口。**先见红**：朴素实现（候选共享 ctx + 不校验形态 + 静默返回空）上睡死 / 空输出 / 只有启动日志 / 非 0 退出四条全红（睡死那条跑满 10.29s），改后五条 1.97s 全绿；既有 `TestBinVersionMihomoDoesNotHang`（0.54s 拿到 1.17.0）与 `TestFirstVersionLineSkipsStartupLogs` 不破。T51：`MH_VERS` 的 1.19 从「与 1.18 同语法」改成实测口径（1.19.33 `-t` 0.03s 通过、真起 3.01s 进入运行、`format: mrs` 照收，下限仍 1.18），`app.js` 与 `design/v2/panel.html` 同步、`demo.html` 重建 1,245,456 B。T52：停止条件七条按现状重算（见第八节表）。
 
@@ -217,10 +225,10 @@ CI 红与全绿对调用方是同一个退出码，红只出现在日志末尾�
 | 1 覆盖未归属 0 | 达成 | `node .e2e/coverage.js --gate`：未归属 0、判据违规 0（概览 10/10、设置 43/43 已归属） |
 | 2 判据全部有效 | 达成 | `node .e2e/controls-fit.js --self-test`：16 组（四皮肤 × 明暗 × 1440/390）注入后逐条判出（R1 432 / R8 804 / R17 716 / R24 74 / R26 2 …），末行「缺项已清零」 |
 | 3 结构检查 ≥140 全过 | 达成 | `node .e2e/layout-check.js`：152 通过 0 失败 |
-| 4 全矩阵 0 红 | 达成 | `node .e2e/controls-fit.js --gate`：16 组 R1–R33 全 0；三档整屏（1440/1024/390）沿用 v3.8.2 `shot-m3` 全绿存档，本批无界面结构改动未重拍 |
-| 5 视图 + 浮层取证 | 达成 | 10 视图 × 3 档 + 浮层 5 张存档在 v3.7.4 那一版；v3.8.x 各批无结构改动，本批同样不出新图 |
-| 6 DEVIATIONS 未决 0 | 达成 | `design/DEVIATIONS.md` 无未结条目（末段为 v3.6.4 的四条「不判」，均属既定口径）；`docs/known-limits.md` 20 条全带状态与出口：未验证 10 / 已缓解 7 / 已验证 3 |
-| 7 台账已入库 | 达成 | V 批条目 DT-2526 已入库（未推送 0）；W 批条目在 v3.8.3 发版后入，编号以 `pitfall.ps1` 取号为准 |
+| 4 全矩阵 0 红 | 达成 | `node .e2e/controls-fit.js --gate`：16 组 R1–R33 全 0（v3.8.4 复跑同样全 0）；三档整屏（1440/1024/390）沿用 v3.8.2 `shot-m3` 全绿存档，本批无界面结构改动未重拍 |
+| 5 视图 + 浮层取证 | 达成 | 10 视图 × 3 档 + 浮层 5 张存档在 v3.7.4 那一版；v3.8.4 有可见文案变化，另出 3 张机侧原图（1440 读不到态 / 390 同态旁证 / 1440 缓存态），图落 `/tmp/tp-x/shots/` 不进仓库 |
+| 6 DEVIATIONS 未决 0 | 达成 | `design/DEVIATIONS.md` 无未结条目（末段为 v3.6.4 的四条「不判」，均属既定口径）；`docs/known-limits.md` 20 条全带状态与出口：**未验证 7 / 已缓解 10 / 已验证 3**（v3.8.4 起 KL-01 / KL-13 / KL-19 / KL-20 各带一条离线判据，preflight 的 WARN 从 10 条降到 7 条） |
+| 7 台账已入库 | 达成 | V 批 DT-2526、W 批 DT-2537 已入库；X 批 **DT-2547**「只判最粗那一层：防火墙不可用 / 版本读不到，三种故障被压成一句话」已入库（写入时报 2538，`save.ps1` 撞号顺延后为 2547），`未推送提交数：0` |
 
 结论：**七条全部达成，v3.7.1 即收口**；v3.8.3 出包前按上表复核，仍七条达成（本页此后只记你指出的缺陷，不再自选轮次）。
 下面是各版实测读数的流水，最新的在最后。
