@@ -29,7 +29,7 @@ systemd 单元里的加固项以前只能靠眼睛读（Mac 上没有能用的 `
 <details>
 <summary>本版验证读数</summary>
 
-`--self-test` 2/0；合格样本 15 项全过；三组各造过一次错误并复原（`NoNewPrivileges` 改 ✗ → 1 红、`PrivateDevices` 改 ✓ → 1 红、`ReadWritePaths` 去掉 `/usr/local/bin` → 1 红，unit 文件改后按 sha256 核对还原）；`shellcheck -S warning` 0 报。
+CI 的 `deploy/tests` 那一步真跑过一次（runner 上 systemd 259）：16 项全过，总分 8.1 EXPOSED（只记录、不判）。本机 `--self-test` 2/0、合格样本 16 项全过；五处造错各红一处并复原（`NoNewPrivileges` 改 ✗、`PrivateDevices` 改 ✓、`ProtectSystem` 判成 ✓、`ReadWritePaths` 去掉 `/usr/local/bin`、unit 改成 `ProtectSystem=no`），unit 文件改后按 sha256 核对还原；`shellcheck -S warning` 0 报。
 
 </details>
 
