@@ -1,0 +1,20 @@
+NAME                                          DESCRIPTION                                                                     EXPOSURE
+✗ PrivateNetwork=                             Service has access to the host's network                                             0.5
+✗ User=/DynamicUser=                          Service runs as root user                                                            0.4
+✓ NoNewPrivileges=                            Service processes may not escalate privileges via setuid/setgid files                0.0
+✓ PrivateTmp=                                 Service gets its own /tmp and /var/tmp                                               0.0
+✓ ProtectHome=                                Service has no access to home directories                                            0.0
+✓ ProtectSystem=                              Service has a restricted view of the file system                                     0.0
+✓ ProtectKernelTunables=                      Service cannot modify kernel tunables                                                0.0
+✓ ProtectControlGroups=                       Service cannot modify the control group file system                                  0.0
+✓ RestrictSUIDSGID=                           Service cannot create SUID/SGID files                                                0.0
+✓ RestrictRealtime=                           Service cannot acquire realtime scheduling                                           0.0
+✓ LockPersonality=                            Service cannot change its execution domain                                           0.0
+✗ PrivateDevices=                             Service has access to physical devices                                               0.5
+✗ CapabilityBoundingSet=                      Service has a large and possibly unnecessary capability set                          0.4
+✗ SystemCallFilter=                           Service has no system call filter                                                    0.2
+✗ ProtectClock=                               Service can write to the system clock                                                0.1
+✗ RestrictNamespaces=                         Service can create new namespaces                                                    0.1
+✗ RestrictAddressFamilies=                    Service can access any address family                                                0.1
+
+→ Overall exposure level for triune-panel.service: 4.6 OK 🙂

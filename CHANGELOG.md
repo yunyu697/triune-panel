@@ -8,6 +8,31 @@ Triune Panel 每个版本已验证的能力。README 只保留[版本摘要](REA
 
 ---
 
+## v3.8.7
+
+systemd 单元里的加固项以前只能靠眼睛读（Mac 上没有能用的 `systemd-analyze`），现在 CI 每次逐项断言。
+
+### 加固项写错，CI 直接红
+`deploy/tests/systemd-hardening.sh` 用 `systemd-analyze security --offline=true` 读仓库里的 `deploy/triune-panel.service`，不需要 systemd 当 init、也不需要 root。断言分三组：
+
+- **声明开了的必须 ✓**：`NoNewPrivileges=`、`PrivateTmp=`、`ProtectHome=`、`ProtectSystem=`、`ProtectKernelTunables=`、`ProtectControlGroups=`、`RestrictSUIDSGID=`、`RestrictRealtime=`、`LockPersonality=`。
+- **刻意不开的必须 ✗**：`PrivateDevices=`、`CapabilityBoundingSet=`、`SystemCallFilter=`。开了会静默打断 TUN 与防火墙自动放行——unit 文件里写过原因，但以前只有那段说明在守。
+- **写路径**：`ReadWritePaths=` 必须覆盖 `/opt/triune-panel`、`/opt/triune-panel/data`、`/usr/local/bin` 三处（自更新、数据、内核）。
+
+总分只打印、不进判据：分数随 systemd 版本增减评估项浮动，把阈值钉在分数上会两头出错（版本更新后假红、评估项被删后假绿）。
+
+### 读不到就不算通过
+没有 `systemd-analyze`、或版本低于 250（`--offline=true` 是 250 起才有）时，本机只打印 SKIP 并写明「不算验证通过」；CI（`CI=true`）与 `--require` 下这一档直接判红。判据自己也要能红：`--self-test` 拿两份样本跑一遍，合格样本必须全绿、坏样本必须被判红，坏样本全绿就说明判据废了。
+
+`docs/known-limits.md` 的 KL-05 从「未验证」改「已缓解」：离线评估只证明 unit 写对了，不证明跑起来不失败，真机那条（装一次、应用配置 + 更新组件 + 备份）仍在登记册里。
+
+<details>
+<summary>本版验证读数</summary>
+
+`--self-test` 2/0；合格样本 15 项全过；三组各造过一次错误并复原（`NoNewPrivileges` 改 ✗ → 1 红、`PrivateDevices` 改 ✓ → 1 红、`ReadWritePaths` 去掉 `/usr/local/bin` → 1 红，unit 文件改后按 sha256 核对还原）；`shellcheck -S warning` 0 报。
+
+</details>
+
 ## v3.8.6
 
 三处「改了不生效、或者读数离谱」的问题：邮箱改完签发仍用旧地址，证书根本没签出来时概览报一个
