@@ -9936,9 +9936,7 @@ async function loadOverview() {
         : ["备份", "还没有备份", ""];
     }
     if (Array.isArray(ct)) {
-      const ds = ct.map(c => certDaysLeft(c.not_after)).filter(d => d !== null);
-      const d = ds.length ? Math.min(...ds) : null;
-      OV.certRow = ["证书", !ct.length ? "没有证书" : (d === null ? "到期时间未知" : (d < 0 ? `已过期 ${-d} 天` : `最近一张剩余 ${d} 天`)), "num"];
+      OV.certRow = ["证书", ovCertSummary(ct), "num"];
     }
     renderOvKv();
     await loadStatus({ quiet: true }).catch(e => console.warn("status", e));
@@ -10928,12 +10926,29 @@ async function clearLogs() {
 }
 
 /* ---- 设置 ---- */
+/* 概览「证书」那格的一句话。抽成函数是为了它能被直接量：
+   签发失败的行没有到期时间（现在后端给空串，历史形状是 0001-01-01），
+   这一格必须说「到期时间未知」——不能拿零值日期算成「已过期 739977 天」。
+   一句离谱的读数比没有读数更糟：用户会去翻一张根本不存在的证书。 */
+function ovCertSummary(ct) {
+  const list = Array.isArray(ct) ? ct : [];
+  if (!list.length) return "没有证书";
+  const ds = list.map(c => certDaysLeft(c.not_after)).filter(d => d !== null);
+  if (!ds.length) return "到期时间未知";
+  const d = Math.min(...ds);
+  return d < 0 ? `已过期 ${-d} 天` : `最近一张剩余 ${d} 天`;
+}
 /* 证书剩余天数：ACME 续期是后台自动跑的，一旦续期失败（80 端口被占、
    DNS 变了、Let's Encrypt 限流），证书会静默到期，等到浏览器报错就晚了。
    所以这里按剩余天数分级上色，14 天内直接标红——那时续期早该成功了。 */
 function certDaysLeft(notAfter) {
   const t = Date.parse(notAfter);
   if (!t) return null;
+  /* 2000 年之前不可能有还在用的证书。这一刀接的是「零值日期」：
+     签发失败的行没有到期时间，历史形状给的是 0001-01-01，
+     Date.parse 照样成功，照着算就是「已过期 739977 天」。
+     缺数据要说「未知」，不能编一个天文数字。 */
+  if (t < Date.UTC(2000, 0, 1)) return null;
   return Math.floor((t - Date.now()) / 86400000);
 }
 async function loadCerts() {
@@ -10999,13 +11014,15 @@ async function loadCerts() {
         ? (isAdminish() ? `<button class="lnk" data-act="delSelfSigned" data-args='${escJson([c.name])}' title="删除这张自签证书（文件一并删掉）">删除</button>` : "")
         : `<button class="lnk" data-act="issueCert" title="立即触发一次签发 / 续期检查">续期</button>`;
       const pathTip = (certPathsOf(c).cert ? `证书 ${certPathsOf(c).cert}\n私钥 ${certPathsOf(c).key}` : "");
+      /* 每格带 data-th：≤700 时这张表转成「一条证书一张卡」，
+         字段名由 ::before 读这个属性补上（与入站 / 用户 / 设备那几张表同一套机制）。 */
       return `<tr>
-        <td title="${escHtml(names + (pathTip ? "\n" + pathTip : ""))}">${dom}</td>
-        <td>${issuerCell}</td>
-        <td class="ta-r mono">${escHtml(acc)}</td>
-        <td class="ta-r mono">${leftCell}</td>
-        <td>${stateCell}</td>
-        <td class="ta-r">${act}</td></tr>`;
+        <td data-th="域名" title="${escHtml(names + (pathTip ? "\n" + pathTip : ""))}">${dom}</td>
+        <td data-th="签发">${issuerCell}</td>
+        <td data-th="到期" class="ta-r mono">${escHtml(acc)}</td>
+        <td data-th="剩余" class="ta-r mono">${leftCell}</td>
+        <td data-th="状态">${stateCell}</td>
+        <td data-th="操作" class="ta-r">${act}</td></tr>`;
     }).join("");
 
     if (sum) sum.textContent = j.length + " 张 · 到期前 14 天提醒";

@@ -437,6 +437,72 @@ const ck = (n, want, got) => {
     await page.close();
   }
 
+  // ---- 2.5.2 证书表：窄屏转卡片 + 失败行不给天数 ----
+  // 两处现场都是「读数错了但界面看起来正常」：
+  //  ①「更新与证书 → 证书」是 fixed 布局的 6 列表，五列定宽合计 572px；
+  //    390 上比卡内宽还多 → 首列被压成 0 宽，th 是 nowrap 又不裁字，
+  //    「域名」直接压在「签发」上。元素盒子不重叠，只有文字会——所以量文字盒。
+  //  ②签发失败的行没有到期时间，零值日期 0001-01-01 能解析成功，
+  //    照着算就是「已过期 739977 天」。
+  for (const w of [1440, 390]) {
+    const page = await browser.newPage({ viewport: { width: w, height: w < 500 ? 844 : 900 }, isMobile: w < 500, hasTouch: w < 500 });
+    await page.goto(URL);
+    await page.waitForTimeout(800);
+    const r = await page.evaluate(async () => {
+      window.goto("ops");
+      await new Promise(r => setTimeout(r, 320));
+      const tab = document.querySelector('#v-ops [data-vsec-go="cert"]');
+      if (tab) tab.click();
+      await new Promise(r => setTimeout(r, 420));
+      const card = document.getElementById("cert_list_card");
+      const head = card.querySelector(".cert-tbl thead");
+      const headShown = !!head && getComputedStyle(head).display !== "none" && head.getBoundingClientRect().height > 0.5;
+      const wrap = card.querySelector(".tbl-wrap");
+      return {
+        headShown,
+        /* 表头文字装不进自己的格子 = 溢出量。用 scrollWidth 而不是重叠：
+           文字溢出到下一列是「装不下」的直接读数，而两个文字盒是否相交
+           还取决于列间距，容不下时不必然相交（1440 实测 0 处相交但确实溢出过）。 */
+        headOverflow: [...card.querySelectorAll(".cert-tbl thead th")]
+          .filter(el => el.scrollWidth > el.clientWidth + 1).length,
+        dataTh: card.querySelectorAll(".cert-tbl tbody tr:first-child td[data-th]").length,
+        hscroll: wrap.scrollWidth - wrap.clientWidth,
+      };
+    });
+    if (w === 1440) {
+      ck("1440 证书表仍用表头，表头文字装得进格子（0 处溢出）", true, r.headShown && r.headOverflow === 0);
+      ck("1440 证书表每格都挂着字段名", 6, r.dataTh);
+    } else {
+      ck("390 证书表转卡片（表头不再显示）", false, r.headShown);
+      ck("390 证书卡不需要横向滑动", true, r.hscroll <= 1);
+      /* 卡片化后字段名只能靠 data-th 补：漏一个就是一行没有名字的数字。
+         这条同时守住「渲染有没有真的走卡片那条路」——td 还在表格里时不会有它。 */
+      ck("390 证书卡每格都挂着字段名（6 个）", 6, r.dataTh);
+    }
+    await page.close();
+  }
+  // 读数口径：失败行 / 零值日期都不许变成天数。
+  {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(URL);
+    await page.waitForTimeout(700);
+    const rs = await page.evaluate(() => ({
+      fail: ovCertSummary([{ domain: "panel.invalid", error: "签发失败", not_after: "" }]),
+      zero: ovCertSummary([{ domain: "panel.invalid", not_after: "0001-01-01T00:00:00Z" }]),
+      none: ovCertSummary([]),
+      live: ovCertSummary([{ not_after: new Date(Date.now() + 30 * 86400000).toISOString() }]),
+      daysZero: certDaysLeft("0001-01-01T00:00:00Z"),
+      daysEmpty: certDaysLeft(""),
+    }));
+    ck("失败行（空到期时间）不出现天数", "到期时间未知", rs.fail);
+    ck("零值日期 0001-01-01 不出现天数", "到期时间未知", rs.zero);
+    ck("零值日期的剩余天数算成「没有」", "null", String(rs.daysZero));
+    ck("空到期时间的剩余天数算成「没有」", "null", String(rs.daysEmpty));
+    ck("没有证书时说「没有证书」", "没有证书", rs.none);
+    ck("正常行仍给剩余天数", true, /最近一张剩余 \d+ 天/.test(rs.live));
+    await page.close();
+  }
+
   // ---- 2.5.1 组件更新表的列宽与对齐 ----
   // 三代坑都在这张表上：长版本串把「操作」顶出卡片 → 修好后「组件」列反过来
   // 吃掉全部剩余空间（573px，里面只有「singbox」四个字）→ 「操作」列的下拉比

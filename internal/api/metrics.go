@@ -223,6 +223,37 @@ func (a *Server) metricsCores(m *metricsWriter) {
 	}
 }
 
+// certExpiry 读证书行的到期时间，读不出来就返回零值（调用方据此跳过这一行）。
+//
+// /api/certs 里这个字段是字符串：没有到期时间的行给空串，不拿零值日期冒充。
+// time.Time 分支只是兜底——真有人再往这个字段塞时间对象时，指标不该无声消失。
+func certExpiry(v any) time.Time {
+	switch x := v.(type) {
+	case string:
+		if x == "" {
+			return time.Time{}
+		}
+		t, err := time.Parse(time.RFC3339, x)
+		if err != nil {
+			return time.Time{}
+		}
+		return saneExpiry(t)
+	case time.Time:
+		return saneExpiry(x)
+	}
+	return time.Time{}
+}
+
+// saneExpiry 把「不像证书到期时间」的值当没有。
+// 2000 年之前不可能有还在用的证书：这一刀专门接住零值日期
+// （0001-01-01）这类看起来合法、其实是「没有数据」的东西。
+func saneExpiry(t time.Time) time.Time {
+	if t.IsZero() || t.Year() < 2000 {
+		return time.Time{}
+	}
+	return t
+}
+
 func (a *Server) metricsCerts(m *metricsWriter) {
 	if a.CertMgr == nil {
 		return
@@ -244,8 +275,10 @@ func (a *Server) metricsCerts(m *metricsWriter) {
 		if domain == "" {
 			continue
 		}
-		na, ok := c["not_after"].(time.Time)
-		if !ok {
+		na := certExpiry(c["not_after"])
+		if na.IsZero() {
+			// 没有到期时间 = 这张证书没签出来。指标里不能有它：一条 0001-01-01
+			// 的到期时间会让告警面板显示「有张证书已过期两千年」。
 			continue
 		}
 		rows = append(rows, row{domain: domain, expiry: na})

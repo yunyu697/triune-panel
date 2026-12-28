@@ -73,8 +73,12 @@ type Manager struct {
 	DataDir string
 	Store   SettingsReader
 
-	mu      sync.Mutex
-	status  []domainState
+	mu     sync.Mutex
+	status []domainState
+
+	// accMu 只保护账户对象本身。它和 status 是两件事：账户是「注册一次、长期复用」
+	// 的凭据，状态是「每次检查重写」的读数，锁分开才不会一边读状态一边卡住签发。
+	accMu   sync.Mutex
 	account *acmeUser
 }
 
@@ -265,7 +269,7 @@ func (m *Manager) Status() []map[string]any {
 	for _, s := range m.status {
 		row := map[string]any{
 			"domain": s.Domain, "issuer": s.Issuer,
-			"not_before": s.NotBefore, "not_after": s.NotAfter,
+			"not_before": rfc3339OrEmpty(s.NotBefore), "not_after": rfc3339OrEmpty(s.NotAfter),
 			"error": s.Error, "file": s.File,
 			"challenge": s.Challenge,
 		}
@@ -286,12 +290,27 @@ func (m *Manager) Status() []map[string]any {
 	return out
 }
 
+// rfc3339OrEmpty 把时间变成字符串，零值给空串。
+//
+// 为什么不能直接把 time.Time 放进 map：签发失败的行没有到期时间，而 time.Time
+// 的零值会被编码成 "0001-01-01T00:00:00Z" —— 一个看起来完全合法的日期。
+// 界面照着算天数，得到「已过期 739977 天」；用户会去查这台机器上的证书，
+// 而那行说的是「签发失败，根本没有证书」。缺数据就必须长得像缺数据。
+func rfc3339OrEmpty(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.Format(time.RFC3339)
+}
+
 // obtain 真正去签发。
 //
 // 顺序上先绑 challenge 再注册账户：注册失败时至少能看到「凭据配错了」
 // 而不是一句 registration failed。
 func (m *Manager) obtain(domains []string, email, providerID string, env map[string]string) error {
-	cfg := lego.NewConfig(m.accountFor(email))
+	// 账户按邮箱取：用户可能刚刚改过 acme_email，这里拿到的必须是与当前设置一致的账户。
+	user := m.accountFor(email)
+	cfg := lego.NewConfig(user)
 	cfg.CADirURL = lego.LEDirectoryProduction
 	cfg.Certificate.KeyType = certcrypto.EC256
 	client, err := lego.NewClient(cfg)
@@ -318,12 +337,12 @@ func (m *Manager) obtain(domains []string, email, providerID string, env map[str
 		}
 	}
 
-	if m.account.Registration == nil {
+	if user.GetRegistration() == nil {
 		reg, err := client.Registration.Register(registration.RegisterOptions{TermsOfServiceAgreed: true})
 		if err != nil {
 			return fmt.Errorf("注册 ACME 账户: %w", err)
 		}
-		m.account.Registration = reg
+		m.setRegistration(user, reg)
 	}
 
 	res, err := client.Certificate.Obtain(certificate.ObtainRequest{
@@ -358,8 +377,19 @@ func providerIDOr(id string) string {
 //
 // 账户密钥必须持久化：每次注册新账户会消耗 Let's Encrypt 的账户额度，
 // 而且旧证书会挂在一个已经不存在的账户下，续期必须用同一个账户。
+//
+// 邮箱是账户的一部分，不是启动时读一次就定下来的常量：用户在设置里改完保存，
+// 下一次签发必须拿新邮箱去注册。所以这里按邮箱比对缓存，变了就重建对象
+// （密钥保留——同一把 key 才是同一个账户），并清掉旧的注册结果让它重新注册。
+// 只换缓存不换密钥，是这条判据唯一正确的形状：换成新 key 等于新开一个账户，
+// 旧证书的续期会全部失效。
 func (m *Manager) accountFor(email string) *acmeUser {
+	m.accMu.Lock()
+	defer m.accMu.Unlock()
 	keyPath := filepath.Join(m.DataDir, "acme", "account.key")
+	if m.account != nil && m.account.Email != email {
+		m.account = nil
+	}
 	if m.account == nil {
 		user := &acmeUser{Email: email}
 		if data, err := os.ReadFile(keyPath); err == nil {
@@ -380,4 +410,14 @@ func (m *Manager) accountFor(email string) *acmeUser {
 		m.account = user
 	}
 	return m.account
+}
+
+// setRegistration 记住「这个账户已经注册过」。
+//
+// 必须带上 user 一起传：accountFor 可能因为邮箱变了把 m.account 换掉，
+// 这时旧对象上的注册结果不能再写回共享位置，否则下一次签发又跳过注册。
+func (m *Manager) setRegistration(user *acmeUser, reg *registration.Resource) {
+	m.accMu.Lock()
+	defer m.accMu.Unlock()
+	user.Registration = reg
 }
