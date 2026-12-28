@@ -15,9 +15,9 @@ systemd 单元里的加固项以前只能靠眼睛读（Mac 上没有能用的 `
 ### 加固项写错，CI 直接红
 `deploy/tests/systemd-hardening.sh` 用 `systemd-analyze security --offline=true` 读仓库里的 `deploy/triune-panel.service`，不需要 systemd 当 init、也不需要 root。断言分三组：
 
-- **声明开了的必须 ✓**：`NoNewPrivileges=`、`PrivateTmp=`、`ProtectHome=`、`ProtectSystem=`、`ProtectKernelTunables=`、`ProtectControlGroups=`、`RestrictSUIDSGID=`、`RestrictRealtime=`、`LockPersonality=`。
-- **刻意不开的必须 ✗**：`PrivateDevices=`、`CapabilityBoundingSet=`、`SystemCallFilter=`。开了会静默打断 TUN 与防火墙自动放行——unit 文件里写过原因，但以前只有那段说明在守。
-- **写路径**：`ReadWritePaths=` 必须覆盖 `/opt/triune-panel`、`/opt/triune-panel/data`、`/usr/local/bin` 三处（自更新、数据、内核）。
+- **声明开了的必须生效**：`NoNewPrivileges=`、`PrivateTmp=`、`ProtectHome=`、`ProtectKernelTunables=`、`ProtectControlGroups=`、`RestrictSUIDSGID=`、`RestrictRealtime=`、`LockPersonality=`。
+- **刻意停在这一档的不许越过**：`PrivateDevices=`、`CapabilityBoundingSet=`、`SystemCallFilter=`（开了会静默打断 TUN 与防火墙自动放行），以及 `ProtectSystem=`——只允许 `yes`，`full`/`strict` 会把 `/etc` 变只读、防火墙自动放行失效。
+- **写死值**：`ProtectSystem=` 一字不差是 `yes`；`ReadWritePaths=` 必须覆盖 `/opt/triune-panel`、`/opt/triune-panel/data`、`/usr/local/bin` 三处（自更新、数据、内核）。
 
 总分只打印、不进判据：分数随 systemd 版本增减评估项浮动，把阈值钉在分数上会两头出错（版本更新后假红、评估项被删后假绿）。
 

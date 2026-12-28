@@ -11,9 +11,13 @@
 # 而浮动，把阈值钉在分数上会两头出错（版本更新后假红、项被删后假绿）。所以
 # 断言分三组：
 #   A 必须 OK   —— unit 里声明开了的加固项，评估结果必须是 ✓
-#   B 必须不 OK —— 刻意不开的项（开了会打断 TUN / 防火墙自动放行），必须是 ✗
-#                  依据是 triune-panel.service 里「以下几个刻意不开启」那段
-#   C 写路径     —— ReadWritePaths 必须覆盖自更新、数据、内核三个目录
+#   B 必须不 OK —— 刻意停在这一档的项，必须是 ✗。其中三项（PrivateDevices /
+#                  CapabilityBoundingSet / SystemCallFilter）开了会打断 TUN 与
+#                  防火墙自动放行；ProtectSystem 是因为面板只能用 yes：full 与
+#                  strict 会把 /etc 变只读，ufw 写 /etc/ufw 会失败——评估器只认
+#                  full/strict 为 ✓，所以它对 yes 必然打 ✗，这一档正是我们要的。
+#   C 写死值    —— unit 文本里必须一字不差的东西：ProtectSystem 恰好是 yes、
+#                  ReadWritePaths 覆盖自更新/数据/内核三个目录
 # 总分与等级只打印、不进判据。
 #
 # 用法：
@@ -29,11 +33,11 @@ UNIT="$ROOT/deploy/triune-panel.service"
 FIXTURES="$SELF_DIR/fixtures"
 
 # A：unit 里声明开了，评估必须是 ✓
-MUST_OK=(NoNewPrivileges= PrivateTmp= ProtectHome= ProtectSystem=
+MUST_OK=(NoNewPrivileges= PrivateTmp= ProtectHome=
 	ProtectKernelTunables= ProtectControlGroups= RestrictSUIDSGID=
 	RestrictRealtime= LockPersonality=)
-# B：刻意不开，评估必须是 ✗（开了会静默打断功能，见 unit 注释）
-MUST_NOT=(PrivateDevices= CapabilityBoundingSet= SystemCallFilter=)
+# B：必须停在 ✗ 档（开了会静默打断功能，见 unit 注释）
+MUST_NOT=(PrivateDevices= CapabilityBoundingSet= SystemCallFilter= ProtectSystem=)
 # C： ProtectSystem=yes 下必须可写的三处
 RW_WANT=(/opt/triune-panel /opt/triune-panel/data /usr/local/bin)
 
@@ -59,6 +63,16 @@ sym_of() {
 	' "$1"
 }
 
+# B 组被打开时，说清楚会打断什么（每项的代价不一样，不要一句话盖住）
+why_not() {
+	case "$1" in
+	PrivateDevices=) printf '隐藏 /dev/net/tun，TUN 模式与部分内核功能失效' ;;
+	CapabilityBoundingSet=) printf '面板要 CAP_NET_ADMIN 改防火墙、建 TUN，收紧容易漏掉某一项' ;;
+	ProtectSystem=) printf '收紧到 full/strict 会让 /etc 只读，防火墙自动放行会静默失效（只允许 yes）' ;;
+	*) printf '这项在 unit 里是刻意不开的' ;;
+	esac
+}
+
 check_output() {
 	local file="$1"
 	local name sym
@@ -76,12 +90,21 @@ check_output() {
 	for name in "${MUST_NOT[@]}"; do
 		sym="$(sym_of "$file" "$name")"
 		case "$sym" in
-		FAIL) ok "B $name 保持未启用" ;;
-		OK) ng "B $name 被启用了：开这项会打断 TUN 或防火墙自动放行" ;;
-		NA) ok "B $name 保持未启用（不适用）" ;;
+		FAIL) ok "B $name 停在写定的档位" ;;
+		OK) ng "B $name 被越过了：$(why_not "$name")" ;;
+		NA) ok "B $name 停在写定的档位（不适用）" ;;
 		*) ng "B $name 在评估输出里找不到" ;;
 		esac
 	done
+
+	# C 第一项：ProtectSystem 只允许 yes（评估器认 full/strict 为 ✓，少一档就是 /etc 可写）
+	local ps
+	ps="$(grep -m1 '^ProtectSystem=' "$UNIT" 2>/dev/null || true)"
+	if [[ "$ps" == "ProtectSystem=yes" ]]; then
+		ok "C ProtectSystem 恰好是 yes"
+	else
+		ng "C ProtectSystem 应为 yes，实际是 ${ps:-空}（full/strict = /etc 只读、防火墙失效；no = /usr 可写）"
+	fi
 
 	local rw path miss word
 	local -a words=()

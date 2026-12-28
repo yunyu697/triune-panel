@@ -2060,7 +2060,7 @@ scrape_configs:
 7. **systemd 加固项由 CI 断言「写对了」，但没在真实 systemd 上跑过**：`NoNewPrivileges` /
    `ProtectSystem` 等是沙箱化手段，开发环境是 macOS 无法实测。CI 每次用
    `systemd-analyze security --offline=true` 读仓库里的 unit，逐项断言「声明开了的必须生效、
-   刻意不开的必须保持关闭、`ReadWritePaths` 覆盖自更新/数据/内核三处」，写错会红；但
+   刻意停在那一档的不许越过（`ProtectSystem` 只允许 `yes`）、`ReadWritePaths` 覆盖自更新/数据/内核三处」，写错会红；但
    这些策略下「跑起来不失败」仍未实测。若升级后出现「能启动但写配置失败」
    「防火墙不放行」「自更新失败」这类症状，先按 `deploy/triune-panel.service`
    里的注释逐条放开（最可能是 `ReadWritePaths` 少了你的安装目录）。

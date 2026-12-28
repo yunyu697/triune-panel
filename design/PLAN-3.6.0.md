@@ -112,7 +112,7 @@
 | X | T53（`internal/firewall` 四处外部探测收进 `extprobe`，按「没装 / 没权限 / 命令挂了」分开给结论）、T54（`diskBinaryVersion()` 去掉静默降级：读不到带原因、缓存命中与未命中分得清，先查清空串的全部调用点再改语义）、T55（known-limits 的上游策略类条目各补一条离线判据，把现状钉住，不再靠 WARN 放行；停止条件表读数同步） | v3.8.4 | 1（已发版 2026-12-27；preflight 27/0、e2e 29/29、verify-release 21/0/0；tag CI run `52069078234` 首跑红在「测试用内核」step（上游 mihomo Release 取不到），`gh run rerun --failed` 后四 job 全绿；读数见下方 X 批完成段） |
 | Y | T56（KL-07 特权入站离线验一半：TUN / redirect / tproxy / 绑 443 各自需要哪条 capability 逐条判，缺了直说「缺 CAP_XXX，这个入站起不来」，让现在的 WARN 有实际含义）、T57（`doctor` 的防火墙项收进 `status` 同一份 `Why()` 六档口径，再补一条「两处结论不许互相矛盾」的判据）、T58（KL-02/03：签发失败时界面必须给哪一句写死成判据——域名解析失败 / 80 端口被占 / 签发超时三种各给一句明确下一步）、T59（KL-05 systemd 加固 `systemd-analyze security` 期望值断言，本批只登记编号不动代码） | v3.8.5 | 1（已发版 2026-12-28；preflight 27/0、e2e 29/29、verify-release 21/0/0、tag CI run `52146425469` 一次绿；读数见下方 Y 批完成段） |
 | Z | T60（ACME 账户跟着邮箱走：`accountFor` 按邮箱比对缓存，变了就重建对象、保留密钥、清掉旧注册结果；证书状态的零值时间不再输出成 `0001-01-01`）、T61（失败态读数与排版：概览「证书」不拿零值日期算天数、390 证书表转卡片）、T59（KL-05 的验证机器定案，本批只定不写码） | v3.8.6 | 1 |
-| AA | T59（KL-05 的离线断言落地：`deploy/tests/systemd-hardening.sh` 用 `systemd-analyze security --offline=true` 直接读仓库 unit，按三组判——声明开了的必须 ✓、刻意不开的必须 ✗、`ReadWritePaths` 覆盖自更新/数据/内核三处；读不到读数不许当通过，`--self-test` 保证判据本身能红） | v3.8.7 | 1 |
+| AA | T59（KL-05 的离线断言落地：`deploy/tests/systemd-hardening.sh` 用 `systemd-analyze security --offline=true` 直接读仓库 unit，按三组判——声明开了的必须生效、刻意停在那一档的不许越过（含 `ProtectSystem` 只允许 `yes`）、`ReadWritePaths` 覆盖自更新/数据/内核三处；读不到读数不许当通过，`--self-test` 保证判据本身能红） | v3.8.7 | 1 |
 
 Y 批登记（2026-12-28）：T59 只登记编号，代码不动——Mac 上没法真验 `systemd-analyze security`，等定清是走 CI Linux 还是另有机器。T56 / T57 / T58 三条同批落地，只出一次包。
 
